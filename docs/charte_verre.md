@@ -44,6 +44,25 @@ ou une forme qui n'est pas ici : en discuter.
   - `TablBoutonVerre` : un bouton rond de 44 px (icône, pastille dorée) ;
   - `TablBarreNavigation` : la barre du bas.
 
+## 2 bis. Les écrans principaux, un par un
+
+- **Fil** : chaque moment est une grande photo arrondie (28 px,
+  proportion 1,25), comme la finalisation. Tout est posé dessus : l'auteur
+  et la date dans une capsule de verre en haut, le lieu, la ville, le mot
+  entre « » et les impressions en bas à gauche, les gestes (émotion,
+  J'aime, commenter, enregistrer) en ronds de verre à droite. Sous la
+  photo, seulement qui a aimé et les Instants.
+- **Explorer** : tuiles en verre sur la nuit ; le genre se lit au bord
+  (ivoire discret : mon cercle ; ivoire franc : j'y suis allé ; verre doré :
+  mes proches y retournent). Barre du bas, recherche et en-tête de la
+  grille en verre.
+- **Profil** : chiffres dans un bloc de verre, rubriques dans une capsule
+  de verre où une bulle claire glisse, périodes en pastilles de verre (or
+  une fois choisie).
+- **Notifications** : chaque section est un groupe de verre arrondi, ses
+  lignes séparées d'un trait ivoire à 8 %, comme une liste iOS.
+- **Tables** : fond de nuit, l'icône dans un rond de verre.
+
 ## 3. Les bulles (formes)
 
 - Boutons et pastilles : capsules (`arrondiBouton`, 999). Boutons ronds :

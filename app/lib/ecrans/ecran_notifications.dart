@@ -232,6 +232,34 @@ class _EcranNotificationsState extends State<EcranNotifications>
     );
   }
 
+  /// Charte « verre » : une section est un groupe de verre arrondi, ses
+  /// lignes séparées d'un trait ivoire, comme une liste iOS.
+  Widget _groupe(BuildContext context, List<LigneNotification> lignes) {
+    final c = TablCouleurs.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: VerreCamera(
+        arrondi: 22,
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          children: [
+            for (var i = 0; i < lignes.length; i++) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 64,
+                  endIndent: 14,
+                  color: c.texte.withValues(alpha: 0.08),
+                ),
+              _ligne(lignes[i]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _section(BuildContext context, String titre) {
     final c = TablCouleurs.of(context);
     return Padding(
@@ -323,15 +351,15 @@ class _EcranNotificationsState extends State<EcranNotifications>
                       ? 'Une demande'
                       : 'Demandes',
                 ),
-                for (final d in demandes) _ligne(d),
+                _groupe(context, demandes),
               ],
               if (nouvelles.isNotEmpty) ...[
                 _section(context, 'Nouvelles'),
-                for (final l in nouvelles) _ligne(l),
+                _groupe(context, nouvelles),
               ],
               if (avant.isNotEmpty) ...[
                 _section(context, 'Plus tôt'),
-                for (final l in avant) _ligne(l),
+                _groupe(context, avant),
               ],
             ],
           ],

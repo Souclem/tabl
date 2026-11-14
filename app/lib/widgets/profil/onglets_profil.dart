@@ -1,12 +1,10 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../souvenirs/verre_camera.dart';
 
-/// Les rubriques d'un profil, comme sur Strava : des mots répartis sur la
-/// largeur, un trait doré sous celle qu'on regarde, qui glisse quand on
-/// en change. Fait pour rester épinglé en haut pendant qu'on défile
+/// Les rubriques d'un profil : une capsule de verre où une bulle claire
+/// glisse sous celle qu'on regarde (charte « verre »). Fait pour rester épinglé en haut pendant qu'on défile
 /// (voir [TablDelegueHauteurFixe]).
 class TablOngletsTexte extends StatelessWidget {
   const TablOngletsTexte({
@@ -25,64 +23,84 @@ class TablOngletsTexte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const duree = Duration(milliseconds: 380);
-    final c = TablCouleurs.of(context);
+    const c = TablCouleurs.sombre;
+    // Charte « verre » : une barre de verre, et dedans une capsule où une
+    // bulle claire glisse sous la rubrique choisie (comme le choix
+    // carte / grille de l'Explorer).
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        filter: flouVerre,
         child: Container(
           height: hauteur,
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
           decoration: BoxDecoration(
-            color: c.fond.withValues(alpha: 0.92),
-            border: Border(bottom: BorderSide(color: c.surface)),
+            color: c.fond.withValues(alpha: teinteVerre + 0.1),
+            border: Border(
+              bottom: BorderSide(color: c.texte.withValues(alpha: 0.08)),
+            ),
           ),
-          child: Stack(
-            children: [
-              Row(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.texte.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
+              border: Border.all(color: c.texte.withValues(alpha: 0.12)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: Stack(
                 children: [
-                  for (var i = 0; i < libelles.length; i++)
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: i == index,
-                        child: InkWell(
-                          onTap: () => onChoisir(i),
-                          child: Center(
-                            child: AnimatedDefaultTextStyle(
-                              duration: duree,
-                              style: c.corps.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: i == index ? c.texte : c.texteDoux,
-                              ),
-                              child: Text(libelles[i]),
-                            ),
+                  AnimatedAlign(
+                    duration: duree,
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment(
+                      libelles.length == 1
+                          ? 0
+                          : -1 + 2 * index / (libelles.length - 1),
+                      0,
+                    ),
+                    child: FractionallySizedBox(
+                      widthFactor: 1 / libelles.length,
+                      heightFactor: 1,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: c.texte.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(
+                            TablTokens.arrondiBouton,
                           ),
                         ),
                       ),
                     ),
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < libelles.length; i++)
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: i == index,
+                            child: GestureDetector(
+                              onTap: () => onChoisir(i),
+                              behavior: HitTestBehavior.opaque,
+                              child: Center(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: duree,
+                                  style: TablTokens.policeCreation.copyWith(
+                                    fontSize: 14.5,
+                                    color: i == index
+                                        ? c.texte
+                                        : c.texte.withValues(alpha: 0.6),
+                                  ),
+                                  child: Text(libelles[i]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
-              AnimatedAlign(
-                duration: duree,
-                curve: Curves.easeOutCubic,
-                alignment: Alignment(
-                  libelles.length == 1
-                      ? 0
-                      : -1 + 2 * index / (libelles.length - 1),
-                  1,
-                ),
-                child: FractionallySizedBox(
-                  widthFactor: 1 / libelles.length,
-                  child: Container(
-                    height: 2.5,
-                    margin: const EdgeInsets.symmetric(horizontal: 28),
-                    decoration: BoxDecoration(
-                      color: c.primaire,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -124,10 +142,16 @@ class TablChoixPeriode extends StatelessWidget {
                 duration: const Duration(milliseconds: 250),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 alignment: Alignment.center,
+                // Charte « verre » : une pastille de verre, dorée une fois
+                // choisie.
                 decoration: BoxDecoration(
-                  color: choisie ? c.primaire : Colors.transparent,
+                  color: choisie ? c.primaire : c.texte.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
-                  border: Border.all(color: choisie ? c.primaire : c.bordure),
+                  border: Border.all(
+                    color: choisie
+                        ? c.primaire
+                        : c.texte.withValues(alpha: 0.12),
+                  ),
                 ),
                 child: Text(
                   periodes[i],

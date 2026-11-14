@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 import '../avatar.dart';
+import '../souvenirs/verre_camera.dart';
 
 /// Un chiffre du haut de profil : moments, abonnés, abonnements.
 class CompteurProfil {
@@ -231,7 +232,6 @@ class _Identite extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final trait = BorderSide(color: c.bordure.withValues(alpha: 0.7));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -263,11 +263,11 @@ class _Identite extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            border: Border(top: trait, bottom: trait),
-          ),
+        // Charte « verre » : les chiffres dans un bloc de verre posé sur la
+        // couverture.
+        VerreCamera(
+          arrondi: 22,
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
           child: Row(
             children: [
               for (final compteur in compteurs)
