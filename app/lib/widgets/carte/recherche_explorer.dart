@@ -188,7 +188,7 @@ class TablPiluleRecherche extends StatelessWidget {
         style: TablTokens.corps.copyWith(
           fontSize: 16,
           fontWeight: FontWeight.w600,
-          color: TablTokens.encre,
+          color: TablTokens.texte,
         ),
       ),
     ),
@@ -196,15 +196,16 @@ class TablPiluleRecherche extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Charte « verre » : une capsule ivoire translucide, plus un aplat clair.
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
-        color: TablTokens.texte,
+        color: TablTokens.texte.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(26),
       ),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, size: 21, color: TablTokens.encre),
+          const Icon(Icons.search_rounded, size: 21, color: TablTokens.texte),
           const SizedBox(width: 10),
           Expanded(child: contenu),
         ],
@@ -243,10 +244,10 @@ class TablChampRechercheExplorer extends StatelessWidget {
               autofocus: true,
               autocorrect: false,
               onChanged: onChanged,
-              cursorColor: TablTokens.encre,
+              cursorColor: TablTokens.texte,
               style: TablTokens.corps.copyWith(
                 fontSize: 16,
-                color: TablTokens.encre,
+                color: TablTokens.texte,
               ),
               decoration: InputDecoration(
                 isDense: true,
@@ -257,7 +258,7 @@ class TablChampRechercheExplorer extends StatelessWidget {
                 hintText: indication,
                 hintStyle: TablTokens.corps.copyWith(
                   fontSize: 16,
-                  color: TablTokens.encrePale,
+                  color: TablTokens.texte.withValues(alpha: 0.5),
                 ),
               ),
             ),

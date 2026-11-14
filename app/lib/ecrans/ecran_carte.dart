@@ -902,126 +902,143 @@ class _EcranCarteState extends State<EcranCarte> {
   Widget _enTete(int nombre) {
     final actifs = _filtresActifs;
     final palette = _palette;
-    return DecoratedBox(
-      key: _cleEnTete,
-      decoration: BoxDecoration(
-        gradient: _enGrille
-            ? null
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0, 0.6, 1],
-                colors: [
-                  palette.fond.withValues(alpha: 0.97),
-                  palette.fond.withValues(alpha: 0.9),
-                  palette.fond.withValues(alpha: 0),
-                ],
-              ),
-        color: _enGrille ? palette.fond : null,
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: _enGrille ? TablTokens.espaceXs : TablTokens.espaceL,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  TablTokens.espaceM,
-                  TablTokens.espaceS,
-                  TablTokens.espaceM,
-                  0,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!widget.estOnglet) ...[
-                      TablBoutonRetour(
-                        onPresse: () => Navigator.of(context).pop(),
-                      ),
-                      const SizedBox(width: TablTokens.espaceS),
-                    ],
-                    Expanded(
-                      child: TablTitreExplorer(
-                        titre: _titre,
-                        sousTitre: _enErreur && !_chargeUneFois
-                            ? 'Les adresses n\'ont pas pu être chargées'
-                            : _chargeUneFois
-                            ? _sousTitre(nombre)
-                            : 'Chargement…',
-                        onPresse: _ouvrirOuChercher,
-                      ),
+    // Charte « verre » : sur la grille, l'en-tête est une barre de verre,
+    // la grille défile dessous ; sur la carte, un voile qui s'efface.
+    return ClipRect(
+      child: BackdropFilter(
+        enabled: _enGrille,
+        filter: flouVerre,
+        child: DecoratedBox(
+          key: _cleEnTete,
+          decoration: BoxDecoration(
+            border: _enGrille
+                ? Border(
+                    bottom: BorderSide(
+                      color: TablTokens.texte.withValues(alpha: 0.08),
                     ),
-                    const SizedBox(width: TablTokens.espaceS),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: TablBoutonConstellation(
-                        actif: _mode == ModeExplorer.maCarte,
-                        onPresse: () => _choisirMode(
-                          _mode == ModeExplorer.maCarte
-                              ? ModeExplorer.cercle
-                              : ModeExplorer.maCarte,
+                  )
+                : null,
+            gradient: _enGrille
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.6, 1],
+                    colors: [
+                      palette.fond.withValues(alpha: 0.97),
+                      palette.fond.withValues(alpha: 0.9),
+                      palette.fond.withValues(alpha: 0),
+                    ],
+                  ),
+            color: _enGrille
+                ? palette.fond.withValues(alpha: teinteVerre + 0.1)
+                : null,
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: _enGrille ? TablTokens.espaceXs : TablTokens.espaceL,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      TablTokens.espaceM,
+                      TablTokens.espaceS,
+                      TablTokens.espaceM,
+                      0,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (!widget.estOnglet) ...[
+                          TablBoutonRetour(
+                            onPresse: () => Navigator.of(context).pop(),
+                          ),
+                          const SizedBox(width: TablTokens.espaceS),
+                        ],
+                        Expanded(
+                          child: TablTitreExplorer(
+                            titre: _titre,
+                            sousTitre: _enErreur && !_chargeUneFois
+                                ? 'Les adresses n\'ont pas pu être chargées'
+                                : _chargeUneFois
+                                ? _sousTitre(nombre)
+                                : 'Chargement…',
+                            onPresse: _ouvrirOuChercher,
+                          ),
+                        ),
+                        const SizedBox(width: TablTokens.espaceS),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: TablBoutonConstellation(
+                            actif: _mode == ModeExplorer.maCarte,
+                            onPresse: () => _choisirMode(
+                              _mode == ModeExplorer.maCarte
+                                  ? ModeExplorer.cercle
+                                  : ModeExplorer.maCarte,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (actifs.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 32,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: TablTokens.espaceM,
+                        ),
+                        itemCount: actifs.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (_, i) => TablPuceRetirable(
+                          libelle: actifs[i].libelle,
+                          onRetirer: () => _appliquerFiltres(actifs[i].sans),
                         ),
                       ),
                     ),
                   ],
-                ),
+                  // Ma carte se lit par ville : pas de tri.
+                  if (_enGrille && _mode != ModeExplorer.maCarte)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TablTokens.espaceM + 2,
+                        TablTokens.espaceS,
+                        TablTokens.espaceM,
+                        0,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TablMenuTri(
+                          options: [
+                            for (final t in TriCercle.values)
+                              (libelle: t.libelle, description: t.description),
+                          ],
+                          choisi: _tri.index,
+                          onChoisir: (i) {
+                            setState(() => _tri = TriCercle.values[i]);
+                            _demanderPhotos();
+                          },
+                        ),
+                      ),
+                    ),
+                  SizedBox(
+                    height: 2,
+                    child: _chargement
+                        ? LinearProgressIndicator(
+                            color: _couleurs.primaire,
+                            backgroundColor: Colors.transparent,
+                          )
+                        : null,
+                  ),
+                ],
               ),
-              if (actifs.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 32,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: TablTokens.espaceM,
-                    ),
-                    itemCount: actifs.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) => TablPuceRetirable(
-                      libelle: actifs[i].libelle,
-                      onRetirer: () => _appliquerFiltres(actifs[i].sans),
-                    ),
-                  ),
-                ),
-              ],
-              // Ma carte se lit par ville : pas de tri.
-              if (_enGrille && _mode != ModeExplorer.maCarte)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TablTokens.espaceM + 2,
-                    TablTokens.espaceS,
-                    TablTokens.espaceM,
-                    0,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: TablMenuTri(
-                      options: [
-                        for (final t in TriCercle.values)
-                          (libelle: t.libelle, description: t.description),
-                      ],
-                      choisi: _tri.index,
-                      onChoisir: (i) {
-                        setState(() => _tri = TriCercle.values[i]);
-                        _demanderPhotos();
-                      },
-                    ),
-                  ),
-                ),
-              SizedBox(
-                height: 2,
-                child: _chargement
-                    ? LinearProgressIndicator(
-                        color: _couleurs.primaire,
-                        backgroundColor: Colors.transparent,
-                      )
-                    : null,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1193,8 +1210,7 @@ class _EcranCarteState extends State<EcranCarte> {
     final palette = _palette;
     final haut = _hauteurEnTete;
     if (lieux.isEmpty) {
-      return ColoredBox(
-        color: palette.fond,
+      return TablFondNuit(
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             TablTokens.espaceXl,
@@ -1234,8 +1250,7 @@ class _EcranCarteState extends State<EcranCarte> {
       for (var i = 0; i < lieux.length; i += 2)
         lieux.sublist(i, i + 2 > lieux.length ? lieux.length : i + 2),
     ];
-    return ColoredBox(
-      color: palette.fond,
+    return TablFondNuit(
       child: ListView.builder(
         padding: EdgeInsets.fromLTRB(
           12,

@@ -4,15 +4,16 @@ import '../../theme/apparence.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
 
-/// Ce qu'une tuile dit d'une adresse, par sa couleur.
+/// Ce qu'une tuile dit d'une adresse, par son bord (charte « verre ») :
+/// toutes sont en verre.
 enum GenreTuile {
-  /// Mon cercle y est allé : nuit.
+  /// Mon cercle y est allé : verre, bord ivoire discret.
   cercle,
 
-  /// Mes proches y retournent : braise.
+  /// Mes proches y retournent : verre doré.
   retour,
 
-  /// J'y suis allé moi aussi : ivoire.
+  /// J'y suis allé moi aussi : bord ivoire franc.
   vous,
 }
 
@@ -70,18 +71,19 @@ class TablTuileLieu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = PaletteExplorer.of(context);
-    final fond = switch (genre) {
-      GenreTuile.cercle => palette.tuileCercle,
-      GenreTuile.retour => palette.tuileRetour,
-      GenreTuile.vous => palette.tuileVous,
+    // Charte « verre » : une surface de verre sur la nuit, le genre se lit
+    // au bord (et à une teinte dorée pour « ils y retournent »).
+    const c = TablCouleurs.sombre;
+    final fond = genre == GenreTuile.retour
+        ? c.primaire.withValues(alpha: 0.1)
+        : c.texte.withValues(alpha: 0.055);
+    final contour = switch (genre) {
+      GenreTuile.cercle => c.texte.withValues(alpha: 0.12),
+      GenreTuile.retour => c.primaire.withValues(alpha: 0.4),
+      GenreTuile.vous => c.texte.withValues(alpha: 0.42),
     };
-    final clair = genre == GenreTuile.vous;
-    final encre = clair ? TablTokens.encre : TablTokens.texte;
-    final encreDouce = switch (genre) {
-      GenreTuile.cercle => const Color(0xFFB3BAC6),
-      GenreTuile.retour => TablTokens.texte,
-      GenreTuile.vous => TablTokens.encreDouce,
-    };
+    const encre = TablTokens.texte;
+    final encreDouce = TablTokens.texte.withValues(alpha: 0.66);
     final note = this.note;
     return Semantics(
       button: true,
@@ -96,7 +98,7 @@ class TablTuileLieu extends StatelessWidget {
                 child: CustomPaint(
                   painter: _FondTuile(
                     couleur: fond,
-                    contour: clair ? palette.contourVous : null,
+                    contour: contour,
                     encoche: note != null,
                   ),
                 ),
@@ -129,7 +131,7 @@ class TablTuileLieu extends StatelessWidget {
                             autres: autres,
                             autresNombreux: autresNombreux,
                             etVous: etVous,
-                            fondTuile: fond,
+                            fondTuile: c.fond,
                             genre: genre,
                           ),
                         ),
@@ -181,7 +183,7 @@ class TablTuileLieu extends StatelessWidget {
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
                     size: 19,
-                    color: envie ? encre : encre.withValues(alpha: 0.5),
+                    color: envie ? c.primaire : encre.withValues(alpha: 0.5),
                   ),
                 ),
               ),
@@ -235,19 +237,10 @@ class _Visages extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final clair = genre == GenreTuile.vous;
     final autres = this.autres;
-    final (fondPlus, textePlus) = switch ((genre, autresNombreux)) {
-      (GenreTuile.vous, false) => (const Color(0x1407111F), TablTokens.encre),
-      (GenreTuile.vous, true) => (TablTokens.encre, TablTokens.primaire),
-      (GenreTuile.retour, false) => (const Color(0x33F5F0E8), TablTokens.texte),
-      (GenreTuile.retour, true) => (TablTokens.texte, const Color(0xFF7E3420)),
-      (GenreTuile.cercle, false) => (const Color(0x1FF5F0E8), TablTokens.texte),
-      (GenreTuile.cercle, true) => (
-        const Color(0x2EE9C88E),
-        TablTokens.primaire,
-      ),
-    };
+    final (fondPlus, textePlus) = autresNombreux
+        ? (TablTokens.primaire.withValues(alpha: 0.18), TablTokens.primaire)
+        : (TablTokens.texte.withValues(alpha: 0.12), TablTokens.texte);
     Widget visage(int i) => Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(color: fondTuile, shape: BoxShape.circle),
@@ -301,7 +294,7 @@ class _Visages extends StatelessWidget {
                 style: TablTokens.legende.copyWith(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: clair ? TablTokens.encre : TablTokens.texte,
+                  color: TablTokens.texte,
                 ),
               ),
             ),
