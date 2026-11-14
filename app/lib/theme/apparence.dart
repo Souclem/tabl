@@ -20,16 +20,11 @@ class TablApparence extends InheritedNotifier<ValueNotifier<Apparence>> {
           ?.value ??
       Apparence.sombre;
 
-  /// Clair pour de bon, le réglage du téléphone pris en compte — sauf
-  /// sous une [TablNuitForcee] active.
-  static bool claire(BuildContext context) {
-    final nuit = context.dependOnInheritedWidgetOfExactType<TablNuitForcee>();
-    if (nuit?.active ?? false) return false;
-    return of(context).estClaire(
-      telephoneClair:
-          MediaQuery.platformBrightnessOf(context) == Brightness.light,
-    );
-  }
+  /// Clair pour de bon ? Charte « verre » (`docs/charte_verre.md`) :
+  /// jamais, toute l'app vit dans la nuit comme la création d'un moment ;
+  /// le réglage Apparence reste en place, sans effet, le temps de comparer
+  /// les chartes.
+  static bool claire(BuildContext context) => false;
 
   static void choisir(BuildContext context, Apparence apparence) {
     final reglage = context

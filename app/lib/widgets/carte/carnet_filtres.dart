@@ -72,7 +72,7 @@ class TablFeuilleCarnet extends StatelessWidget {
                         compte,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: c.titreAffichage.copyWith(
+                        style: c.titreSerif.copyWith(
                           fontSize: 17,
                           fontStyle: FontStyle.italic,
                           color: c.texteDoux,

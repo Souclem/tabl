@@ -123,7 +123,7 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
                   const SizedBox(height: TablTokens.espaceM),
                   Text(
                     '« ${widget.question} »',
-                    style: c.titreAffichage.copyWith(
+                    style: c.titreSerif.copyWith(
                       fontSize: 26,
                       height: 1.25,
                       fontStyle: FontStyle.italic,

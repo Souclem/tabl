@@ -13,6 +13,7 @@ export 'barre_recherche.dart';
 export 'bouton_reaction.dart';
 export 'bouton_retour.dart';
 export 'bouton_verre.dart';
+export 'verre.dart';
 export 'boutons.dart';
 export 'boutons_auth_tierce.dart';
 export 'bulles_personnes.dart';

@@ -819,7 +819,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
                       Text(
                         'Comment c\'était ?',
                         textAlign: TextAlign.center,
-                        style: c.titreAffichage.copyWith(
+                        style: c.titreSerif.copyWith(
                           fontSize: 16,
                           fontStyle: FontStyle.italic,
                           fontWeight: FontWeight.w400,

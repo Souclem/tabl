@@ -45,7 +45,20 @@ flutter:
   assets:
     - assets/carte/
 
+  # Instrument Sans (licence OFL, assets/polices/OFL_InstrumentSans.txt) :
+  # la police de toute l'interface (charte « verre », docs/charte_verre.md),
+  # celle de la création d'un moment, embarquée plutôt que téléchargée.
   fonts:
     - family: BricolageGrotesque
       fonts:
         - asset: assets/polices/BricolageGrotesque.ttf
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/polices/InstrumentSans-400.ttf
+          weight: 400
+        - asset: assets/polices/InstrumentSans-500.ttf
+          weight: 500
+        - asset: assets/polices/InstrumentSans-600.ttf
+          weight: 600
+        - asset: assets/polices/InstrumentSans-700.ttf
+          weight: 700

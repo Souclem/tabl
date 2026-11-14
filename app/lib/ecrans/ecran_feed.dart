@@ -380,21 +380,24 @@ class _EcranFeedState extends State<EcranFeed>
     afficherMessage(context, 'Bientôt disponible.');
   }
 
-  Widget _liste(List<SouvenirFeed> souvenirs) {
+  Widget _liste(List<SouvenirFeed> souvenirs, {Widget? entete}) {
     final carte = _suggestionsDansLeFeed ? carteSuggestions : null;
     final position = positionSuggestionsDansLeFeed(souvenirs.length);
+    final decalage = entete == null ? 0 : 1;
     return ListView.builder(
-      // La barre de navigation flotte par-dessus (voir EcranPrincipal) :
-      // une marge basse généreuse évite qu'elle ne masque le dernier post.
-      padding: const EdgeInsets.fromLTRB(
+      // Le haut défile sous la barre de verre ; la barre de navigation
+      // flotte par-dessus le bas (voir EcranPrincipal) : une marge basse
+      // généreuse évite qu'elle ne masque le dernier post.
+      padding: EdgeInsets.fromLTRB(
         0,
-        TablTokens.espaceS,
+        TablEcranVerre.haut(context) + TablTokens.espaceS,
         0,
         TablTokens.espaceXxl + TablTokens.espaceL,
       ),
-      itemCount: souvenirs.length + 1 + (carte == null ? 0 : 1),
+      itemCount: souvenirs.length + 1 + (carte == null ? 0 : 1) + decalage,
       itemBuilder: (context, index) {
-        var i = index;
+        if (entete != null && index == 0) return entete;
+        var i = index - decalage;
         if (carte != null) {
           if (i == position) {
             return Padding(
@@ -435,75 +438,74 @@ class _EcranFeedState extends State<EcranFeed>
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    return Scaffold(
-      backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _BarreSuperieure(
-              futurDemandes: _futurDemandes,
-              onAjouterAmis: _allerVersAbonnes,
-              notificationsNouvelles: _notificationsNouvelles,
-              onNotifications: _ouvrirNotifications,
-              onPeriode: _bientotDisponible,
-            ),
-            Expanded(
-              child: FutureBuilder<List<SouvenirFeed>>(
-                future: _futurFeed,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return Center(
-                      child: CircularProgressIndicator(color: c.primaire),
-                    );
-                  }
-                  if (snapshot.hasError) {
-                    // Le message affiché reste générique côté UI, mais
-                    // l'erreur réelle part dans les logs — sans ça, un
-                    // échec silencieux ne laisse rien pour diagnostiquer.
-                    debugPrint(
-                      'EcranFeed: ${snapshot.error}\n${snapshot.stackTrace}',
-                    );
-                    return Center(
-                      child: Text(
-                        messageErreurGenerique,
-                        style: c.corps.copyWith(color: c.texteDoux),
-                      ),
-                    );
-                  }
-
-                  // `??=` : on ne réinitialise pas la liste mutable à
-                  // chaque rebuild déclenché par une réaction, seulement
-                  // au premier chargement (ou après un rechargement
-                  // volontaire).
-                  final souvenirs = this.souvenirs ??= snapshot.data!;
-                  _deciderSuggestions(souvenirs);
-                  if (souvenirs.isEmpty) {
-                    return _EtatVide(
-                      onAjouterAmis: _allerVersAbonnes,
-                      suggestions: carteSuggestions,
-                    );
-                  }
-                  _chargerSignaux(souvenirs);
-
-                  final candidats = _candidatsATableMaintenant;
-                  return Column(
-                    children: [
-                      // Règle 11 : seulement à partir de 2 expériences
-                      // actives — sinon le signal du post lui-même
-                      // suffit, pas la peine d'un module en plus.
-                      if (candidats.length >= 2)
-                        TablRaccourciATableMaintenant(
-                          nombre: candidats.length,
-                          onPresse: _ouvrirSheetATableMaintenant,
-                        ),
-                      Expanded(child: _liste(souvenirs)),
-                    ],
-                  );
-                },
+    // Charte « verre » : le Fil défile sous une barre de verre, sur le fond
+    // de nuit.
+    return TablEcranVerre(
+      barre: _BarreSuperieure(
+        futurDemandes: _futurDemandes,
+        onAjouterAmis: _allerVersAbonnes,
+        notificationsNouvelles: _notificationsNouvelles,
+        onNotifications: _ouvrirNotifications,
+        onPeriode: _bientotDisponible,
+      ),
+      corps: FutureBuilder<List<SouvenirFeed>>(
+        future: _futurFeed,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return Padding(
+              padding: EdgeInsets.only(top: TablEcranVerre.haut(context)),
+              child: Center(
+                child: CircularProgressIndicator(color: c.primaire),
               ),
-            ),
-          ],
-        ),
+            );
+          }
+          if (snapshot.hasError) {
+            // Le message affiché reste générique côté UI, mais
+            // l'erreur réelle part dans les logs — sans ça, un
+            // échec silencieux ne laisse rien pour diagnostiquer.
+            debugPrint('EcranFeed: ${snapshot.error}\n${snapshot.stackTrace}');
+            return Padding(
+              padding: EdgeInsets.only(top: TablEcranVerre.haut(context)),
+              child: Center(
+                child: Text(
+                  messageErreurGenerique,
+                  style: c.corps.copyWith(color: c.texteDoux),
+                ),
+              ),
+            );
+          }
+
+          // `??=` : on ne réinitialise pas la liste mutable à
+          // chaque rebuild déclenché par une réaction, seulement
+          // au premier chargement (ou après un rechargement
+          // volontaire).
+          final souvenirs = this.souvenirs ??= snapshot.data!;
+          _deciderSuggestions(souvenirs);
+          if (souvenirs.isEmpty) {
+            return Padding(
+              padding: EdgeInsets.only(top: TablEcranVerre.haut(context)),
+              child: _EtatVide(
+                onAjouterAmis: _allerVersAbonnes,
+                suggestions: carteSuggestions,
+              ),
+            );
+          }
+          _chargerSignaux(souvenirs);
+
+          final candidats = _candidatsATableMaintenant;
+          return _liste(
+            souvenirs,
+            // Règle 11 : seulement à partir de 2 expériences
+            // actives — sinon le signal du post lui-même suffit,
+            // pas la peine d'un module en plus.
+            entete: candidats.length >= 2
+                ? TablRaccourciATableMaintenant(
+                    nombre: candidats.length,
+                    onPresse: _ouvrirSheetATableMaintenant,
+                  )
+                : null,
+          );
+        },
       ),
     );
   }
@@ -530,12 +532,11 @@ class _BarreSuperieure extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         TablTokens.espaceL,
-        TablTokens.espaceS,
+        0,
         TablTokens.espaceM,
-        TablTokens.espaceS,
+        0,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Column(
@@ -543,7 +544,7 @@ class _BarreSuperieure extends StatelessWidget {
               children: [
                 Text(
                   'Tabl.',
-                  style: c.titreAffichage.copyWith(
+                  style: c.titreSerif.copyWith(
                     fontSize: 26,
                     letterSpacing: -0.5,
                     height: 1,
@@ -572,76 +573,23 @@ class _BarreSuperieure extends StatelessWidget {
           FutureBuilder<int>(
             future: futurDemandes,
             builder: (context, snapshot) {
-              return _IconeCirculaire(
+              return TablBoutonVerre(
                 icone: Icons.person_add_alt_1_outlined,
+                libelle: 'Ajouter des abonnements',
                 pastille: (snapshot.data ?? 0) > 0,
                 onPresse: onAjouterAmis,
               );
             },
           ),
           const SizedBox(width: TablTokens.espaceS),
-          _IconeCirculaire(
+          TablBoutonVerre(
             icone: Icons.notifications_none_rounded,
+            libelle: 'Notifications',
             pastille: notificationsNouvelles,
             onPresse: onNotifications,
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Bouton rond translucide utilisé pour les actions du haut de Feed —
-/// mêmes proportions et couleurs que le prototype (38×38, contour très
-/// discret, pastille dorée si [pastille]).
-class _IconeCirculaire extends StatelessWidget {
-  const _IconeCirculaire({
-    required this.icone,
-    required this.pastille,
-    required this.onPresse,
-  });
-
-  final IconData icone;
-  final bool pastille;
-  final VoidCallback onPresse;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Material(
-          color: c.texte.withValues(alpha: 0.03),
-          shape: CircleBorder(
-            side: BorderSide(color: c.texte.withValues(alpha: 0.1)),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: SizedBox(
-            width: 38,
-            height: 38,
-            child: IconButton(
-              onPressed: onPresse,
-              icon: Icon(icone, size: 19, color: c.texte),
-              padding: EdgeInsets.zero,
-            ),
-          ),
-        ),
-        if (pastille)
-          Positioned(
-            top: 5,
-            right: 5,
-            child: Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: c.primaire,
-                border: Border.all(color: c.fond, width: 2),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }

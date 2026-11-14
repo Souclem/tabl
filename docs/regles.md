@@ -118,6 +118,10 @@ interdite aussi.
 
 ## Textes et interface
 
+- **Style (branche `charte-verre`)** : tout écran principal suit
+  `docs/charte_verre.md` (nuit, verre, bulles, Instrument Sans ; Playfair
+  seulement pour « Tabl. » et les « »).
+
 - **Vouvoiement** partout, sauf l'onglet Bilan du profil (« tu »).
 - **Vocabulaire Instagram** : abonnés, abonnements, « Tout le monde ». Jamais
   « cercle », « amis », « connexion » dans l'interface (seuls les textes

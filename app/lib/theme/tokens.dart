@@ -106,31 +106,48 @@ class TablTokens {
   static const double largeurMaxFormulaire = 420;
 
   // --- Typographie ----------------------------------------------------
-  static const String police = 'Roboto';
+  /// Instrument Sans, embarquée : la police de toute l'interface (charte
+  /// « verre », `docs/charte_verre.md`).
+  static const String police = 'InstrumentSans';
 
   /// Police d'affichage (titres éditoriaux) — "Playfair Display",
   /// exactement celle du prototype fonctionnel
   /// (`instruction/Clément (2)/Tabl.dc.html`, ex. le nom d'un restaurant
   /// dans le Feed, "Tabl." en en-tête). Un getter, pas un `const`, car
   /// `google_fonts` construit le `TextStyle` à l'exécution.
-  static TextStyle get titreAffichage =>
+  ///
+  /// Charte « verre » (`docs/charte_verre.md`) : les titres sont en
+  /// Instrument Sans, comme la création d'un moment ; Playfair ne reste
+  /// que pour le logo « Tabl. » et les mots entre « » ([titreSerif]).
+  static TextStyle get titreAffichage => const TextStyle(
+    fontFamily: police,
+    color: texte,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.3,
+  );
+
+  /// Playfair Display : le logo « Tabl. » et les mots entre « », rien
+  /// d'autre (charte « verre »).
+  static TextStyle get titreSerif =>
       GoogleFonts.playfairDisplay(color: texte, fontWeight: FontWeight.w500);
 
   /// Les commandes de la création d'un moment (caméra, finalisation,
   /// brouillons) : « Instrument Sans », celle du prototype « Tabl.
-  /// Création V5 ». Un getter, comme [titreAffichage].
-  static TextStyle get policeCreation =>
-      GoogleFonts.instrumentSans(color: texte, fontWeight: FontWeight.w600);
+  /// Création V5 », embarquée comme [police].
+  static TextStyle get policeCreation => const TextStyle(
+    fontFamily: police,
+    color: texte,
+    fontWeight: FontWeight.w600,
+  );
 
-  /// Les noms et les titres de l'Explorer : une grotesque très grasse et
-  /// serrée (Bricolage Grotesque, maquette de Martin), embarquée dans
-  /// l'app (`assets/polices`).
+  /// Les noms et les titres de l'Explorer. Charte « verre » : la même
+  /// police que le reste, en gras serré (Bricolage Grotesque ne reste que
+  /// dans la Constellation).
   static const TextStyle titreSerre = TextStyle(
-    fontFamily: 'BricolageGrotesque',
-    fontWeight: FontWeight.w800,
-    fontVariations: [FontVariation('wght', 790), FontVariation('wdth', 76)],
-    letterSpacing: -0.7,
-    height: 1,
+    fontFamily: police,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.5,
+    height: 1.05,
     color: texte,
   );
 
@@ -286,6 +303,7 @@ class TablCouleurs extends ThemeExtension<TablCouleurs> {
 
   TextStyle get titreAffichage =>
       TablTokens.titreAffichage.copyWith(color: texte);
+  TextStyle get titreSerif => TablTokens.titreSerif.copyWith(color: texte);
   TextStyle get titreSerre => TablTokens.titreSerre.copyWith(color: texte);
   TextStyle get grandTitre => TablTokens.grandTitre.copyWith(color: texte);
   TextStyle get titre => TablTokens.titre.copyWith(color: texte);

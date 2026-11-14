@@ -332,7 +332,7 @@ class _Panneau extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               v.legende!,
-              style: c.titreAffichage.copyWith(
+              style: c.titreSerif.copyWith(
                 fontSize: 20,
                 fontStyle: FontStyle.italic,
                 fontWeight: FontWeight.w400,

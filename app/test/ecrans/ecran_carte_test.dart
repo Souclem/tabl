@@ -595,9 +595,8 @@ void main() {
     expect(find.text('Déjeuner'), findsOneWidget);
   });
 
-  testWidgets('en clair : le fond de lin ; la Constellation reste de nuit', (
-    tester,
-  ) async {
+  testWidgets('charte « verre » : même réglé en clair, l\'Explorer est de '
+      'nuit', (tester) async {
     tester.view.physicalSize = const Size(1000, 2200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -618,7 +617,7 @@ void main() {
     await tester.pumpAndSettle();
     Color fond() =>
         tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor!;
-    expect(fond(), PaletteExplorer.clair.fond);
+    expect(fond(), PaletteExplorer.sombre.fond);
 
     await tester.tap(find.bySemanticsLabel('Constellation'));
     await tester.pumpAndSettle();

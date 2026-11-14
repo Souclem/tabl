@@ -210,7 +210,7 @@ class TablChampLegende extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final style = c.titreAffichage.copyWith(
+    final style = c.titreSerif.copyWith(
       fontSize: 19,
       fontStyle: FontStyle.italic,
       fontWeight: FontWeight.w400,

@@ -51,7 +51,7 @@ class TablEnteteFinalisation extends StatelessWidget {
     final lieu = this.lieu;
     final legende = this.legende;
     final hote = hotePseudo;
-    final italique = c.titreAffichage.copyWith(
+    final italique = c.titreSerif.copyWith(
       fontSize: 21,
       height: 1.24,
       fontStyle: FontStyle.italic,

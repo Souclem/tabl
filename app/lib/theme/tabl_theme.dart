@@ -24,13 +24,9 @@ class TablTheme {
   static ThemeData clair() => _clair;
   static ThemeData sombre() => _sombre;
 
-  /// Le mode du `MaterialApp` pour l'apparence choisie : « Automatique »
-  /// suit le téléphone.
-  static ThemeMode mode(Apparence apparence) => switch (apparence) {
-    Apparence.automatique => ThemeMode.system,
-    Apparence.clair => ThemeMode.light,
-    Apparence.sombre => ThemeMode.dark,
-  };
+  /// Le mode du `MaterialApp` pour l'apparence choisie. Charte « verre »
+  /// (`docs/charte_verre.md`) : toujours la nuit, quel que soit le choix.
+  static ThemeMode mode(Apparence apparence) => ThemeMode.dark;
 
   static ThemeData _construire(TablCouleurs c, Brightness brightness) {
     var schema = ColorScheme.fromSeed(
@@ -51,6 +47,7 @@ class TablTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: schema,
+      fontFamily: TablTokens.police,
     );
 
     return base.copyWith(

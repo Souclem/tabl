@@ -237,7 +237,7 @@ class _LigneEtoiles extends StatelessWidget {
               ligne.libelle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: c.titreAffichage.copyWith(
+              style: c.titreSerif.copyWith(
                 fontSize: 17,
                 fontStyle: FontStyle.italic,
                 fontWeight: FontWeight.w400,

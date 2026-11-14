@@ -21,10 +21,10 @@ Future<TablCouleurs> _couleurs(WidgetTester tester, ThemeData theme) async {
 }
 
 void main() {
-  test('le réglage Apparence se traduit en mode du thème', () {
-    expect(TablTheme.mode(Apparence.automatique), ThemeMode.system);
-    expect(TablTheme.mode(Apparence.clair), ThemeMode.light);
-    expect(TablTheme.mode(Apparence.sombre), ThemeMode.dark);
+  test('charte « verre » : toujours la nuit, quel que soit le réglage', () {
+    for (final a in Apparence.values) {
+      expect(TablTheme.mode(a), ThemeMode.dark, reason: a.name);
+    }
   });
 
   testWidgets('les couleurs suivent le thème clair ou sombre', (tester) async {

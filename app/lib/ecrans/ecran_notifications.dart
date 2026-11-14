@@ -269,87 +269,71 @@ class _EcranNotificationsState extends State<EcranNotifications>
         if (!l.nouvelle) l,
     ];
     final charge = _demandes != null;
-    return Scaffold(
-      backgroundColor: c.fond,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    // Charte « verre » : la liste défile sous une barre de verre.
+    final haut = TablEcranVerre.haut(context);
+    return TablEcranVerre(
+      barre: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceM),
+        child: Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceM,
-                TablTokens.espaceS,
-                TablTokens.espaceM,
-                0,
-              ),
-              child: Row(
-                children: [
-                  TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
-                  const SizedBox(width: TablTokens.espaceS),
-                  Text(
-                    'Notifications',
-                    style: c.titreAffichage.copyWith(fontSize: 26),
-                  ),
-                ],
-              ),
+            TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
+            const SizedBox(width: TablTokens.espaceS),
+            Text(
+              'Notifications',
+              style: c.titreAffichage.copyWith(fontSize: 26),
             ),
-            Expanded(
-              child: RefreshIndicator(
-                color: c.primaire,
-                onRefresh: recharger,
-                child: ListView(
-                  padding: EdgeInsets.only(
-                    bottom:
-                        MediaQuery.paddingOf(context).bottom +
-                        TablTokens.espaceXl,
-                  ),
-                  children: [
-                    if (_erreur && !charge)
-                      const _Vide(texte: messageErreurGenerique)
-                    else if (!charge)
-                      Padding(
-                        padding: EdgeInsets.all(TablTokens.espaceXl),
-                        child: Center(
-                          child: CircularProgressIndicator(color: c.primaire),
-                        ),
-                      )
-                    else if (demandes.isEmpty && _autres.isEmpty)
-                      const _Vide(
-                        texte: 'Rien de neuf pour l\'instant.',
-                        detail:
-                            'Les j\'aime, les commentaires et les demandes '
-                            'de suivi arriveront ici.',
-                      )
-                    else ...[
-                      if (demandes.isNotEmpty) ...[
-                        _section(
-                          context,
-                          demandes.every(
-                                (d) => d.type == TypeNotification.demandeSuivi,
-                              )
-                              ? (demandes.length == 1
-                                    ? 'Demande de suivi'
-                                    : 'Demandes de suivi')
-                              : demandes.length == 1
-                              ? 'Une demande'
-                              : 'Demandes',
-                        ),
-                        for (final d in demandes) _ligne(d),
-                      ],
-                      if (nouvelles.isNotEmpty) ...[
-                        _section(context, 'Nouvelles'),
-                        for (final l in nouvelles) _ligne(l),
-                      ],
-                      if (avant.isNotEmpty) ...[
-                        _section(context, 'Plus tôt'),
-                        for (final l in avant) _ligne(l),
-                      ],
-                    ],
-                  ],
+          ],
+        ),
+      ),
+      corps: RefreshIndicator(
+        color: c.primaire,
+        edgeOffset: haut,
+        onRefresh: recharger,
+        child: ListView(
+          padding: EdgeInsets.only(
+            top: haut + TablTokens.espaceS,
+            bottom: MediaQuery.paddingOf(context).bottom + TablTokens.espaceXl,
+          ),
+          children: [
+            if (_erreur && !charge)
+              const _Vide(texte: messageErreurGenerique)
+            else if (!charge)
+              Padding(
+                padding: EdgeInsets.all(TablTokens.espaceXl),
+                child: Center(
+                  child: CircularProgressIndicator(color: c.primaire),
                 ),
-              ),
-            ),
+              )
+            else if (demandes.isEmpty && _autres.isEmpty)
+              const _Vide(
+                texte: 'Rien de neuf pour l\'instant.',
+                detail:
+                    'Les j\'aime, les commentaires et les demandes '
+                    'de suivi arriveront ici.',
+              )
+            else ...[
+              if (demandes.isNotEmpty) ...[
+                _section(
+                  context,
+                  demandes.every((d) => d.type == TypeNotification.demandeSuivi)
+                      ? (demandes.length == 1
+                            ? 'Demande de suivi'
+                            : 'Demandes de suivi')
+                      : demandes.length == 1
+                      ? 'Une demande'
+                      : 'Demandes',
+                ),
+                for (final d in demandes) _ligne(d),
+              ],
+              if (nouvelles.isNotEmpty) ...[
+                _section(context, 'Nouvelles'),
+                for (final l in nouvelles) _ligne(l),
+              ],
+              if (avant.isNotEmpty) ...[
+                _section(context, 'Plus tôt'),
+                for (final l in avant) _ligne(l),
+              ],
+            ],
           ],
         ),
       ),
