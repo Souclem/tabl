@@ -21,9 +21,8 @@ class TablApparence extends InheritedNotifier<ValueNotifier<Apparence>> {
       Apparence.sombre;
 
   /// Clair pour de bon ? Charte « verre » (`docs/charte_verre.md`) :
-  /// jamais, toute l'app vit dans la nuit comme la création d'un moment ;
-  /// le réglage Apparence reste en place, sans effet, le temps de comparer
-  /// les chartes.
+  /// jamais, un thème unique : toute l'app vit dans la nuit comme la
+  /// création d'un moment (plus de réglage Apparence).
   static bool claire(BuildContext context) => false;
 
   static void choisir(BuildContext context, Apparence apparence) {

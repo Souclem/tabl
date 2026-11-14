@@ -234,50 +234,6 @@ class _EcranProfilState extends State<EcranProfil>
   late Future<int> _nombreDemandes = widget.abonnementService
       .nombreDemandesEnAttente();
 
-  /// Clair, sombre, ou comme le téléphone.
-  void _choisirApparence() {
-    final actuelle = TablApparence.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: TablCouleurs.of(context).surface,
-      showDragHandle: true,
-      builder: (contexteFeuille) {
-        final c = TablCouleurs.of(contexteFeuille);
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: TablTokens.espaceL,
-                ),
-                child: Text('Apparence', style: c.titre),
-              ),
-              const SizedBox(height: TablTokens.espaceS),
-              for (final apparence in Apparence.values)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: TablTokens.espaceL,
-                  ),
-                  title: Text(apparence.libelle, style: c.corps),
-                  subtitle: Text(apparence.detail, style: c.legende),
-                  trailing: apparence == actuelle
-                      ? Icon(Icons.check_rounded, color: c.primaire)
-                      : null,
-                  onTap: () {
-                    TablApparence.choisir(context, apparence);
-                    Navigator.of(contexteFeuille).pop();
-                  },
-                ),
-              const SizedBox(height: TablTokens.espaceS),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   Future<void> _allerVersAbonnes({required bool ongletAbonnes}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -325,25 +281,8 @@ class _EcranProfilState extends State<EcranProfil>
                       },
                     ),
                   ),
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: TablTokens.espaceL,
-                  ),
-                  leading: Icon(Icons.contrast_rounded, color: c.primaire),
-                  title: Text('Apparence', style: c.corps),
-                  subtitle: Text(
-                    TablApparence.of(context).libelle,
-                    style: c.legende,
-                  ),
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: c.texteDoux,
-                  ),
-                  onTap: () {
-                    Navigator.of(contexteFeuille).pop();
-                    _choisirApparence();
-                  },
-                ),
+                // Charte « verre » : un thème unique, pas de réglage
+                // Apparence.
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: TablTokens.espaceL,

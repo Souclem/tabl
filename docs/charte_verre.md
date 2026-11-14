@@ -17,9 +17,10 @@ ou une forme qui n'est pas ici : en discuter.
 
 ## 1. L'ambiance : toujours la nuit
 
-- Toute l'app vit dans la nuit, comme la caméra et la finalisation. Le
-  réglage Apparence reste affiché mais n'a plus d'effet tant qu'on compare
-  les chartes (`TablApparence.claire` rend toujours `false`).
+- **Un thème unique** : toute l'app vit dans la nuit, comme la caméra et
+  la finalisation. Pas de thème clair à faire ni à maintenir pour cette
+  charte, et plus de réglage Apparence dans les réglages
+  (`TablApparence.claire` rend toujours `false`).
 - Le fond d'un écran principal est `TablFondNuit` : nuit `#06080C`,
   réchauffée en haut à gauche par une lueur brune (`#2E1E10` → `#14100C`).
   Jamais un aplat clair, jamais un fond blanc ou beige.
