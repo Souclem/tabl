@@ -185,15 +185,27 @@ class _Couverture extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ColoredBox(color: c.surface),
+        // Charte « verre » : la photo nette s'efface vers le bas dans la
+        // même photo floutée, derrière tout le profil (TablFondPhoto).
         if (url != null)
-          Image.network(
-            url!,
-            fit: BoxFit.cover,
-            color: Colors.black.withValues(alpha: 0.38),
-            colorBlendMode: BlendMode.darken,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          ),
+          ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.white, Colors.white, Colors.transparent],
+              stops: [0, 0.5, 0.95],
+            ).createShader(rect),
+            child: Image.network(
+              url!,
+              fit: BoxFit.cover,
+              color: Colors.black.withValues(alpha: 0.3),
+              colorBlendMode: BlendMode.darken,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          )
+        else
+          ColoredBox(color: c.surface),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -201,11 +213,10 @@ class _Couverture extends StatelessWidget {
               end: Alignment.bottomCenter,
               colors: [
                 c.fond.withValues(alpha: 0.45),
-                c.fond.withValues(alpha: 0.05),
-                c.fond.withValues(alpha: 0.8),
-                c.fond,
+                c.fond.withValues(alpha: 0),
+                c.fond.withValues(alpha: 0.25),
               ],
-              stops: const [0, 0.3, 0.72, 0.96],
+              stops: const [0, 0.3, 1],
             ),
           ),
         ),

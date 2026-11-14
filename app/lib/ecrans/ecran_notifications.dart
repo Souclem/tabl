@@ -232,30 +232,25 @@ class _EcranNotificationsState extends State<EcranNotifications>
     );
   }
 
-  /// Charte « verre » : une section est un groupe de verre arrondi, ses
-  /// lignes séparées d'un trait ivoire, comme une liste iOS.
+  /// Charte « verre » : chaque notification est sa propre bulle de verre,
+  /// posée sur la photo floutée du fond.
   Widget _groupe(BuildContext context, List<LigneNotification> lignes) {
-    final c = TablCouleurs.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: VerreCamera(
-        arrondi: 22,
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          children: [
-            for (var i = 0; i < lignes.length; i++) ...[
-              if (i > 0)
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 64,
-                  endIndent: 14,
-                  color: c.texte.withValues(alpha: 0.08),
+      child: Column(
+        children: [
+          for (final l in lignes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: VerreCamera(
+                arrondi: 24,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: _ligne(l),
                 ),
-              _ligne(lignes[i]),
-            ],
-          ],
-        ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -275,7 +270,8 @@ class _EcranNotificationsState extends State<EcranNotifications>
           fontSize: 11,
           letterSpacing: 1.5,
           fontWeight: FontWeight.w700,
-          color: c.texte.withValues(alpha: 0.45),
+          color: c.texte.withValues(alpha: 0.7),
+          shadows: const [Shadow(blurRadius: 8, color: Color(0x8C000000))],
         ),
       ),
     );
@@ -313,56 +309,67 @@ class _EcranNotificationsState extends State<EcranNotifications>
           ],
         ),
       ),
-      corps: RefreshIndicator(
-        color: c.primaire,
-        edgeOffset: haut,
-        onRefresh: recharger,
-        child: ListView(
-          padding: EdgeInsets.only(
-            top: haut + TablTokens.espaceS,
-            bottom: MediaQuery.paddingOf(context).bottom + TablTokens.espaceXl,
-          ),
-          children: [
-            if (_erreur && !charge)
-              const _Vide(texte: messageErreurGenerique)
-            else if (!charge)
-              Padding(
-                padding: EdgeInsets.all(TablTokens.espaceXl),
-                child: Center(
-                  child: CircularProgressIndicator(color: c.primaire),
-                ),
-              )
-            else if (demandes.isEmpty && _autres.isEmpty)
-              const _Vide(
-                texte: 'Rien de neuf pour l\'instant.',
-                detail:
-                    'Les j\'aime, les commentaires et les demandes '
-                    'de suivi arriveront ici.',
-              )
-            else ...[
-              if (demandes.isNotEmpty) ...[
-                _section(
-                  context,
-                  demandes.every((d) => d.type == TypeNotification.demandeSuivi)
-                      ? (demandes.length == 1
-                            ? 'Demande de suivi'
-                            : 'Demandes de suivi')
-                      : demandes.length == 1
-                      ? 'Une demande'
-                      : 'Demandes',
-                ),
-                _groupe(context, demandes),
-              ],
-              if (nouvelles.isNotEmpty) ...[
-                _section(context, 'Nouvelles'),
-                _groupe(context, nouvelles),
-              ],
-              if (avant.isNotEmpty) ...[
-                _section(context, 'Plus tôt'),
-                _groupe(context, avant),
+      // La photo du moment le plus récent qu'une notification montre,
+      // floutée derrière la liste.
+      corps: TablFondPhoto(
+        photoUrl: [
+          ...demandes,
+          ..._autres,
+        ].map((l) => l.souvenirPhotoUrl).nonNulls.firstOrNull,
+        child: RefreshIndicator(
+          color: c.primaire,
+          edgeOffset: haut,
+          onRefresh: recharger,
+          child: ListView(
+            padding: EdgeInsets.only(
+              top: haut + TablTokens.espaceS,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom + TablTokens.espaceXl,
+            ),
+            children: [
+              if (_erreur && !charge)
+                const _Vide(texte: messageErreurGenerique)
+              else if (!charge)
+                Padding(
+                  padding: EdgeInsets.all(TablTokens.espaceXl),
+                  child: Center(
+                    child: CircularProgressIndicator(color: c.primaire),
+                  ),
+                )
+              else if (demandes.isEmpty && _autres.isEmpty)
+                const _Vide(
+                  texte: 'Rien de neuf pour l\'instant.',
+                  detail:
+                      'Les j\'aime, les commentaires et les demandes '
+                      'de suivi arriveront ici.',
+                )
+              else ...[
+                if (demandes.isNotEmpty) ...[
+                  _section(
+                    context,
+                    demandes.every(
+                          (d) => d.type == TypeNotification.demandeSuivi,
+                        )
+                        ? (demandes.length == 1
+                              ? 'Demande de suivi'
+                              : 'Demandes de suivi')
+                        : demandes.length == 1
+                        ? 'Une demande'
+                        : 'Demandes',
+                  ),
+                  _groupe(context, demandes),
+                ],
+                if (nouvelles.isNotEmpty) ...[
+                  _section(context, 'Nouvelles'),
+                  _groupe(context, nouvelles),
+                ],
+                if (avant.isNotEmpty) ...[
+                  _section(context, 'Plus tôt'),
+                  _groupe(context, avant),
+                ],
               ],
             ],
-          ],
+          ),
         ),
       ),
     );

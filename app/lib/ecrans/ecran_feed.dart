@@ -493,17 +493,22 @@ class _EcranFeedState extends State<EcranFeed>
           _chargerSignaux(souvenirs);
 
           final candidats = _candidatsATableMaintenant;
-          return _liste(
-            souvenirs,
-            // Règle 11 : seulement à partir de 2 expériences
-            // actives — sinon le signal du post lui-même suffit,
-            // pas la peine d'un module en plus.
-            entete: candidats.length >= 2
-                ? TablRaccourciATableMaintenant(
-                    nombre: candidats.length,
-                    onPresse: _ouvrirSheetATableMaintenant,
-                  )
-                : null,
+          // Charte « verre » : la photo du dernier moment, floutée, derrière
+          // tout le Fil.
+          return TablFondPhoto(
+            photoUrl: souvenirs.first.photoUrl,
+            child: _liste(
+              souvenirs,
+              // Règle 11 : seulement à partir de 2 expériences
+              // actives — sinon le signal du post lui-même suffit,
+              // pas la peine d'un module en plus.
+              entete: candidats.length >= 2
+                  ? TablRaccourciATableMaintenant(
+                      nombre: candidats.length,
+                      onPresse: _ouvrirSheetATableMaintenant,
+                    )
+                  : null,
+            ),
           );
         },
       ),

@@ -1,7 +1,8 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
-import 'souvenirs/verre_camera.dart';
 
 // Charte « verre » (docs/charte_verre.md) : les écrans principaux comme la
 // création d'un moment — la nuit, des surfaces de verre dépoli posées sur ce
@@ -32,36 +33,106 @@ class TablFondNuit extends StatelessWidget {
   }
 }
 
-/// Une barre de verre posée en haut d'un écran : le contenu défile dessous,
-/// flouté, comme sous les feuilles de la création. Elle couvre la zone sûre
-/// (l'heure, l'encoche) puis son [child].
-class TablBarreVerre extends StatelessWidget {
-  const TablBarreVerre({super.key, required this.child});
+/// Le fond d'un écran principal quand il a une photo à montrer : cette
+/// photo, très floutée et assombrie, derrière tout l'écran — comme la
+/// finalisation, où chaque bulle de verre prend la couleur de l'image
+/// dessous. Sans photo (ou le temps qu'elle arrive) : [TablFondNuit].
+class TablFondPhoto extends StatelessWidget {
+  const TablFondPhoto({super.key, required this.photoUrl, this.child});
+
+  final String? photoUrl;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    const nuit = Color(0xFF07111F);
+    final url = photoUrl;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const TablFondNuit(),
+        if (url != null)
+          RepaintBoundary(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+              // Une toute petite image agrandie : déjà floue, et le flou
+              // coûte peu.
+              child: Image.network(
+                url,
+                fit: BoxFit.cover,
+                cacheWidth: 96,
+                filterQuality: FilterQuality.medium,
+                frameBuilder: (context, image, frame, synchrone) =>
+                    AnimatedOpacity(
+                      opacity: synchrone || frame != null ? 1 : 0,
+                      duration: const Duration(milliseconds: 400),
+                      child: image,
+                    ),
+                errorBuilder: (context, erreur, pile) => const SizedBox(),
+              ),
+            ),
+          ),
+        if (url != null)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  nuit.withValues(alpha: 0.42),
+                  nuit.withValues(alpha: 0.5),
+                  nuit.withValues(alpha: 0.7),
+                ],
+              ),
+            ),
+          ),
+        ?child,
+      ],
+    );
+  }
+}
+
+/// Le haut d'un écran principal, comme le haut de la finalisation : pas de
+/// barre, un voile sombre qui s'efface vers le bas, et son [child] (titre,
+/// bulles) posé dessus. Le contenu défile dessous, visible.
+class TablVoileHaut extends StatelessWidget {
+  const TablVoileHaut({super.key, required this.child});
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
-    return ClipRect(
-      child: BackdropFilter(
-        filter: flouVerre,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: c.fond.withValues(alpha: teinteVerre + 0.1),
-            border: Border(
-              bottom: BorderSide(color: c.texte.withValues(alpha: 0.08)),
+    const nuit = Color(0xFF07111F);
+    return Stack(
+      children: [
+        Positioned.fill(
+          bottom: -28,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    nuit.withValues(alpha: 0.78),
+                    nuit.withValues(alpha: 0.55),
+                    nuit.withValues(alpha: 0),
+                  ],
+                  stops: const [0, 0.55, 1],
+                ),
+              ),
             ),
           ),
-          child: SafeArea(bottom: false, child: child),
         ),
-      ),
+        SafeArea(bottom: false, child: child),
+      ],
     );
   }
 }
 
 /// Un écran principal de la charte « verre » : le fond de nuit, le [corps]
-/// qui défile jusque sous la [barre] de verre du haut. Le corps décale son
+/// qui défile jusque sous la [barre] du haut, posée sur un voile comme le
+/// haut de la finalisation (pas de barre pleine largeur). Le corps décale son
 /// début de [haut] (zone sûre + barre) pour que rien n'y soit caché au
 /// départ.
 class TablEcranVerre extends StatelessWidget {
@@ -90,7 +161,7 @@ class TablEcranVerre extends StatelessWidget {
             left: 0,
             right: 0,
             top: 0,
-            child: TablBarreVerre(
+            child: TablVoileHaut(
               child: SizedBox(height: hauteurBarre, child: barre),
             ),
           ),

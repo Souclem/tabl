@@ -431,7 +431,8 @@ class _EcranProfilState extends State<EcranProfil>
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    // Charte « verre » : le profil défile sur le fond de nuit.
+    // Charte « verre » : le profil défile sur sa photo de couverture,
+    // floutée.
     return Scaffold(
       backgroundColor: c.fond,
       body: TablFondNuit(
@@ -447,88 +448,93 @@ class _EcranProfilState extends State<EcranProfil>
             final mesSouvenirs = termine && !snapshot.hasError
                 ? (souvenirs ??= snapshot.data!)
                 : null;
-            return RefreshIndicator(
-              color: c.primaire,
-              edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
-              onRefresh: () async {
-                recharger();
-                await _futurSouvenirs;
-              },
-              child: CustomScrollView(
-                slivers: [
-                  SliverAppBar(
-                    pinned: true,
-                    expandedHeight: TablEnTeteProfil.hauteurDepliee(
-                      context,
-                      avecAction: false,
+            return TablFondPhoto(
+              photoUrl: mesSouvenirs == null
+                  ? null
+                  : photoCouverture(mesSouvenirs),
+              child: RefreshIndicator(
+                color: c.primaire,
+                edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
+                onRefresh: () async {
+                  recharger();
+                  await _futurSouvenirs;
+                },
+                child: CustomScrollView(
+                  slivers: [
+                    SliverAppBar(
+                      pinned: true,
+                      expandedHeight: TablEnTeteProfil.hauteurDepliee(
+                        context,
+                        avecAction: false,
+                      ),
+                      backgroundColor: Colors.transparent,
+                      surfaceTintColor: Colors.transparent,
+                      elevation: 0,
+                      scrolledUnderElevation: 0,
+                      automaticallyImplyLeading: false,
+                      actions: [
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            right: TablTokens.espaceM,
+                          ),
+                          child: TablBoutonVerre(
+                            icone: Icons.tune_rounded,
+                            libelle: 'Réglages',
+                            onPresse: _ouvrirReglages,
+                          ),
+                        ),
+                      ],
+                      flexibleSpace: _EnTete(
+                        utilisateur: widget.utilisateur,
+                        photoUrl: _photoUrl ?? widget.utilisateur.photoUrl,
+                        souvenirs: mesSouvenirs,
+                        compteurs: _compteurs,
+                        nombreDemandes: _nombreDemandes,
+                        onModifier: _modifierProfil,
+                        onAbonnes: () => _allerVersAbonnes(ongletAbonnes: true),
+                        onAbonnements: () =>
+                            _allerVersAbonnes(ongletAbonnes: false),
+                      ),
                     ),
-                    backgroundColor: Colors.transparent,
-                    surfaceTintColor: Colors.transparent,
-                    elevation: 0,
-                    scrolledUnderElevation: 0,
-                    automaticallyImplyLeading: false,
-                    actions: [
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          right: TablTokens.espaceM,
+                    if (!termine)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.all(TablTokens.espaceXl),
+                          child: Center(
+                            child: CircularProgressIndicator(color: c.primaire),
+                          ),
                         ),
-                        child: TablBoutonVerre(
-                          icone: Icons.tune_rounded,
-                          libelle: 'Réglages',
-                          onPresse: _ouvrirReglages,
+                      )
+                    else if (mesSouvenirs == null)
+                      const SliverToBoxAdapter(
+                        child: _MessageListe(texte: messageErreurGenerique),
+                      )
+                    else if (mesSouvenirs.isEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            TablTokens.espaceL - 4,
+                            TablTokens.espaceL,
+                            TablTokens.espaceL - 4,
+                            0,
+                          ),
+                          child: TablInvitationSouvenirs(
+                            titre: 'Votre histoire gastronomique commence ici',
+                            texte:
+                                'Ajoutez vos repas passés : ils se rangent à '
+                                'leur date sur votre profil.',
+                            libelleBouton: 'Retrouver mes souvenirs',
+                            onPresse: _ajouterDesSouvenirs,
+                          ),
                         ),
-                      ),
-                    ],
-                    flexibleSpace: _EnTete(
-                      utilisateur: widget.utilisateur,
-                      photoUrl: _photoUrl ?? widget.utilisateur.photoUrl,
-                      souvenirs: mesSouvenirs,
-                      compteurs: _compteurs,
-                      nombreDemandes: _nombreDemandes,
-                      onModifier: _modifierProfil,
-                      onAbonnes: () => _allerVersAbonnes(ongletAbonnes: true),
-                      onAbonnements: () =>
-                          _allerVersAbonnes(ongletAbonnes: false),
-                    ),
-                  ),
-                  if (!termine)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(TablTokens.espaceXl),
-                        child: Center(
-                          child: CircularProgressIndicator(color: c.primaire),
-                        ),
-                      ),
-                    )
-                  else if (mesSouvenirs == null)
-                    const SliverToBoxAdapter(
-                      child: _MessageListe(texte: messageErreurGenerique),
-                    )
-                  else if (mesSouvenirs.isEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          TablTokens.espaceL - 4,
-                          TablTokens.espaceL,
-                          TablTokens.espaceL - 4,
-                          0,
-                        ),
-                        child: TablInvitationSouvenirs(
-                          titre: 'Votre histoire gastronomique commence ici',
-                          texte:
-                              'Ajoutez vos repas passés : ils se rangent à '
-                              'leur date sur votre profil.',
-                          libelleBouton: 'Retrouver mes souvenirs',
-                          onPresse: _ajouterDesSouvenirs,
-                        ),
-                      ),
-                    )
-                  else
-                    ...slivresJournalEtBilan(mesSouvenirs),
-                  // La barre de navigation flotte par-dessus (voir
-                  // EcranPrincipal).
-                  const SliverToBoxAdapter(child: SizedBox(height: 120)),
-                ],
+                      )
+                    else
+                      ...slivresJournalEtBilan(mesSouvenirs),
+                    // La barre de navigation flotte par-dessus (voir
+                    // EcranPrincipal).
+                    const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                  ],
+                ),
               ),
             );
           },

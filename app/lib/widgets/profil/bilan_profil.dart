@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../souvenirs/verre_camera.dart';
 import '../avatar.dart';
 
 /// Les pièces de l'onglet Bilan d'un profil. Toutes pures : elles
@@ -518,9 +519,11 @@ class TablPastilleCuisine extends StatelessWidget {
       decoration: BoxDecoration(
         color: enAvant
             ? c.primaire.withValues(alpha: 0.14)
-            : Colors.transparent,
+            : c.texte.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
-        border: Border.all(color: enAvant ? c.primaire : c.bordure),
+        border: Border.all(
+          color: enAvant ? c.primaire : c.texte.withValues(alpha: 0.14),
+        ),
       ),
       child: Text(
         texte,
@@ -638,17 +641,16 @@ class _Carte extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Material(
-      color: c.surfaceBasse,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-        side: BorderSide(color: c.surface),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPresse,
-        child: Padding(padding: padding, child: child),
+    // Charte « verre » : une bulle de verre, comme les surfaces de la
+    // finalisation.
+    return VerreCamera(
+      arrondi: TablTokens.arrondiL,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onPresse,
+          child: Padding(padding: padding, child: child),
+        ),
       ),
     );
   }

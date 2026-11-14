@@ -4,8 +4,11 @@ Branche `charte-verre`, depuis le 2026-11-14. Une charte à l'essai : on la
 compare à d'autres, chacune sur sa branche, avant d'en retenir une.
 
 **D'où elle vient** : le parcours de publication (caméra, finalisation,
-feuilles « Où et quand », « Avec qui »…). Style iOS, des bulles, du verre
-dépoli posé sur ce qui défile.
+feuilles « Où et quand », « Avec qui »…). Style iOS : **des éléments en
+bulle, transparents, posés sur une photo**. Une bulle de la finalisation n'a
+pas de couleur à elle : elle prend celle de l'image dessous. C'est ce qui
+fait la charte — du verre sur un aplat uni ne ressemble qu'à une case
+grise.
 
 **Où elle s'applique** : les écrans principaux — Fil, Explorer, Tables,
 Profil, Notifications — et la création d'un moment. Pas encore : les menus
@@ -21,24 +24,31 @@ ou une forme qui n'est pas ici : en discuter.
   la finalisation. Pas de thème clair à faire ni à maintenir pour cette
   charte, et plus de réglage Apparence dans les réglages
   (`TablApparence.claire` rend toujours `false`).
-- Le fond d'un écran principal est `TablFondNuit` : nuit `#06080C`,
-  réchauffée en haut à gauche par une lueur brune (`#2E1E10` → `#14100C`).
-  Jamais un aplat clair, jamais un fond blanc ou beige.
+- **Toujours une photo derrière** : le fond d'un écran principal est
+  `TablFondPhoto`, une photo de l'écran (le dernier moment du Fil, la
+  couverture du profil, une adresse de l'Explorer, le moment d'une
+  notification) très floutée et assombrie. Sans photo, `TablFondNuit` :
+  nuit `#06080C` réchauffée d'une lueur brune. Jamais un aplat clair.
 
 ## 2. Le verre
 
-- **Tout ce qui flotte au-dessus du contenu est en verre**, et le contenu
-  défile dessous : barre du haut, barre de navigation, boutons posés sur une
-  photo, feuilles.
+- **Chaque élément est sa propre bulle** (une notification, une tuile, un
+  bloc du bilan, un bouton), séparée des autres par du vide — jamais une
+  liste collée sur une surface commune, jamais un trait de séparation.
+- **Pas de barre pleine largeur** : en haut, comme sur la finalisation, un
+  voile sombre qui s'efface vers le bas (`TablVoileHaut`), le titre et des
+  ronds de verre posés dessus ; le contenu défile dessous, visible. En bas,
+  la barre de navigation est une capsule qui flotte.
 - La recette, une seule : `flouVerre` (flou 20, couleurs saturées à 1,5)
   puis une teinte nuit `#07111F` — à 36 % (`teinteVerre`) pour une surface
   ou une feuille posée sur une photo, à 46 % pour une barre du haut. Un
   bord ivoire à 12 % (8 % pour le trait sous une barre).
 - Les pièces à utiliser, plutôt que d'en refaire :
-  - `TablEcranVerre` : un écran principal (fond de nuit, barre de verre de
-    64 px sous la zone sûre, corps qui défile dessous et commence à
+  - `TablEcranVerre` : un écran principal (voile du haut de 64 px sous la
+    zone sûre, corps qui défile dessous et commence à
     `TablEcranVerre.haut(context)`) ;
-  - `TablBarreVerre` : une barre de verre seule ;
+  - `TablFondPhoto` : la photo floutée derrière un écran ;
+  - `TablVoileHaut` : le haut d'un écran, sans barre ;
   - `VerreCamera` : une surface de verre (carte, encadré) ;
   - `TablCadreFeuilleCreation` : une feuille ;
   - `TablBoutonVerre` : un bouton rond de 44 px (icône, pastille dorée) ;
@@ -56,11 +66,13 @@ ou une forme qui n'est pas ici : en discuter.
   (ivoire discret : mon cercle ; ivoire franc : j'y suis allé ; verre doré :
   mes proches y retournent). Barre du bas, recherche et en-tête de la
   grille en verre.
-- **Profil** : chiffres dans un bloc de verre, rubriques dans une capsule
-  de verre où une bulle claire glisse, périodes en pastilles de verre (or
-  une fois choisie).
-- **Notifications** : chaque section est un groupe de verre arrondi, ses
-  lignes séparées d'un trait ivoire à 8 %, comme une liste iOS.
+- **Profil** : la couverture nette s'efface dans la même photo floutée,
+  derrière tout le profil ; chiffres dans un bloc de verre, rubriques dans
+  une capsule de verre où une bulle claire glisse, périodes et cuisines en
+  pastilles de verre (or une fois choisie), blocs du bilan en bulles de
+  verre.
+- **Notifications** : chaque notification est sa propre bulle de verre
+  (24 px), les titres de section posés en texte, avec une ombre.
 - **Tables** : fond de nuit, l'icône dans un rond de verre.
 
 ## 3. Les bulles (formes)
@@ -117,7 +129,10 @@ ou une forme qui n'est pas ici : en discuter.
 
 - Toujours lisible : un voile sombre dégradé derrière la zone de texte
   (comme l'en-tête de la finalisation) et une ombre portée légère
-  (flou 10, nuit à 45 %).
+  (flou 8 à 10, noir ou nuit à 45–55 %).
+- Un libellé posé sur une photo est du texte seul, avec son ombre — pas
+  une étiquette (le rail de la finalisation : « Ajouter un mot » puis un
+  rond de verre).
 
 ## 8. Le mouvement
 
@@ -129,7 +144,8 @@ ou une forme qui n'est pas ici : en discuter.
 
 ## Avant de livrer un écran
 
-- Fond de nuit, et ce qui flotte est en verre ?
+- Une photo floutée derrière, et chaque élément est une bulle
+  transparente, sans barre pleine largeur ni trait de séparation ?
 - Une seule police (Instrument Sans), Playfair seulement pour « Tabl. » et
   les « » ?
 - Formes en bulle, pas d'angle vif ?
