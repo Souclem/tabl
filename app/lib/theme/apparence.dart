@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/apparence/apparence.dart';
+import 'tabl_theme.dart';
 import 'tokens.dart';
 
-/// L'apparence choisie, pour tout l'arbre : un écran demande
-/// [TablApparence.claire] ou sa [PaletteExplorer] ; le réglage la change
-/// par [TablApparence.choisir]. Sans elle (tests), tout est sombre.
+/// L'apparence choisie, pour tout l'arbre : le jour (la charte,
+/// [TablCharte]), la nuit, ou comme le téléphone (voir `TablTheme.mode`).
 class TablApparence extends InheritedNotifier<ValueNotifier<Apparence>> {
   const TablApparence({
     super.key,
@@ -18,12 +19,11 @@ class TablApparence extends InheritedNotifier<ValueNotifier<Apparence>> {
           .dependOnInheritedWidgetOfExactType<TablApparence>()
           ?.notifier
           ?.value ??
-      Apparence.sombre;
+      Apparence.automatique;
 
-  /// Clair pour de bon ? Charte « verre » (`docs/charte_verre.md`) :
-  /// jamais, un thème unique : toute l'app vit dans la nuit comme la
-  /// création d'un moment (plus de réglage Apparence).
-  static bool claire(BuildContext context) => false;
+  /// La charte de ce [context] est-elle claire ?
+  static bool claire(BuildContext context) =>
+      !TablCouleurs.of(context).estSombre;
 
   static void choisir(BuildContext context, Apparence apparence) {
     final reglage = context
@@ -33,108 +33,114 @@ class TablApparence extends InheritedNotifier<ValueNotifier<Apparence>> {
   }
 }
 
-/// Sous elle, tout est sombre quel que soit le réglage, tant qu'elle est
-/// [active] (la Constellation : un ciel de nuit). Posée en permanence et
-/// seulement allumée ou éteinte, pour que l'arbre garde sa forme (et la
-/// carte, son état).
-class TablNuitForcee extends InheritedWidget {
-  const TablNuitForcee({super.key, required this.active, required super.child});
-
-  final bool active;
-
-  @override
-  bool updateShouldNotify(TablNuitForcee ancien) => ancien.active != active;
-}
-
-/// Les couleurs de l'Explorer : en clair, celles de la maquette de Martin
-/// (fond de lin, tuiles nuit, braise et ivoire) ; en sombre, les mêmes
-/// tuiles sur le fond nuit du reste de l'app.
-class PaletteExplorer {
-  const PaletteExplorer._({
-    required this.fond,
-    required this.texte,
-    required this.texteDoux,
-    required this.tuileCercle,
-    required this.tuileVous,
-    required this.contourVous,
-    required this.barre,
-    required this.barreBouton,
-    required this.etoile,
-    required this.surface,
-    required this.trait,
-    required this.apercu,
-    required this.action,
-    required this.repliBas,
+/// Sous elle, tout prend les couleurs de la nuit, quelle que soit la
+/// charte : ce qui est posé sur une photo (la caméra, la finalisation, une
+/// couverture) ou sur un ciel (la Constellation). L'accent reste celui de
+/// la charte, dans sa valeur de nuit.
+///
+/// Si [active] est faux, elle ne change rien : on peut la poser en
+/// permanence et seulement l'allumer, pour que l'arbre garde sa forme (et
+/// la carte, son état).
+///
+/// [ecranEntier] : posée sur tout un écran (une visionneuse, la
+/// finalisation), elle passe aussi la barre d'état en clair. Sans lui, la
+/// barre d'état suit la charte (voir `TablApp`).
+class TablNuit extends StatelessWidget {
+  const TablNuit({
+    super.key,
+    this.active = true,
+    this.ecranEntier = false,
+    required this.child,
   });
 
+  final bool active;
+  final bool ecranEntier;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final nuit = Theme(
+      data: active ? TablTheme.nuit() : Theme.of(context),
+      child: child,
+    );
+    if (!active || !ecranEntier) return nuit;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: TablCouleurs.nuit.barreEtat,
+      child: nuit,
+    );
+  }
+}
+
+/// Les couleurs propres à l'Explorer, tirées de celles de la charte (ou de
+/// la nuit, dans la Constellation) : les tuiles posées sur la carte, la
+/// note, la fiche d'un lieu.
+@immutable
+class PaletteExplorer {
+  const PaletteExplorer._(this.c);
+
+  final TablCouleurs c;
+
+  static const charte = PaletteExplorer._(TablCouleurs.charte);
+  static const nuit = PaletteExplorer._(TablCouleurs.nuit);
+
+  /// La palette de ce [context] : celle de la nuit sous un [TablNuit].
+  static PaletteExplorer of(BuildContext context) =>
+      TablCouleurs.of(context).estSombre ? nuit : charte;
+
   /// Le fond de l'écran, et celui qui se voit dans l'encoche des tuiles.
-  final Color fond;
-  final Color texte;
-  final Color texteDoux;
+  Color get fond => c.fond;
+  Color get texte => c.texte;
+  Color get texteDetail => c.texteDetail;
 
-  /// Une adresse de mon cercle.
-  final Color tuileCercle;
+  /// Une adresse de mes abonnements : une tuile de la couleur du texte.
+  Color get tuileCercle => c.estSombre ? c.plein : c.texte;
 
-  /// Une adresse où je suis allé moi aussi.
-  final Color tuileVous;
-  final Color contourVous;
+  /// Là où mes proches retournent : l'accent.
+  Color get tuileRetour => c.accent;
 
-  /// La barre flottante du bas et ses boutons ronds.
-  final Color barre;
-  final Color barreBouton;
+  /// Une adresse où je suis allé moi aussi : une tuile claire, cerclée le
+  /// jour.
+  Color get tuileVous => c.estSombre ? c.texteDoux : c.plein;
+  Color get contourVous => c.estSombre ? Colors.transparent : c.texte;
+
+  /// Les boutons ronds de la barre flottante du bas.
+  Color get barreBouton => c.bord;
 
   /// L'étoile de la note, dans l'encoche.
-  final Color etoile;
+  Color get etoile => c.accentTexte;
 
   /// Les feuilles posées sur l'écran (« Qui y est allé », recherche).
-  final Color surface;
-  final Color trait;
+  Color get surface => c.plein;
+  Color get trait => c.bordFin;
 
-  /// La carte d'aperçu d'un lieu, posée en bas de la carte.
-  final Color apercu;
+  /// La carte d'aperçu d'un lieu, posée en verre sur la carte.
+  Color get apercu => c.verreNav;
 
   /// Les boutons secondaires de cette carte, et le haut du dégradé d'une
   /// photo absente ([repliBas] en est le bas).
-  final Color action;
-  final Color repliBas;
+  Color get action => Color.alphaBlend(c.bordFin, c.fond);
+  Color get repliBas => Color.alphaBlend(c.bordFort, c.fond);
 
-  /// Là où mes proches retournent : la même braise en clair et en sombre.
-  Color get tuileRetour => const Color(0xFFAF4A2C);
+  // --- Sur la carte Mapbox --------------------------------------------------
 
-  static const clair = PaletteExplorer._(
-    fond: Color(0xFFEEE8DD),
-    texte: TablTokens.encre,
-    texteDoux: TablTokens.encreDouce,
-    tuileCercle: Color(0xFF121B2E),
-    tuileVous: Color(0xFFECE4D6),
-    contourVous: TablTokens.encre,
-    barre: TablTokens.encre,
-    barreBouton: Color(0x17F5F0E8),
-    etoile: Color(0xFFB07F2E),
-    surface: TablTokens.papier,
-    trait: Color(0x1407111F),
-    apercu: Color(0xF2FBF8F2),
-    action: Color(0xFFEFE8DB),
-    repliBas: Color(0xFFD9D0BF),
-  );
+  /// Le texte d'une pastille de note, selon la teinte de sa tuile.
+  Color texteSurTuile(String teinte) => switch (teinte) {
+    'retour' => c.surAccent,
+    'vous' => c.estSombre ? c.fond : c.texte,
+    _ => c.estSombre ? c.texte : c.surTexte,
+  };
 
-  static const sombre = PaletteExplorer._(
-    fond: TablTokens.fond,
-    texte: TablTokens.texte,
-    texteDoux: Color(0xFFA7ABB4),
-    tuileCercle: Color(0xFF172033),
-    tuileVous: Color(0xFFECE4D6),
-    contourVous: Color(0x00000000),
-    barre: Color(0xFF1C2230),
-    barreBouton: Color(0x1FF5F0E8),
-    etoile: TablTokens.primaire,
-    surface: Color(0xFF16181E),
-    trait: Color(0x1AF5F0E8),
-    apercu: Color(0xF20F1014),
-    action: Color(0xFF1A1C21),
-    repliBas: Color(0xFF0E1014),
-  );
+  /// Un groupe de lieux : une bulle pleine, son contour et son nombre.
+  Color get groupe => c.plein;
+  Color get groupeContour => c.estSombre ? c.bordFort : c.bord;
+  Color get groupeTexte => c.texte;
 
-  static PaletteExplorer of(BuildContext context) =>
-      TablApparence.claire(context) ? clair : sombre;
+  /// Le tour d'un point de lieu (pas choisi) : il se détache du fond.
+  Color get contourPoint => c.estSombre ? c.fond : c.plein;
+
+  /// L'endroit d'une photo : un rond clair cerclé d'accent.
+  Color get repere => c.estSombre ? c.texte : c.plein;
+
+  /// Le lieu choisi, ma position : l'accent.
+  Color get accent => c.accent;
 }

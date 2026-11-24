@@ -140,7 +140,7 @@ class _EcranClocheState extends State<EcranCloche>
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: TablTokens.fond,
+        backgroundColor: TablCouleurs.of(context).fond,
         body: ListenableBuilder(
           listenable: _suivi,
           builder: (context, _) => TablClochePublication(

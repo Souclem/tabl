@@ -2,52 +2,84 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
-/// Bouton d'action principal : plein, couleur d'accent.
+/// Le bouton d'un écran : en accent pour l'action principale (une seule
+/// par écran), en plein ([secondaire]) pour les autres.
 ///
 /// Passer `onPresse: null` le désactive. Passer `enCours: true` affiche
-/// un indicateur de chargement et empêche les appuis multiples.
+/// un indicateur de chargement et empêche les appuis multiples. Il prend
+/// toute la largeur, sauf si [largeur] dit autre chose.
 class TablBouton extends StatelessWidget {
   const TablBouton({
     super.key,
     required this.libelle,
     this.onPresse,
     this.enCours = false,
+    this.secondaire = false,
+    this.icone,
+    this.largeur = double.infinity,
   });
 
   final String libelle;
   final VoidCallback? onPresse;
   final bool enCours;
 
+  /// En plein (fond `plein`, bord `bord`) plutôt qu'en accent.
+  final bool secondaire;
+  final IconData? icone;
+
+  /// `null` : la largeur du libellé (128 px au moins).
+  final double? largeur;
+
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     final actif = onPresse != null && !enCours;
-
-    return SizedBox(
-      width: double.infinity,
-      height: TablTokens.hauteurControle,
-      child: FilledButton(
-        onPressed: actif ? onPresse : null,
-        style: FilledButton.styleFrom(
-          backgroundColor: c.primaire,
-          foregroundColor: c.texteSurPrimaire,
-          disabledBackgroundColor: c.primaire.withValues(alpha: 0.4),
-          disabledForegroundColor: c.texteSurPrimaire,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
-          ),
-          textStyle: TablTokens.libelleBouton,
+    final texte = secondaire ? c.texte : c.surAccent;
+    final contenu = enCours
+        ? SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2, color: texte),
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icone case final icone?) ...[
+                Icon(icone, size: 20),
+                const SizedBox(width: TablTokens.espaceS),
+              ],
+              Flexible(child: Text(libelle, overflow: TextOverflow.ellipsis)),
+            ],
+          );
+    // Désactivé, le bouton entier pâlit (voir l'opacité) en gardant sa
+    // couleur : pas de seconde teinte « désactivée » par-dessus.
+    final bouton = secondaire
+        ? OutlinedButton(
+            onPressed: actif ? onPresse : null,
+            style: OutlinedButton.styleFrom(disabledForegroundColor: c.texte),
+            child: contenu,
+          )
+        : FilledButton(
+            onPressed: actif ? onPresse : null,
+            style: FilledButton.styleFrom(
+              disabledBackgroundColor: c.accent,
+              disabledForegroundColor: c.surAccent,
+            ),
+            child: contenu,
+          );
+    return AnimatedOpacity(
+      duration: TablTokens.dureeCourte,
+      // Désactivé : le bouton entier pâlit, il garde sa couleur.
+      opacity: onPresse == null ? 0.4 : 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
+          boxShadow: secondaire || onPresse == null ? null : c.ombreBouton,
         ),
-        child: enCours
-            ? SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: c.texteSurPrimaire,
-                ),
-              )
-            : Text(libelle),
+        child: SizedBox(
+          width: largeur,
+          height: TablTokens.hauteurBouton,
+          child: bouton,
+        ),
       ),
     );
   }
@@ -55,23 +87,24 @@ class TablBouton extends StatelessWidget {
 
 /// Habillages disponibles pour [TablBoutonSocial].
 enum TablBoutonSocialStyle {
-  /// Contour neutre, fond transparent — l'habillage historique.
+  /// Contour neutre (`bord`), fond `plein`.
   contour,
 
-  /// Contour et texte dans la couleur d'accent, pour une action de
-  /// création de compte mise en avant sans être un bouton plein.
+  /// Contour et texte dans la couleur d'accent : une action mise en avant
+  /// sans être un bouton plein.
   contourAccent,
 
   /// Fond de la couleur du texte, texte de la couleur du fond : le bouton
-  /// qui tranche sur la page (ivoire en sombre, encre en clair).
+  /// qui tranche sur la page.
   clair,
 
-  /// Fond de surface plein, texte de l'apparence.
+  /// Fond `plein`, sans contour.
   sombre,
 }
 
-/// Bouton d'authentification tierce (Apple, Google, e-mail...) : icône +
-/// libellé, dans l'un des habillages de [TablBoutonSocialStyle].
+/// Bouton d'authentification tierce (Apple, Google, e-mail…) : icône +
+/// libellé, dans l'un des habillages de [TablBoutonSocialStyle]. Toujours
+/// en bulle, de la hauteur d'un bouton.
 class TablBoutonSocial extends StatelessWidget {
   const TablBoutonSocial({
     super.key,
@@ -79,7 +112,6 @@ class TablBoutonSocial extends StatelessWidget {
     required this.icone,
     this.onPresse,
     this.style = TablBoutonSocialStyle.contour,
-    this.pilule = false,
   });
 
   final String libelle;
@@ -87,82 +119,52 @@ class TablBoutonSocial extends StatelessWidget {
   final VoidCallback? onPresse;
   final TablBoutonSocialStyle style;
 
-  /// Coins entièrement arrondis (forme de pilule) plutôt que le rayon
-  /// standard des boutons de formulaire.
-  final bool pilule;
-
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final forme = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(
-        pilule ? TablTokens.hauteurControle / 2 : TablTokens.arrondiS,
+    final (fond, texte, bord) = switch (style) {
+      TablBoutonSocialStyle.clair => (c.texte, c.surTexte, null),
+      TablBoutonSocialStyle.sombre => (c.plein, c.texte, null),
+      TablBoutonSocialStyle.contourAccent => (
+        c.plein,
+        c.accentTexte,
+        c.accentTexte,
       ),
-    );
-    final icone_ = Icon(icone, size: 20);
-    final libelle_ = Text(libelle);
-
-    final bouton = switch (style) {
-      TablBoutonSocialStyle.clair => FilledButton.icon(
-        onPressed: onPresse,
-        icon: icone_,
-        label: libelle_,
-        style: FilledButton.styleFrom(
-          backgroundColor: c.texte,
-          foregroundColor: c.fond,
-          shape: forme,
-          textStyle: TablTokens.libelleBouton,
-        ),
-      ),
-      TablBoutonSocialStyle.sombre => FilledButton.icon(
-        onPressed: onPresse,
-        icon: icone_,
-        label: libelle_,
-        style: FilledButton.styleFrom(
-          backgroundColor: c.surface,
-          foregroundColor: c.texte,
-          shape: forme,
-          textStyle: TablTokens.libelleBouton,
-        ),
-      ),
-      TablBoutonSocialStyle.contourAccent => OutlinedButton.icon(
-        onPressed: onPresse,
-        icon: icone_,
-        label: libelle_,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: c.primaire,
-          side: BorderSide(color: c.primaire),
-          shape: forme,
-          textStyle: TablTokens.libelleBouton,
-        ),
-      ),
-      TablBoutonSocialStyle.contour => OutlinedButton.icon(
-        onPressed: onPresse,
-        icon: icone_,
-        label: libelle_,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: c.texte,
-          side: BorderSide(color: c.bordure),
-          shape: forme,
-          textStyle: TablTokens.libelleBouton,
-        ),
-      ),
+      TablBoutonSocialStyle.contour => (c.plein, c.texte, c.bord),
     };
-
     return SizedBox(
       width: double.infinity,
-      height: TablTokens.hauteurControle,
-      child: bouton,
+      height: TablTokens.hauteurBouton,
+      child: OutlinedButton.icon(
+        onPressed: onPresse,
+        icon: Icon(icone, size: 20),
+        label: Text(libelle),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: fond,
+          foregroundColor: texte,
+          side: bord == null ? BorderSide.none : BorderSide(color: bord),
+        ),
+      ),
     );
   }
 }
 
-/// Bouton discret, sans fond : liens de bas de page, actions secondaires.
+/// Un lien : du texte en accent, sans fond (« Mot de passe oublié ? »,
+/// « Voir tout »). La zone touchable fait 44 px de haut.
 class TablBoutonTexte extends StatelessWidget {
-  const TablBoutonTexte({super.key, required this.libelle, this.onPresse});
+  const TablBoutonTexte({
+    super.key,
+    required this.libelle,
+    this.onPresse,
+    this.discret = false,
+  });
 
   final String libelle;
   final VoidCallback? onPresse;
+
+  /// En `texteDetail` plutôt qu'en accent : une action secondaire
+  /// (« Plus tard », « Annuler »).
+  final bool discret;
 
   @override
   Widget build(BuildContext context) {
@@ -170,13 +172,9 @@ class TablBoutonTexte extends StatelessWidget {
     return TextButton(
       onPressed: onPresse,
       style: TextButton.styleFrom(
-        foregroundColor: c.primaire,
-        textStyle: TablTokens.libelleBouton,
-        padding: const EdgeInsets.symmetric(
-          horizontal: TablTokens.espaceS,
-          vertical: TablTokens.espaceXs,
-        ),
-        minimumSize: Size.zero,
+        foregroundColor: discret ? c.texteDetail : c.accentTexte,
+        padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceXs),
+        minimumSize: const Size(0, TablTokens.tailleRond),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
       child: Text(libelle),
@@ -184,9 +182,9 @@ class TablBoutonTexte extends StatelessWidget {
   }
 }
 
-/// Petit bouton de ligne (« Suivre », « Accepter », « Refuser ») : plein
-/// et doré pour l'action attendue, sinon contour discret. Assez petit
-/// pour tenir à droite d'une ligne de liste. `onPresse: null` le grise.
+/// Petit bouton de ligne (« Suivre », « Accepter », « Refuser »), 32 px :
+/// en accent pour l'action attendue ([plein]), sinon en plein, bordé.
+/// Assez petit pour tenir à droite d'une ligne. `onPresse: null` le grise.
 class TablPetitBouton extends StatelessWidget {
   const TablPetitBouton({
     super.key,
@@ -197,6 +195,8 @@ class TablPetitBouton extends StatelessWidget {
 
   final String libelle;
   final VoidCallback? onPresse;
+
+  /// En accent plutôt qu'en plein.
   final bool plein;
 
   @override
@@ -209,24 +209,28 @@ class TablPetitBouton extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,
+        behavior: HitTestBehavior.opaque,
         child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 150),
-          opacity: onPresse == null ? 0.5 : 1,
-          child: Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: plein ? c.primaire : Colors.transparent,
-              borderRadius: BorderRadius.circular(TablTokens.arrondiS + 2),
-              border: plein ? null : Border.all(color: c.bordure),
-            ),
-            child: Text(
-              libelle,
-              style: c.legende.copyWith(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: plein ? c.texteSurPrimaire : c.texte,
+          duration: TablTokens.dureeCourte,
+          opacity: onPresse == null ? 0.4 : 1,
+          child: Padding(
+            // 32 px dessinés, 44 px touchables.
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Container(
+              height: 32,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: plein ? c.accent : c.plein,
+                borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
+                border: plein ? null : Border.all(color: c.bord),
+              ),
+              child: Text(
+                libelle,
+                style: c.detail.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: plein ? c.surAccent : c.texte,
+                ),
               ),
             ),
           ),

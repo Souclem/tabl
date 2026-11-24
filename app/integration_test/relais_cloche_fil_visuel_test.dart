@@ -4,6 +4,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:app/services/services.dart';
 
 import 'package:app/ecrans/ecran_principal.dart';
+import 'package:app/navigation/fournisseur_services.dart';
+
+import '../test/services/services_simules.dart';
 
 class _FauxAbonnementService implements AbonnementService {
   @override
@@ -71,17 +74,21 @@ void main() {
     final souvenirs = _FauxSouvenirService();
     ResultatCloche? resultat;
     await tester.pumpWidget(
-      MaterialApp(
-        home: EcranPrincipal(
-          authService: _FauxAuthService(),
-          abonnementService: _FauxAbonnementService(),
-          souvenirService: souvenirs,
-          utilisateur: const Utilisateur(
-            id: 'moi',
-            email: 'moi@exemple.com',
-            pseudo: 'moi',
+      FournisseurServices(
+        services: ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: _FauxAbonnementService(),
+          souvenirs: souvenirs,
+        ),
+        child: MaterialApp(
+          home: EcranPrincipal(
+            utilisateur: const Utilisateur(
+              id: 'moi',
+              email: 'moi@exemple.com',
+              pseudo: 'moi',
+            ),
+            ouvrirParcours: (_) async => resultat,
           ),
-          ouvrirParcours: (_) async => resultat,
         ),
       ),
     );

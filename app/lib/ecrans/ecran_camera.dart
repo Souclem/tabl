@@ -26,6 +26,7 @@ class EcranCamera extends StatefulWidget {
     required this.brouillons,
     required this.surContinuer,
     this.brouillon,
+    this.surBrouillon,
     this.positionService,
     this.choisirPhotos = photosDuTelephone,
     this.maintenant,
@@ -38,6 +39,10 @@ class EcranCamera extends StatefulWidget {
   /// Le brouillon repris ; `null` : un nouveau moment, créé à la première
   /// photo.
   final Brouillon? brouillon;
+
+  /// Le brouillon en cours a été créé (à la première photo d'un nouveau
+  /// moment) : le parcours le retient comme ouvert.
+  final ValueChanged<Brouillon>? surBrouillon;
 
   /// « Continuer » : le brouillon est prêt à être complété.
   final void Function(Brouillon brouillon) surContinuer;
@@ -98,6 +103,7 @@ class _EcranCameraState extends State<EcranCamera>
   @override
   void initState() {
     super.initState();
+    _brouillonSignale = widget.brouillon?.id;
     unawaited(widget.camera.demarrer());
     unawaited(_session.actualiserPosition());
   }
@@ -126,6 +132,7 @@ class _EcranCameraState extends State<EcranCamera>
       );
       attente.photoId = brouillon.photos.last.id;
       HapticFeedback.selectionClick();
+      _signalerBrouillon();
     } catch (_) {
       _enAttente.remove(attente);
       if (mounted) {
@@ -138,6 +145,16 @@ class _EcranCameraState extends State<EcranCamera>
     setState(() {
       if (attente.terminee) _enAttente.remove(attente);
     });
+  }
+
+  String? _brouillonSignale;
+
+  /// Une première photo crée le brouillon : on le dit une fois.
+  void _signalerBrouillon() {
+    final actif = _session.actif;
+    if (actif == null || actif.id == _brouillonSignale) return;
+    _brouillonSignale = actif.id;
+    widget.surBrouillon?.call(actif);
   }
 
   void _volTermine(_PhotoEnAttente attente) {
@@ -165,6 +182,7 @@ class _EcranCameraState extends State<EcranCamera>
       if (octets.isEmpty || !mounted) return;
       final photos = await lirePhotos(octets);
       await _session.ajouterImportees(photos);
+      _signalerBrouillon();
       if (!mounted) return;
       _afficherCompteur();
     } catch (_) {
@@ -214,7 +232,7 @@ class _EcranCameraState extends State<EcranCamera>
       'Photo supprimée',
       action: SnackBarAction(
         label: 'Annuler',
-        textColor: TablCouleurs.sombre.primaire,
+        textColor: TablCouleurs.nuit.accent,
         onPressed: () => _restaurerPhoto(id),
       ),
     );
@@ -350,7 +368,7 @@ class _EcranCameraState extends State<EcranCamera>
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: TablSurPhoto.fondVisionneuse,
           body: LayoutBuilder(
             builder: (context, contrainte) {
               final taille = contrainte.biggest;
@@ -376,10 +394,10 @@ class _EcranCameraState extends State<EcranCamera>
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              Colors.black.withValues(alpha: 0.35),
+                              TablSurPhoto.voile.withValues(alpha: 0.35),
                               Colors.transparent,
                               Colors.transparent,
-                              Colors.black.withValues(alpha: 0.45),
+                              TablSurPhoto.voile.withValues(alpha: 0.45),
                             ],
                             stops: const [0, 0.18, 0.72, 1],
                           ),
@@ -392,7 +410,7 @@ class _EcranCameraState extends State<EcranCamera>
                       child: AnimatedBuilder(
                         animation: _eclair,
                         builder: (context, _) => ColoredBox(
-                          color: TablCouleurs.sombre.fond.withValues(
+                          color: TablCouleurs.nuit.fond.withValues(
                             alpha: 0.15 * (1 - _eclair.value),
                           ),
                         ),
@@ -419,7 +437,7 @@ class _EcranCameraState extends State<EcranCamera>
                             ModeFlash.desactive => Icons.flash_off_rounded,
                           },
                           libelle: 'Flash : ${_libelleFlash(_flash)}',
-                          doree: _flash == ModeFlash.active,
+                          enAccent: _flash == ModeFlash.active,
                           onPresse: _changerFlash,
                         ),
                       ],
@@ -549,7 +567,7 @@ class _EcranCameraState extends State<EcranCamera>
 
   Widget _viseur() {
     return ColoredBox(
-      color: Colors.black,
+      color: TablSurPhoto.fondVisionneuse,
       child: ValueListenableBuilder<EtatCamera>(
         valueListenable: widget.camera.etat,
         builder: (context, etat, _) => switch (etat) {

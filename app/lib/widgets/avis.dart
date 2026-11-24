@@ -4,7 +4,7 @@ import '../theme/tokens.dart';
 import 'avatar.dart';
 
 /// Un proche à qui demander un avis : sa tête, son nom, sa dernière
-/// visite, son ressenti, et une coche dorée s'il est choisi.
+/// visite, son ressenti, et une coche d'accent s'il est choisi.
 class TablChoixProche extends StatelessWidget {
   const TablChoixProche({
     super.key,
@@ -37,16 +37,15 @@ class TablChoixProche extends StatelessWidget {
         onTap: onPresse,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          // Choisi : bordé et coché de la couleur du texte (la règle du
+          // choisi).
           decoration: BoxDecoration(
-            color: choisi
-                ? c.primaire.withValues(alpha: 0.08)
-                : c.texte.withValues(alpha: 0.03),
+            color: c.pleinBas,
             borderRadius: BorderRadius.circular(TablTokens.arrondiM),
             border: Border.all(
-              color: choisi
-                  ? c.primaire.withValues(alpha: 0.55)
-                  : c.texte.withValues(alpha: 0.08),
+              color: choisi ? c.texte : c.bord,
+              width: choisi ? 1.5 : 1,
             ),
           ),
           child: Row(
@@ -57,14 +56,8 @@ class TablChoixProche extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      pseudo,
-                      style: c.corps.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: c.texte,
-                      ),
-                    ),
-                    Text(detail, style: c.legende.copyWith(fontSize: 12)),
+                    Text(pseudo, style: c.nom),
+                    Text(detail, style: c.petit.copyWith(color: c.texteDetail)),
                   ],
                 ),
               ),
@@ -78,18 +71,14 @@ class TablChoixProche extends StatelessWidget {
                 height: 22,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: choisi ? c.primaire : Colors.transparent,
+                  color: choisi ? c.texte : null,
                   border: Border.all(
-                    color: choisi ? c.primaire : c.bordure,
+                    color: choisi ? c.texte : c.bordFort,
                     width: 1.5,
                   ),
                 ),
                 child: choisi
-                    ? Icon(
-                        Icons.check_rounded,
-                        size: 14,
-                        color: c.texteSurPrimaire,
-                      )
+                    ? Icon(Icons.check_rounded, size: 14, color: c.surTexte)
                     : null,
               ),
             ],
@@ -100,8 +89,8 @@ class TablChoixProche extends StatelessWidget {
   }
 }
 
-/// Une réponse en un toucher (« 😍 Oui, vas-y ») : grande, dorée quand
-/// on l'a choisie.
+/// Une réponse en un toucher (« 😍 Oui, vas-y ») : grande, teintée
+/// d'accent quand on l'a choisie.
 class TablChoixReponse extends StatelessWidget {
   const TablChoixReponse({
     super.key,
@@ -128,29 +117,28 @@ class TablChoixReponse extends StatelessWidget {
         onTap: onPresse,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          height: 58,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceM),
           decoration: BoxDecoration(
             color: choisie
-                ? c.primaire.withValues(alpha: 0.12)
-                : c.surfaceBasse,
+                ? Color.alphaBlend(
+                    c.accentTexte.withValues(alpha: 0.1),
+                    c.pleinBas,
+                  )
+                : c.pleinBas,
             borderRadius: BorderRadius.circular(TablTokens.arrondiM),
             border: Border.all(
-              color: choisie
-                  ? c.primaire.withValues(alpha: 0.7)
-                  : c.texte.withValues(alpha: 0.08),
+              color: choisie ? c.accentTexte.withValues(alpha: 0.6) : c.bord,
             ),
           ),
           child: Row(
             children: [
               Text(emoji, style: const TextStyle(fontSize: 22)),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Text(
                 libelle,
-                style: c.corps.copyWith(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: choisie ? c.primaire : c.texte,
+                style: c.bouton.copyWith(
+                  color: choisie ? c.accentTexte : c.texte,
                 ),
               ),
             ],

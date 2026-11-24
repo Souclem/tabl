@@ -17,22 +17,23 @@ const Map<String, double> valeurRessentis = {
 
 /// La moyenne des ressentis sur 5, `null` sans aucun ressenti reconnu.
 double? noteSurCinq(Iterable<String> ressentis) {
-  final valeurs = [
-    for (final r in ressentis) ?valeurRessentis[r],
-  ];
+  final valeurs = [for (final r in ressentis) ?valeurRessentis[r]];
   if (valeurs.isEmpty) return null;
   return valeurs.reduce((a, b) => a + b) / valeurs.length;
 }
 
 /// "4,6".
-String noteLisible(double note) =>
-    note.toStringAsFixed(1).replaceAll('.', ',');
+String noteLisible(double note) => note.toStringAsFixed(1).replaceAll('.', ',');
 
 /// "aujourd'hui", "hier", "il y a 3 jours", "il y a 2 semaines", "il y
 /// a 4 mois", "il y a 2 ans".
 String ilYA(DateTime date, DateTime maintenant) {
   final jour = DateTime(date.year, date.month, date.day);
-  final aujourdhui = DateTime(maintenant.year, maintenant.month, maintenant.day);
+  final aujourdhui = DateTime(
+    maintenant.year,
+    maintenant.month,
+    maintenant.day,
+  );
   final jours = aujourdhui.difference(jour).inDays;
   if (jours <= 0) return 'aujourd\'hui';
   if (jours == 1) return 'hier';
@@ -42,6 +43,10 @@ String ilYA(DateTime date, DateTime maintenant) {
   final ans = jours ~/ 365;
   return ans == 1 ? 'il y a un an' : 'il y a $ans ans';
 }
+
+/// « Vous y êtes allé une fois », « Vous y êtes allé 3 fois ».
+String foisOuVousEtesAlle(int fois) =>
+    fois <= 1 ? 'Vous y êtes allé une fois' : 'Vous y êtes allé $fois fois';
 
 /// "Emma la connaît", "Emma et Martin la connaissent", "Emma, Martin +2
 /// la connaissent".
@@ -62,7 +67,7 @@ String quiLaConnait(LieuCarte lieu) {
   return autres > 0 ? '$deux +$autres la connaissent' : '$deux la connaissent';
 }
 
-/// La phrase dorée qui dit pourquoi ce lieu compte : que le cercle y
+/// La phrase en accent qui dit pourquoi ce lieu compte : que le cercle y
 /// revient, qu'il a été un coup de cœur, ou qu'on y est passé tout
 /// récemment. `null` : rien de plus à dire que « qui la connaît ».
 String? signalLieu(LieuCarte lieu, DateTime maintenant) {
@@ -97,7 +102,7 @@ TeinteLieu teinteLieu(LieuCarte lieu) => lieu.visiteParMoi
     : TeinteLieu.cercle;
 
 /// Le nombre de proches au-delà des visages montrés : "+4", jamais plus
-/// de "+10" ([nombreux] : au-delà, la pastille se dore). `null` : tous
+/// de "+10" ([nombreux] : au-delà, la pastille prend l'accent). `null` : tous
 /// les visages sont là.
 ({String texte, bool nombreux})? autresQueLesVisages(LieuCarte lieu) {
   final autres = lieu.amis - lieu.visages.length;
@@ -108,7 +113,9 @@ TeinteLieu teinteLieu(LieuCarte lieu) => lieu.visiteParMoi
 /// La cuisine d'une adresse ("Japonais"), à défaut son quartier ou sa
 /// ville.
 String? cuisineOuLieu(LieuCarte lieu) {
-  if (lieu.categories.isNotEmpty) return libelleCategorie(lieu.categories.first);
+  if (lieu.categories.isNotEmpty) {
+    return libelleCategorie(lieu.categories.first);
+  }
   final quartier = lieu.quartier?.trim();
   if (quartier != null && quartier.isNotEmpty) return quartier;
   return lieu.ville.isEmpty ? null : lieu.ville;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import 'ecran_carte.dart';
 import 'ecran_gerer_table.dart';
 import 'ecran_proposition_table.dart';
@@ -29,10 +30,9 @@ class EcranTable extends StatefulWidget {
   /// Pour la page des restaurants depuis "Voir sur la carte".
   final SouvenirService? souvenirService;
 
-  /// `null` par défaut : construit à la demande à partir de
-  /// `TablBackend.client` (même principe que `EcranPrincipal.carteService`)
-  /// — seulement utilisé pour "Voir sur la carte" et "Garder" en
-  /// "À découvrir", jamais au premier affichage.
+  /// `null` par défaut : celui des services de l'app
+  /// ([FournisseurServices]) — seulement utilisé pour "Voir sur la carte"
+  /// et "Garder" en "À découvrir", jamais au premier affichage.
   final CarteService? carteService;
   final int tabInitial;
 
@@ -96,14 +96,14 @@ class _EcranTableState extends State<EcranTable> {
   }
 
   CarteService get _carteService =>
-      widget.carteService ?? CarteServiceSupabase(TablBackend.client);
+      widget.carteService ?? FournisseurServices.of(context).carte;
 
   void _voirSurLaCarte() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranCarte(
           carteService: _carteService,
-          positionService: PositionServiceGeolocator(),
+          positionService: FournisseurServices.of(context).position,
           tableService: widget.tableService,
           abonnementService: widget.abonnementService,
           souvenirService: widget.souvenirService,
@@ -186,7 +186,7 @@ class _EcranTableState extends State<EcranTable> {
     if (_chargement) {
       return Scaffold(
         backgroundColor: c.fond,
-        body: Center(child: CircularProgressIndicator(color: c.primaire)),
+        body: Center(child: CircularProgressIndicator()),
       );
     }
     final table = _table;
@@ -242,7 +242,7 @@ class _EcranTableState extends State<EcranTable> {
                 children: [
                   TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
                   IconButton(
-                    icon: Icon(Icons.settings_outlined, color: c.texteDoux),
+                    icon: Icon(Icons.settings_outlined, color: c.texteDetail),
                     tooltip: 'Gérer la Table',
                     onPressed: _gererLaTable,
                   ),
@@ -255,7 +255,7 @@ class _EcranTableState extends State<EcranTable> {
               selectionne: _tab,
               onSelection: (i) => setState(() => _tab = i),
             ),
-            Divider(color: c.bordure, height: 1),
+            Divider(color: c.bordFin, height: 1),
             Expanded(child: _contenuTab(table)),
           ],
         ),
@@ -308,14 +308,14 @@ class _EcranTableState extends State<EcranTable> {
                   table.emoji == null
                       ? table.nom
                       : '${table.nom} ${table.emoji}',
-                  style: c.titre,
+                  style: c.titreEcran,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
                   table.nombreMembresActifs == 1
                       ? '1 personne'
                       : '${table.nombreMembresActifs} personnes',
-                  style: c.legende.copyWith(color: c.texteDoux),
+                  style: c.detail.copyWith(color: c.texteDetail),
                 ),
                 TextButton(
                   onPressed: _voirSurLaCarte,
@@ -354,7 +354,7 @@ class _EcranTableState extends State<EcranTable> {
       children: [
         if (_laOuOnRevient.isNotEmpty) ...[
           const SizedBox(height: TablTokens.espaceM),
-          Text('Là où l\'on revient', style: c.sousTitre),
+          Text('Là où l\'on revient', style: c.titreFeuille),
           for (final r in _laOuOnRevient)
             Padding(
               padding: const EdgeInsets.symmetric(
@@ -367,7 +367,7 @@ class _EcranTableState extends State<EcranTable> {
             ),
           const SizedBox(height: TablTokens.espaceM),
         ],
-        Text('Nos moments', style: c.sousTitre),
+        Text('Nos moments', style: c.titreFeuille),
         for (final e in _experiences)
           TablLigneExperienceHistoire(
             photoUrl: e.photoUrl,
@@ -440,7 +440,7 @@ class _EcranTableState extends State<EcranTable> {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceL),
       itemCount: _decouvertes.length,
-      separatorBuilder: (_, _) => Divider(color: c.bordure, height: 1),
+      separatorBuilder: (_, _) => Divider(color: c.bordFin, height: 1),
       itemBuilder: (context, index) {
         final d = _decouvertes[index];
         return TablLigneDecouverte(
@@ -470,7 +470,7 @@ class _EcranTableState extends State<EcranTable> {
             const SizedBox(height: TablTokens.espaceXs),
             Text(
               sousTitre,
-              style: c.legende.copyWith(color: c.texteDoux),
+              style: c.detail.copyWith(color: c.texteDetail),
               textAlign: TextAlign.center,
             ),
           ],
@@ -533,8 +533,8 @@ class _DialogueProposerRestaurantState
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return AlertDialog(
-      backgroundColor: c.surface,
-      title: Text('Proposer un restaurant', style: c.sousTitre),
+      backgroundColor: c.plein,
+      title: Text('Proposer un restaurant', style: c.titreFeuille),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -565,8 +565,8 @@ class _DialogueProposerRestaurantState
                 ).pop((nom: _nom.text.trim(), ville: _ville.text.trim()))
               : null,
           style: FilledButton.styleFrom(
-            backgroundColor: c.primaire,
-            foregroundColor: c.texteSurPrimaire,
+            backgroundColor: c.accent,
+            foregroundColor: c.surAccent,
           ),
           child: const Text('Proposer'),
         ),

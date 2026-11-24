@@ -159,8 +159,8 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
       final confirme = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-          backgroundColor: c.surface,
-          title: Text('Confirmer quand même ?', style: c.sousTitre),
+          backgroundColor: c.plein,
+          title: Text('Confirmer quand même ?', style: c.titreFeuille),
           content: Text(
             'Certains participants ne pourront pas être présents ce jour-là.',
             style: c.corps,
@@ -173,8 +173,8 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
               style: FilledButton.styleFrom(
-                backgroundColor: c.primaire,
-                foregroundColor: c.texteSurPrimaire,
+                backgroundColor: c.accent,
+                foregroundColor: c.surAccent,
               ),
               child: const Text('Confirmer quand même'),
             ),
@@ -238,8 +238,8 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Text(titre, style: c.sousTitre),
+        backgroundColor: c.plein,
+        title: Text(titre, style: c.titreFeuille),
         content: Text(message, style: c.corps),
         actions: [
           TextButton(
@@ -249,8 +249,8 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: c.primaire,
-              foregroundColor: c.texteSurPrimaire,
+              backgroundColor: c.accent,
+              foregroundColor: c.surAccent,
             ),
             child: Text(libelleAction),
           ),
@@ -277,7 +277,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     if (_chargement) {
       return Scaffold(
         backgroundColor: c.fond,
-        body: Center(child: CircularProgressIndicator(color: c.primaire)),
+        body: Center(child: CircularProgressIndicator()),
       );
     }
     final detail = _detail;
@@ -328,10 +328,10 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
                   TablTokens.espaceL,
                 ),
                 children: [
-                  Text(detail.restaurantNom, style: c.titre),
+                  Text(detail.restaurantNom, style: c.titreEcran),
                   Text(
                     '${detail.ville} · Proposé par ${detail.proposePar}',
-                    style: c.legende.copyWith(color: c.texteDoux),
+                    style: c.detail.copyWith(color: c.texteDetail),
                   ),
                   const SizedBox(height: TablTokens.espaceM),
                   ..._corpsSelonEtat(detail),
@@ -405,12 +405,12 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
             child: OutlinedButton(
               onPressed: () => _repondre(true),
               style: OutlinedButton.styleFrom(
-                backgroundColor: detail.monInteret == true ? c.primaire : null,
+                backgroundColor: detail.monInteret == true ? c.accent : null,
                 foregroundColor: detail.monInteret == true
-                    ? c.texteSurPrimaire
+                    ? c.surAccent
                     : c.texte,
                 side: BorderSide(
-                  color: detail.monInteret == true ? c.primaire : c.bordure,
+                  color: detail.monInteret == true ? c.accent : c.bord,
                 ),
               ),
               child: const Text('GO'),
@@ -421,12 +421,12 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
             child: OutlinedButton(
               onPressed: () => _repondre(false),
               style: OutlinedButton.styleFrom(
-                backgroundColor: detail.monInteret == false ? c.primaire : null,
+                backgroundColor: detail.monInteret == false ? c.accent : null,
                 foregroundColor: detail.monInteret == false
-                    ? c.texteSurPrimaire
+                    ? c.surAccent
                     : c.texte,
                 side: BorderSide(
-                  color: detail.monInteret == false ? c.primaire : c.bordure,
+                  color: detail.monInteret == false ? c.accent : c.bord,
                 ),
               ),
               child: const Text('Je passe'),
@@ -489,7 +489,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     final blocs = <Widget>[
       Text(
         '${detail.progressionSoumis}/${detail.progressionEligibles} ont répondu',
-        style: c.legende.copyWith(color: c.texteDoux),
+        style: c.detail.copyWith(color: c.texteDetail),
       ),
       const SizedBox(height: TablTokens.espaceS),
     ];
@@ -542,7 +542,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
         blocs.add(
           Text(
             'En attente de confirmation de ${detail.proposePar}.',
-            style: c.legende.copyWith(color: c.texteDoux),
+            style: c.detail.copyWith(color: c.texteDetail),
           ),
         );
       }
@@ -552,7 +552,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
       );
       if (detail.parMoi) {
         blocs.add(const SizedBox(height: TablTokens.espaceS));
-        blocs.add(Text('Meilleurs compromis', style: c.sousTitre));
+        blocs.add(Text('Meilleurs compromis', style: c.titreFeuille));
         for (final candidat in detail.meilleursCompromis) {
           blocs.add(_ligneResultat(candidat, detail, compromis: true));
         }
@@ -567,7 +567,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
         blocs.add(
           Text(
             '${detail.proposePar} peut proposer de nouvelles dates.',
-            style: c.legende.copyWith(color: c.texteDoux),
+            style: c.detail.copyWith(color: c.texteDetail),
           ),
         );
       }
@@ -604,10 +604,10 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
   List<Widget> _selecteurParticipant() {
     final c = TablCouleurs.of(context);
     return [
-      Text('Vos disponibilités', style: c.sousTitre),
+      Text('Vos disponibilités', style: c.titreFeuille),
       Text(
         'Sélectionnez tous les jours où vous êtes disponible.',
-        style: c.legende,
+        style: c.detail,
       ),
       const SizedBox(height: TablTokens.espaceS),
       TablCalendrierJours(
@@ -648,7 +648,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     return [
       Text(texte, style: c.corps),
       if (confirmation.heure == null) ...[
-        Text('Heure à confirmer', style: c.legende),
+        Text('Heure à confirmer', style: c.detail),
         if (detail.parMoi) ...[
           const SizedBox(height: TablTokens.espaceXs),
           TablBoutonTexte(
@@ -679,7 +679,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
   List<Widget> _blocOrganisationApercu(DetailProposition detail) {
     final c = TablCouleurs.of(context);
     return [
-      Divider(color: c.bordure),
+      Divider(color: c.bordFin),
       const SizedBox(height: TablTokens.espaceS),
       Row(
         children: [
@@ -688,7 +688,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
               detail.nombreMessages == 0
                   ? 'Organisation'
                   : 'Organisation · ${detail.nombreMessages} message${detail.nombreMessages > 1 ? "s" : ""}',
-              style: c.sousTitre,
+              style: c.titreFeuille,
             ),
           ),
           TablBoutonTexte(libelle: 'Discuter', onPresse: _ouvrirOrganisation),

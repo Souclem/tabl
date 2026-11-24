@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
 
@@ -49,7 +50,7 @@ class TablFeuilleCarnet extends StatelessWidget {
             width: 38,
             height: 5,
             decoration: BoxDecoration(
-              color: c.texte.withValues(alpha: 0.15),
+              color: c.bordFort,
               borderRadius: BorderRadius.circular(3),
             ),
           ),
@@ -60,10 +61,7 @@ class TablFeuilleCarnet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                'Filtres',
-                style: c.titreAffichage.copyWith(fontSize: 25, color: c.texte),
-              ),
+              Text('Filtres', style: c.titreEcran.copyWith(color: c.texte)),
               const SizedBox(width: 10),
               Expanded(
                 child: compte == null
@@ -72,22 +70,20 @@ class TablFeuilleCarnet extends StatelessWidget {
                         compte,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: c.titreSerif.copyWith(
-                          fontSize: 17,
-                          fontStyle: FontStyle.italic,
-                          color: c.texteDoux,
+                        style: c.corps.copyWith(
+                          color: c.texteDetail,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
               ),
               TextButton(
                 onPressed: onFermer,
-                style: TextButton.styleFrom(foregroundColor: c.texteDoux),
+                style: TextButton.styleFrom(foregroundColor: c.texteDetail),
                 child: Text(
                   'Fermer',
                   style: c.corps.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: c.texteDoux,
+                    color: c.texteDetail,
                   ),
                 ),
               ),
@@ -101,8 +97,7 @@ class TablFeuilleCarnet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < lignes.length; i++) ...[
-                  if (i > 0)
-                    Divider(height: 1, color: c.texte.withValues(alpha: 0.08)),
+                  if (i > 0) Divider(height: 1, color: c.bordFin),
                   lignes[i],
                 ],
               ],
@@ -111,9 +106,7 @@ class TablFeuilleCarnet extends StatelessWidget {
         ),
         DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: c.texte.withValues(alpha: 0.08)),
-            ),
+            border: Border(top: BorderSide(color: c.bordFin)),
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
@@ -121,14 +114,14 @@ class TablFeuilleCarnet extends StatelessWidget {
               children: [
                 TextButton(
                   onPressed: onToutEffacer,
-                  style: TextButton.styleFrom(foregroundColor: c.texteDoux),
+                  style: TextButton.styleFrom(foregroundColor: c.texteDetail),
                   child: Text(
                     'Tout effacer',
                     style: c.corps.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: c.texteDoux.withValues(
-                        alpha: onToutEffacer == null ? 0.35 : 1,
-                      ),
+                      color: onToutEffacer == null
+                          ? c.texteEteint
+                          : c.texteDetail,
                     ),
                   ),
                 ),
@@ -144,7 +137,7 @@ class TablFeuilleCarnet extends StatelessWidget {
                   ),
                   child: Text(
                     libelleVoir,
-                    style: TablTokens.libelleBouton.copyWith(
+                    style: TablTokens.bouton.copyWith(
                       color: c.fond,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -160,7 +153,7 @@ class TablFeuilleCarnet extends StatelessWidget {
 }
 
 /// Un filtre sur une ligne : son nom, sa valeur à droite, un chevron ;
-/// un toucher déplie de quoi le régler ([contenu]). Un point doré dit
+/// un toucher déplie de quoi le régler ([contenu]). Un point d'accent dit
 /// qu'il est actif.
 class TablLigneCarnet extends StatelessWidget {
   const TablLigneCarnet({
@@ -201,21 +194,14 @@ class TablLigneCarnet extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 54),
               child: Row(
                 children: [
-                  Text(
-                    libelle,
-                    style: c.corps.copyWith(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: c.texte,
-                    ),
-                  ),
+                  Text(libelle, style: c.nom),
                   if (actif)
                     Container(
                       margin: const EdgeInsets.only(left: 7, bottom: 2),
                       width: 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: c.primaire,
+                        color: c.accentTexte,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -226,10 +212,9 @@ class TablLigneCarnet extends StatelessWidget {
                       textAlign: TextAlign.right,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: c.corps.copyWith(
-                        fontSize: 14.5,
+                      style: c.pastille.copyWith(
                         fontWeight: actif ? FontWeight.w600 : FontWeight.w400,
-                        color: actif ? c.texte : c.texteDoux,
+                        color: actif ? c.texte : c.texteDetail,
                       ),
                     ),
                   ),
@@ -241,7 +226,7 @@ class TablLigneCarnet extends StatelessWidget {
                     child: Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 20,
-                      color: c.texteDoux,
+                      color: c.texteDetail,
                     ),
                   ),
                 ],
@@ -291,34 +276,30 @@ class TablInterrupteurCarnet extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 54),
           child: Row(
             children: [
-              Expanded(
-                child: Text(
-                  libelle,
-                  style: c.corps.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: c.texte,
-                  ),
-                ),
-              ),
+              Expanded(child: Text(libelle, style: c.nom)),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 width: 46,
                 height: 28,
                 padding: const EdgeInsets.all(3),
                 alignment: actif ? Alignment.centerRight : Alignment.centerLeft,
+                // Un interrupteur : la piste de la couleur du texte une fois
+                // activé (la règle du choisi), le pouce par-dessus.
                 decoration: BoxDecoration(
-                  color: actif ? c.texte : c.bordure,
+                  color: actif ? c.texte : c.bordFort,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Container(
                   width: 22,
                   height: 22,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: c.surTexte,
                     shape: BoxShape.circle,
                     boxShadow: [
-                      BoxShadow(color: Color(0x33000000), blurRadius: 3),
+                      BoxShadow(
+                        color: c.matiere.ombre.withValues(alpha: 0.2),
+                        blurRadius: 3,
+                      ),
                     ],
                   ),
                 ),
@@ -371,26 +352,19 @@ class TablSegmentsCarnet extends StatelessWidget {
                     height: 38,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: i == choisi ? c.surface : Colors.transparent,
+                      color: i == choisi
+                          ? c.plein
+                          : c.plein.withValues(alpha: 0),
                       borderRadius: BorderRadius.circular(13),
-                      boxShadow: i == choisi
-                          ? [
-                              BoxShadow(
-                                color: c.texte.withValues(alpha: 0.14),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ]
-                          : null,
+                      boxShadow: i == choisi ? c.ombreCarte : null,
                     ),
                     child: Text(
                       options[i],
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: c.legende.copyWith(
-                        fontSize: 13.5,
+                      style: c.detail.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: i == choisi ? c.texte : c.texteDoux,
+                        color: i == choisi ? c.texte : c.texteDetail,
                       ),
                     ),
                   ),
@@ -477,8 +451,7 @@ class TablTuilesCarnet extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         options[i].libelle,
-                        style: c.legende.copyWith(
-                          fontSize: 11.5,
+                        style: c.petit.copyWith(
                           fontWeight: FontWeight.w600,
                           color: _encreChoix(c, choisies.contains(i)),
                         ),
@@ -543,13 +516,13 @@ class TablRechercheProche extends StatelessWidget {
           height: 44,
           padding: const EdgeInsets.only(left: 14, right: 4),
           decoration: BoxDecoration(
-            color: c.surfaceBasse,
+            color: c.pleinBas,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: c.texte.withValues(alpha: 0.12)),
+            border: Border.all(color: c.bord),
           ),
           child: Row(
             children: [
-              Icon(Icons.search_rounded, size: 18, color: c.texteDoux),
+              Icon(Icons.search_rounded, size: 18, color: c.texteDetail),
               const SizedBox(width: 9),
               Expanded(
                 child: TextField(
@@ -557,18 +530,11 @@ class TablRechercheProche extends StatelessWidget {
                   onChanged: onChanged,
                   autocorrect: false,
                   cursorColor: c.texte,
-                  style: c.corps.copyWith(fontSize: 16, color: c.texte),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    hintText: 'Chercher un proche',
-                    hintStyle: c.corps.copyWith(
-                      fontSize: 16,
-                      color: c.texteDoux,
-                    ),
+                  style: c.saisie,
+                  decoration: TablTheme.champNu(
+                    indication: 'Chercher un proche',
+                    styleIndication: c.saisieIndication,
+                    marge: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
               ),
@@ -580,7 +546,11 @@ class TablRechercheProche extends StatelessWidget {
                     controleur.clear();
                     onChanged('');
                   },
-                  icon: Icon(Icons.close_rounded, size: 16, color: c.texteDoux),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: c.texteDetail,
+                  ),
                 ),
             ],
           ),
@@ -590,10 +560,7 @@ class TablRechercheProche extends StatelessWidget {
         if (aide != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(2, 8, 2, 2),
-            child: Text(
-              aide!,
-              style: c.legende.copyWith(fontSize: 12.5, color: c.texteDoux),
-            ),
+            child: Text(aide!, style: c.petit.copyWith(color: c.texteDetail)),
           ),
       ],
     );
@@ -609,7 +576,7 @@ class _LigneProche extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = proche;
     final c = TablCouleurs.of(context);
-    final style = c.corps.copyWith(fontWeight: FontWeight.w600);
+    final style = c.nom;
     final n = p.lettresSoulignees.clamp(0, p.pseudo.length);
     return Semantics(
       button: true,
@@ -633,7 +600,7 @@ class _LigneProche extends StatelessWidget {
                         text: p.pseudo.substring(0, n),
                         style: TextStyle(
                           decoration: TextDecoration.underline,
-                          decorationColor: c.primaire,
+                          decorationColor: c.accentTexte,
                           decorationThickness: 2,
                         ),
                       ),
@@ -686,10 +653,9 @@ class _Pastille extends StatelessWidget {
             children: [
               Text(
                 libelle,
-                style: c.legende.copyWith(
-                  fontSize: 14,
+                style: c.pastille.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: choisie ? c.fond : c.texte,
+                  color: choisie ? c.surTexte : c.texte,
                 ),
               ),
             ],
@@ -702,9 +668,10 @@ class _Pastille extends StatelessWidget {
 
 BoxDecoration _fondChoix(TablCouleurs c, bool choisi, double arrondi) =>
     BoxDecoration(
-      color: choisi ? c.texte : c.surfaceBasse,
+      color: choisi ? c.texte : c.pleinBas,
       borderRadius: BorderRadius.circular(arrondi),
-      border: choisi ? null : Border.all(color: c.bordure),
+      border: choisi ? null : Border.all(color: c.bord),
     );
 
-Color _encreChoix(TablCouleurs c, bool choisi) => choisi ? c.fond : c.texteDoux;
+Color _encreChoix(TablCouleurs c, bool choisi) =>
+    choisi ? c.surTexte : c.texteDetail;

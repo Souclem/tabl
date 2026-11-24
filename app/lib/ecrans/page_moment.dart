@@ -11,16 +11,18 @@ import 'gestion_commentaires.dart';
 ///
 /// Les actions sont celles de l'écran qui l'ouvre (réagir, enregistrer…) :
 /// la page n'en garde qu'une copie locale pour s'afficher à jour tout de
-/// suite, l'écran derrière fait le vrai travail. Les commentaires, eux,
-/// se lisent et s'écrivent ici même, sous le moment.
+/// suite, l'écran derrière fait le vrai travail et rend `false` si le
+/// réseau a refusé — la page revient alors à l'état d'avant, comme la
+/// liste. Les commentaires, eux, se lisent et s'écrivent ici même, sous
+/// le moment.
 Future<void> ouvrirPageMoment(
   BuildContext context, {
   required SouvenirFeed souvenir,
   required Object cleHero,
   required SouvenirService souvenirService,
-  required Future<void> Function(SouvenirFeed) onReagir,
+  required Future<bool> Function(SouvenirFeed) onReagir,
   required void Function(SouvenirFeed) onOuvrirLieu,
-  Future<void> Function(SouvenirFeed)? onEnregistrer,
+  Future<bool> Function(SouvenirFeed)? onEnregistrer,
   void Function(SouvenirFeed)? onOptions,
   void Function(PersonnePresente)? onOuvrirPersonne,
 }) {
@@ -66,9 +68,9 @@ class _PageMoment extends StatefulWidget {
   final SouvenirFeed souvenir;
   final Object cleHero;
   final SouvenirService souvenirService;
-  final Future<void> Function(SouvenirFeed) onReagir;
+  final Future<bool> Function(SouvenirFeed) onReagir;
   final void Function(SouvenirFeed) onOuvrirLieu;
-  final Future<void> Function(SouvenirFeed)? onEnregistrer;
+  final Future<bool> Function(SouvenirFeed)? onEnregistrer;
   final void Function(SouvenirFeed)? onOptions;
   final void Function(PersonnePresente)? onOuvrirPersonne;
 
@@ -93,22 +95,26 @@ class _PageMomentState extends State<_PageMoment>
     return (id, pseudo) => ouvrir(PersonnePresente(id: id, pseudo: pseudo));
   }
 
-  void _reagir() {
-    final avant = _souvenir;
-    final reagit = !avant.jaiReagi;
-    setState(() {
-      _souvenir = avant.copierAvec(
-        jaiReagi: reagit,
-        nombreReactions: avant.nombreReactions + (reagit ? 1 : -1),
-      );
-    });
-    widget.onReagir(avant);
-  }
+  Future<void> _reagir() =>
+      _geste(_souvenir.reactionBasculee(), widget.onReagir);
 
-  void _enregistrer() {
+  Future<void> _enregistrer() => _geste(
+    _souvenir.copierAvec(estEnvie: !_souvenir.estEnvie),
+    widget.onEnregistrer!,
+  );
+
+  /// Affiche [apres] tout de suite ; si l'écran derrière dit que le
+  /// réseau a refusé, revient à l'état d'avant.
+  Future<void> _geste(
+    SouvenirFeed apres,
+    Future<bool> Function(SouvenirFeed) enregistrer,
+  ) async {
     final avant = _souvenir;
-    setState(() => _souvenir = avant.copierAvec(estEnvie: !avant.estEnvie));
-    widget.onEnregistrer!(avant);
+    setState(() => _souvenir = apres);
+    final enregistre = await enregistrer(avant);
+    if (!enregistre && mounted && identical(_souvenir, apres)) {
+      setState(() => _souvenir = avant);
+    }
   }
 
   @override

@@ -1,195 +1,219 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/apparence.dart';
 import '../../theme/tokens.dart';
-import '../souvenirs/verre_camera.dart';
-import 'recherche_explorer.dart';
+import '../verre.dart';
 
-/// La barre qui flotte en bas de l'Explorer (maquette de Martin) :
-/// « Rechercher » en grand, les filtres avec le nombre d'actifs, et le
-/// choix entre la carte et la grille.
+/// Une vue de l'Explorer, dans la capsule de la barre du haut :
+/// « Abonnements » et sa carte, « Envies » et son marque-page…
+/// [accent] : son icône en accent (l'étincelle de la Constellation).
+typedef VueBarreExplorer = ({String libelle, IconData icone, bool accent});
+
+/// La barre du haut de l'Explorer, sur une ligne : les filtres, la
+/// recherche, puis les vues (Abonnements, Envies, Mes adresses,
+/// Constellation). Les filtres, un rond, ne bougent pas. Au repos, la
+/// recherche n'est qu'un rond avec sa loupe et les vues prennent le reste :
+/// seule la vue choisie dit son nom, les autres sont des icônes. Quand on
+/// cherche ([rechercheOuverte]), la recherche s'allonge et les vues se
+/// rangent en un rond, l'icône de la vue choisie ; le toucher referme la
+/// recherche.
+///
+/// La même barre sert à l'Explorer et à la page de recherche (qui y pose
+/// son champ, [champ]), pour que l'une se fonde dans l'autre.
 ///
 /// Composant pur : les gestes repartent par leurs callbacks.
-class TablBarreExplorer extends StatelessWidget {
-  const TablBarreExplorer({
+class TablBarreHautExplorer extends StatelessWidget {
+  const TablBarreHautExplorer({
     super.key,
+    required this.rechercheOuverte,
     required this.onRechercher,
     required this.onFiltres,
-    required this.enGrille,
-    required this.onChoisirVue,
+    required this.vues,
+    required this.vueChoisie,
+    required this.onVue,
     this.filtresActifs = 0,
+    this.champ,
   });
 
+  final bool rechercheOuverte;
+
+  /// Un tap sur la recherche ; quand elle a son [champ] (sur la page de
+  /// recherche), seulement sur la loupe, pour la refermer.
   final VoidCallback onRechercher;
   final VoidCallback onFiltres;
+
+  final List<VueBarreExplorer> vues;
+  final int vueChoisie;
+
+  /// Une vue touchée ; recherche ouverte, le rond des vues rend la vue
+  /// choisie (pour refermer la recherche).
+  final ValueChanged<int> onVue;
   final int filtresActifs;
-  final bool enGrille;
 
-  /// `true` : la grille ; `false` : la carte.
-  final ValueChanged<bool> onChoisirVue;
+  /// Le champ de saisie, sur la page de recherche ; `null` : « Rechercher ».
+  final Widget? champ;
 
-  static const _courbe = Cubic(0.2, 1.15, 0.3, 1);
+  static const _rond = TablTokens.hauteurControle;
+  static const _espace = TablTokens.espaceS;
+  static const _duree = Duration(milliseconds: 420);
+  static const _courbe = Cubic(0.32, 1.12, 0.3, 1);
 
   @override
   Widget build(BuildContext context) {
-    final palette = PaletteExplorer.of(context);
-    // Charte « verre » : la barre est une capsule de verre, la grille ou la
-    // carte floutées dessous.
-    const c = TablCouleurs.sombre;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: TablTokens.encre.withValues(alpha: 0.32),
-            blurRadius: 30,
-            offset: const Offset(0, 12),
+    return LayoutBuilder(
+      builder: (context, contraintes) {
+        // Ce que laissent les deux ronds : à la recherche ouverte, ou aux
+        // vues au repos.
+        final grand = contraintes.maxWidth - 2 * _rond - 2 * _espace;
+        final recherche = rechercheOuverte ? grand : _rond;
+        final largeurVues = rechercheOuverte ? _rond : grand;
+        return SizedBox(
+          height: _rond,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                width: _rond,
+                height: _rond,
+                child: _Filtres(actifs: filtresActifs, onPresse: onFiltres),
+              ),
+              AnimatedPositioned(
+                duration: _duree,
+                curve: _courbe,
+                left: _rond + _espace,
+                top: 0,
+                bottom: 0,
+                width: recherche,
+                child: _Recherche(
+                  largeurOuverte: grand,
+                  champ: champ,
+                  onPresse: onRechercher,
+                ),
+              ),
+              AnimatedPositioned(
+                duration: _duree,
+                curve: _courbe,
+                left: _rond + recherche + 2 * _espace,
+                top: 0,
+                bottom: 0,
+                width: largeurVues,
+                child: _Vues(
+                  vues: vues,
+                  choisie: vueChoisie,
+                  rond: rechercheOuverte,
+                  largeur: largeurVues,
+                  onVue: onVue,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: BackdropFilter(
-          filter: flouVerre,
-          child: Container(
-            height: 60,
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: c.fond.withValues(alpha: teinteVerre + 0.1),
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: c.texte.withValues(alpha: 0.12)),
-            ),
+        );
+      },
+    );
+  }
+}
+
+/// La capsule des vues : la vue choisie, sur un fond plein, dit son nom ;
+/// les autres ne montrent que leur icône. En rond ([rond]), seule
+/// l'icône de la vue choisie reste.
+class _Vues extends StatelessWidget {
+  const _Vues({
+    required this.vues,
+    required this.choisie,
+    required this.rond,
+    required this.largeur,
+    required this.onVue,
+  });
+
+  final List<VueBarreExplorer> vues;
+  final int choisie;
+  final bool rond;
+  final double largeur;
+  final ValueChanged<int> onVue;
+
+  static const _marge = 4.0;
+  static const _icone = 36.0;
+  static const _iconeMin = 28.0;
+  static const _duree = Duration(milliseconds: 420);
+  // Sans rebond : une largeur ou une ombre ne passe jamais sous zéro.
+  static const _courbe = Curves.easeOutCubic;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    final interieur = largeur - 2 * _marge - 2;
+    final n = vues.length;
+    // La place qu'il faut au nom de la vue choisie, à sa vraie taille ; s'il
+    // manque de place, les icônes des autres se serrent un peu, et s'il en
+    // manque encore, la vue choisie n'est plus qu'une icône plutôt qu'un nom
+    // illisible.
+    final nom = TextPainter(
+      text: TextSpan(text: vues[choisie].libelle, style: _Segment.styleNom(c)),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final besoin = _Segment.horsNom + nom.width;
+    nom.dispose();
+    var icone = n < 2
+        ? _icone
+        : ((interieur - besoin) / (n - 1)).clamp(_iconeMin, _icone);
+    var largeurChoisie = (interieur - (n - 1) * icone).clamp(
+      icone,
+      double.infinity,
+    );
+    final nomVisible = largeurChoisie >= besoin * 0.88;
+    // Sans son nom, la vue choisie n'a pas à être plus large : toutes se
+    // partagent la place.
+    if (!nomVisible) icone = largeurChoisie = interieur / n;
+    return _Capsule(
+      child: Padding(
+        padding: const EdgeInsets.all(_marge),
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.centerLeft,
+            minWidth: 0,
+            maxWidth: double.infinity,
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    label: 'Rechercher',
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      onTap: onRechercher,
-                      child: Hero(
-                        tag: heroRechercheExplorer,
-                        flightShuttleBuilder: TablPiluleRecherche.enVol,
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: SizedBox(
-                            height: 50,
-                            child: TablPiluleRecherche(
-                              contenu: Text(
-                                'Rechercher',
-                                maxLines: 1,
-                                style: TablTokens.corps.copyWith(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: TablTokens.texte,
-                                ),
-                              ),
-                            ),
-                          ),
+                for (var i = 0; i < n; i++)
+                  // En rond, les autres vues, repliées, ne se touchent ni ne
+                  // se lisent.
+                  if (rond && i != choisie)
+                    ExcludeSemantics(
+                      child: IgnorePointer(
+                        child: _Segment(
+                          vue: vues[i],
+                          choisie: false,
+                          largeur: 0,
+                          avecNom: false,
+                          libelle: vues[i].libelle,
+                          couleurs: c,
+                          onPresse: () {},
+                          duree: _duree,
+                          courbe: _courbe,
                         ),
                       ),
+                    )
+                  else
+                    _Segment(
+                      vue: vues[i],
+                      choisie: i == choisie,
+                      // En rond, seule la vue choisie reste ; au repos, elle
+                      // prend ce que laissent les icônes des autres.
+                      largeur: rond
+                          ? (i == choisie ? interieur.clamp(0, _icone) : 0)
+                          : (i == choisie ? largeurChoisie : icone),
+                      avecNom: !rond && i == choisie && nomVisible,
+                      fondChoisi: !rond && i == choisie,
+                      libelle: rond ? 'Fermer la recherche' : vues[i].libelle,
+                      couleurs: c,
+                      onPresse: () => onVue(i),
+                      duree: _duree,
+                      courbe: _courbe,
                     ),
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Semantics(
-                  button: true,
-                  label: filtresActifs == 0
-                      ? 'Filtres'
-                      : 'Filtres, $filtresActifs actifs',
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: onFiltres,
-                    child: Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: palette.barreBouton,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          const Icon(
-                            Icons.tune_rounded,
-                            size: 21,
-                            color: TablTokens.texte,
-                          ),
-                          if (filtresActifs > 0)
-                            Positioned(
-                              top: 7,
-                              right: 7,
-                              child: Container(
-                                constraints: const BoxConstraints(minWidth: 16),
-                                height: 16,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: TablTokens.primaire,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  '$filtresActifs',
-                                  style: TablTokens.legende.copyWith(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: TablTokens.encre,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Container(
-                  height: 50,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: palette.barreBouton,
-                    borderRadius: BorderRadius.circular(25),
-                  ),
-                  child: Stack(
-                    children: [
-                      AnimatedPositioned(
-                        duration: const Duration(milliseconds: 450),
-                        curve: _courbe,
-                        left: enGrille ? 44 : 0,
-                        top: 0,
-                        width: 44,
-                        height: 44,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: TablTokens.texte.withValues(alpha: 0.18),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _BoutonVue(
-                            libelle: 'Carte',
-                            icone: Icons.map_outlined,
-                            choisi: !enGrille,
-                            onPresse: () => onChoisirVue(false),
-                          ),
-                          _BoutonVue(
-                            libelle: 'Grille',
-                            icone: Icons.grid_view_rounded,
-                            choisi: enGrille,
-                            onPresse: () => onChoisirVue(true),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
@@ -199,33 +223,280 @@ class TablBarreExplorer extends StatelessWidget {
   }
 }
 
-class _BoutonVue extends StatelessWidget {
-  const _BoutonVue({
+class _Segment extends StatelessWidget {
+  const _Segment({
+    required this.vue,
+    required this.choisie,
+    required this.largeur,
+    required this.avecNom,
+    this.fondChoisi = false,
     required this.libelle,
-    required this.icone,
-    required this.choisi,
+    required this.couleurs,
+    required this.onPresse,
+    required this.duree,
+    required this.courbe,
+  });
+
+  final VueBarreExplorer vue;
+  final bool choisie;
+  final double largeur;
+  final bool avecNom;
+
+  /// Le fond discret de la vue choisie (même sans la place pour son nom).
+  final bool fondChoisi;
+  final String libelle;
+  final TablCouleurs couleurs;
+
+  /// Le nom de la vue choisie.
+  static TextStyle styleNom(TablCouleurs c) => c.detail.copyWith(
+    color: c.texte,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// Ce que prend le segment autour de son nom : l'icône, l'espace, l'air
+  /// sur les côtés.
+  static const horsNom = 19.0 + 6 + 16;
+  final VoidCallback onPresse;
+  final Duration duree;
+  final Curve courbe;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = couleurs;
+    final encre = choisie ? c.texte : c.texteDetail;
+    return Semantics(
+      button: true,
+      selected: choisie,
+      label: libelle,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPresse,
+        child: AnimatedContainer(
+          duration: duree,
+          curve: courbe,
+          width: largeur,
+          height: double.infinity,
+          decoration: BoxDecoration(
+            // Un fond plat : une ombre serait coupée par la capsule.
+            color: fondChoisi
+                ? c.texte.withValues(alpha: .08)
+                : c.texte.withValues(alpha: 0),
+            borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
+          ),
+          child: ClipRect(
+            child: OverflowBox(
+              minWidth: 0,
+              maxWidth: double.infinity,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    vue.icone,
+                    size: 19,
+                    color: vue.accent ? c.accentTexte : encre,
+                  ),
+                  // Le nom se replie derrière l'icône, en s'effaçant.
+                  ClipRect(
+                    child: AnimatedAlign(
+                      duration: duree,
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.centerLeft,
+                      widthFactor: avecNom ? 1 : 0,
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 250),
+                        opacity: avecNom ? 1 : 0,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: (largeur - horsNom + 8).clamp(
+                                0,
+                                double.infinity,
+                              ),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                vue.libelle,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: styleNom(c),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Une capsule de verre de la barre du haut : la carte bouge dessous.
+/// Sans ombre : elle se verrait à travers le verre (comme « Me
+/// recentrer »).
+class _Capsule extends StatelessWidget {
+  const _Capsule({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return TablVerre(
+      teinte: c.verreNav,
+      child: SizedBox.expand(child: child),
+    );
+  }
+}
+
+class _Recherche extends StatelessWidget {
+  const _Recherche({
+    required this.largeurOuverte,
+    required this.champ,
     required this.onPresse,
   });
 
-  final String libelle;
-  final IconData icone;
-  final bool choisi;
+  final double largeurOuverte;
+  final Widget? champ;
   final VoidCallback onPresse;
 
   @override
   Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    final champ = this.champ;
+    // La loupe à gauche, puis « Rechercher », qui se serre s'il manque
+    // de place ; le champ de la page de recherche garde la largeur de la
+    // recherche ouverte, et sa loupe la referme.
+    final contenu = _Capsule(
+      child: ClipRect(
+        child: LayoutBuilder(
+          builder: (context, contraintes) {
+            // En rond (au repos) : la loupe au milieu, sans le mot.
+            final rond = champ == null && contraintes.maxWidth < 90;
+            return Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutCubic,
+                  left: rond ? (contraintes.maxWidth - 20) / 2 : 13,
+                  top: 0,
+                  bottom: 0,
+                  child: Icon(Icons.search_rounded, size: 20, color: c.texte),
+                ),
+                if (champ != null)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 44,
+                    child: Semantics(
+                      button: true,
+                      label: 'Fermer la recherche',
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onPresse,
+                      ),
+                    ),
+                  ),
+                if (champ != null)
+                  Positioned(
+                    left: 46,
+                    top: 0,
+                    bottom: 0,
+                    width: (largeurOuverte - 60).clamp(0, double.infinity),
+                    child: Align(alignment: Alignment.centerLeft, child: champ),
+                  )
+                else if (!rond)
+                  Positioned(
+                    left: 39,
+                    right: 8,
+                    top: 0,
+                    bottom: 0,
+                    // Sur un petit téléphone, le mot se serre plutôt que d'être
+                    // coupé.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Rechercher',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: c.saisieIndication,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    if (champ != null) return contenu;
     return Semantics(
       button: true,
-      selected: choisi,
-      label: libelle,
+      label: 'Rechercher',
+      excludeSemantics: true,
+      child: GestureDetector(onTap: onPresse, child: contenu),
+    );
+  }
+}
+
+class _Filtres extends StatelessWidget {
+  const _Filtres({required this.actifs, required this.onPresse});
+
+  final int actifs;
+  final VoidCallback onPresse;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return Semantics(
+      button: true,
+      label: actifs == 0 ? 'Filtres' : 'Filtres, $actifs actifs',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,
-        behavior: HitTestBehavior.opaque,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(icone, size: 20, color: TablTokens.texte),
+        child: _Capsule(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(Icons.tune_rounded, size: 21, color: c.texte),
+              if (actifs > 0)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 16),
+                    height: 16,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: c.accent,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '$actifs',
+                      style: c.rubrique.copyWith(
+                        letterSpacing: 0,
+                        fontWeight: FontWeight.w700,
+                        color: c.surAccent,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -246,8 +517,8 @@ class TablBoutonConstellation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PaletteExplorer.of(context);
-    final encre = actif ? palette.fond : palette.texte;
+    final c = TablCouleurs.of(context);
+    final encre = actif ? c.surTexte : c.texte;
     return Semantics(
       button: true,
       selected: actif,
@@ -257,30 +528,19 @@ class TablBoutonConstellation extends StatelessWidget {
         onTap: onPresse,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: TablTokens.hauteurPastille,
+          padding: const EdgeInsets.symmetric(horizontal: 13),
           decoration: BoxDecoration(
-            color: actif ? palette.texte : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: actif
-                  ? palette.texte
-                  : palette.texte.withValues(alpha: 0.2),
-            ),
+            color: actif ? c.texte : c.plein,
+            borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
+            border: Border.all(color: actif ? c.texte : c.bord),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.auto_awesome_rounded, size: 15, color: encre),
               const SizedBox(width: 6),
-              Text(
-                'Constellation',
-                style: TablTokens.legende.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: encre,
-                ),
-              ),
+              Text('Constellation', style: c.pastille.copyWith(color: encre)),
             ],
           ),
         ),

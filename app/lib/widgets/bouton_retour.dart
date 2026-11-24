@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
-/// Bouton retour rond et discret : un contour, une flèche, rien de plus.
+/// Bouton retour : un rond plein de 44 px, une flèche, rien de plus.
 ///
 /// Prévu pour être posé en haut à gauche d'un écran (via `Positioned` ou
 /// `Align`) ; ne se positionne pas lui-même.
@@ -18,8 +18,8 @@ class TablBoutonRetour extends StatelessWidget {
       // Fond opaque, pas transparent : ce bouton flotte au-dessus d'un
       // contenu qui peut défiler dessous (formulaire) — un fond transparent
       // laisserait voir ce contenu à travers, façon collision visuelle.
-      color: c.fond,
-      shape: CircleBorder(side: BorderSide(color: c.bordure)),
+      color: c.plein,
+      shape: CircleBorder(side: BorderSide(color: c.bordFin)),
       clipBehavior: Clip.antiAlias,
       child: IconButton(
         onPressed: onPresse,

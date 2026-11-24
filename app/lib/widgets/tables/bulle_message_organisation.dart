@@ -38,7 +38,7 @@ class TablBulleMessageOrganisation extends StatelessWidget {
           ),
           constraints: const BoxConstraints(maxWidth: 260),
           decoration: BoxDecoration(
-            color: parMoi ? c.primaire.withValues(alpha: 0.16) : c.surface,
+            color: parMoi ? c.accent.withValues(alpha: 0.16) : c.plein,
             borderRadius: BorderRadius.circular(TablTokens.arrondiM),
           ),
           child: Column(
@@ -47,7 +47,7 @@ class TablBulleMessageOrganisation extends StatelessWidget {
               if (!parMoi)
                 Text(
                   auteurPseudo,
-                  style: c.legende.copyWith(color: c.texteDoux),
+                  style: c.detail.copyWith(color: c.texteDetail),
                 ),
               Text(contenu, style: c.corps),
             ],

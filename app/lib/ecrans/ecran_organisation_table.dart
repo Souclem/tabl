@@ -87,14 +87,14 @@ class _EcranOrganisationTableState extends State<EcranOrganisationTable> {
                 children: [
                   TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
                   const SizedBox(width: TablTokens.espaceS),
-                  Text('Organisation', style: c.sousTitre),
+                  Text('Organisation', style: c.titreFeuille),
                 ],
               ),
             ),
-            Divider(color: c.bordure, height: 1),
+            Divider(color: c.bordFin, height: 1),
             Expanded(
               child: _chargement
-                  ? Center(child: CircularProgressIndicator(color: c.primaire))
+                  ? Center(child: CircularProgressIndicator())
                   : _messages.isEmpty
                   ? Center(
                       child: Text(
@@ -120,7 +120,7 @@ class _EcranOrganisationTableState extends State<EcranOrganisationTable> {
                       ],
                     ),
             ),
-            Divider(color: c.bordure, height: 1),
+            Divider(color: c.bordFin, height: 1),
             Padding(
               padding: const EdgeInsets.all(TablTokens.espaceS),
               child: Row(
@@ -130,17 +130,22 @@ class _EcranOrganisationTableState extends State<EcranOrganisationTable> {
                       controller: _controleur,
                       style: c.corps,
                       maxLength: 500,
-                      decoration: const InputDecoration(
-                        hintText: 'Message...',
-                        border: InputBorder.none,
-                        counterText: '',
+                      decoration: TablTheme.champNu(
+                        indication: 'Message…',
+                        styleIndication: c.corps.copyWith(
+                          color: c.texteIndication,
+                        ),
+                        marge: const EdgeInsets.symmetric(
+                          horizontal: TablTokens.espaceS,
+                          vertical: 12,
+                        ),
                       ),
                       onSubmitted: (_) => _envoyer(),
                     ),
                   ),
                   IconButton(
                     onPressed: _envoi ? null : _envoyer,
-                    icon: Icon(Icons.send, color: c.primaire),
+                    icon: Icon(Icons.send, color: c.accentTexte),
                   ),
                 ],
               ),

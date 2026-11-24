@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../image_reseau.dart';
 
 /// Une expérience dans "Notre histoire" (megaprompt Bloc 3, règle 22) :
 /// photo, restaurant, date, auteur, émotion si utile — rien de plus.
@@ -35,12 +36,10 @@ class TablLigneExperienceHistoire extends StatelessWidget {
               width: 56,
               height: 56,
               child: photoUrl == null
-                  ? Container(color: c.surface)
-                  : Image.network(
+                  ? Container(color: c.plein)
+                  : TablImageReseau(
                       photoUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stack) =>
-                          Container(color: c.surface),
+                      erreur: ColoredBox(color: c.plein),
                     ),
             ),
           ),
@@ -63,7 +62,7 @@ class TablLigneExperienceHistoire extends StatelessWidget {
                 ),
                 Text(
                   '$ville · $dateLisible · $auteurPseudo',
-                  style: c.legende.copyWith(color: c.texteDoux),
+                  style: c.detail.copyWith(color: c.texteDetail),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],

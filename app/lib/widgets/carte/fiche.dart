@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/apparence.dart';
 import '../../theme/tokens.dart';
 import '../bouton_verre.dart';
 import '../bulles_personnes.dart';
@@ -11,28 +12,23 @@ class TablEtiquetteFiche extends StatelessWidget {
   const TablEtiquetteFiche({
     super.key,
     required this.texte,
-    this.doree = false,
+    this.enAccent = false,
   });
 
   final String texte;
-  final bool doree;
+  final bool enAccent;
 
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return Text(
       texte.toUpperCase(),
-      style: c.legende.copyWith(
-        fontSize: 10.5,
-        letterSpacing: 1.5,
-        fontWeight: FontWeight.w700,
-        color: doree ? c.primaire : c.texte.withValues(alpha: 0.45),
-      ),
+      style: enAccent ? c.rubrique.copyWith(color: c.accentTexte) : c.rubrique,
     );
   }
 }
 
-/// Une case de la fiche : un fond sombre, un léger trait.
+/// Une case de la fiche : une carte pleine.
 class _Case extends StatelessWidget {
   const _Case({required this.child, this.onPresse, this.remplissage});
 
@@ -44,11 +40,11 @@ class _Case extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     final contenu = Container(
-      padding: remplissage ?? const EdgeInsets.all(14),
+      padding: remplissage ?? const EdgeInsets.all(TablTokens.espaceM),
       decoration: BoxDecoration(
-        color: c.surfaceBasse,
-        borderRadius: BorderRadius.circular(TablTokens.arrondiM + 2),
-        border: Border.all(color: c.texte.withValues(alpha: 0.07)),
+        color: c.pleinBas,
+        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
+        border: Border.all(color: c.bordFin),
       ),
       child: child,
     );
@@ -57,9 +53,10 @@ class _Case extends StatelessWidget {
   }
 }
 
-/// Le bandeau nuit, haut de la fiche : la photo en grand sous un voile qui
-/// se fond dans la nuit, le retour, le marque-page, le nom et où c'est ;
-/// une mention dorée quand c'est l'une de mes adresses.
+/// Le haut de la fiche : la photo en grand sous un voile qui se fond dans
+/// le fond de la page, le retour, le marque-page (en verre sombre, sur la
+/// photo), le nom et où c'est ; une mention en accent quand c'est l'une de
+/// mes adresses.
 class TablHerosFiche extends StatelessWidget {
   const TablHerosFiche({
     super.key,
@@ -85,7 +82,7 @@ class TablHerosFiche extends StatelessWidget {
   /// Garde ou retire l'adresse de mes envies ; `null` : pas de marque-page.
   final VoidCallback? onMarquePage;
 
-  /// L'adresse est dans mes envies : marque-page plein et doré.
+  /// L'adresse est dans mes envies : marque-page plein, en accent.
   final bool gardee;
 
   @override
@@ -110,13 +107,12 @@ class TablHerosFiche extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 stops: const [0, 0.3, 0.62, 1],
-                // Le voile du haut protège le bouton retour sur la photo
-                // (noir dans les deux apparences) ; le bas se fond dans la
-                // page, où le nom se pose.
+                // Le voile du haut protège les ronds posés sur la photo ; le
+                // bas se fond dans la page, où le nom se pose.
                 colors: [
-                  const Color(0x8C000000),
-                  const Color(0x00000000),
-                  const Color(0x33000000),
+                  TablSurPhoto.voile.withValues(alpha: 0.55),
+                  TablSurPhoto.voile.withValues(alpha: 0),
+                  c.fond.withValues(alpha: 0.2),
                   c.fond,
                 ],
               ),
@@ -125,30 +121,34 @@ class TablHerosFiche extends StatelessWidget {
           Positioned(
             top: haut + TablTokens.espaceS,
             left: TablTokens.espaceM,
-            child: TablBoutonVerre(
-              icone: Icons.arrow_back_rounded,
-              libelle: 'Retour',
-              onPresse: onRetour,
+            child: TablNuit(
+              child: TablBoutonVerre(
+                icone: Icons.arrow_back_rounded,
+                libelle: 'Retour',
+                onPresse: onRetour,
+              ),
             ),
           ),
           if (onMarquePage != null)
             Positioned(
               top: haut + TablTokens.espaceS,
               right: TablTokens.espaceM,
-              child: TablBoutonVerre(
-                icone: gardee
-                    ? Icons.bookmark_rounded
-                    : Icons.bookmark_border_rounded,
-                libelle: gardee
-                    ? 'Retirer de mes envies'
-                    : 'Garder pour plus tard',
-                doree: gardee,
-                onPresse: onMarquePage!,
+              child: TablNuit(
+                child: TablBoutonVerre(
+                  icone: gardee
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  libelle: gardee
+                      ? 'Retirer de mes envies'
+                      : 'Garder pour plus tard',
+                  enAccent: gardee,
+                  onPresse: onMarquePage!,
+                ),
               ),
             ),
           Positioned(
-            left: TablTokens.espaceL - 4,
-            right: TablTokens.espaceL - 4,
+            left: TablTokens.espaceM,
+            right: TablTokens.espaceM,
             bottom: TablTokens.espaceM,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,19 +163,14 @@ class TablHerosFiche extends StatelessWidget {
                       borderRadius: BorderRadius.circular(
                         TablTokens.arrondiBouton,
                       ),
-                      color: c.fond.withValues(alpha: 0.6),
+                      color: c.plein,
                       border: Border.all(
-                        color: c.primaire.withValues(alpha: 0.6),
+                        color: c.accentTexte.withValues(alpha: 0.5),
                       ),
                     ),
                     child: Text(
                       mention!.toUpperCase(),
-                      style: c.legende.copyWith(
-                        fontSize: 10,
-                        letterSpacing: 1.3,
-                        fontWeight: FontWeight.w700,
-                        color: c.primaire,
-                      ),
+                      style: c.rubrique.copyWith(color: c.accentTexte),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -184,8 +179,7 @@ class TablHerosFiche extends StatelessWidget {
                   nom,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: c.titreAffichage.copyWith(
-                    fontSize: 36,
+                  style: c.titreAccueil.copyWith(
                     height: 1.05,
                     letterSpacing: -0.6,
                     shadows: [
@@ -202,10 +196,7 @@ class TablHerosFiche extends StatelessWidget {
                     sousTitre,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: c.legende.copyWith(
-                      fontSize: 13.5,
-                      color: c.texte.withValues(alpha: 0.78),
-                    ),
+                    style: c.detail.copyWith(color: c.texteDoux),
                   ),
                 ],
               ],
@@ -231,7 +222,7 @@ class ActionFiche {
   final String libelle;
   final VoidCallback onPresse;
 
-  /// Déjà faite (« Gardée ») : dorée.
+  /// Déjà faite (« Gardée ») : en accent.
   final bool active;
 }
 
@@ -246,7 +237,7 @@ class TablActionsFiche extends StatelessWidget {
     return Row(
       children: [
         for (var i = 0; i < actions.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
+          if (i > 0) const SizedBox(width: TablTokens.espaceS),
           Expanded(
             child: Semantics(
               button: true,
@@ -258,13 +249,13 @@ class TablActionsFiche extends StatelessWidget {
                   height: 58,
                   decoration: BoxDecoration(
                     color: actions[i].active
-                        ? c.primaire.withValues(alpha: 0.12)
-                        : c.surfaceBasse,
+                        ? c.accentTexte.withValues(alpha: 0.1)
+                        : c.pleinBas,
                     borderRadius: BorderRadius.circular(TablTokens.arrondiM),
                     border: Border.all(
                       color: actions[i].active
-                          ? c.primaire.withValues(alpha: 0.45)
-                          : c.texte.withValues(alpha: 0.07),
+                          ? c.accentTexte.withValues(alpha: 0.45)
+                          : c.bordFin,
                     ),
                   ),
                   child: Column(
@@ -273,15 +264,14 @@ class TablActionsFiche extends StatelessWidget {
                       Icon(
                         actions[i].icone,
                         size: 18,
-                        color: actions[i].active ? c.primaire : c.texte,
+                        color: actions[i].active ? c.accentTexte : c.texte,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         actions[i].libelle,
-                        style: c.legende.copyWith(
-                          fontSize: 12,
+                        style: c.petit.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: actions[i].active ? c.primaire : c.texte,
+                          color: actions[i].active ? c.accentTexte : c.texte,
                         ),
                       ),
                     ],
@@ -337,7 +327,7 @@ class TablAvisCercle extends StatelessWidget {
                 children: [
                   const TablEtiquetteFiche(
                     texte: 'Avis du cercle',
-                    doree: true,
+                    enAccent: true,
                   ),
                   const Spacer(),
                   if (note != null)
@@ -345,14 +335,8 @@ class TablAvisCercle extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(
-                          note!,
-                          style: c.titreAffichage.copyWith(
-                            fontSize: 42,
-                            height: 1,
-                          ),
-                        ),
-                        Text(' / 5', style: c.legende.copyWith(fontSize: 14)),
+                        Text(note!, style: c.titreAccueil.copyWith(height: 1)),
+                        Text(' / 5', style: c.detail),
                         if (emoji != null) ...[
                           const SizedBox(width: 6),
                           Text(emoji!, style: const TextStyle(fontSize: 20)),
@@ -360,12 +344,9 @@ class TablAvisCercle extends StatelessWidget {
                       ],
                     )
                   else
-                    Text(
-                      'Pas encore d\'avis',
-                      style: c.titreAffichage.copyWith(fontSize: 20),
-                    ),
+                    Text('Pas encore d\'avis', style: c.lieuPhoto),
                   const SizedBox(height: 6),
-                  Text(detailAvis, style: c.legende.copyWith(fontSize: 12.5)),
+                  Text(detailAvis, style: c.petit),
                 ],
               ),
             ),
@@ -388,10 +369,7 @@ class TablAvisCercle extends StatelessWidget {
                           children: [
                             Text(
                               '$connaissent',
-                              style: c.titreAffichage.copyWith(
-                                fontSize: 24,
-                                height: 1,
-                              ),
+                              style: c.titreEcran.copyWith(height: 1),
                             ),
                             const SizedBox(width: 6),
                             TablEtiquetteFiche(
@@ -414,7 +392,7 @@ class TablAvisCercle extends StatelessWidget {
                                 Icon(
                                   Icons.chevron_right_rounded,
                                   size: 18,
-                                  color: c.texteDoux,
+                                  color: c.texteDetail,
                                 ),
                             ],
                           ),
@@ -437,10 +415,7 @@ class TablAvisCercle extends StatelessWidget {
                           children: [
                             Text(
                               '$yRetournent',
-                              style: c.titreAffichage.copyWith(
-                                fontSize: 24,
-                                height: 1,
-                              ),
+                              style: c.titreEcran.copyWith(height: 1),
                             ),
                             const SizedBox(width: 6),
                             TablEtiquetteFiche(
@@ -454,15 +429,12 @@ class TablAvisCercle extends StatelessWidget {
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              Text(
-                                'Voir qui',
-                                style: c.legende.copyWith(fontSize: 12.5),
-                              ),
+                              Text('Voir qui', style: c.petit),
                               const Spacer(),
                               Icon(
                                 Icons.chevron_right_rounded,
                                 size: 18,
-                                color: c.texteDoux,
+                                color: c.texteDetail,
                               ),
                             ],
                           ),
@@ -505,9 +477,9 @@ class TablPremiereDecouverte extends StatelessWidget {
             height: 34,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: c.primaire.withValues(alpha: 0.5)),
+              border: Border.all(color: c.accentTexte.withValues(alpha: 0.5)),
             ),
-            child: Icon(Icons.explore_outlined, size: 17, color: c.primaire),
+            child: Icon(Icons.explore_outlined, size: 17, color: c.accentTexte),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -516,7 +488,7 @@ class TablPremiereDecouverte extends StatelessWidget {
               children: [
                 const TablEtiquetteFiche(
                   texte: 'Première découverte',
-                  doree: true,
+                  enAccent: true,
                 ),
                 const SizedBox(height: 5),
                 Row(
@@ -527,7 +499,7 @@ class TablPremiereDecouverte extends StatelessWidget {
                       child: Text(
                         visage.pseudo,
                         overflow: TextOverflow.ellipsis,
-                        style: c.titreAffichage.copyWith(fontSize: 18),
+                        style: c.titreFeuille,
                       ),
                     ),
                   ],
@@ -537,10 +509,9 @@ class TablPremiereDecouverte extends StatelessWidget {
           ),
           Text(
             annee,
-            style: c.titreAffichage.copyWith(
-              fontSize: 15,
+            style: c.nom.copyWith(
               letterSpacing: 1,
-              color: c.primaire.withValues(alpha: 0.8),
+              color: c.accentTexte.withValues(alpha: 0.8),
             ),
           ),
         ],
@@ -574,10 +545,7 @@ class TablMonHistoireFiche extends StatelessWidget {
       return _Case(
         child: Text(
           'Pas encore dans votre histoire.',
-          style: c.corps.copyWith(
-            fontSize: 14,
-            color: c.texte.withValues(alpha: 0.7),
-          ),
+          style: c.corps.copyWith(color: c.texteDetail),
         ),
       );
     }
@@ -593,19 +561,13 @@ class TablMonHistoireFiche extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '$fois',
-                      style: c.titreAffichage.copyWith(fontSize: 30, height: 1),
-                    ),
+                    Text('$fois', style: c.titreAccueil.copyWith(height: 1)),
                     const SizedBox(height: 4),
                     const TablEtiquetteFiche(texte: 'fois ici'),
                   ],
                 ),
                 const SizedBox(width: 16),
-                VerticalDivider(
-                  width: 1,
-                  color: c.texte.withValues(alpha: 0.12),
-                ),
+                VerticalDivider(width: 1, color: c.bord),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -613,10 +575,7 @@ class TablMonHistoireFiche extends StatelessWidget {
                     children: [
                       Text(
                         d == null ? 'Aujourd\'hui' : '${d.nombre} ${d.unite}',
-                        style: c.titreAffichage.copyWith(
-                          fontSize: 30,
-                          height: 1,
-                        ),
+                        style: c.titreAccueil.copyWith(height: 1),
                       ),
                       const SizedBox(height: 4),
                       TablEtiquetteFiche(
@@ -632,7 +591,7 @@ class TablMonHistoireFiche extends StatelessWidget {
           ),
           if (detail.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(detail, style: c.legende.copyWith(fontSize: 12.5)),
+            Text(detail, style: c.petit),
           ],
         ],
       ),
@@ -641,7 +600,7 @@ class TablMonHistoireFiche extends StatelessWidget {
 }
 
 /// « Ce qui ressort » : chaque impression, combien de fois elle a été
-/// dite, et un trait doré à sa mesure.
+/// dite, et un trait d'accent à sa mesure.
 class TablCeQuiRessort extends StatelessWidget {
   const TablCeQuiRessort({super.key, required this.impressions});
 
@@ -663,15 +622,10 @@ class TablCeQuiRessort extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        i.libelle,
-                        style: c.corps.copyWith(fontSize: 14, color: c.texte),
-                      ),
-                    ),
+                    Expanded(child: Text(i.libelle, style: c.corps)),
                     Text(
                       i.fois == 1 ? '1 fois' : '${i.fois} fois',
-                      style: c.legende.copyWith(fontSize: 12.5),
+                      style: c.petit,
                     ),
                   ],
                 ),
@@ -681,8 +635,7 @@ class TablCeQuiRessort extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: i.fois / max,
                     minHeight: 2,
-                    color: c.primaire,
-                    backgroundColor: c.texte.withValues(alpha: 0.08),
+                    backgroundColor: c.bordFin,
                   ),
                 ),
               ],

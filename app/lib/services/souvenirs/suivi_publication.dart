@@ -107,7 +107,7 @@ class SuiviPublication extends ChangeNotifier {
   double _affiche = 0;
   double _cible = 0;
 
-  /// La longueur du trait doré, de 0 à 1.
+  /// La longueur du trait d'accent, de 0 à 1.
   double get progression => _affiche / 100;
 
   /// Le pourcentage affiché : jamais 100 avant la confirmation du serveur.

@@ -4,11 +4,14 @@ import 'dart:io';
 
 import 'package:app/ecrans/ecran_cloche.dart';
 import 'package:app/ecrans/ecran_principal.dart';
+import 'package:app/navigation/fournisseur_services.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+
+import '../test/services/services_simules.dart';
 
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
@@ -205,24 +208,29 @@ Future<_FauxEnvois> _jusquaLaCloche(WidgetTester t, List<_Essai> essais) async {
   final souvenirs = _FauxSouvenirs();
   final envois = _FauxEnvois(brouillons, souvenirs, essais);
   await t.pumpWidget(
-    MaterialApp(
-      home: EcranPrincipal(
-        authService: _FauxAuth(),
-        abonnementService: _FauxAbonnements(),
-        souvenirService: souvenirs,
-        utilisateur: const Utilisateur(
-          id: 'moi',
-          email: 'moi@exemple.com',
-          pseudo: 'moi',
-        ),
-        notificationService: _FauxNotifications(),
+    FournisseurServices(
+      services: ServicesSimules(
+        auth: _FauxAuth(),
+        abonnements: _FauxAbonnements(),
+        souvenirs: souvenirs,
+        notifications: _FauxNotifications(),
         notificationsSysteme: _FauxSysteme(),
-        avisService: _FauxAvis(),
-        tableService: _FauxTables(),
-        rechercheLieuService: _FausseRecherche(),
-        positionService: _PositionFixe(),
-        camera: FausseCamera(octetsPhoto: _png, maintenant: () => maintenant),
+        avis: _FauxAvis(),
+        tables: _FauxTables(),
+        rechercheLieu: _FausseRecherche(),
+        position: _PositionFixe(),
+        camera: () =>
+            FausseCamera(octetsPhoto: _png, maintenant: () => maintenant),
         envois: envois,
+      ),
+      child: const MaterialApp(
+        home: EcranPrincipal(
+          utilisateur: Utilisateur(
+            id: 'moi',
+            email: 'moi@exemple.com',
+            pseudo: 'moi',
+          ),
+        ),
       ),
     ),
   );

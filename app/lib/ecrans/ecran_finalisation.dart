@@ -83,10 +83,8 @@ class EcranFinalisation extends StatelessWidget {
   final DateTime Function() maintenant;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: TablTheme.sombre(),
-    child: _CorpsFinalisation(parent: this),
-  );
+  Widget build(BuildContext context) =>
+      TablNuit(ecranEntier: true, child: _CorpsFinalisation(parent: this));
 }
 
 class _CorpsFinalisation extends StatefulWidget {
@@ -122,6 +120,9 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
 
   /// Le plat qu'on écrit dans « Ce qui ressort ».
   final _plat = TextEditingController();
+
+  /// Le texte de « La recette ».
+  final _recette = TextEditingController();
   String? _erreurPlat;
   final Map<String, int> _etoiles = {};
   final Set<String> _amisTaguesIds = {};
@@ -168,6 +169,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     _finRappel?.cancel();
     _mot.dispose();
     _plat.dispose();
+    _recette.dispose();
     super.dispose();
   }
 
@@ -177,6 +179,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     lieuChoisi = b.lieu != null;
     _emotion = b.emotion;
     _mot.text = b.legende ?? '';
+    _recette.text = b.recetteTexte ?? '';
     _etoiles
       ..clear()
       ..addAll(b.etoiles);
@@ -284,7 +287,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     final m = _ecran.aModifier;
     if (m == null) return const [];
     return [
-      for (final url in [?m.photoUrl, ...m.autresPhotosUrls]) NetworkImage(url),
+      for (final url in [?m.photoUrl, ...m.autresPhotosUrls]) ImageEnCache(url),
     ];
   }
 
@@ -298,7 +301,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: voileFeuilleCreation,
+      barrierColor: TablSurPhoto.voileFeuille,
       elevation: 0,
       builder: (contexteFeuille) => StatefulBuilder(
         builder: (contexteFeuille, redessiner) {
@@ -328,12 +331,83 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     _persister((b) => b.copieAvec(legende: () => texte.isEmpty ? null : texte));
   }
 
+  /// « La recette » : seulement pour un repas fait chez soi ou chez
+  /// quelqu'un, à la création.
+  bool get _recetteProposee =>
+      !_modification && (lieu?.accueilleUneRecette ?? false);
+
+  ImageProvider? get _photoRecette {
+    final b = _brouillon;
+    final brouillons = _ecran.brouillons;
+    final photoId = b?.recettePhotoId;
+    if (b == null || brouillons == null || photoId == null) return null;
+    return brouillons.imagePhoto(b.id, photoId);
+  }
+
+  Future<void> _laRecette() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: TablSurPhoto.voileFeuille,
+      elevation: 0,
+      builder: (contexteFeuille) => StatefulBuilder(
+        builder: (contexteFeuille, redessiner) {
+          Future<void> photo(Future<Uint8List?> Function() source) async {
+            final octets = await source();
+            if (octets == null) return;
+            await _changerPhotoRecette(octets);
+            redessiner(() {});
+          }
+
+          return TablFeuilleRecette(
+            controleur: _recette,
+            longueurMax: longueurMaxRecette,
+            compteur: compteurRecette(_recette.text.characters.length),
+            photo: _photoRecette,
+            onChanged: (_) {
+              setState(() {});
+              redessiner(() {});
+            },
+            onPrendrePhoto: () => photo(photoDeLAppareil),
+            onChoisirPhoto: () =>
+                photo(() async => (await photosDuTelephone(1)).firstOrNull),
+            onRetirerPhoto: () async {
+              await _changerPhotoRecette(null);
+              redessiner(() {});
+            },
+            onValider: () => Navigator.of(contexteFeuille).pop(),
+          );
+        },
+      ),
+    );
+    final texte = _recette.text.trim();
+    _persister(
+      (b) => b.copieAvec(recetteTexte: () => texte.isEmpty ? null : texte),
+    );
+  }
+
+  /// Remplace la photo de la recette ([octets]) ou la retire (`null`).
+  Future<void> _changerPhotoRecette(Uint8List? octets) async {
+    final b = _brouillon;
+    final brouillons = _ecran.brouillons;
+    if (b == null || brouillons == null) return;
+    try {
+      final maj = await brouillons.photoRecette(b.id, octets);
+      if (maj == null || !mounted) return;
+      setState(() => _brouillon = maj);
+    } catch (e) {
+      debugPrint('EcranFinalisation: photo de la recette : $e');
+      if (mounted) afficherMessage(context, messageErreurGenerique);
+    }
+  }
+
   Future<void> _ceQuiRessort() async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: voileFeuilleCreation,
+      barrierColor: TablSurPhoto.voileFeuille,
       builder: (contexteFeuille) => StatefulBuilder(
         builder: (contexteFeuille, redessiner) {
           void noter(VoidCallback changement) {
@@ -638,7 +712,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     final abandonner = await showDialog<bool>(
       context: context,
       builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.surface,
+        backgroundColor: c.plein,
         title: const Text('Abandonner les modifications ?'),
         actions: [
           TextButton(
@@ -675,7 +749,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final images = _images;
     final etape = _etape;
     final pseudos = _pseudos;
@@ -780,9 +854,9 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    TablTokens.espaceL - 4,
+                    TablTokens.margeFeuille,
                     0,
-                    TablTokens.espaceL - 4,
+                    TablTokens.margeFeuille,
                     TablTokens.espaceS,
                   ),
                   child: Column(
@@ -812,6 +886,15 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
                               renseigne: _amisTaguesIds.isNotEmpty,
                               onPresse: _avecQui,
                             ),
+                            if (_recetteProposee)
+                              (
+                                libelle: 'La recette',
+                                icone: const IconeRecette(),
+                                renseigne:
+                                    _recette.text.trim().isNotEmpty ||
+                                    _brouillon?.recettePhotoId != null,
+                                onPresse: _laRecette,
+                              ),
                           ],
                         ),
                       ),
@@ -823,9 +906,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
                           fontSize: 16,
                           fontStyle: FontStyle.italic,
                           fontWeight: FontWeight.w400,
-                          shadows: const [
-                            Shadow(blurRadius: 8, color: Color(0x99000000)),
-                          ],
+                          shadows: TablSurPhoto.ombreTexte,
                         ),
                       ),
                       const SizedBox(height: TablTokens.espaceS),
@@ -847,7 +928,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
                           child: Text(
                             '${pseudos[id] ?? 'Une personne taguée'} '
                             'ne verra pas ce moment.',
-                            style: c.legende.copyWith(color: c.primaire),
+                            style: c.detail.copyWith(color: c.accentTexte),
                           ),
                         ),
                       const SizedBox(height: TablTokens.espaceM),

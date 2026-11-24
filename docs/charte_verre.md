@@ -1,153 +1,174 @@
-# Charte graphique « verre »
+# Charte graphique : Papier · Braise
 
-Branche `charte-verre`, depuis le 2026-11-14. Une charte à l'essai : on la
-compare à d'autres, chacune sur sa branche, avant d'en retenir une.
+Branche `charte-verre`, depuis le 2026-11-14. Elle s'applique à **toute
+l'app** : écrans principaux, feuilles, formulaires, connexion. Avant
+d'ajouter une couleur, une police ou une forme qui n'est pas ici : en
+discuter.
 
-**D'où elle vient** : le parcours de publication (caméra, finalisation,
-feuilles « Où et quand », « Avec qui »…). Style iOS : **des éléments en
-bulle, transparents, posés sur une photo**. Une bulle de la finalisation n'a
-pas de couleur à elle : elle prend celle de l'image dessous. C'est ce qui
-fait la charte — du verre sur un aplat uni ne ressemble qu'à une case
-grise.
+## 0. Une seule source : `app/lib/theme/tokens.dart`
 
-**Où elle s'applique** : les écrans principaux — Fil, Explorer, Tables,
-Profil, Notifications — et la création d'un moment. Pas encore : les menus
-et feuilles secondaires (réglages, abonnés, commentaires…), qui gardent leur
-style tant que la charte n'est pas retenue.
+Tout le style vit dans ce fichier. Aucun écran ni composant n'écrit une
+couleur (`Color(0x…)`, `Colors.white`) ni une marge « à la main » : il lit
+un jeton. Un texte prend un style de `TablCouleurs` ; une taille écrite à
+la main seulement pour un émoji, le parcours de création (sa propre
+échelle, `policeCreation`, réglée d'après le prototype) ou le ciel de la
+Constellation.
 
-Tout écran principal la respecte. Avant d'ajouter une couleur, une police
-ou une forme qui n'est pas ici : en discuter.
+- **Changer la charte = deux lignes**, dans `TablCharte` :
 
-## 1. L'ambiance : toujours la nuit
+  ```dart
+  static const matiere = TablMatiere.papier;  // ou .nuit
+  static const teinte = TablTeinte.braise;    // ou .sauge, .bleu, .mono
+  ```
 
-- **Un thème unique** : toute l'app vit dans la nuit, comme la caméra et
-  la finalisation. Pas de thème clair à faire ni à maintenir pour cette
-  charte, et plus de réglage Apparence dans les réglages
-  (`TablApparence.claire` rend toujours `false`).
-- **Toujours une photo derrière** : le fond d'un écran principal est
-  `TablFondPhoto`, une photo de l'écran (le dernier moment du Fil, la
-  couverture du profil, une adresse de l'Explorer, le moment d'une
-  notification) très floutée et assombrie. Sans photo, `TablFondNuit` :
-  nuit `#06080C` réchauffée d'une lueur brune. Jamais un aplat clair.
+  Un test (`test/widgets/theme_apparence_test.dart`) vérifie que les huit
+  combinaisons restent lisibles (contraste ≥ 4,5 pour le texte, les
+  détails, l'accent et le texte posé sur l'accent).
 
-## 2. Le verre
+- Les quatre étages :
 
-- **Chaque élément est sa propre bulle** (une notification, une tuile, un
-  bloc du bilan, un bouton), séparée des autres par du vide — jamais une
-  liste collée sur une surface commune, jamais un trait de séparation.
-- **Pas de barre pleine largeur** : en haut, comme sur la finalisation, un
-  voile sombre qui s'efface vers le bas (`TablVoileHaut`), le titre et des
-  ronds de verre posés dessus ; le contenu défile dessous, visible. En bas,
-  la barre de navigation est une capsule qui flotte.
-- La recette, une seule : `flouVerre` (flou 20, couleurs saturées à 1,5)
-  puis une teinte nuit `#07111F` — à 36 % (`teinteVerre`) pour une surface
-  ou une feuille posée sur une photo, à 46 % pour une barre du haut. Un
-  bord ivoire à 12 % (8 % pour le trait sous une barre).
-- Les pièces à utiliser, plutôt que d'en refaire :
-  - `TablEcranVerre` : un écran principal (voile du haut de 64 px sous la
-    zone sûre, corps qui défile dessous et commence à
-    `TablEcranVerre.haut(context)`) ;
-  - `TablFondPhoto` : la photo floutée derrière un écran ;
-  - `TablVoileHaut` : le haut d'un écran, sans barre ;
-  - `VerreCamera` : une surface de verre (carte, encadré) ;
-  - `TablCadreFeuilleCreation` : une feuille ;
-  - `TablBoutonVerre` : un bouton rond de 44 px (icône, pastille dorée) ;
-  - `TablBarreNavigation` : la barre du bas.
+  | Classe | Ce qu'elle contient |
+  |---|---|
+  | `TablMatiere` | un fond (papier ou nuit) : surfaces, textes, bords, verre, ombres |
+  | `TablTeinte` | un accent, avec sa valeur de jour, de nuit et sur photo |
+  | `TablCouleurs` | les **rôles** que lisent les écrans : `TablCouleurs.of(context)` |
+  | `TablTokens` | espacements, arrondis, tailles, police |
+  | `TablSurPhoto` | les constantes de nuit pour ce qui est posé sur une photo |
 
-## 2 bis. Les écrans principaux, un par un
+- Dans un widget : `final c = TablCouleurs.of(context);` puis `c.fond`,
+  `c.texte`, `c.accent`, `c.titreEcran`… Jamais le nom d'une couleur.
 
-- **Fil** : chaque moment est une grande photo arrondie (28 px,
-  proportion 1,25), comme la finalisation. Tout est posé dessus : l'auteur
-  et la date dans une capsule de verre en haut, le lieu, la ville, le mot
-  entre « » et les impressions en bas à gauche, les gestes (émotion,
-  J'aime, commenter, enregistrer) en ronds de verre à droite. Sous la
-  photo, seulement qui a aimé et les Instants.
-- **Explorer** : tuiles en verre sur la nuit ; le genre se lit au bord
-  (ivoire discret : mon cercle ; ivoire franc : j'y suis allé ; verre doré :
-  mes proches y retournent). Barre du bas, recherche et en-tête de la
-  grille en verre.
-- **Profil** : la couverture nette s'efface dans la même photo floutée,
-  derrière tout le profil ; chiffres dans un bloc de verre, rubriques dans
-  une capsule de verre où une bulle claire glisse, périodes et cuisines en
-  pastilles de verre (or une fois choisie), blocs du bilan en bulles de
-  verre.
-- **Notifications** : chaque notification est sa propre bulle de verre
-  (24 px), les titres de section posés en texte, avec une ombre.
-- **Tables** : fond de nuit, l'icône dans un rond de verre.
+## 1. Les matières
 
-## 3. Les bulles (formes)
+- **Papier** (la charte actuelle) : fond `#F6F3EE`, cartes blanches
+  (`plein`), encre `#1A1714`. Calme, lisible en plein jour, la photo des
+  repas ressort.
+- **Nuit** : fond `#06080C` réchauffé d'une lueur brune, cartes `#221C17`,
+  ivoire `#F5F0E8`.
+- **Sur une photo, toujours la nuit**, quelle que soit la charte : caméra,
+  finalisation, visionneuse, gestes posés sur la photo d'un moment,
+  Constellation (un ciel). Les boutons posés sur une couverture sombre du
+  profil aussi. On enveloppe la zone dans
+  `TablNuit` (`theme/apparence.dart`) ; `TablNuit(active: …)` se pose en
+  permanence et ne s'allume que s'il y a une photo (l'arbre garde sa
+  forme). Sur tout un écran : `TablNuit(ecranEntier: true)`, qui passe
+  aussi la barre d'état en clair.
+- **La barre d'état** (heure, batterie) suit la charte par défaut (posée
+  une fois dans `TablApp`) ; seul un écran qui a une raison d'en changer le
+  dit (une couverture, la caméra, la nuit).
 
-- Boutons et pastilles : capsules (`arrondiBouton`, 999). Boutons ronds :
-  44 px.
-- Feuilles : 28 px d'arrondi en haut. Photos et cartes : 22 à 28 px.
-- Pas d'angle vif, pas de carte opaque pleine posée sur le fond.
-- Une liste se lit en lignes (rond à gauche, titre, détail, coche ronde à
-  droite : `TablOptionCreation`), séparées par un trait ivoire à 8 %.
-- Les choix courts sont des pastilles (`TablPastilleCreation`) ; une liste
-  de personnes, une rangée de ronds qui défile de côté
-  (`TablRondChoixCreation`).
+## 2. Les rôles de couleur
 
-## 4. La typographie
+| Rôle | Usage |
+|---|---|
+| `fond` | le fond d'un écran |
+| `plein`, `pleinBas` | une carte, une feuille, un champ |
+| `texte` | titres, noms, corps |
+| `texteDoux` → `texteDetail` → `texteIndication` → `texteEteint` | du plus au moins important : sous-titre, détail, indication d'un champ, désactivé |
+| `bordFort`, `bord`, `bordFin`, `trait` | contours et séparations, du plus visible au plus discret |
+| `accent`, `accentPresse`, `surAccent` | le bouton principal et le texte posé dessus |
+| `accentTexte` | l'accent en texte ou en icône (lisible sur le fond) |
+| `accentSurPhoto` | l'accent posé sur une photo |
+| `surTexte` | le texte d'une pastille choisie (fond `texte`) |
+| `erreur` | supprimer, retirer, un message d'erreur |
+| `verreFond`, `verreNav`, `bordVerre`, `voileHaut` | le verre (voir 4) |
 
-- **Instrument Sans partout**, embarquée dans l'app (`TablTokens.police`,
-  `assets/polices/InstrumentSans-*.ttf`, graisses 400 à 700).
-- L'échelle :
+- **L'accent (braise) est rare** : le bouton principal d'un écran, ce qui
+  est actif ou fait (marque-page gardé, cloche aimée, point « nouveau »).
+  Jamais en grand aplat ailleurs. Un bouton secondaire est plein
+  (`TablBouton(secondaire: true)`).
+- **Un choix fait** : une pastille passe en `texte` avec `surTexte` (encre
+  pleine), ou une bulle pleine glisse dans un segment (façon iOS).
 
-  | Rôle | Taille | Graisse | Remarque |
-  |---|---|---|---|
-  | Titre d'écran | 26 | 600 | interlettrage −0,3 (`titreAffichage`) |
-  | Titre de feuille, de section | 17 | 600 | interlettrage −0,17 |
-  | Nom (personne, lieu) | 15–17 | 600 | |
-  | Corps | 15 | 400 | interligne 1,45 (`corps`) |
-  | Détail | 13–13,5 | 400 | ivoire à 60–66 % |
-  | Rubrique | 11–12 | 600 | petites capitales (`TablRubriqueCreation`) |
+## 3. Formes et espaces
 
-- **Playfair Display seulement pour le logo « Tabl. » et les mots entre
-  « »** (`titreSerif`, en italique pour un mot). Nulle part ailleurs.
-- Bricolage Grotesque ne reste que dans la Constellation (un ciel, pas un
-  écran principal).
+- Espacements : multiples de 4 — `espaceXs` 4, `espaceS` 8, `espaceM` 16,
+  `espaceL` 24, `espaceXl` 32, `espaceXxl` 48.
+- **Marges** : `margeEcran` (16) pour un écran principal, de l'en-tête au
+  contenu ; `margeFeuille` (20) pour une feuille ou un formulaire. Tout
+  s'aligne sur elles.
+- Arrondis : `arrondiS` 8 (vignette), `arrondiM` 16 (champ, menu),
+  `arrondiL` 24 (carte), `arrondiPhoto` 28 (photo d'un moment, haut d'une
+  feuille), `arrondiBarre` 32, `arrondiBouton` (capsule).
+- Ce qui se touche fait **44 px au moins** : `tailleRond` 44,
+  `hauteurBouton` 50, `hauteurControle` 52 (champ), `hauteurPastille` 34
+  (dans une zone de 44), une ligne de feuille 56.
+- Ombres : `ombreCarte` (posée sur d'autres), `ombreBouton`,
+  `ombreFlottant` (photo soulevée), `ombreBarre` (barre de navigation).
 
-## 5. Les couleurs
+## 4. Le verre
 
-- Texte : ivoire `#F5F0E8`, à 100 % (titres), 80 %, 66 % (détails), 60 %,
-  26 % (éteint).
-- Or `#D9AC67` : ce qui est choisi, actif, ou attend (pastille). Jamais
-  en grand aplat, sauf le bouton principal d'un parcours (« Publier »).
-- Nuit `#07111F` : le texte posé sur l'or.
-- Erreur : `#E0685C`.
-- Aucune autre couleur d'interface. Les couleurs viennent de
-  `TablCouleurs` / `TablTokens`, jamais d'un `Color(0x…)` écrit dans un
-  écran.
+- **Seulement au-dessus de quelque chose** : une photo, la carte, la
+  caméra, ou un contenu qui défile dessous (la barre de navigation, l'en-
+  tête du Fil). Sur un fond uni, du verre ne ressemble qu'à une case grise :
+  on pose une carte pleine (`TablCartePleine`).
+- Pièces : `TablVerre`, `TablBoutonVerre` (rond de 44 px),
+  `TablBarreNavigation`, `TablVoileHaut`, `VerreCamera` et
+  `TablCadreFeuilleCreation` (la création, de nuit).
 
-## 6. Les icônes
+## 5. La typographie
 
-- Material, arrondies ou en contour, 19 à 22 px, ivoire ; or quand c'est
-  actif ou fait (marque-page gardé).
-- Les actions d'un moment : des icônes sans libellé (voir `regles.md`).
+- **Instrument Sans partout** (`TablTokens.police`, embarquée, 400 à 700).
+- **Playfair Display seulement pour « Tabl. » et les mots entre « »**
+  (`c.logo`, `c.mot`). Nulle part ailleurs.
+- L'échelle, dans `TablCouleurs` :
 
-## 7. Le texte sur une photo
+  | Style | Taille | Usage |
+  |---|---|---|
+  | `titreAccueil` | 32 | accueil, grand titre d'un formulaire |
+  | `titreEcran` | 26 | titre d'un écran, d'une feuille de décision |
+  | `lieuPhoto` | 19 | le lieu posé sur une photo |
+  | `titreFeuille` | 17 | titre d'une carte, d'un bloc |
+  | `bouton` | 16 | libellé d'un bouton |
+  | `nom` | 15, 600 | une personne, un lieu, une option |
+  | `corps` | 15 | le texte courant |
+  | `pastille` | 14 | pastilles, onglets |
+  | `detail` | 13 | ce qui précise |
+  | `petit` | 12,5 | date, compteur |
+  | `rubrique` | 11, capitales | titre de section (`TablTitreSection`) |
+  | `saisie`, `saisieIndication` | 16 | le texte d'un champ, son indication |
 
-- Toujours lisible : un voile sombre dégradé derrière la zone de texte
-  (comme l'en-tête de la finalisation) et une ombre portée légère
-  (flou 8 à 10, noir ou nuit à 45–55 %).
-- Un libellé posé sur une photo est du texte seul, avec son ombre — pas
-  une étiquette (le rail de la finalisation : « Ajouter un mot » puis un
-  rond de verre).
+- **16 px dans un champ de saisie** (`c.saisie`) : en dessous, l'iPhone
+  zoome.
 
-## 8. Le mouvement
+## 6. Les pièces partagées
 
-- 160 à 320 ms, `easeOutCubic` ; `easeOutBack` pour un petit rebond (la
-  maison de « Où et quand »). Les changements de contenu passent en fondu,
-  les changements de taille en douceur (`AnimatedSize`).
-- Rien ne bouge quand le téléphone demande de réduire les animations
-  (`MediaQuery.disableAnimationsOf`).
+Avant d'en écrire une, regarder `app/lib/widgets/` :
+
+- `TablBouton` (principal ou `secondaire`), `TablBoutonRetour`,
+  `TablBoutonVerre` ;
+- `TablChampTexte` (formulaire), `TablTheme.champNu(…)` (un champ sans
+  cadre, posé dans une pilule ou une barre) ;
+- `TablCartePleine`, `TablListeGroupee` (lignes groupées dans une carte,
+  séparées d'un trait fin), `TablTitreSection` ;
+- `TablFeuilleMenu.ouvrir(…)` (une feuille d'options, rend la valeur
+  choisie), `TablLigneFeuille` (une ligne : rond, libellé, détail, et à
+  droite un chevron ou un interrupteur), `TablPoigneeFeuille` ;
+- `TablEtatVide` (rien à montrer : une phrase, un geste).
+
+## 7. Icônes, photos, mouvement
+
+- Icônes Material arrondies ou en contour, 18 à 22 px, couleur `texte` ;
+  `accentTexte` quand c'est actif ou fait. Les actions d'un moment : des
+  icônes sans libellé (voir `regles.md`).
+- Le texte sur une photo est toujours lisible : un voile dégradé
+  (`TablSurPhoto.voile`) et une ombre (`TablSurPhoto.ombreTexte`).
+- 160 à 320 ms, `easeOutCubic` ; rien ne bouge si le téléphone demande de
+  réduire les animations (`MediaQuery.disableAnimationsOf`).
+- Exception assumée : le ciel de la Constellation est une illustration
+  dessinée, avec ses propres couleurs d'étoiles.
 
 ## Avant de livrer un écran
 
-- Une photo floutée derrière, et chaque élément est une bulle
-  transparente, sans barre pleine largeur ni trait de séparation ?
-- Une seule police (Instrument Sans), Playfair seulement pour « Tabl. » et
-  les « » ?
-- Formes en bulle, pas d'angle vif ?
-- Couleurs prises dans `TablCouleurs`, l'or réservé au choisi ?
-- Lisible sur une photo claire ? Animations coupées si on les réduit ?
+- **Exception : la couverture du profil** (ses chiffres) garde le style de
+  sa maquette — six palettes, Archivo, Instrument Serif, Geist Mono, les
+  drapeaux. Tout est dans `theme/couverture.dart` (`PaletteCouverture`,
+  `Drapeau`), jamais ailleurs ; le reste du profil suit la charte.
+- Aucune couleur ni marge écrite à la main, chaque texte dans un style de
+  `TablCouleurs` ? (Tout vient de `tokens.dart`.)
+- Aligné sur `margeEcran` ou `margeFeuille`, de haut en bas ?
+- L'accent réservé à l'action principale et à ce qui est actif ?
+- Du verre seulement au-dessus d'une photo ou d'un contenu qui défile ?
+- Lisible si l'on change `TablCharte` (nuit, autre teinte) ?
+- Barre d'état lisible ? Cibles de 44 px ? Animations coupées si on les
+  réduit ?

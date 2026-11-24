@@ -49,18 +49,18 @@ class EtapeOnboarding extends StatelessWidget {
                   height: 160,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: c.surface,
+                    color: c.plein,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icone, size: 72, color: c.primaire),
+                  child: Icon(icone, size: 72, color: c.accentTexte),
                 ),
                 const SizedBox(height: TablTokens.espaceXl),
-                Text(titre, textAlign: TextAlign.center, style: c.grandTitre),
+                Text(titre, textAlign: TextAlign.center, style: c.titreAccueil),
                 const SizedBox(height: TablTokens.espaceM),
                 Text(
                   texte,
                   textAlign: TextAlign.center,
-                  style: c.corps.copyWith(color: c.texteDoux),
+                  style: c.corps.copyWith(color: c.texteDetail),
                 ),
               ],
             ),
@@ -71,8 +71,8 @@ class EtapeOnboarding extends StatelessWidget {
               child: TextButton(
                 onPressed: onPasser,
                 style: TextButton.styleFrom(
-                  foregroundColor: c.texteDoux,
-                  textStyle: TablTokens.libelleBouton,
+                  foregroundColor: c.texteDetail,
+                  textStyle: TablTokens.bouton,
                 ),
                 child: Text(libellePasser),
               ),

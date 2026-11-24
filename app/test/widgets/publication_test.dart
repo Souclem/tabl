@@ -6,6 +6,7 @@ Widget _publication(
   ContextePublication contexte, {
   VoidCallback? onOptions,
   VoidCallback? onEnregistrer,
+  VoidCallback? onVoirRecette,
 }) {
   return MaterialApp(
     home: Scaffold(
@@ -24,6 +25,7 @@ Widget _publication(
           onOuvrirLieu: () {},
           onEnregistrer: onEnregistrer ?? () {},
           onOptions: onOptions,
+          onVoirRecette: onVoirRecette,
         ),
       ),
     ),
@@ -40,6 +42,44 @@ void main() {
     expect(find.text('20 août'), findsOneWidget);
     expect(find.byTooltip('Enregistrer'), findsOneWidget);
     expect(find.byTooltip('Options'), findsNothing);
+  });
+
+  testWidgets('la pastille « Recette » seulement quand il y en a une', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_publication(ContextePublication.feed));
+    expect(find.text('Recette'), findsNothing);
+
+    var ouverte = 0;
+    await tester.pumpWidget(
+      _publication(ContextePublication.feed, onVoirRecette: () => ouverte++),
+    );
+    await tester.ensureVisible(find.bySemanticsLabel('Voir la recette'));
+    await tester.tap(find.bySemanticsLabel('Voir la recette'));
+    expect(ouverte, 1);
+  });
+
+  testWidgets('la recette s\'ouvre avec son lieu et son texte', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => TablRecette.ouvrir(
+              context,
+              lieu: 'Chez Léa',
+              texte: 'Pâte, tomates, basilic.',
+            ),
+            child: const Text('ouvrir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('La recette'), findsOneWidget);
+    expect(find.text('Chez Léa'), findsOneWidget);
+    expect(find.text('Pâte, tomates, basilic.'), findsOneWidget);
   });
 
   testWidgets('Feed, son propre moment : le menu d\'options aussi', (
@@ -73,25 +113,26 @@ void main() {
     expect(options, 1);
   });
 
-  testWidgets('Profil de quelqu\'un d\'autre : "Enregistrer" sans auteur ni menu', (
-    tester,
-  ) async {
-    var enregistrements = 0;
-    await tester.pumpWidget(
-      _publication(
-        ContextePublication.profilAutre,
-        onEnregistrer: () => enregistrements++,
-      ),
-    );
+  testWidgets(
+    'Profil de quelqu\'un d\'autre : "Enregistrer" sans auteur ni menu',
+    (tester) async {
+      var enregistrements = 0;
+      await tester.pumpWidget(
+        _publication(
+          ContextePublication.profilAutre,
+          onEnregistrer: () => enregistrements++,
+        ),
+      );
 
-    expect(find.text('martin'), findsNothing);
-    expect(find.byTooltip('Options'), findsNothing);
+      expect(find.text('martin'), findsNothing);
+      expect(find.byTooltip('Options'), findsNothing);
 
-    await tester.ensureVisible(find.byTooltip('Enregistrer'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Enregistrer'));
-    expect(enregistrements, 1);
-  });
+      await tester.ensureVisible(find.byTooltip('Enregistrer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Enregistrer'));
+      expect(enregistrements, 1);
+    },
+  );
 
   testWidgets('Les photos d\'un moment défilent du doigt, dans le Feed', (
     tester,

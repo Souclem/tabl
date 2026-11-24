@@ -6,11 +6,9 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/feuille_restaurant.dart';
+import '../services/services_simules.dart';
 
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   _FauxSouvenirService(this.moments);
 
   final List<SouvenirFeed> moments;
@@ -28,9 +26,6 @@ class _FauxSouvenirService implements SouvenirService {
     String restaurantId, {
     required bool envie,
   }) async => envies.add((restaurantId, envie));
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 class _FausseTableService implements TableService {
@@ -123,7 +118,7 @@ Future<void> _ouvrir(
   await mockNetworkImagesFor(() async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: TablTheme.sombre(),
+        theme: TablTheme.nuit(),
         home: FicheRestaurant(
           nom: nom,
           sousTitre: sousTitre,

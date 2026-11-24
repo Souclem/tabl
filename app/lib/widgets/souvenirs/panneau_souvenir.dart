@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
 import '../boutons.dart';
 
@@ -27,11 +28,11 @@ class TablSurtitreSouvenir extends StatelessWidget {
           child: Text(
             texte.toUpperCase(),
             overflow: TextOverflow.ellipsis,
-            style: c.legende.copyWith(
+            style: c.detail.copyWith(
               fontSize: 11,
               letterSpacing: 1.6,
               fontWeight: FontWeight.w600,
-              color: c.texte.withValues(alpha: 0.85),
+              color: c.texteDoux,
             ),
           ),
         ),
@@ -78,10 +79,9 @@ class TablTitreLieuSouvenir extends StatelessWidget {
           children: [
             Text(
               nom ?? indication,
-              style: c.titreAffichage.copyWith(
-                fontSize: 32,
+              style: c.titreAccueil.copyWith(
                 height: 1.1,
-                color: nom == null ? c.texteDoux : c.texte,
+                color: nom == null ? c.texteDetail : c.texte,
               ),
             ),
             const SizedBox(height: 6),
@@ -93,17 +93,17 @@ class TablTitreLieuSouvenir extends StatelessWidget {
                       detail!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: c.legende.copyWith(fontSize: 14),
+                      style: c.detail,
                     ),
                   ),
                   const SizedBox(width: TablTokens.espaceS),
                 ],
                 Text(
                   action,
-                  style: c.legende.copyWith(
+                  style: c.detail.copyWith(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: c.primaire,
+                    color: c.accentTexte,
                   ),
                 ),
               ],
@@ -158,8 +158,8 @@ class TablLigneOption extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: c.surfaceBasse,
-                  border: Border.all(color: c.bordure),
+                  color: c.pleinBas,
+                  border: Border.all(color: c.bord),
                 ),
                 child: Icon(icone, size: 19, color: c.texte),
               ),
@@ -173,12 +173,11 @@ class TablLigneOption extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: c.corps.copyWith(
-                        color: vide ? c.texteDoux : c.texte,
+                        color: vide ? c.texteDetail : c.texte,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    if (detail != null)
-                      Text(detail!, style: c.legende.copyWith(fontSize: 12)),
+                    if (detail != null) Text(detail!, style: c.petit),
                   ],
                 ),
               ),
@@ -186,7 +185,7 @@ class TablLigneOption extends StatelessWidget {
                 const SizedBox(width: TablTokens.espaceS),
                 fin!,
               ],
-              Icon(Icons.chevron_right_rounded, color: c.texteDoux),
+              Icon(Icons.chevron_right_rounded, color: c.texteDetail),
             ],
           ),
         ),
@@ -222,16 +221,11 @@ class TablChampLegende extends StatelessWidget {
       maxLines: 4,
       textCapitalization: TextCapitalization.sentences,
       style: style,
-      cursorColor: c.primaire,
-      decoration: InputDecoration(
-        hintText: indication,
-        hintStyle: style.copyWith(color: c.texteDoux),
-        border: InputBorder.none,
-        enabledBorder: InputBorder.none,
-        focusedBorder: InputBorder.none,
-        filled: false,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(vertical: 6),
+      cursorColor: c.accentTexte,
+      decoration: TablTheme.champNu(
+        indication: indication,
+        styleIndication: style.copyWith(color: c.texteIndication),
+        marge: const EdgeInsets.symmetric(vertical: 6),
       ),
     );
   }
@@ -261,12 +255,12 @@ class TablCarteChoixLieu extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(TablTokens.espaceM),
       decoration: BoxDecoration(
-        color: c.surfaceBasse,
+        color: c.pleinBas,
         borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-        border: Border.all(color: c.texte.withValues(alpha: 0.12)),
+        border: Border.all(color: c.bord),
         boxShadow: const [
           BoxShadow(
-            color: Colors.black54,
+            color: TablSurPhoto.verreRond,
             blurRadius: 24,
             offset: Offset(0, 8),
           ),
@@ -276,13 +270,10 @@ class TablCarteChoixLieu extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            nom,
-            style: c.titreAffichage.copyWith(fontSize: 22, height: 1.15),
-          ),
+          Text(nom, style: c.lieuPhoto.copyWith(height: 1.15)),
           if (detail.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(detail, style: c.legende.copyWith(fontSize: 13)),
+            Text(detail, style: c.detail),
           ],
           const SizedBox(height: TablTokens.espaceM),
           TablBouton(libelle: libelleBouton, onPresse: onChoisir),
@@ -309,8 +300,8 @@ class TablEpingleCentre extends StatelessWidget {
           child: Icon(
             Icons.place_rounded,
             size: _taille,
-            color: c.primaire,
-            shadows: const [Shadow(blurRadius: 8, color: Colors.black45)],
+            color: c.accentTexte,
+            shadows: TablSurPhoto.ombreTexte,
           ),
         ),
       ),

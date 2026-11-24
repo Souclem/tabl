@@ -13,8 +13,9 @@ typedef ActionRail = ({
 });
 
 /// Le rail à droite de la photo à la finalisation (« Ajouter un mot »,
-/// « Ce qui ressort », « Avec qui ») : son nom, puis un rond de verre de
-/// 42 px, un point doré quand il est renseigné. Toute la ligne est le
+/// « Ce qui ressort », « Avec qui », et « La recette » chez soi ou chez
+/// quelqu'un) : son nom, puis un rond de verre de
+/// 42 px, un point d'accent quand il est renseigné. Toute la ligne est le
 /// bouton.
 class TablRailFinalisation extends StatelessWidget {
   const TablRailFinalisation({super.key, required this.actions});
@@ -46,7 +47,7 @@ class _LigneRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return Semantics(
       button: true,
       label: action.libelle,
@@ -62,14 +63,8 @@ class _LigneRail extends StatelessWidget {
               maxLines: 1,
               style: TablTokens.policeCreation.copyWith(
                 fontSize: 13,
-                color: c.texte.withValues(alpha: 0.92),
-                shadows: const [
-                  Shadow(
-                    blurRadius: 8,
-                    offset: Offset(0, 1),
-                    color: Color(0x8C000000),
-                  ),
-                ],
+                color: c.texte,
+                shadows: TablSurPhoto.ombreTexte,
               ),
             ),
             const SizedBox(width: 9),
@@ -98,7 +93,7 @@ class _LigneRail extends StatelessWidget {
                           width: 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: c.primaire,
+                            color: c.accent,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(

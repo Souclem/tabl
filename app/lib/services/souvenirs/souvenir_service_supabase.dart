@@ -7,6 +7,7 @@ import '../restaurants/envies_restaurants.dart';
 import '../restaurants/registre_restaurants.dart';
 import 'audience_souvenir.dart';
 import 'commentaire.dart';
+import 'couverture_profil.dart';
 import 'depot_publication_supabase.dart';
 import '../social/photo_profil.dart';
 import '../stockage/liens_signes.dart';
@@ -17,7 +18,6 @@ import 'moment_modifiable.dart';
 import 'nouveau_souvenir.dart';
 import 'personne_presente.dart';
 import 'personne_qui_aime.dart';
-import 'precompletion_souvenir.dart';
 import 'publication_service.dart';
 import 'souvenir_feed.dart';
 import 'souvenir_service.dart';
@@ -46,70 +46,6 @@ class SouvenirServiceSupabase implements SouvenirService {
   String get _monId => _client.auth.currentSession!.user.id;
 
   @override
-  Future<String> enregistrerBrouillon({
-    required LieuRestaurant lieu,
-    required Uint8List photo,
-  }) async {
-    final cheminPhoto = await _deposerPhoto(photo);
-    final restaurantId = await _restaurants.idPour(lieu);
-    final maintenant = DateTime.now();
-
-    final cree = await _client
-        .from('souvenirs')
-        .insert({
-          'auteur_id': _monId,
-          'restaurant_id': restaurantId,
-          'photo_url': cheminPhoto,
-          'moment': momentDuJour(maintenant),
-          'date_visite': _formaterDate(maintenant),
-          'statut': 'brouillon',
-        })
-        .select('id')
-        .single();
-
-    return cree['id'] as String;
-  }
-
-  @override
-  Future<List<String>> publier({
-    required LieuRestaurant lieu,
-    required List<Uint8List> photos,
-    required Emotion emotion,
-    String? legende,
-    List<String> amisTaguesIds = const [],
-    List<String> impressions = const [],
-    String? boissonTexte,
-    Uint8List? boissonPhoto,
-    Map<String, int> notes = const {},
-    AudienceSouvenir audience = AudienceSouvenir.toutLeMonde,
-    List<String> empreintes = const [],
-  }) async {
-    final maintenant = DateTime.now();
-    return _creer(
-      lieu: lieu,
-      photos: photos,
-      audience: audience,
-      empreintes: empreintes,
-      amisTaguesIds: amisTaguesIds,
-      colonnes: {
-        'legende': legende,
-        'emotion': emotion.emoji,
-        'impressions': impressions,
-        'notes': notesPourBase(notes),
-        // Rien demandé à l'utilisateur pour le moment/la date : on
-        // capture l'instant, on ne le fait pas remplir un formulaire
-        // pour redire ce que l'horloge sait déjà.
-        'moment': momentDuJour(maintenant),
-        'date_visite': _formaterDate(maintenant),
-        'boisson_texte': boissonTexte,
-        'boisson_photo_url': boissonPhoto == null
-            ? null
-            : await _deposerPhoto(boissonPhoto, suffixe: 'boisson'),
-      },
-    );
-  }
-
-  @override
   Future<List<String>> ajouterSouvenir(NouveauSouvenir souvenir) {
     return _creer(
       lieu: souvenir.lieu,
@@ -127,18 +63,17 @@ class SouvenirServiceSupabase implements SouvenirService {
     );
   }
 
-  /// Crée un moment ou un souvenir, publié : ses photos déposées toutes
-  /// ensemble (la première est la principale, les autres dans
+  /// Crée un souvenir (un repas passé), publié : ses photos déposées
+  /// toutes ensemble (la première est la principale, les autres dans
   /// `souvenirs_photos`), la ligne `souvenirs` avec ses [colonnes] propres,
-  /// puis les empreintes, les amis tagués et l'audience. Retourne les
-  /// Tables dont l'association a échoué.
+  /// puis les empreintes et l'audience. Retourne les Tables dont
+  /// l'association a échoué.
   Future<List<String>> _creer({
     required LieuRestaurant lieu,
     required List<Uint8List> photos,
     required AudienceSouvenir audience,
     required Map<String, Object?> colonnes,
     List<String> empreintes = const [],
-    List<String> amisTaguesIds = const [],
   }) async {
     final cible = audience.normalisee();
     // Toutes ensemble : dix photos l'une après l'autre feraient attendre.
@@ -178,12 +113,6 @@ class SouvenirServiceSupabase implements SouvenirService {
           ? _client.from('souvenirs_empreintes').insert([
               for (final e in empreintesUniques)
                 {'souvenir_id': souvenirId, 'empreinte': e},
-            ])
-          : Future<void>.value(),
-      amisTaguesIds.isNotEmpty
-          ? _client.from('souvenirs_amis_tagues').insert([
-              for (final profilId in amisTaguesIds)
-                {'souvenir_id': souvenirId, 'profil_id': profilId},
             ])
           : Future<void>.value(),
     ).wait;
@@ -399,6 +328,37 @@ class SouvenirServiceSupabase implements SouvenirService {
   Future<List<SouvenirFeed>> souvenirsDe(String auteurId) =>
       _souvenirsPublies(auteurId: auteurId);
 
+  /// Au-delà, la couverture ne compte que les plus récents.
+  static const _maxVisites = 2000;
+
+  @override
+  Future<List<VisiteProfil>> visitesDe(String auteurId) async {
+    final lignes = await _client
+        .from('souvenirs')
+        .select(
+          'date_visite, restaurant_id, '
+          'restaurants(nom, ville, categories, latitude, longitude, prive)',
+        )
+        .eq('statut', 'publie')
+        .eq('auteur_id', auteurId)
+        .order('date_visite', ascending: false)
+        .limit(_maxVisites);
+    return [
+      for (final l in lignes)
+        if (l['restaurants'] case final Map<String, dynamic> r)
+          VisiteProfil(
+            restaurantId: l['restaurant_id'] as String?,
+            nom: r['nom'] as String? ?? '',
+            ville: r['ville'] as String? ?? '',
+            categories: (r['categories'] as List?)?.cast<String>() ?? const [],
+            latitude: (r['latitude'] as num?)?.toDouble(),
+            longitude: (r['longitude'] as num?)?.toDouble(),
+            lieuPersonnel: r['prive'] == true,
+            dateVisite: DateTime.parse(l['date_visite'] as String),
+          ),
+    ];
+  }
+
   @override
   Future<List<SouvenirFeed>> mesMomentsAvec(String profilId) =>
       _souvenirsPublies(auteurId: _monId, avecPresent: profilId);
@@ -430,6 +390,7 @@ class SouvenirServiceSupabase implements SouvenirService {
           'id, auteur_id, photo_url, legende, emotion, moment, date_visite, '
           'impressions, visibilite, restaurant_id, est_souvenir, jour_connu, '
           'restaurants($colonnesLieu), '
+          'recettes(texte, photo_url), '
           'souvenirs_photos(rang, chemin), '
           'profils!souvenirs_auteur_id_fkey(pseudo, photo_url)'
           '$presentsFiltres',
@@ -486,6 +447,7 @@ class SouvenirServiceSupabase implements SouvenirService {
       liensSignes(_client, 'souvenirs', [
         ...lignes.map((l) => l['photo_url'] as String?).whereType<String>(),
         for (final chemins in autresChemins.values) ...chemins,
+        for (final l in lignes) ?_recette(l)?['photo_url'] as String?,
       ]),
       futurSuivis.then((suivis) => _reactionsParSouvenir(ids, suivis)),
       _nombreCommentairesParSouvenir(ids),
@@ -500,6 +462,9 @@ class SouvenirServiceSupabase implements SouvenirService {
       final hote = restaurant?['hote'] as Map<String, dynamic>?;
       final hoteId = restaurant?['hote_id'] as String?;
       final chemin = l['photo_url'] as String?;
+      final recette = _recette(l);
+      final cheminRecette = recette?['photo_url'] as String?;
+      final recetteTexte = (recette?['texte'] as String?)?.trim();
       final id = l['id'] as String;
       final donneesReactions =
           reactions[id] ??
@@ -560,9 +525,25 @@ class SouvenirServiceSupabase implements SouvenirService {
           hote?['photo_url'] as String?,
           miniature: true,
         ),
+        recetteTexte: recetteTexte == null || recetteTexte.isEmpty
+            ? null
+            : recetteTexte,
+        recettePhotoUrl: cheminRecette == null
+            ? null
+            : urlParChemin[cheminRecette],
       );
     }).toList();
   }
+
+  /// La recette d'une ligne `souvenirs` lue avec `recettes(…)` : un objet
+  /// (une par moment), ou une liste selon ce que l'API déduit du lien.
+  static Map<String, dynamic>? _recette(Map<String, dynamic> ligne) =>
+      switch (ligne['recettes']) {
+        final Map<String, dynamic> r => r,
+        final List<dynamic> l when l.isNotEmpty =>
+          l.first as Map<String, dynamic>,
+        _ => null,
+      };
 
   @override
   Future<void> basculerEnvie(String restaurantId, {required bool envie}) =>
@@ -584,7 +565,10 @@ class SouvenirServiceSupabase implements SouvenirService {
     final (ligne, instants) = await (
       _client
           .from('souvenirs')
-          .select('photo_url, boisson_photo_url, souvenirs_photos(chemin)')
+          .select(
+            'photo_url, boisson_photo_url, souvenirs_photos(chemin), '
+            'recettes(photo_url)',
+          )
           .eq('id', souvenirId)
           .single(),
       _client
@@ -605,6 +589,7 @@ class SouvenirServiceSupabase implements SouvenirService {
     final photos = [
       ligne['photo_url'] as String?,
       ligne['boisson_photo_url'] as String?,
+      _recette(ligne)?['photo_url'] as String?,
       for (final p in (ligne['souvenirs_photos'] as List?) ?? const [])
         p['chemin'] as String?,
     ].where(aMoi).cast<String>().toList();

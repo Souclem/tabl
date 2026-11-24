@@ -6,6 +6,7 @@ import 'package:app/widgets/widgets.dart';
 
 import 'ecran_accueil.dart';
 import 'ecran_principal.dart';
+import '../navigation/fournisseur_services.dart';
 
 /// Affiché juste après l'inscription quand la confirmation par e-mail est
 /// requise. Vérifie si le compte est devenu utilisable (l'utilisateur a
@@ -16,16 +17,9 @@ import 'ecran_principal.dart';
 class EcranAttenteConfirmation extends StatefulWidget {
   const EcranAttenteConfirmation({
     super.key,
-    required this.authService,
-    required this.abonnementService,
-    required this.souvenirService,
     required this.email,
     required this.motDePasse,
   });
-
-  final AuthService authService;
-  final AbonnementService abonnementService;
-  final SouvenirService souvenirService;
   final String email;
   final String motDePasse;
 
@@ -36,6 +30,8 @@ class EcranAttenteConfirmation extends StatefulWidget {
 
 class _EcranAttenteConfirmationState extends State<EcranAttenteConfirmation>
     with WidgetsBindingObserver {
+  AuthService get _auth => FournisseurServices.of(context).auth;
+
   /// Chaque vérification est une tentative de connexion, et Supabase en
   /// accepte une trentaine par 5 minutes : plus souvent, la connexion
   /// serait refusée encore un moment après la confirmation.
@@ -72,20 +68,15 @@ class _EcranAttenteConfirmationState extends State<EcranAttenteConfirmation>
       // Tant que l'e-mail n'est pas confirmé, Supabase refuse la
       // connexion : c'est justement ce refus qui sert de sonde. Le jour
       // où elle réussit, l'e-mail vient d'être confirmé.
-      final utilisateur = await widget.authService.connexion(
+      final utilisateur = await _auth.connexion(
         email: widget.email,
         motDePasse: widget.motDePasse,
       );
       if (!mounted) return;
       _minuteur?.cancel();
-      Navigator.of(context).pushReplacement(
-        EcranPrincipal.route(
-          authService: widget.authService,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-          utilisateur: utilisateur,
-        ),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
     } on ErreurAuth {
       // Pas encore confirmé (ou autre souci passager) : on retentera au
       // prochain tic du minuteur.
@@ -113,20 +104,20 @@ class _EcranAttenteConfirmationState extends State<EcranAttenteConfirmation>
                       height: 96,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: c.surface,
+                        color: c.plein,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.mail_outline_rounded,
                         size: 44,
-                        color: c.primaire,
+                        color: c.accentTexte,
                       ),
                     ),
                     const SizedBox(height: TablTokens.espaceXl),
                     Text(
                       'Vérifie ta boîte mail',
                       textAlign: TextAlign.center,
-                      style: c.grandTitre,
+                      style: c.titreAccueil,
                     ),
                     const SizedBox(height: TablTokens.espaceM),
                     Text(
@@ -134,16 +125,13 @@ class _EcranAttenteConfirmationState extends State<EcranAttenteConfirmation>
                       '${widget.email}. Cette page se met à jour toute '
                       'seule dès que tu l\'as confirmé.',
                       textAlign: TextAlign.center,
-                      style: c.corps.copyWith(color: c.texteDoux),
+                      style: c.corps.copyWith(color: c.texteDetail),
                     ),
                     const SizedBox(height: TablTokens.espaceXl),
                     SizedBox(
                       width: 24,
                       height: 24,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: c.primaire,
-                      ),
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                     const SizedBox(height: TablTokens.espaceXl),
                     TablBoutonTexte(
@@ -158,12 +146,7 @@ class _EcranAttenteConfirmationState extends State<EcranAttenteConfirmation>
               top: TablTokens.espaceS,
               left: TablTokens.espaceM,
               child: TablBoutonRetour(
-                onPresse: () => revenirVersAccueilOuSecours(
-                  context,
-                  widget.authService,
-                  widget.abonnementService,
-                  widget.souvenirService,
-                ),
+                onPresse: () => revenirVersAccueilOuSecours(context),
               ),
             ),
           ],

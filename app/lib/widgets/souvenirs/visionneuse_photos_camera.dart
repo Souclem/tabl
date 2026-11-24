@@ -100,14 +100,16 @@ class _VisionneusePhotosCameraState extends State<VisionneusePhotosCamera> {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final marges = MediaQuery.paddingOf(context);
     final textes = widget.textes;
     final vignettes = widget.vignettes;
     if (vignettes.isEmpty) return const SizedBox.shrink();
     return Stack(
       children: [
-        const Positioned.fill(child: ColoredBox(color: Colors.black)),
+        const Positioned.fill(
+          child: ColoredBox(color: TablSurPhoto.fondVisionneuse),
+        ),
         Positioned.fill(
           top: marges.top + 50,
           bottom: marges.bottom + 110,
@@ -129,7 +131,7 @@ class _VisionneusePhotosCameraState extends State<VisionneusePhotosCamera> {
                 fit: BoxFit.contain,
                 gaplessPlayback: true,
                 errorBuilder: (context, erreur, trace) =>
-                    ColoredBox(color: c.surface),
+                    ColoredBox(color: c.plein),
               ),
             ),
           ),
@@ -173,7 +175,7 @@ class _VisionneusePhotosCameraState extends State<VisionneusePhotosCamera> {
                           child: Text(
                             textes.supprimer,
                             style: const TextStyle(
-                              color: Color(0xFFF0B4A0),
+                              color: TablSurPhoto.erreur,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -194,10 +196,7 @@ class _VisionneusePhotosCameraState extends State<VisionneusePhotosCamera> {
           child: Text(
             textes.etat,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: c.texte.withValues(alpha: 0.7),
-              fontSize: 13,
-            ),
+            style: TextStyle(color: c.texteDetail, fontSize: 13),
           ),
         ),
         Positioned(
@@ -238,12 +237,12 @@ class _BoiteConfirmation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onAnnuler,
       child: ColoredBox(
-        color: Colors.black.withValues(alpha: 0.55),
+        color: TablSurPhoto.voile.withValues(alpha: 0.55),
         child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -270,7 +269,7 @@ class _BoiteConfirmation extends StatelessWidget {
                       textes.detailConfirmation,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: c.texte.withValues(alpha: 0.75),
+                        color: c.texteDoux,
                         fontSize: 14,
                         height: 1.35,
                       ),
@@ -278,7 +277,7 @@ class _BoiteConfirmation extends StatelessWidget {
                     const SizedBox(height: 12),
                     _ActionBoite(
                       libelle: textes.confirmer,
-                      couleur: const Color(0xFFF0B4A0),
+                      couleur: TablSurPhoto.erreur,
                       onPresse: onConfirmer,
                     ),
                     _ActionBoite(

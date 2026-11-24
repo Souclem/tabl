@@ -17,7 +17,7 @@ Future<ChoixBrouillon?> ouvrirFeuilleBrouillons(
   required List<Brouillon> aReprendre,
   DateTime Function()? maintenant,
 }) {
-  const c = TablCouleurs.sombre;
+  const c = TablCouleurs.nuit;
   return showModalBottomSheet<ChoixBrouillon>(
     context: context,
     isScrollControlled: true,
@@ -57,7 +57,7 @@ class _FeuilleBrouillonsState extends State<_FeuilleBrouillons> {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.surface,
+        backgroundColor: c.plein,
         title: const Text('Supprimer ce brouillon ?'),
         content: Text(detailSuppressionBrouillon(brouillon)),
         actions: [
@@ -85,7 +85,7 @@ class _FeuilleBrouillonsState extends State<_FeuilleBrouillons> {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final maintenant = widget.maintenant();
     return SafeArea(
       child: ConstrainedBox(
@@ -96,16 +96,9 @@ class _FeuilleBrouillonsState extends State<_FeuilleBrouillons> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 5,
-                margin: const EdgeInsets.only(top: 8, bottom: 14),
-                decoration: BoxDecoration(
-                  color: c.texte.withValues(alpha: 0.26),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 14),
+              child: TablPoigneeFeuille(couleur: c.texteEteint),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),

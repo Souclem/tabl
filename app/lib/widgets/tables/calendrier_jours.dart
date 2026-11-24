@@ -73,7 +73,7 @@ class TablCalendrierJours extends StatelessWidget {
             Expanded(
               child: Text(
                 '${_moisNoms[mois.month - 1]} ${mois.year}',
-                style: c.sousTitre,
+                style: c.titreFeuille,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -88,7 +88,10 @@ class TablCalendrierJours extends StatelessWidget {
             for (final j in _joursEntete)
               Expanded(
                 child: Center(
-                  child: Text(j, style: c.legende.copyWith(color: c.texteDoux)),
+                  child: Text(
+                    j,
+                    style: c.detail.copyWith(color: c.texteDetail),
+                  ),
                 ),
               ),
           ],
@@ -151,9 +154,9 @@ class _JourCase extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selectionne ? c.primaire.withValues(alpha: 0.18) : null,
+                color: selectionne ? c.accent.withValues(alpha: 0.18) : null,
                 border: selectionne
-                    ? Border.all(color: c.primaire, width: 1.5)
+                    ? Border.all(color: c.accent, width: 1.5)
                     : null,
               ),
               child: Center(
@@ -161,7 +164,7 @@ class _JourCase extends StatelessWidget {
                   '$jour',
                   style: c.corps.copyWith(
                     color: desactive
-                        ? c.texteDoux.withValues(alpha: 0.5)
+                        ? c.texteDetail.withValues(alpha: 0.5)
                         : c.texte,
                   ),
                 ),

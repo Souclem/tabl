@@ -18,7 +18,7 @@ class BoutonImporterCamera extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onPresse,
@@ -42,7 +42,7 @@ class BoutonImporterCamera extends StatelessWidget {
             libelle,
             style: TablTokens.policeCreation.copyWith(
               fontSize: 14,
-              shadows: const [Shadow(blurRadius: 6, color: Color(0x66000000))],
+              shadows: TablSurPhoto.ombreTexte,
             ),
           ),
         ],
@@ -74,7 +74,7 @@ class BoutonContinuerCamera extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return TablTremblement(
       refus: refus,
       child: AnimatedOpacity(
@@ -176,13 +176,13 @@ class MessageViseurCamera extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 40),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.no_photography_outlined, size: 34, color: c.texteDoux),
+          Icon(Icons.no_photography_outlined, size: 34, color: c.texteDetail),
           const SizedBox(height: 12),
           Text(
             titre,
@@ -197,7 +197,11 @@ class MessageViseurCamera extends StatelessWidget {
           Text(
             detail,
             textAlign: TextAlign.center,
-            style: TextStyle(color: c.texteDoux, fontSize: 13.5, height: 1.35),
+            style: TextStyle(
+              color: c.texteDetail,
+              fontSize: 13.5,
+              height: 1.35,
+            ),
           ),
         ],
       ),

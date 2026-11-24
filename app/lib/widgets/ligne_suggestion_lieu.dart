@@ -30,22 +30,19 @@ class TablLigneSuggestionLieu extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.location_on_outlined, size: 20, color: c.primaire),
+            Icon(Icons.location_on_outlined, size: 20, color: c.accentTexte),
             const SizedBox(width: TablTokens.espaceM),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    nom,
-                    style: c.corps.copyWith(fontWeight: FontWeight.w600),
-                  ),
+                  Text(nom, style: c.nom),
                   if (description.isNotEmpty)
                     Text(
                       description,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: c.legende,
+                      style: c.detail,
                     ),
                 ],
               ),

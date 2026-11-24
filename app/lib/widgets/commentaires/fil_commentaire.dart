@@ -97,7 +97,7 @@ class TablFilCommentaire extends StatelessWidget {
                   width: 24,
                   height: 1,
                   margin: const EdgeInsets.only(right: TablTokens.espaceS),
-                  color: couleurs.texteDoux.withValues(alpha: 0.5),
+                  color: couleurs.texteDetail.withValues(alpha: 0.5),
                 ),
                 texte: fil.reponsesVisibles ? 'Masquer les réponses' : libelle,
                 onPresse: basculer,
@@ -127,7 +127,7 @@ class _LigneCommentaire extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = commentaire;
     final couleurs = TablCouleurs.of(context);
-    final discret = couleurs.legende.copyWith(fontSize: 12.5);
+    final discret = couleurs.petit;
     final libelleJaime = c.libelleJaime;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -160,9 +160,9 @@ class _LigneCommentaire extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: c.pseudo,
-                        style: couleurs.corps.copyWith(
-                          fontSize: 13.5,
+                        style: couleurs.detail.copyWith(
                           fontWeight: FontWeight.w600,
+                          color: couleurs.texte,
                         ),
                       ),
                       TextSpan(text: '  ${c.quand}', style: discret),
@@ -170,10 +170,7 @@ class _LigneCommentaire extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  c.texte,
-                  style: couleurs.corps.copyWith(fontSize: 15, height: 1.35),
-                ),
+                Text(c.texte, style: couleurs.corps.copyWith(height: 1.35)),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -231,9 +228,9 @@ class _LienDiscret extends StatelessWidget {
               ?avant,
               Text(
                 texte,
-                style: c.legende.copyWith(
-                  fontSize: 12.5,
+                style: c.petit.copyWith(
                   fontWeight: FontWeight.w600,
+                  color: c.texteDetail,
                 ),
               ),
             ],

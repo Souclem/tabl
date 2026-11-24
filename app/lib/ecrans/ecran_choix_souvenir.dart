@@ -88,9 +88,9 @@ class EcranChoixSouvenir extends StatelessWidget {
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
-            TablTokens.espaceL - 4,
+            TablTokens.margeFeuille,
             TablTokens.espaceS,
-            TablTokens.espaceL - 4,
+            TablTokens.margeFeuille,
             TablTokens.espaceL,
           ),
           children: [
@@ -105,13 +105,13 @@ class EcranChoixSouvenir extends StatelessWidget {
             const SizedBox(height: TablTokens.espaceS),
             Text(
               'Comment retrouver vos souvenirs ?',
-              style: c.titreAffichage.copyWith(fontSize: 32, height: 1.12),
+              style: c.titreAccueil.copyWith(height: 1.12),
             ),
             const SizedBox(height: TablTokens.espaceS),
             Text(
               'Vos repas passés se rangent à leur date sur votre profil, '
               'jamais dans le Feed.',
-              style: c.legende.copyWith(fontSize: 14),
+              style: c.detail,
             ),
             const SizedBox(height: TablTokens.espaceL),
             TablCarteAjoutSouvenir(
@@ -135,12 +135,16 @@ class EcranChoixSouvenir extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.lock_outline_rounded, size: 13, color: c.texteDoux),
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 13,
+                  color: c.texteDetail,
+                ),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
                     'Tabl ne lit que la date et le lieu des photos choisies.',
-                    style: c.legende.copyWith(fontSize: 12),
+                    style: c.petit,
                   ),
                 ),
               ],

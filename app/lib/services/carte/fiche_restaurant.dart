@@ -231,7 +231,7 @@ typedef EventailProches = ({
 
 /// Au plus [maxCartesSansPlus] proches : une carte chacun ; au-delà, trois
 /// cartes et « +min(n − 3, 10) » ([nombreux] : plus de 10 autres, la
-/// pastille se dore).
+/// pastille prend l'accent).
 const maxCartesSansPlus = 4;
 const _cartesAvecPlus = 3;
 

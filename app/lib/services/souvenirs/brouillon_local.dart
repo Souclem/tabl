@@ -14,6 +14,14 @@ import 'presentation_finalisation.dart';
 /// Une photo supprimée reste récupérable aussi longtemps.
 const dureeCorbeilleBrouillon = Duration(days: 30);
 
+/// Où l'on en est dans la création d'un moment : la caméra, ou la
+/// finalisation.
+enum EtapeCreation { camera, finalisation }
+
+/// Le brouillon qu'on est en train de modifier, et à quelle étape : l'app,
+/// fermée en plein parcours, le rouvre là au prochain lancement.
+typedef BrouillonOuvert = ({String brouillonId, EtapeCreation etape});
+
 /// Un endroit où une photo a été prise.
 typedef PositionPrise = ({double latitude, double longitude});
 
@@ -50,6 +58,8 @@ class Brouillon {
     this.etoiles = const {},
     this.avecQuiIds = const {},
     this.audience = AudienceSouvenir.toutLeMonde,
+    this.recetteTexte,
+    this.recettePhotoId,
   });
 
   final String id;
@@ -77,6 +87,15 @@ class Brouillon {
   final Set<String> avecQuiIds;
   final AudienceSouvenir audience;
 
+  /// La recette, hors restaurant (voir [LieuRestaurant.accueilleUneRecette]) :
+  /// son texte, et sa photo ([BrouillonsLocaux.fichierPhoto] de cet
+  /// identifiant). Gardée même si le lieu change : elle n'est simplement
+  /// pas envoyée pour un restaurant.
+  final String? recetteTexte;
+  final String? recettePhotoId;
+
+  bool get aUneRecette => recetteTexte != null || recettePhotoId != null;
+
   /// Le même brouillon, avec les champs donnés. Un champ qui peut être vide
   /// se donne par une fonction (`lieu: () => null` pour l'effacer).
   Brouillon copieAvec({
@@ -90,6 +109,8 @@ class Brouillon {
     Map<String, int>? etoiles,
     Set<String>? avecQuiIds,
     AudienceSouvenir? audience,
+    ValueGetter<String?>? recetteTexte,
+    ValueGetter<String?>? recettePhotoId,
   }) => Brouillon(
     id: id,
     creeLe: creeLe,
@@ -103,6 +124,10 @@ class Brouillon {
     etoiles: etoiles ?? this.etoiles,
     avecQuiIds: avecQuiIds ?? this.avecQuiIds,
     audience: audience ?? this.audience,
+    recetteTexte: recetteTexte != null ? recetteTexte() : this.recetteTexte,
+    recettePhotoId: recettePhotoId != null
+        ? recettePhotoId()
+        : this.recettePhotoId,
   );
 
   Map<String, Object?> versJson() => {
@@ -130,6 +155,8 @@ class Brouillon {
       'tableIds': audience.tableIds.toList()..sort(),
       'personneIds': audience.personneIds.toList()..sort(),
     },
+    'recetteTexte': recetteTexte,
+    'recettePhotoId': recettePhotoId,
   };
 
   /// Relit un brouillon écrit par [versJson]. Lève une erreur si le JSON
@@ -180,6 +207,8 @@ class Brouillon {
                     .cast<String>(),
               },
             ),
+      recetteTexte: json['recetteTexte'] as String?,
+      recettePhotoId: json['recettePhotoId'] as String?,
     );
   }
 }
@@ -325,19 +354,46 @@ class BrouillonsLocaux {
     return misAJour;
   });
 
+  /// La photo de la recette du brouillon [id] : remplace l'ancienne
+  /// ([octets]) ou la retire (`null`). Un nouvel identifiant à chaque
+  /// photo : l'écran qui montrait l'ancienne ne la garde pas en cache.
+  /// `null` si le brouillon n'existe plus.
+  Future<Brouillon?> photoRecette(String id, Uint8List? octets) =>
+      _enchainer(() async {
+        final actuel = await _lire(id);
+        if (actuel == null) return null;
+        final ancienne = actuel.recettePhotoId;
+        final nouvelle = octets == null ? null : 'recette-${_genererId()}';
+        if (nouvelle != null) {
+          await _dossier(id).create(recursive: true);
+          await fichierPhoto(id, nouvelle).writeAsBytes(octets!, flush: true);
+        }
+        final misAJour = actuel.copieAvec(
+          modifieLe: _maintenant(),
+          recettePhotoId: () => nouvelle,
+        );
+        await _ecrire(misAJour);
+        if (ancienne != null) {
+          await _supprimerSiExiste(fichierPhoto(id, ancienne));
+        }
+        return misAJour;
+      });
+
   /// Modifie les champs du brouillon (légende, lieu, émotion…) et l'écrit.
   /// Les photos et leur ordre ne passent pas par là : voir [ajouterPhoto],
-  /// [supprimerPhoto] et [reordonnerPhotos]. `null` si le brouillon n'existe
-  /// plus.
+  /// [supprimerPhoto] et [reordonnerPhotos] ; la photo de la recette non
+  /// plus : voir [photoRecette]. `null` si le brouillon n'existe plus.
   Future<Brouillon?> mettreAJour(
     String id,
     Brouillon Function(Brouillon actuel) transformation,
   ) => _enchainer(() async {
     final actuel = await _lire(id);
     if (actuel == null) return null;
-    final misAJour = transformation(
-      actuel,
-    ).copieAvec(modifieLe: _maintenant(), photos: actuel.photos);
+    final misAJour = transformation(actuel).copieAvec(
+      modifieLe: _maintenant(),
+      photos: actuel.photos,
+      recettePhotoId: () => actuel.recettePhotoId,
+    );
     await _ecrire(misAJour);
     return misAJour;
   });
@@ -441,6 +497,44 @@ class BrouillonsLocaux {
 
   /// Efface un brouillon et ses photos, sans corbeille : à la publication,
   /// ou quand on l'abandonne.
+  File get _fichierOuvert => File('${_racine.path}/brouillon_ouvert.json');
+
+  /// Ce brouillon est ouvert, à cette étape (on est dans la caméra ou la
+  /// finalisation) : si l'app est fermée maintenant, elle le rouvrira.
+  Future<void> marquerOuvert(String brouillonId, EtapeCreation etape) =>
+      _enchainer(() async {
+        await _racine.create(recursive: true);
+        await _fichierOuvert.writeAsString(
+          jsonEncode({'brouillon': brouillonId, 'etape': etape.name}),
+          flush: true,
+        );
+      });
+
+  /// On a quitté le parcours : plus aucun brouillon n'est ouvert (il reste
+  /// un brouillon comme les autres).
+  Future<void> fermerBrouillonOuvert() => _enchainer(() async {
+    if (await _fichierOuvert.exists()) await _fichierOuvert.delete();
+  });
+
+  /// Le brouillon resté ouvert quand l'app a été fermée ; `null` s'il n'y en
+  /// a pas (ou si le repère est illisible).
+  Future<BrouillonOuvert?> brouillonOuvert() => _enchainer(() async {
+    try {
+      if (!await _fichierOuvert.exists()) return null;
+      final json = jsonDecode(await _fichierOuvert.readAsString());
+      if (json is! Map) return null;
+      final id = json['brouillon'];
+      final etape = EtapeCreation.values
+          .where((e) => e.name == json['etape'])
+          .firstOrNull;
+      if (id is! String || etape == null) return null;
+      return (brouillonId: id, etape: etape);
+    } catch (e) {
+      debugPrint('BrouillonsLocaux: brouillon ouvert : $e');
+      return null;
+    }
+  });
+
   Future<void> supprimerBrouillon(String id) => _enchainer(() async {
     final dossier = _dossier(id);
     if (await dossier.exists()) await dossier.delete(recursive: true);

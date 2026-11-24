@@ -41,7 +41,7 @@ class TablLigneDecouverte extends StatelessWidget {
                     Text(restaurantNom, style: c.corps),
                     Text(
                       sousTitreLieu,
-                      style: c.legende.copyWith(color: c.texteDoux),
+                      style: c.detail.copyWith(color: c.texteDetail),
                     ),
                   ],
                 ),
@@ -50,15 +50,15 @@ class TablLigneDecouverte extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 2),
-          Text(connaisseursTexte, style: c.legende),
+          Text(connaisseursTexte, style: c.detail),
           const SizedBox(height: TablTokens.espaceS),
           Row(
             children: [
               OutlinedButton(
                 onPressed: () => onBasculerGarder(!dejaGarde),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: dejaGarde ? c.primaire : null,
-                  foregroundColor: dejaGarde ? c.texteSurPrimaire : c.texte,
+                  backgroundColor: dejaGarde ? c.accent : null,
+                  foregroundColor: dejaGarde ? c.surAccent : c.texte,
                 ),
                 child: Text(dejaGarde ? 'Gardé ✓' : 'Garder'),
               ),

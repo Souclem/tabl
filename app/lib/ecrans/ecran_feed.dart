@@ -1,3 +1,4 @@
+import '../navigation/fournisseur_services.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -28,6 +29,8 @@ class EcranFeed extends StatefulWidget {
     this.rechercheLieuService,
     this.positionService,
     this.memoireSuggestions,
+    this.memoireEncarts,
+    this.onMaCarte,
     super.key,
   });
 
@@ -41,12 +44,13 @@ class EcranFeed extends StatefulWidget {
   /// leur comportement.
   final InstantService? instantService;
 
-  /// Pour la cloche. `null` : pas de pastille, et le service est
-  /// construit à l'ouverture des notifications (jamais dans les tests).
+  /// Pour la cloche. `null` : pas de pastille, et le service est celui
+  /// des services de l'app ([FournisseurServices]) à l'ouverture des
+  /// notifications.
   final NotificationService? notificationService;
 
   /// Pour modifier ses propres moments et choisir qui les voit. `null` :
-  /// construits à la demande (jamais dans les tests).
+  /// ceux des services de l'app ([FournisseurServices]).
   final TableService? tableService;
   final RechercheLieuService? rechercheLieuService;
   final PositionService? positionService;
@@ -54,6 +58,13 @@ class EcranFeed extends StatefulWidget {
   /// Quand la carte des suggestions est apparue pour la dernière
   /// fois. `null` : retenu sur l'appareil.
   final MemoireSuggestions? memoireSuggestions;
+
+  /// Les encarts fermés (✕). `null` : retenus sur l'appareil.
+  final MemoireEncarts? memoireEncarts;
+
+  /// L'Explorer en Constellation (l'astuce qui la montre). `null` :
+  /// l'astuce n'a pas de bouton.
+  final VoidCallback? onMaCarte;
 
   @override
   State<EcranFeed> createState() => _EcranFeedState();
@@ -154,6 +165,55 @@ class _EcranFeedState extends State<EcranFeed>
     WidgetsBinding.instance.addObserver(this);
     _verifierNotifications();
     _veiller();
+    _memoireEncarts.fermes().then((fermes) {
+      if (mounted) setState(() => _encartsFermes.addAll(fermes));
+    });
+  }
+
+  // --- Les encarts (voir encarts_feed.dart) -------------------------------
+
+  late final MemoireEncarts _memoireEncarts =
+      widget.memoireEncarts ?? MemoireEncartsPreferences();
+  final _encartsFermes = <String>{};
+
+  void _fermerEncart(EncartFeed encart) {
+    setState(() => _encartsFermes.add(encart.id));
+    unawaited(_memoireEncarts.fermer(encart.id));
+  }
+
+  VoidCallback? _actionEncart(EncartFeed encart) {
+    final souvenir = encart.souvenir;
+    return switch (encart.action) {
+      ActionEncart.trouverDesPersonnes => _allerVersAbonnes,
+      ActionEncart.maCarte => widget.onMaCarte,
+      ActionEncart.profil when souvenir != null => () => ouvrirProfil(souvenir),
+      ActionEncart.restaurant when souvenir != null => () => ouvrirRestaurant(
+        souvenir,
+      ),
+      _ => null,
+    };
+  }
+
+  Widget _encart(EncartFeed encart, Widget? carteSuggestions) {
+    if (encart.genre == GenreEncart.suggestions) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: TablTokens.espaceL),
+        child: carteSuggestions,
+      );
+    }
+    final action = _actionEncart(encart);
+    return TablEncartFeed(
+      emoji: encart.emoji,
+      personnes: [
+        for (final p in encart.personnes)
+          BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),
+      ],
+      titre: encart.titre,
+      texte: encart.texte,
+      libelleAction: action == null ? null : encart.libelleAction,
+      onAction: action,
+      onFermer: () => _fermerEncart(encart),
+    );
   }
 
   @override
@@ -200,20 +260,18 @@ class _EcranFeedState extends State<EcranFeed>
   }
 
   Future<void> _ouvrirNotifications() async {
+    final services = FournisseurServices.of(context);
     setState(() => _notificationsNouvelles = false);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranNotifications(
           notificationService:
-              widget.notificationService ??
-              NotificationServiceSupabase(TablBackend.client),
+              widget.notificationService ?? services.notifications,
           abonnementService: widget.abonnementService,
           souvenirService: widget.souvenirService,
-          // Construit seulement ici, au tap sur la cloche.
-          avisService: AvisServiceSupabase(TablBackend.client),
-          carteService: CarteServiceSupabase(TablBackend.client),
-          tableService:
-              widget.tableService ?? TableServiceSupabase(TablBackend.client),
+          avisService: services.avis,
+          carteService: services.carte,
+          tableService: widget.tableService ?? services.tables,
         ),
       ),
     );
@@ -309,7 +367,7 @@ class _EcranFeedState extends State<EcranFeed>
     final candidats = _candidatsATableMaintenant;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: TablCouleurs.of(context).surface,
+      backgroundColor: TablCouleurs.of(context).plein,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -323,7 +381,7 @@ class _EcranFeedState extends State<EcranFeed>
               ),
               child: Text(
                 'À table maintenant',
-                style: TablCouleurs.of(context).sousTitre,
+                style: TablCouleurs.of(context).titreFeuille,
               ),
             ),
             for (final candidat in candidats)
@@ -382,8 +440,28 @@ class _EcranFeedState extends State<EcranFeed>
 
   Widget _liste(List<SouvenirFeed> souvenirs, {Widget? entete}) {
     final carte = _suggestionsDansLeFeed ? carteSuggestions : null;
-    final position = positionSuggestionsDansLeFeed(souvenirs.length);
-    final decalage = entete == null ? 0 : 1;
+    final encarts = encartsDuFeed(
+      souvenirs: souvenirs,
+      maintenant: DateTime.now(),
+      fermes: _encartsFermes,
+      avecSuggestions: carte != null,
+    );
+    final places = placesEncarts(souvenirs.length, encarts.length);
+    // Ce que montre la liste, dans l'ordre : chaque encart avant la
+    // publication qui suit sa place.
+    final elements = <Widget Function()>[if (entete != null) () => entete];
+    var k = 0;
+    for (var i = 0; i <= souvenirs.length; i++) {
+      while (k < places.length && places[k] == i) {
+        final encart = encarts[k++];
+        elements.add(() => _encart(encart, carte));
+      }
+      if (i < souvenirs.length) {
+        final souvenir = souvenirs[i];
+        elements.add(() => _publication(souvenir));
+      }
+    }
+    elements.add(() => const _PiedDeFeed());
     return ListView.builder(
       // Le haut défile sous la barre de verre ; la barre de navigation
       // flotte par-dessus le bas (voir EcranPrincipal) : une marge basse
@@ -394,44 +472,31 @@ class _EcranFeedState extends State<EcranFeed>
         0,
         TablTokens.espaceXxl + TablTokens.espaceL,
       ),
-      itemCount: souvenirs.length + 1 + (carte == null ? 0 : 1) + decalage,
-      itemBuilder: (context, index) {
-        if (entete != null && index == 0) return entete;
-        var i = index - decalage;
-        if (carte != null) {
-          if (i == position) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: TablTokens.espaceL),
-              child: carte,
-            );
-          }
-          if (i > position) i--;
-        }
-        if (i == souvenirs.length) {
-          return const _PiedDeFeed();
-        }
-        final souvenir = souvenirs[i];
-        final signal = _signaux[souvenir.id];
-        return construirePublication(
-          souvenir,
-          contexte: ContextePublication.feed,
-          onOuvrirLieu: () => ouvrirRestaurant(souvenir),
-          // Ses propres moments : les modifier, choisir qui les voit,
-          // les supprimer, depuis le Feed aussi. Un moment chez moi : en
-          // retirer mon nom.
-          onOptions: souvenir.estAMoi || souvenir.jeSuisLHote
-              ? () => optionsPublication(souvenir)
-              : null,
-          signal: signal,
-          onOuvrirInstants: (signal?.aDesInstants ?? false)
-              ? () => _ouvrirInstants(souvenir.id)
-              : null,
-          onAjouterInstant:
-              (souvenir.estAMoi && (signal?.fenetreCreationOuverte ?? false))
-              ? () => _ajouterInstant(souvenir.id)
-              : null,
-        );
-      },
+      itemCount: elements.length,
+      itemBuilder: (context, index) => elements[index](),
+    );
+  }
+
+  Widget _publication(SouvenirFeed souvenir) {
+    final signal = _signaux[souvenir.id];
+    return construirePublication(
+      souvenir,
+      contexte: ContextePublication.feed,
+      onOuvrirLieu: () => ouvrirRestaurant(souvenir),
+      // Ses propres moments : les modifier, choisir qui les voit,
+      // les supprimer, depuis le Feed aussi. Un moment chez moi : en
+      // retirer mon nom.
+      onOptions: souvenir.estAMoi || souvenir.jeSuisLHote
+          ? () => optionsPublication(souvenir)
+          : null,
+      signal: signal,
+      onOuvrirInstants: (signal?.aDesInstants ?? false)
+          ? () => _ouvrirInstants(souvenir.id)
+          : null,
+      onAjouterInstant:
+          (souvenir.estAMoi && (signal?.fenetreCreationOuverte ?? false))
+          ? () => _ajouterInstant(souvenir.id)
+          : null,
     );
   }
 
@@ -454,9 +519,7 @@ class _EcranFeedState extends State<EcranFeed>
           if (snapshot.connectionState != ConnectionState.done) {
             return Padding(
               padding: EdgeInsets.only(top: TablEcranVerre.haut(context)),
-              child: Center(
-                child: CircularProgressIndicator(color: c.primaire),
-              ),
+              child: Center(child: CircularProgressIndicator()),
             );
           }
           if (snapshot.hasError) {
@@ -469,7 +532,7 @@ class _EcranFeedState extends State<EcranFeed>
               child: Center(
                 child: Text(
                   messageErreurGenerique,
-                  style: c.corps.copyWith(color: c.texteDoux),
+                  style: c.corps.copyWith(color: c.texteDetail),
                 ),
               ),
             );
@@ -495,20 +558,17 @@ class _EcranFeedState extends State<EcranFeed>
           final candidats = _candidatsATableMaintenant;
           // Charte « verre » : la photo du dernier moment, floutée, derrière
           // tout le Fil.
-          return TablFondPhoto(
-            photoUrl: souvenirs.first.photoUrl,
-            child: _liste(
-              souvenirs,
-              // Règle 11 : seulement à partir de 2 expériences
-              // actives — sinon le signal du post lui-même suffit,
-              // pas la peine d'un module en plus.
-              entete: candidats.length >= 2
-                  ? TablRaccourciATableMaintenant(
-                      nombre: candidats.length,
-                      onPresse: _ouvrirSheetATableMaintenant,
-                    )
-                  : null,
-            ),
+          return _liste(
+            souvenirs,
+            // Règle 11 : seulement à partir de 2 expériences
+            // actives — sinon le signal du post lui-même suffit,
+            // pas la peine d'un module en plus.
+            entete: candidats.length >= 2
+                ? TablRaccourciATableMaintenant(
+                    nombre: candidats.length,
+                    onPresse: _ouvrirSheetATableMaintenant,
+                  )
+                : null,
           );
         },
       ),
@@ -535,38 +595,26 @@ class _BarreSuperieure extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL,
-        0,
-        TablTokens.espaceM,
-        0,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceM),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Tabl.',
-                  style: c.titreSerif.copyWith(
-                    fontSize: 26,
-                    letterSpacing: -0.5,
-                    height: 1,
-                  ),
-                ),
+                Text('Tabl.', style: c.logo),
                 TextButton(
                   onPressed: onPeriode,
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: c.texteDoux,
+                    foregroundColor: c.texteDetail,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Ces 30 derniers jours', style: c.legende),
+                      Text('Ces 30 derniers jours', style: c.detail),
                       const SizedBox(width: TablTokens.espaceXs),
                       const Icon(Icons.expand_more_rounded, size: 14),
                     ],
@@ -599,6 +647,8 @@ class _BarreSuperieure extends StatelessWidget {
   }
 }
 
+/// Un Feed vide : les débuts (« Bientôt ici, des… brunchs »), et des
+/// personnes à suivre quand on en a à proposer.
 class _EtatVide extends StatelessWidget {
   const _EtatVide({required this.onAjouterAmis, this.suggestions});
 
@@ -609,46 +659,14 @@ class _EtatVide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    final invitation = Padding(
-      padding: const EdgeInsets.all(TablTokens.espaceXl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Votre feed est encore vide.',
-            textAlign: TextAlign.center,
-            style: c.titreAffichage.copyWith(fontSize: 24),
-          ),
-          const SizedBox(height: TablTokens.espaceM),
-          Text(
-            "Les bonnes adresses prennent vie lorsqu'elles sont partagées "
-            'avec les personnes qui comptent vraiment.',
-            textAlign: TextAlign.center,
-            style: c.corps.copyWith(color: c.texteDoux),
-          ),
-          const SizedBox(height: TablTokens.espaceXl),
-          TablBouton(libelle: 'Trouver des personnes', onPresse: onAjouterAmis),
-        ],
-      ),
-    );
-    final suggestions = this.suggestions;
-    if (suggestions == null) return Center(child: invitation);
-    // La barre de navigation flotte par-dessus : de la marge en bas.
-    return LayoutBuilder(
-      builder: (context, contraintes) => SingleChildScrollView(
-        padding: const EdgeInsets.only(
-          bottom: TablTokens.espaceXxl + TablTokens.espaceL,
-        ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: contraintes.maxHeight),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [invitation, suggestions],
-          ),
-        ),
-      ),
+    return TablDebuts(
+      debut: 'Bientôt ici, des',
+      mots: const ['dîners', 'brunchs', 'cafés', 'apéros', 'bonnes adresses'],
+      texte: 'Les moments des personnes que vous suivez arriveront ici.',
+      libelleAction: 'Trouver des personnes',
+      onAction: onAjouterAmis,
+      bulle: invitationRepas(DateTime.now()),
+      enDessous: suggestions,
     );
   }
 }
@@ -658,19 +676,19 @@ class _PiedDeFeed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: TablTokens.espaceL,
-        vertical: TablTokens.espaceL,
-      ),
-      child: Column(
+      padding: const EdgeInsets.all(TablTokens.espaceL),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            'Vous êtes à jour.',
-            style: TablCouleurs.of(
-              context,
-            ).titreAffichage.copyWith(fontSize: 20),
+          Icon(
+            Icons.check_circle_outline_rounded,
+            size: 18,
+            color: c.texteDetail,
           ),
+          const SizedBox(width: TablTokens.espaceS),
+          Text('Vous êtes à jour.', style: c.detail),
         ],
       ),
     );

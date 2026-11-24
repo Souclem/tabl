@@ -20,7 +20,7 @@ Future<bool> demanderUnAvis(
   final envoye = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: c.surface,
+    backgroundColor: c.plein,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -119,17 +119,20 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
           child: ListView(
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(
-              TablTokens.espaceL - 4,
+              TablTokens.margeFeuille,
               0,
-              TablTokens.espaceL - 4,
+              TablTokens.margeFeuille,
               TablTokens.espaceM,
             ),
             children: [
-              const TablEtiquetteFiche(texte: 'Demander un avis', doree: true),
+              const TablEtiquetteFiche(
+                texte: 'Demander un avis',
+                enAccent: true,
+              ),
               const SizedBox(height: 6),
               Text(
                 n == 1 ? '1 proche y est allé' : '$n proches y sont allés',
-                style: c.titreAffichage.copyWith(fontSize: 26),
+                style: c.titreEcran,
               ),
               const SizedBox(height: 2),
               Text(
@@ -137,7 +140,7 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
                   widget.nom,
                   if (widget.detail.isNotEmpty) widget.detail,
                 ].join(' · '),
-                style: c.legende.copyWith(fontSize: 13),
+                style: c.detail,
               ),
               const SizedBox(height: TablTokens.espaceM),
               for (final p in widget.proches)
@@ -182,13 +185,13 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
                   Icon(
                     Icons.lock_outline_rounded,
                     size: 13,
-                    color: c.texteDoux,
+                    color: c.texteDetail,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'Leur réponse restera privée. Rien ne sera publié.',
-                      style: c.legende.copyWith(fontSize: 12.5),
+                      style: c.petit,
                     ),
                   ),
                 ],

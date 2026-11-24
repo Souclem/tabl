@@ -1,11 +1,14 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
-import '../souvenirs/verre_camera.dart';
 
-/// Les rubriques d'un profil : une capsule de verre où une bulle claire
-/// glisse sous celle qu'on regarde (charte « verre »). Fait pour rester épinglé en haut pendant qu'on défile
-/// (voir [TablDelegueHauteurFixe]).
+/// Les rubriques d'un profil : une piste teintée où une bulle pleine glisse
+/// sous celle qu'on regarde, comme le contrôle segmenté d'iOS. Fait pour
+/// rester épinglé en haut pendant qu'on défile (voir
+/// [TablDelegueHauteurFixe]) : la bande qui la porte est en verre, le
+/// profil défile dessous.
 class TablOngletsTexte extends StatelessWidget {
   const TablOngletsTexte({
     super.key,
@@ -23,27 +26,26 @@ class TablOngletsTexte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const duree = Duration(milliseconds: 380);
-    const c = TablCouleurs.sombre;
-    // Charte « verre » : une barre de verre, et dedans une capsule où une
-    // bulle claire glisse sous la rubrique choisie (comme le choix
-    // carte / grille de l'Explorer).
+    final c = TablCouleurs.of(context);
     return ClipRect(
       child: BackdropFilter(
-        filter: flouVerre,
+        filter: ImageFilter.blur(
+          sigmaX: TablTokens.flouBandeau,
+          sigmaY: TablTokens.flouBandeau,
+        ),
         child: Container(
           height: hauteur,
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-          decoration: BoxDecoration(
-            color: c.fond.withValues(alpha: teinteVerre + 0.1),
-            border: Border(
-              bottom: BorderSide(color: c.texte.withValues(alpha: 0.08)),
-            ),
+          padding: const EdgeInsets.fromLTRB(
+            TablTokens.espaceM,
+            6,
+            TablTokens.espaceM,
+            6,
           ),
+          color: c.voileHaut,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: c.texte.withValues(alpha: 0.06),
+              color: c.bordFin,
               borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
-              border: Border.all(color: c.texte.withValues(alpha: 0.12)),
             ),
             child: Padding(
               padding: const EdgeInsets.all(3),
@@ -63,10 +65,12 @@ class TablOngletsTexte extends StatelessWidget {
                       heightFactor: 1,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: c.texte.withValues(alpha: 0.16),
+                          color: c.plein,
                           borderRadius: BorderRadius.circular(
                             TablTokens.arrondiBouton,
                           ),
+                          border: Border.all(color: c.bord),
+                          boxShadow: c.ombreCarte,
                         ),
                       ),
                     ),
@@ -84,11 +88,9 @@ class TablOngletsTexte extends StatelessWidget {
                               child: Center(
                                 child: AnimatedDefaultTextStyle(
                                   duration: duree,
-                                  style: TablTokens.policeCreation.copyWith(
-                                    fontSize: 14.5,
-                                    color: i == index
-                                        ? c.texte
-                                        : c.texte.withValues(alpha: 0.6),
+                                  style: c.pastille.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: i == index ? c.texte : c.texteDetail,
                                   ),
                                   child: Text(libelles[i]),
                                 ),
@@ -109,7 +111,7 @@ class TablOngletsTexte extends StatelessWidget {
 }
 
 /// La période d'un bilan : « Depuis le début », puis chaque année, en
-/// pastilles qui défilent ; celle choisie est dorée.
+/// pastilles qui défilent ; celle choisie prend la couleur du texte.
 class TablChoixPeriode extends StatelessWidget {
   const TablChoixPeriode({
     super.key,
@@ -126,7 +128,7 @@ class TablChoixPeriode extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return SizedBox(
-      height: 40,
+      height: TablTokens.hauteurPastille,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: periodes.length,
@@ -140,25 +142,21 @@ class TablChoixPeriode extends StatelessWidget {
               onTap: () => onChoisir(i),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 13),
                 alignment: Alignment.center,
-                // Charte « verre » : une pastille de verre, dorée une fois
-                // choisie.
+                // Une pastille ; choisie, de la couleur du texte.
                 decoration: BoxDecoration(
-                  color: choisie ? c.primaire : c.texte.withValues(alpha: 0.06),
+                  color: choisie ? c.texte : c.bordFin,
                   borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
                   border: Border.all(
-                    color: choisie
-                        ? c.primaire
-                        : c.texte.withValues(alpha: 0.12),
+                    color: choisie ? c.texte : c.bordFort,
+                    width: 0.5,
                   ),
                 ),
                 child: Text(
                   periodes[i],
-                  style: c.corps.copyWith(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: choisie ? c.texteSurPrimaire : c.texte,
+                  style: c.pastille.copyWith(
+                    color: choisie ? c.surTexte : c.texte,
                   ),
                 ),
               ),

@@ -102,7 +102,7 @@ void main() {
       expect(liste, 1);
     });
 
-    testWidgets('« +N » se dore quand il y a beaucoup d\'autres', (
+    testWidgets('« +N » prend l\'accent quand il y a beaucoup d\'autres', (
       tester,
     ) async {
       Color? couleurDuPlus() =>
@@ -115,7 +115,7 @@ void main() {
           autres: const AutresEventail(texte: '+10', nombreux: true),
         ),
       );
-      expect(couleurDuPlus(), TablTokens.primaire);
+      expect(couleurDuPlus(), TablCouleurs.charte.accentTexte);
 
       await _montrer(
         tester,
@@ -124,7 +124,7 @@ void main() {
           autres: const AutresEventail(texte: '+10'),
         ),
       );
-      expect(couleurDuPlus(), TablTokens.texte);
+      expect(couleurDuPlus(), TablCouleurs.charte.texte);
     });
 
     testWidgets('sans photo : l\'initiale ; sans ressenti : pas d\'emoji', (
@@ -224,7 +224,9 @@ void main() {
 
       await montrerBandeau(tester, onMarquePage: () => marque++, gardee: true);
       final icone = tester.widget<Icon>(find.byIcon(Icons.bookmark_rounded));
-      expect(icone.color, TablTokens.primaire);
+      // Sur la photo, le marque-page est en verre sombre : l'accent de la
+      // nuit.
+      expect(icone.color, TablCouleurs.nuit.accentTexte);
       await tester.tap(find.byTooltip('Retirer de mes envies'));
       expect(marque, 2);
     });

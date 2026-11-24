@@ -7,6 +7,7 @@ import '../stockage/sans_metadonnees.dart';
 import 'abonnement_service.dart';
 import 'photo_profil.dart';
 import 'profil_public.dart';
+import 'style_couverture.dart';
 import 'suggestion_ami.dart';
 
 /// Graphe social adossé à Supabase (table `abonnements`, voir migration
@@ -25,11 +26,8 @@ class AbonnementServiceSupabase implements AbonnementService {
 
   /// La miniature de la photo d'une ligne de `profils` (colonne
   /// `photo_url`), pour les listes de personnes.
-  String? _miniature(Map<String, dynamic> profil) => urlPhotoProfil(
-    _client,
-    profil['photo_url'] as String?,
-    miniature: true,
-  );
+  String? _miniature(Map<String, dynamic> profil) =>
+      urlPhotoProfil(_client, profil['photo_url'] as String?, miniature: true);
 
   @override
   Future<List<ProfilPublic>> rechercher(String requete) async {
@@ -166,9 +164,7 @@ class AbonnementServiceSupabase implements AbonnementService {
       if (immediat) 'accepte_le': DateTime.now().toUtc().toIso8601String(),
     });
     prevenir(_client, {'evenement': 'suivi', 'cible': suiviId});
-    return immediat
-        ? StatutAbonnement.abonne
-        : StatutAbonnement.demandeEnvoyee;
+    return immediat ? StatutAbonnement.abonne : StatutAbonnement.demandeEnvoyee;
   }
 
   @override
@@ -244,8 +240,10 @@ class AbonnementServiceSupabase implements AbonnementService {
   Future<List<ProfilPublic>> mesRelations() async {
     final lignes = await _client
         .from('abonnements')
-        .select('suiveur_id, suivi_id, profils_suiveur:profils!suiveur_id(pseudo, photo_url), '
-            'profils_suivi:profils!suivi_id(pseudo, photo_url)')
+        .select(
+          'suiveur_id, suivi_id, profils_suiveur:profils!suiveur_id(pseudo, photo_url), '
+          'profils_suivi:profils!suivi_id(pseudo, photo_url)',
+        )
         .eq('statut', 'accepte')
         .or('suiveur_id.eq.$_monId,suivi_id.eq.$_monId');
 
@@ -296,7 +294,9 @@ class AbonnementServiceSupabase implements AbonnementService {
 
     final meSuivent = abonnesIds.toSet();
     final ids = {...abonnesIds, ...abonnementsIds}.toList();
-    if (ids.isEmpty) return (abonnes: <ProfilPublic>[], abonnements: <ProfilPublic>[]);
+    if (ids.isEmpty) {
+      return (abonnes: <ProfilPublic>[], abonnements: <ProfilPublic>[]);
+    }
     final profils = await _client
         .from('profils')
         .select('id, pseudo, photo_url')
@@ -342,6 +342,24 @@ class AbonnementServiceSupabase implements AbonnementService {
         .eq('id', _monId)
         .single();
     return profil['est_prive'] as bool? ?? true;
+  }
+
+  @override
+  Future<StyleCouverture> styleCouverture(String profilId) async {
+    final profil = await _client
+        .from('profils')
+        .select('style_couverture')
+        .eq('id', profilId)
+        .single();
+    return StyleCouverture.depuisBase(profil['style_couverture'] as String?);
+  }
+
+  @override
+  Future<void> definirStyleCouverture(StyleCouverture style) async {
+    await _client
+        .from('profils')
+        .update({'style_couverture': style.enBase})
+        .eq('id', _monId);
   }
 
   @override

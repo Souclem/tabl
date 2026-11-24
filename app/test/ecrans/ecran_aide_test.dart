@@ -61,7 +61,7 @@ Future<void> _ouvrir(WidgetTester tester, _FauxRetourService service) async {
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     MaterialApp(
-      theme: TablTheme.sombre(),
+      theme: TablTheme.nuit(),
       home: EcranAide(retourService: service),
     ),
   );

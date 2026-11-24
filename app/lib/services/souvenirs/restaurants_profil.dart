@@ -1,0 +1,106 @@
+import '../restaurants/categories_lieu.dart';
+import 'couverture_profil.dart';
+
+/// Un restaurant de l'onglet Restaurants d'un profil : combien de fois on
+/// y est allé, et quand pour la dernière fois.
+class RestaurantDuProfil {
+  const RestaurantDuProfil({
+    required this.nom,
+    required this.ville,
+    required this.visites,
+    required this.derniereVisite,
+    this.restaurantId,
+    this.latitude,
+    this.longitude,
+  });
+
+  final String? restaurantId;
+  final String nom;
+  final String ville;
+  final int visites;
+  final DateTime derniereVisite;
+  final double? latitude;
+  final double? longitude;
+
+  /// Pour une liste ou une clé de widget : l'id, sinon le nom.
+  String get cle => restaurantId ?? nom;
+}
+
+/// Les tris de l'onglet Restaurants.
+enum TriRestaurantsProfil {
+  visites('Visites'),
+  recents('Récents'),
+  alphabetique('A à Z');
+
+  const TriRestaurantsProfil(this.libelle);
+  final String libelle;
+}
+
+/// Les restaurants d'un profil (pas les lieux personnels), un par lieu,
+/// triés par [tri] ; seulement ceux dont le nom ou la ville contient
+/// [recherche] (sans accents ni majuscules).
+List<RestaurantDuProfil> restaurantsDuProfil(
+  List<VisiteProfil> visites, {
+  TriRestaurantsProfil tri = TriRestaurantsProfil.visites,
+  String recherche = '',
+}) {
+  final parLieu = <String, List<VisiteProfil>>{};
+  for (final v in visites) {
+    if (v.lieuPersonnel) continue;
+    (parLieu[v.restaurantId ?? v.nom] ??= []).add(v);
+  }
+  final q = normaliserPourRecherche(recherche.trim());
+  final liste = [
+    for (final groupe in parLieu.values)
+      if (q.isEmpty ||
+          normaliserPourRecherche(
+            '${groupe.first.nom} ${groupe.first.ville}',
+          ).contains(q))
+        RestaurantDuProfil(
+          restaurantId: groupe.first.restaurantId,
+          nom: groupe.first.nom,
+          ville: groupe.first.ville,
+          latitude: groupe.first.latitude,
+          longitude: groupe.first.longitude,
+          visites: groupe.length,
+          derniereVisite: groupe
+              .map((v) => v.dateVisite)
+              .reduce((a, b) => a.isAfter(b) ? a : b),
+        ),
+  ];
+  int recents(RestaurantDuProfil a, RestaurantDuProfil b) =>
+      b.derniereVisite.compareTo(a.derniereVisite);
+  int alpha(RestaurantDuProfil a, RestaurantDuProfil b) =>
+      normaliserPourRecherche(a.nom).compareTo(normaliserPourRecherche(b.nom));
+  liste.sort(switch (tri) {
+    TriRestaurantsProfil.visites => (a, b) {
+      final ecart = b.visites.compareTo(a.visites);
+      return ecart != 0 ? ecart : recents(a, b);
+    },
+    TriRestaurantsProfil.recents => recents,
+    TriRestaurantsProfil.alphabetique => alpha,
+  });
+  return liste;
+}
+
+/// Les villes d'un profil, de celle qui a le plus d'adresses à celle qui
+/// en a le moins, avec leurs restaurants (les plus visités d'abord) : les
+/// guides par ville de l'onglet Listes.
+List<({String ville, List<RestaurantDuProfil> restaurants})> guidesParVille(
+  List<VisiteProfil> visites,
+) {
+  final parVille = <String, List<RestaurantDuProfil>>{};
+  for (final r in restaurantsDuProfil(visites)) {
+    final ville = r.ville.trim();
+    if (ville.isEmpty) continue;
+    (parVille[ville] ??= []).add(r);
+  }
+  final ordre = parVille.keys.toList();
+  return [for (final v in ordre) (ville: v, restaurants: parVille[v]!)]..sort((
+    a,
+    b,
+  ) {
+    final ecart = b.restaurants.length.compareTo(a.restaurants.length);
+    return ecart != 0 ? ecart : ordre.indexOf(a.ville) - ordre.indexOf(b.ville);
+  });
+}

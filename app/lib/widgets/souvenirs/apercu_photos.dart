@@ -94,7 +94,7 @@ class _TablApercuPhotosState extends State<TablApercuPhotos> {
                 end: Alignment.bottomCenter,
                 stops: const [0, 0.22, 0.6, 1],
                 colors: [
-                  Colors.black.withValues(alpha: 0.38),
+                  TablSurPhoto.voile.withValues(alpha: 0.38),
                   Colors.transparent,
                   Colors.transparent,
                   c.fond,
@@ -140,7 +140,7 @@ class TablApercuSansPhoto extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ColoredBox(color: c.surfaceBasse),
+        ColoredBox(color: c.pleinBas),
         CustomPaint(painter: _Quadrillage(c.texte)),
         DecoratedBox(
           decoration: BoxDecoration(
@@ -161,8 +161,8 @@ class TablApercuSansPhoto extends StatelessWidget {
                 height: 64,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: c.surface,
-                  border: Border.all(color: c.texte.withValues(alpha: 0.12)),
+                  color: c.plein,
+                  border: Border.all(color: c.bord),
                 ),
                 child: Icon(
                   actions.firstOrNull?.icone ??
@@ -172,7 +172,7 @@ class TablApercuSansPhoto extends StatelessWidget {
               ),
               if (titre != null) ...[
                 const SizedBox(height: TablTokens.espaceM),
-                Text(titre!, style: c.titreAffichage.copyWith(fontSize: 20)),
+                Text(titre!, style: c.lieuPhoto),
               ],
               const SizedBox(height: TablTokens.espaceM),
               Wrap(
@@ -245,9 +245,7 @@ class TablPiluleVerre extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Material(
           color: c.fond.withValues(alpha: 0.45),
-          shape: StadiumBorder(
-            side: BorderSide(color: c.texte.withValues(alpha: 0.14)),
-          ),
+          shape: StadiumBorder(side: BorderSide(color: c.bordFort)),
           child: InkWell(
             onTap: onPresse,
             child: Padding(
@@ -299,7 +297,9 @@ class TablBandeVignettes extends StatelessWidget {
       height: _cote,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceL - 4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: TablTokens.margeFeuille,
+        ),
         children: [
           for (var i = 0; i < photos.length; i++) ...[
             if (i > 0) const SizedBox(width: TablTokens.espaceS),
@@ -347,11 +347,9 @@ class TablBandeVignettes extends StatelessWidget {
                           child: Text(
                             '★',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: TablSurPhoto.ivoire,
                               fontSize: 12,
-                              shadows: [
-                                Shadow(color: Colors.black87, blurRadius: 4),
-                              ],
+                              shadows: TablSurPhoto.ombreTexte,
                             ),
                           ),
                         ),
@@ -376,9 +374,9 @@ class TablBandeVignettes extends StatelessWidget {
                     borderRadius: BorderRadius.circular(
                       TablTokens.arrondiS + 2,
                     ),
-                    border: Border.all(color: c.bordure),
+                    border: Border.all(color: c.bord),
                   ),
-                  child: Icon(Icons.add_rounded, color: c.texteDoux),
+                  child: Icon(Icons.add_rounded, color: c.texteDetail),
                 ),
               ),
             ),

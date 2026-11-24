@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
 import 'feuille_creation.dart';
 
@@ -88,7 +89,7 @@ class TablNotesEtoiles extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6, left: 14),
             child: Text(
               erreur,
-              style: _petit(1).copyWith(color: TablCouleurs.sombre.erreur),
+              style: _petit(1).copyWith(color: TablCouleurs.nuit.erreur),
             ),
           ),
         if (note case final note?)
@@ -104,7 +105,7 @@ class TablNotesEtoiles extends StatelessWidget {
     fontSize: 12,
     fontWeight: FontWeight.w400,
     height: 1.45,
-    color: TablCouleurs.sombre.texte.withValues(alpha: opacite),
+    color: TablCouleurs.nuit.texte.withValues(alpha: opacite),
   );
 }
 
@@ -123,7 +124,7 @@ class _ChampAjout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final style = TablTokens.policeCreation.copyWith(
       fontSize: 15,
       fontWeight: FontWeight.w400,
@@ -132,33 +133,25 @@ class _ChampAjout extends StatelessWidget {
       height: 44,
       padding: const EdgeInsets.only(left: 14, right: 4),
       decoration: BoxDecoration(
-        color: c.texte.withValues(alpha: 0.08),
+        color: c.bordFin,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: c.texte.withValues(alpha: 0.18), width: 0.5),
+        border: Border.all(color: c.bordFort, width: 0.5),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.add_rounded,
-            size: 18,
-            color: c.texte.withValues(alpha: 0.7),
-          ),
+          Icon(Icons.add_rounded, size: 18, color: c.texteDetail),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: controleur,
               style: style,
-              cursorColor: c.primaire,
+              cursorColor: c.accent,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               onSubmitted: onAjouter,
-              decoration: InputDecoration(
-                isCollapsed: true,
-                border: InputBorder.none,
-                hintText: indication,
-                hintStyle: style.copyWith(
-                  color: c.texte.withValues(alpha: 0.5),
-                ),
+              decoration: TablTheme.champNu(
+                indication: indication,
+                styleIndication: style.copyWith(color: c.texteIndication),
               ),
             ),
           ),
@@ -184,7 +177,7 @@ class _ChampAjout extends StatelessWidget {
                           'Ajouter',
                           style: TablTokens.policeCreation.copyWith(
                             fontSize: 14,
-                            color: const Color(0xFF07111F),
+                            color: TablSurPhoto.encre,
                           ),
                         ),
                       ),
@@ -222,13 +215,11 @@ class _LigneEtoiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return Container(
       constraints: const BoxConstraints(minHeight: 50),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: c.texte.withValues(alpha: 0.07)),
-        ),
+        border: Border(bottom: BorderSide(color: c.bordFin)),
       ),
       child: Row(
         children: [
@@ -241,7 +232,7 @@ class _LigneEtoiles extends StatelessWidget {
                 fontSize: 17,
                 fontStyle: FontStyle.italic,
                 fontWeight: FontWeight.w400,
-                color: c.texte.withValues(alpha: 0.9),
+                color: c.texteDoux,
               ),
             ),
           ),
@@ -270,9 +261,7 @@ class _LigneEtoiles extends StatelessWidget {
                             Icons.star_rounded,
                             key: ValueKey('etoile-${ligne.cle}-$k'),
                             size: 26,
-                            color: k <= ligne.note
-                                ? c.primaire
-                                : c.texte.withValues(alpha: 0.22),
+                            color: k <= ligne.note ? c.accentTexte : c.bordFort,
                           ),
                         ),
                       ),
@@ -291,10 +280,7 @@ class _LigneEtoiles extends StatelessWidget {
                         ? 'Retirer : ${ligne.libelle}'
                         : 'Effacer la note : ${ligne.libelle}',
                     onPressed: onEffacer,
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: c.texte.withValues(alpha: 0.55),
-                    ),
+                    icon: Icon(Icons.close_rounded, color: c.texteIndication),
                   )
                 : null,
           ),

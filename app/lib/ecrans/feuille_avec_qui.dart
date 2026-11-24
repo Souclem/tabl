@@ -18,7 +18,7 @@ Future<void> ouvrirFeuilleAvecQui(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    barrierColor: voileFeuilleCreation,
+    barrierColor: TablSurPhoto.voileFeuille,
     builder: (_) => _FeuilleAvecQui(
       personnes: personnes,
       selection: Set.of(selection),
@@ -70,7 +70,7 @@ class _FeuilleAvecQuiState extends State<_FeuilleAvecQui> {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final personnes = widget.personnes;
     final cherche = _recherche.text.trim().isNotEmpty;
     final trouvees = filtrerPersonnes(personnes, _recherche.text);
@@ -79,7 +79,7 @@ class _FeuilleAvecQuiState extends State<_FeuilleAvecQui> {
     final legende = TablTokens.policeCreation.copyWith(
       fontSize: 13,
       fontWeight: FontWeight.w400,
-      color: c.texte.withValues(alpha: 0.6),
+      color: c.texteDetail,
     );
 
     return TablCadreFeuilleCreation(

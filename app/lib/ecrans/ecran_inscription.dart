@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import '../navigation/connexion_oauth.dart';
 import '../navigation/transitions.dart';
 import 'ecran_accueil.dart';
@@ -12,22 +13,15 @@ import 'ecran_principal.dart';
 
 /// Écran de création de compte.
 class EcranInscription extends StatefulWidget {
-  const EcranInscription({
-    super.key,
-    required this.authService,
-    required this.abonnementService,
-    required this.souvenirService,
-  });
-
-  final AuthService authService;
-  final AbonnementService abonnementService;
-  final SouvenirService souvenirService;
+  const EcranInscription({super.key});
 
   @override
   State<EcranInscription> createState() => _EcranInscriptionState();
 }
 
 class _EcranInscriptionState extends State<EcranInscription> {
+  AuthService get _auth => FournisseurServices.of(context).auth;
+
   final _pseudo = TextEditingController();
   final _email = TextEditingController();
   final _motDePasse = TextEditingController();
@@ -76,7 +70,7 @@ class _EcranInscriptionState extends State<EcranInscription> {
     try {
       final email = _email.text.trim();
       final motDePasse = _motDePasse.text;
-      final resultat = await widget.authService.inscription(
+      final resultat = await _auth.inscription(
         email: email,
         motDePasse: motDePasse,
         pseudo: _pseudo.text.trim(),
@@ -84,21 +78,13 @@ class _EcranInscriptionState extends State<EcranInscription> {
       if (!mounted) return;
       switch (resultat) {
         case InscriptionReussie(:final utilisateur):
-          Navigator.of(context).pushReplacement(
-            EcranPrincipal.route(
-              authService: widget.authService,
-              abonnementService: widget.abonnementService,
-              souvenirService: widget.souvenirService,
-              utilisateur: utilisateur,
-            ),
-          );
+          Navigator.of(
+            context,
+          ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
         case InscriptionEnAttenteConfirmation():
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
               builder: (_) => EcranAttenteConfirmation(
-                authService: widget.authService,
-                abonnementService: widget.abonnementService,
-                souvenirService: widget.souvenirService,
                 email: email,
                 motDePasse: motDePasse,
               ),
@@ -119,11 +105,9 @@ class _EcranInscriptionState extends State<EcranInscription> {
     }
   }
 
-  Future<void> _connexionApple() =>
-      _connexionOAuth(widget.authService.connexionApple);
+  Future<void> _connexionApple() => _connexionOAuth(_auth.connexionApple);
 
-  Future<void> _connexionGoogle() =>
-      _connexionOAuth(widget.authService.connexionGoogle);
+  Future<void> _connexionGoogle() => _connexionOAuth(_auth.connexionGoogle);
 
   Future<void> _connexionOAuth(
     Future<ResultatConnexionOAuth?> Function() connexion,
@@ -135,39 +119,22 @@ class _EcranInscriptionState extends State<EcranInscription> {
 
     switch (resultat) {
       case ConnexionOAuthReussie(:final utilisateur):
-        Navigator.of(context).pushReplacement(
-          EcranPrincipal.route(
-            authService: widget.authService,
-            abonnementService: widget.abonnementService,
-            souvenirService: widget.souvenirService,
-            utilisateur: utilisateur,
-          ),
-        );
+        Navigator.of(
+          context,
+        ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
       case ProfilAConfigurer(:final id, :final email):
         Navigator.of(context).pushReplacement(
           MaterialPageRoute<void>(
-            builder: (_) => EcranChoixPseudo(
-              authService: widget.authService,
-              abonnementService: widget.abonnementService,
-              souvenirService: widget.souvenirService,
-              id: id,
-              email: email,
-            ),
+            builder: (_) => EcranChoixPseudo(id: id, email: email),
           ),
         );
     }
   }
 
   void _allerVersConnexion() {
-    Navigator.of(context).pushReplacement(
-      remplacerFormulaire(
-        EcranConnexion(
-          authService: widget.authService,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-        ),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(remplacerFormulaire(EcranConnexion()));
   }
 
   @override
@@ -177,12 +144,7 @@ class _EcranInscriptionState extends State<EcranInscription> {
       titre: 'Créer un compte',
       sousTitre:
           'Tabl est privé par défaut : tu choisis qui voit ce que tu publies.',
-      onRetour: () => revenirVersAccueilOuSecours(
-        context,
-        widget.authService,
-        widget.abonnementService,
-        widget.souvenirService,
-      ),
+      onRetour: () => revenirVersAccueilOuSecours(context),
       children: [
         TablChampTexte(
           libelle: "Nom d'utilisateur",
@@ -267,7 +229,7 @@ class _EcranInscriptionState extends State<EcranInscription> {
           "En créant un compte, vous acceptez nos Conditions d'utilisation "
           'et notre Politique de confidentialité.',
           textAlign: TextAlign.center,
-          style: c.legende,
+          style: c.detail,
         ),
       ],
     );

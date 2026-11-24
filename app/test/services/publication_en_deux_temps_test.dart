@@ -164,6 +164,60 @@ void main() {
     });
   });
 
+  group('recette', () {
+    DemandePublication chezMoi({String? texte, Uint8List? photo}) =>
+        DemandePublication(
+          id: 'moment-1',
+          lieu: const LieuRestaurant(
+            nom: 'Chez moi',
+            ville: '',
+            genre: GenreLieu.domicile,
+          ),
+          photos: [_octets(0)],
+          emotion: Emotion.coupDeCoeur,
+          priseLe: DateTime(2026, 11, 8, 20),
+          recetteTexte: texte,
+          recettePhoto: photo,
+        );
+
+    test('le texte et la photo, sans métadonnées, à côté des photos du '
+        'moment', () async {
+      final photo = _jpegAvecExif();
+      await service.preparer(
+        chezMoi(texte: '  Pâte, tomates, basilic.  ', photo: photo),
+      );
+
+      expect(depot.recettes['moment-1'], (
+        texte: 'Pâte, tomates, basilic.',
+        cheminPhoto: 'auteur-1/moment-1-recette.jpg',
+      ));
+      expect(
+        depot.fichiers['auteur-1/moment-1-recette.jpg'],
+        sansMetadonnees(photo),
+      );
+      // Elle part avec le moment abandonné : même préfixe que ses photos.
+      expect(
+        await depot.fichiersDuMoment('moment-1'),
+        contains('auteur-1/moment-1-recette.jpg'),
+      );
+    });
+
+    test('sans recette, ou un texte vide : rien en base', () async {
+      await service.preparer(chezMoi(texte: '   '));
+
+      expect(depot.recettes, isEmpty);
+      expect(depot.fichiers.keys, ['auteur-1/moment-1-0.jpg']);
+    });
+
+    test('une relance ne garde pas une recette retirée entre-temps', () async {
+      await service.preparer(chezMoi(texte: 'Tomates'));
+      expect(depot.recettes, contains('moment-1'));
+
+      await service.preparer(chezMoi());
+      expect(depot.recettes, isEmpty);
+    });
+  });
+
   group('progression', () {
     test('0 au départ puis une fois par photo envoyée, sur le total', () async {
       final vues = <(int, int)>[];
@@ -463,6 +517,7 @@ void main() {
 
     test('le nom des fichiers ne dépend que de l\'id et du rang', () {
       expect(cheminPhotoMoment('u', 'm', 3), 'u/m-3.jpg');
+      expect(cheminPhotoRecette('u', 'm'), 'u/m-recette.jpg');
     });
   });
 }

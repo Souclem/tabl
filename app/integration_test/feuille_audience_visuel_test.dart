@@ -16,8 +16,8 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: TablTheme.clair(),
-          darkTheme: TablTheme.sombre(),
+          theme: TablTheme.charte(),
+          darkTheme: TablTheme.nuit(),
           themeMode: sombre ? ThemeMode.dark : ThemeMode.light,
           home: Scaffold(
             body: Builder(

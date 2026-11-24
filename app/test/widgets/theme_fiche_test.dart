@@ -9,10 +9,10 @@ Widget _enveloppe(ThemeData theme, Widget enfant) => MaterialApp(
 
 void main() {
   for (final (nom, theme, couleurs) in [
-    ('clair', TablTheme.clair(), TablCouleurs.clair),
-    ('sombre', TablTheme.sombre(), TablCouleurs.sombre),
+    ('de la charte', TablTheme.charte(), TablCouleurs.charte),
+    ('de la nuit', TablTheme.nuit(), TablCouleurs.nuit),
   ]) {
-    testWidgets('la fiche d\'un restaurant suit l\'apparence $nom', (
+    testWidgets('la fiche d\'un restaurant prend les couleurs $nom', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -52,7 +52,7 @@ void main() {
       final histoire = tester.widget<Text>(
         find.text('Pas encore dans votre histoire.'),
       );
-      expect(histoire.style?.color, couleurs.texte.withValues(alpha: 0.7));
+      expect(histoire.style?.color, couleurs.texteDetail);
     });
   }
 }

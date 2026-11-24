@@ -9,11 +9,12 @@ enum TablOnglet { feed, tables, carte, profil }
 
 /// Barre de navigation flottante, reprise du prototype : une pilule de
 /// verre dépoli posée au-dessus du contenu. Cinq places égales : Feed,
-/// Tables, publier (au centre, dans un anneau doré), Explorer, Profil.
+/// Tables, publier (au centre, dans un anneau d'accent), Explorer, Profil.
 ///
-/// L'onglet actif a son icône remplie d'or, un halo doux derrière elle
-/// et un petit trait lumineux dessous ; halo et trait glissent d'un
-/// onglet à l'autre. Les autres restent en simple contour clair.
+/// Chaque icône a son libellé dessous. L'onglet actif a son icône remplie
+/// d'accent, son libellé en accent et un halo doux derrière l'icône ; le
+/// halo glisse d'un onglet à l'autre. Les autres restent en simple contour
+/// clair.
 /// [compacte] : la barre se tasse un peu pendant qu'on fait défiler
 /// vers le bas, et reprend sa taille dès qu'on s'arrête.
 ///
@@ -26,6 +27,7 @@ class TablBarreNavigation extends StatelessWidget {
     required this.onPublier,
     this.compacte = false,
     this.pastilleTables = false,
+    this.brouillonATerminer = false,
   });
 
   final TablOnglet ongletActif;
@@ -33,8 +35,12 @@ class TablBarreNavigation extends StatelessWidget {
   final VoidCallback onPublier;
   final bool compacte;
 
-  /// Petit point doré sur les Tables : du nouveau y attend.
+  /// Petit point d'accent sur les Tables : du nouveau y attend.
   final bool pastilleTables;
+
+  /// Petit point d'accent sur le « + » : un moment commencé attend d'être
+  /// terminé.
+  final bool brouillonATerminer;
 
   static const _hauteur = 70.0;
   static const _hauteurCompacte = 62.0;
@@ -51,6 +57,9 @@ class TablBarreNavigation extends StatelessWidget {
   /// éléments du bas juste au-dessus.
   static double hauteurOccupee(BuildContext context) =>
       _hauteur + _marge(context);
+
+  /// L'icône remonte de cette distance pour laisser la place au libellé.
+  static const _decalageIcone = 7.0;
 
   static const _duree = Duration(milliseconds: 380);
   static const _courbe = Cubic(0.32, 1.05, 0.3, 1);
@@ -83,18 +92,7 @@ class TablBarreNavigation extends StatelessWidget {
               height: hauteur,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(rayon),
-                boxShadow: [
-                  BoxShadow(
-                    color: v.ombreLarge,
-                    blurRadius: 54,
-                    offset: const Offset(0, 22),
-                  ),
-                  BoxShadow(
-                    color: v.ombreProche,
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                boxShadow: v.ombre,
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(rayon),
@@ -150,7 +148,7 @@ class TablBarreNavigation extends StatelessWidget {
                           duration: _duree,
                           curve: _courbe,
                           left: centreActif - 26,
-                          top: hauteur / 2 - 26,
+                          top: hauteur / 2 - 26 - _decalageIcone,
                           width: 52,
                           height: 52,
                           child: IgnorePointer(
@@ -169,37 +167,6 @@ class TablBarreNavigation extends StatelessWidget {
                             ),
                           ),
                         ),
-                        // Et son petit trait lumineux.
-                        AnimatedPositioned(
-                          duration: _duree,
-                          curve: _courbe,
-                          left: centreActif - 8,
-                          bottom: 12,
-                          width: 16,
-                          height: 2,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: const BorderRadius.all(
-                                  Radius.circular(2),
-                                ),
-                                gradient: LinearGradient(
-                                  colors: [
-                                    v.accent.withAlpha(0x33),
-                                    v.accent,
-                                    v.accent.withAlpha(0x33),
-                                  ],
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: v.accent.withAlpha(0x73),
-                                    blurRadius: 8,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: Row(
@@ -212,7 +179,10 @@ class TablBarreNavigation extends StatelessWidget {
                                 pastille: pastilleTables,
                               ),
                               Expanded(
-                                child: _BoutonPublier(onPresse: onPublier),
+                                child: _BoutonPublier(
+                                  onPresse: onPublier,
+                                  pastille: brouillonATerminer,
+                                ),
                               ),
                               _onglet(
                                 TablOnglet.carte,
@@ -282,6 +252,7 @@ class _OngletState extends State<_Onglet> {
   @override
   Widget build(BuildContext context) {
     final v = _VerreBarre.de(context);
+    final c = TablCouleurs.of(context);
     return Semantics(
       button: true,
       selected: widget.actif,
@@ -296,46 +267,61 @@ class _OngletState extends State<_Onglet> {
         child: AnimatedScale(
           scale: _enfonce ? 0.9 : 1,
           duration: const Duration(milliseconds: 120),
-          child: Center(
-            child: AnimatedSlide(
-              offset: Offset(0, widget.actif ? -1 / 26 : 0),
-              duration: const Duration(milliseconds: 220),
-              curve: const Cubic(0.34, 1.1, 0.32, 1),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(end: widget.actif ? 1 : 0),
-                    duration: const Duration(milliseconds: 220),
-                    builder: (_, t, _) => CustomPaint(
-                      size: const Size.square(26),
-                      painter: _PeintreIcone(widget.icone, t, v),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedSlide(
+                offset: Offset(0, widget.actif ? -1 / 24 : 0),
+                duration: const Duration(milliseconds: 220),
+                curve: const Cubic(0.34, 1.1, 0.32, 1),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(end: widget.actif ? 1 : 0),
+                      duration: const Duration(milliseconds: 220),
+                      builder: (_, t, _) => CustomPaint(
+                        size: const Size.square(24),
+                        painter: _PeintreIcone(widget.icone, t, v),
+                      ),
                     ),
-                  ),
-                  if (widget.pastille)
-                    Positioned(
-                      top: -1,
-                      right: -3,
-                      child: SizedBox(
-                        width: 6,
-                        height: 6,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: v.accent,
-                            boxShadow: [
-                              BoxShadow(
-                                color: v.accent.withAlpha(0xCC),
-                                blurRadius: 7,
-                              ),
-                            ],
+                    if (widget.pastille)
+                      Positioned(
+                        top: -1,
+                        right: -3,
+                        child: SizedBox(
+                          width: 6,
+                          height: 6,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: v.accent,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: v.accent.withAlpha(0xCC),
+                                  blurRadius: 7,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(height: 3),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 220),
+                style: c.libelleOnglet.copyWith(
+                  color: widget.actif ? v.accent : v.iconeInactive,
+                ),
+                child: Text(
+                  widget.libelle,
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -343,12 +329,13 @@ class _OngletState extends State<_Onglet> {
   }
 }
 
-/// Le « + » de publication : un anneau doré, qui s'illumine un instant
+/// Le « + » de publication : un anneau d'accent, qui s'illumine un instant
 /// sous le doigt.
 class _BoutonPublier extends StatefulWidget {
-  const _BoutonPublier({required this.onPresse});
+  const _BoutonPublier({required this.onPresse, this.pastille = false});
 
   final VoidCallback onPresse;
+  final bool pastille;
 
   @override
   State<_BoutonPublier> createState() => _BoutonPublierState();
@@ -360,9 +347,12 @@ class _BoutonPublierState extends State<_BoutonPublier> {
   @override
   Widget build(BuildContext context) {
     final v = _VerreBarre.de(context);
+    final c = TablCouleurs.of(context);
     return Semantics(
       button: true,
-      label: 'Publier un moment',
+      label: widget.pastille
+          ? 'Publier un moment, un brouillon à terminer'
+          : 'Publier un moment',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -370,40 +360,84 @@ class _BoutonPublierState extends State<_BoutonPublier> {
         onTapCancel: () => setState(() => _enfonce = false),
         onTapUp: (_) => setState(() => _enfonce = false),
         onTap: widget.onPresse,
-        child: Center(
-          child: AnimatedScale(
-            scale: _enfonce ? 0.96 : 1,
-            duration: const Duration(milliseconds: 120),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOut,
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: v.accent.withValues(alpha: _enfonce ? 0.14 : 0.05),
-                border: Border.all(
-                  color: v.accent.withValues(alpha: 0.5),
-                  width: 1.2,
-                ),
-                boxShadow: _enfonce
-                    ? [
-                        BoxShadow(
-                          color: v.accent.withValues(alpha: 0.35),
-                          blurRadius: 16,
+        // Le rond (38) est plus haut qu'une icône (24) : remonté de la
+        // différence, « Publier » est sur la même ligne que les autres noms.
+        child: Transform.translate(
+          offset: const Offset(0, -6.5),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: _enfonce ? 0.96 : 1,
+                duration: const Duration(milliseconds: 120),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOut,
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: v.accent.withValues(alpha: _enfonce ? 0.14 : 0.05),
+                    border: Border.all(
+                      color: v.accent.withValues(alpha: 0.5),
+                      width: 1.2,
+                    ),
+                    boxShadow: _enfonce
+                        ? [
+                            BoxShadow(
+                              color: v.accent.withValues(alpha: 0.35),
+                              blurRadius: 16,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  // Centré : sans lui, le dessin prendrait toute la place de
+                  // l'anneau.
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      CustomPaint(
+                        size: const Size.square(19),
+                        painter: _PeintrePlus(v.plus),
+                      ),
+                      // Sur l'anneau, en haut à droite.
+                      Positioned(
+                        top: -1,
+                        right: -1,
+                        child: AnimatedScale(
+                          scale: widget.pastille ? 1 : 0,
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutBack,
+                          child: SizedBox(
+                            width: 10,
+                            height: 10,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: v.accent,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: v.accent.withAlpha(0xCC),
+                                    blurRadius: 7,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                      ]
-                    : null,
-              ),
-              // Centré : sans lui, le dessin prendrait toute la place de
-              // l'anneau.
-              child: Center(
-                child: CustomPaint(
-                  size: const Size.square(23),
-                  painter: _PeintrePlus(v.plus),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(height: 2),
+              Text(
+                'Publier',
+                maxLines: 1,
+                style: c.libelleOnglet.copyWith(color: v.accent),
+              ),
+            ],
           ),
         ),
       ),
@@ -415,7 +449,7 @@ enum _Icone { feed, tables, explorer, profil }
 
 /// Les icônes de la barre, dessinées comme dans le prototype (grille de
 /// 24, trait arrondi). [actif] de 0 à 1 : du contour clair à l'icône
-/// pleine, dorée.
+/// pleine, en accent.
 class _PeintreIcone extends CustomPainter {
   const _PeintreIcone(this.icone, this.actif, this.verre);
 
@@ -571,9 +605,7 @@ class _PeintrePlus extends CustomPainter {
   bool shouldRepaint(_PeintrePlus ancien) => ancien.couleur != couleur;
 }
 
-/// Les couleurs du verre de la barre. Le sombre est le rendu d'origine
-/// (verre fumé, or) ; le clair — verre d'ivoire, braise, encre — est une
-/// proposition de design, à valider.
+/// Les couleurs du verre de la barre, tirées de la charte.
 @immutable
 class _VerreBarre {
   const _VerreBarre({
@@ -582,8 +614,7 @@ class _VerreBarre {
     required this.verreHaut,
     required this.verreBas,
     required this.contour,
-    required this.ombreLarge,
-    required this.ombreProche,
+    required this.ombre,
     required this.reflet,
     required this.lueur,
     required this.iconeInactive,
@@ -594,37 +625,19 @@ class _VerreBarre {
 
   factory _VerreBarre.de(BuildContext context) {
     final c = TablCouleurs.of(context);
-    if (Theme.of(context).brightness == Brightness.dark) {
-      return _VerreBarre(
-        accent: c.primaire,
-        alphaHalo: 0x38,
-        verreHaut: const Color(0x801A1A1D),
-        verreBas: const Color(0xB808090C),
-        contour: c.texte.withValues(alpha: 0.07),
-        ombreLarge: const Color(0x75000000),
-        ombreProche: const Color(0x4D000000),
-        reflet: const Color(0x80FFFFFF),
-        lueur: const Color(0x12FFFFFF),
-        iconeInactive: c.texte.withAlpha(0x9E),
-        iconePleine: c.primaire.withAlpha(0xE6),
-        coeurEpingle: const Color(0xFF12141A),
-        plus: const Color(0xE6E2C48A),
-      );
-    }
     return _VerreBarre(
-      accent: c.primaire,
-      alphaHalo: 0x2E,
-      verreHaut: c.surface.withAlpha(0xD9),
-      verreBas: c.surfaceBasse.withAlpha(0xE6),
-      contour: c.texte.withValues(alpha: 0.1),
-      ombreLarge: c.texte.withAlpha(0x2E),
-      ombreProche: c.texte.withAlpha(0x1A),
-      reflet: const Color(0xCCFFFFFF),
-      lueur: const Color(0x40FFFFFF),
-      iconeInactive: c.texte.withAlpha(0xA3),
-      iconePleine: c.primaire.withAlpha(0xE6),
-      coeurEpingle: c.surface,
-      plus: c.primaireFoncee,
+      accent: c.accentTexte,
+      alphaHalo: c.estSombre ? 0x38 : 0x2E,
+      verreHaut: c.verreBarreHaut,
+      verreBas: c.verreBarreBas,
+      contour: c.bordFin,
+      ombre: c.ombreBarre,
+      reflet: c.reflet,
+      lueur: c.reflet.withValues(alpha: c.reflet.a * 0.25),
+      iconeInactive: c.texteDetail,
+      iconePleine: c.accentTexte,
+      coeurEpingle: c.surAccent,
+      plus: c.accentTexte,
     );
   }
 
@@ -633,8 +646,7 @@ class _VerreBarre {
   final Color verreHaut;
   final Color verreBas;
   final Color contour;
-  final Color ombreLarge;
-  final Color ombreProche;
+  final List<BoxShadow> ombre;
   final Color reflet;
   final Color lueur;
   final Color iconeInactive;

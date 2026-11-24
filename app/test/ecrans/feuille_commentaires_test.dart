@@ -4,14 +4,12 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/feuille_commentaires.dart';
+import '../services/services_simules.dart';
 
 /// Faux [SouvenirService] à état contrôlable : écrire, supprimer ou
 /// aimer un commentaire change vraiment ce que [commentaires] renvoie,
 /// comme le ferait le vrai service.
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   _FauxSouvenirService({
     List<Commentaire> commentaires = const [],
     this.erreurChargement = false,
@@ -72,9 +70,6 @@ class _FauxSouvenirService implements SouvenirService {
         if (c.id != commentaireId && c.parentId != commentaireId) c,
     ];
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Commentaire _commentaire(
@@ -140,6 +135,8 @@ Future<List<int>> _ouvrir(
 }
 
 Future<void> _envoyer(WidgetTester tester) async {
+  // La flèche s'allume une fois le texte affiché.
+  await tester.pump();
   await tester.tap(find.byTooltip('Publier le commentaire'));
   await tester.pumpAndSettle();
 }

@@ -60,7 +60,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
     final candidats = amis.where((a) => !dejaMembres.contains(a.id)).toList();
     final choisi = await showModalBottomSheet<ProfilPublic>(
       context: context,
-      backgroundColor: c.surface,
+      backgroundColor: c.plein,
       builder: (_) => _SheetChoixAmi(candidats: candidats),
     );
     if (choisi == null || !mounted) return;
@@ -136,8 +136,8 @@ class _EcranGererTableState extends State<EcranGererTable> {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Text(titre, style: c.sousTitre),
+        backgroundColor: c.plein,
+        title: Text(titre, style: c.titreFeuille),
         content: Text(message, style: c.corps),
         actions: [
           TextButton(
@@ -177,7 +177,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
                     onPresse: () => Navigator.of(context).pop(false),
                   ),
                   const SizedBox(width: TablTokens.espaceM),
-                  Text('Gérer la Table', style: c.titre),
+                  Text('Gérer la Table', style: c.titreEcran),
                 ],
               ),
             ),
@@ -211,7 +211,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Membres', style: c.sousTitre),
+                      Text('Membres', style: c.titreFeuille),
                       if (estAdmin)
                         TextButton(
                           onPressed: _inviter,
@@ -226,11 +226,11 @@ class _EcranGererTableState extends State<EcranGererTable> {
                       title: Text(membre.pseudo, style: c.corps),
                       subtitle: Text(
                         _libelleStatut(membre),
-                        style: c.legende.copyWith(color: c.texteDoux),
+                        style: c.detail.copyWith(color: c.texteDetail),
                       ),
                       trailing: estAdmin && !membre.estAdmin
                           ? IconButton(
-                              icon: Icon(Icons.close, color: c.texteDoux),
+                              icon: Icon(Icons.close, color: c.texteDetail),
                               tooltip: 'Retirer',
                               onPressed: () => _retirer(membre),
                             )
@@ -287,7 +287,7 @@ class _SheetChoixAmi extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Inviter', style: c.sousTitre),
+            Text('Inviter', style: c.titreFeuille),
             const SizedBox(height: TablTokens.espaceS),
             if (candidats.isEmpty)
               Padding(
@@ -296,7 +296,7 @@ class _SheetChoixAmi extends StatelessWidget {
                 ),
                 child: Text(
                   'Toutes vos relations sont déjà dans cette Table.',
-                  style: c.legende.copyWith(color: c.texteDoux),
+                  style: c.detail.copyWith(color: c.texteDetail),
                 ),
               )
             else

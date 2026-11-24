@@ -4,15 +4,12 @@ import 'package:network_image_mock/network_image_mock.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import 'package:app/ecrans/ecran_carte.dart';
 import 'package:app/ecrans/ecran_profil_autre.dart';
+import 'package:app/navigation/fournisseur_services.dart';
+import '../services/services_simules.dart';
 
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
-  @override
-  Future<List<String>> ajouterSouvenir(NouveauSouvenir souvenir) =>
-      throw UnimplementedError();
+class _FauxSouvenirService extends SouvenirServiceSimule {
   _FauxSouvenirService(this.publications);
 
   final List<SouvenirFeed> publications;
@@ -24,27 +21,28 @@ class _FauxSouvenirService implements SouvenirService {
     return publications;
   }
 
+  @override
+  Future<List<VisiteProfil>> visitesDe(String auteurId) async => [
+    for (final s in publications)
+      VisiteProfil(
+        restaurantId: 'r-${s.restaurantNom}',
+        nom: s.restaurantNom,
+        ville: s.ville,
+        categories: const [],
+        dateVisite: s.dateVisite,
+        lieuPersonnel: false,
+      ),
+  ];
+
   /// Mes moments où elle est taguée.
   List<SouvenirFeed> mesMomentsAvecElle = const [];
 
   @override
   Future<List<SouvenirFeed>> mesMomentsAvec(String profilId) async =>
       mesMomentsAvecElle;
-
-  @override
-  Future<List<Commentaire>> commentaires(String souvenirId) async => const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<void> ecarterSuggestion(String profilId) async {}
-
+class _FauxAbonnementService extends AbonnementServiceSimule {
   _FauxAbonnementService({
     required this.estPrive,
     required this.statut,
@@ -86,9 +84,6 @@ class _FauxAbonnementService implements AbonnementService {
     arretes.add(suiviId);
     statut = StatutAbonnement.aucun;
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 SouvenirFeed _publication(
@@ -111,10 +106,48 @@ SouvenirFeed _publication(
   nombreCommentaires: 0,
 );
 
+/// Ses listes publiques, et celles que j'enregistre.
+class _FauxListeService extends ListeServiceSimule {
+  final List<String> enregistrees = [];
+
+  @override
+  Future<List<ListeRestaurants>> listesDe(String auteurId) async => const [
+    ListeRestaurants(
+      id: 'l1',
+      auteurId: 'emma-id',
+      auteurPseudo: 'emma',
+      nom: 'Liège, mes préférés',
+      publique: true,
+      restaurants: [
+        RestaurantDeListe(restaurantId: 'r-Bibo', nom: 'Bibo', ville: 'Liège'),
+      ],
+    ),
+  ];
+
+  @override
+  Future<void> enregistrer(String listeId, {required bool enregistrer}) async =>
+      enregistrees.add(listeId);
+}
+
+/// La carte, sans aucun lieu.
+class _CarteVide implements CarteService {
+  @override
+  Future<List<LieuCarte>> lieuxReseau(
+    ZoneCarte zone,
+    FiltresCarte filtres, {
+    ModeExplorer mode = ModeExplorer.cercle,
+    int limite = nombreMaxLieuxCarte,
+  }) async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 Future<void> _ouvrir(
   WidgetTester tester, {
   required _FauxAbonnementService abonnements,
   required _FauxSouvenirService souvenirs,
+  ListeService? listes,
 }) async {
   tester.view.physicalSize = const Size(1000, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -122,13 +155,17 @@ Future<void> _ouvrir(
   addTearDown(tester.view.resetDevicePixelRatio);
   await mockNetworkImagesFor(() async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: TablTheme.sombre(),
-        home: EcranProfilAutre(
-          profilId: 'emma-id',
-          pseudo: 'emma',
-          abonnementService: abonnements,
-          souvenirService: souvenirs,
+      FournisseurServices(
+        services: ServicesSimules(carte: _CarteVide()),
+        child: MaterialApp(
+          theme: TablTheme.nuit(),
+          home: EcranProfilAutre(
+            profilId: 'emma-id',
+            pseudo: 'emma',
+            abonnementService: abonnements,
+            souvenirService: souvenirs,
+            listeService: listes ?? _FauxListeService(),
+          ),
         ),
       ),
     );
@@ -136,18 +173,12 @@ Future<void> _ouvrir(
   });
 }
 
-/// Ouvre l'onglet Souvenirs (le Bilan est ouvert à l'arrivée).
-Future<void> _allerAuxSouvenirs(WidgetTester tester) async {
-  await tester.tap(find.text('Souvenirs'));
-  await tester.pumpAndSettle();
-}
-
-/// Une tuile du journal, par ce qu'en lit un lecteur d'écran.
+/// Une tuile des Souvenirs, par ce qu'en lit un lecteur d'écran.
 Finder _tuile(String restaurant) =>
     find.bySemanticsLabel(RegExp('^$restaurant, '));
 
 void main() {
-  testWidgets('profil public : chiffres, journal, et un moment agrandi', (
+  testWidgets('profil public : sa couverture, ses chiffres, ses moments', (
     tester,
   ) async {
     final semantique = tester.ensureSemantics();
@@ -166,18 +197,17 @@ void main() {
 
     expect(souvenirs.auteursDemandes, ['emma-id']);
     expect(find.text('emma'), findsWidgets);
-    // Les moments que je vois, ses abonnés et abonnements.
-    // « 2 » aussi au centre de l'anneau du Bilan, ouvert à l'arrivée.
-    expect(find.text('2'), findsWidgets);
-    expect(find.text('40'), findsOneWidget);
-    expect(find.text('31'), findsOneWidget);
+    expect(find.text('TOP 3 RESTAURANTS'), findsOneWidget);
+    expect(find.text('40 abonnés', findRichText: true), findsOneWidget);
+    expect(find.text('31 abonnements', findRichText: true), findsOneWidget);
     expect(find.text('Suivre'), findsOneWidget);
-    expect(find.text('Le bilan d’emma'), findsOneWidget);
+    // Ce n'est pas mon profil : ni « Ma carte » ni « ⋯ ».
+    expect(find.byTooltip('Ma carte'), findsNothing);
+    expect(find.byTooltip('Plus'), findsNothing);
 
-    await _allerAuxSouvenirs(tester);
-    expect(find.text('Septembre'), findsOneWidget);
-
+    expect(find.byType(TablAlbumMoments), findsOneWidget);
     await mockNetworkImagesFor(() async {
+      await tester.ensureVisible(_tuile('Bibo'));
       await tester.tap(_tuile('Bibo'));
       await tester.pumpAndSettle();
     });
@@ -186,6 +216,36 @@ void main() {
     expect(find.byTooltip('Options'), findsNothing);
     expect(find.byTooltip('Enregistrer'), findsOneWidget);
     semantique.dispose();
+  });
+
+  testWidgets('ses listes publiques : « Liste de emma », à enregistrer', (
+    tester,
+  ) async {
+    final listes = _FauxListeService();
+    await _ouvrir(
+      tester,
+      abonnements: _FauxAbonnementService(
+        estPrive: false,
+        statut: StatutAbonnement.abonne,
+      ),
+      souvenirs: _FauxSouvenirService([_publication('1', 'Bibo')]),
+      listes: listes,
+    );
+    await tester.ensureVisible(find.text('Listes'));
+    await tester.tap(find.text('Listes'));
+    await tester.pumpAndSettle();
+
+    // Pas de « Nouvelle liste » chez un autre.
+    expect(find.text('Nouvelle liste'), findsNothing);
+    await tester.tap(find.text('Liège, mes préférés'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Liste de emma'), findsOneWidget);
+    expect(find.text('Modifier'), findsNothing);
+
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(listes.enregistrees, ['l1']);
+    expect(find.text('Enregistrée'), findsOneWidget);
   });
 
   testWidgets('« Toi & emma » : nos moments à deux, à revoir', (tester) async {
@@ -215,9 +275,7 @@ void main() {
     semantique.dispose();
   });
 
-  testWidgets('elle me suit et pas moi : « Suivre en retour »', (
-    tester,
-  ) async {
+  testWidgets('elle me suit et pas moi : « Suivre en retour »', (tester) async {
     final abonnements = _FauxAbonnementService(
       estPrive: false,
       statut: StatutAbonnement.aucun,
@@ -238,6 +296,30 @@ void main() {
     expect(find.text('Abonné'), findsOneWidget);
   });
 
+  testWidgets('« Sa carte » : l\'Explorer, filtré sur cette personne', (
+    tester,
+  ) async {
+    await _ouvrir(
+      tester,
+      abonnements: _FauxAbonnementService(
+        estPrive: false,
+        statut: StatutAbonnement.aucun,
+      ),
+      souvenirs: _FauxSouvenirService([_publication('1', 'Bibo')]),
+    );
+
+    await tester.tap(find.byTooltip('Sa carte'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    // La carte Mapbox, une vue native, n'existe pas ici.
+    tester.takeException();
+
+    final carte = tester.widget<EcranCarte>(find.byType(EcranCarte));
+    expect(carte.filtresInitiaux.personneId, 'emma-id');
+    expect(carte.personneFiltree?.pseudo, 'emma');
+    expect(carte.estOnglet, isFalse);
+  });
+
   testWidgets('profil privé non suivi : rien que l\'en-tête, puis demande', (
     tester,
   ) async {
@@ -249,7 +331,9 @@ void main() {
     await _ouvrir(tester, abonnements: abonnements, souvenirs: souvenirs);
 
     expect(find.text('Ce profil est privé'), findsOneWidget);
-    // Son nombre de moments reste visible, comme sur Instagram.
+    // Rien à montrer sur une carte.
+    expect(find.byTooltip('Sa carte'), findsNothing);
+    // Son nombre d'expériences reste visible, comme sur Instagram.
     expect(find.text('5'), findsOneWidget);
     // Ses publications ne sont même pas demandées.
     expect(souvenirs.auteursDemandes, isEmpty);
@@ -272,7 +356,6 @@ void main() {
       statut: StatutAbonnement.abonne,
     );
     await _ouvrir(tester, abonnements: abonnements, souvenirs: souvenirs);
-    await _allerAuxSouvenirs(tester);
 
     expect(_tuile('Bibo'), findsOneWidget);
 

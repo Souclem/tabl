@@ -134,7 +134,7 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
     final choisi =
         await showModalBottomSheet<({DateSouvenir date, String? moment})>(
           context: context,
-          backgroundColor: TablCouleurs.of(context).surface,
+          backgroundColor: TablCouleurs.of(context).plein,
           showDragHandle: true,
           builder: (_) => _FeuilleQuand(
             date:
@@ -237,9 +237,9 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    TablTokens.espaceL - 4,
+                    TablTokens.margeFeuille,
                     TablTokens.espaceL,
-                    TablTokens.espaceL - 4,
+                    TablTokens.margeFeuille,
                     0,
                   ),
                   child: Column(
@@ -275,9 +275,9 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                         onPresse: _choisirQuand,
                       ),
                       const SizedBox(height: TablTokens.espaceM),
-                      Divider(height: 1, color: c.surface),
-                      const SizedBox(height: TablTokens.espaceL - 4),
-                      Text('Comment c\'était ?', style: c.legende),
+                      Divider(height: 1, color: c.plein),
+                      const SizedBox(height: TablTokens.margeFeuille),
+                      Text('Comment c\'était ?', style: c.detail),
                       const SizedBox(height: TablTokens.espaceS),
                       TablSelecteurEmotion(
                         emojis: [for (final e in Emotion.proposees) e.emoji],
@@ -287,13 +287,13 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                           _emotion = choisie == _emotion ? null : choisie;
                         }),
                       ),
-                      const SizedBox(height: TablTokens.espaceL - 4),
+                      const SizedBox(height: TablTokens.margeFeuille),
                       TablChampLegende(
                         controleur: _legende,
                         indication: 'Quelques mots, si vous le souhaitez',
                       ),
                       const SizedBox(height: TablTokens.espaceM),
-                      Divider(height: 1, color: c.surface),
+                      Divider(height: 1, color: c.plein),
                       const SizedBox(height: TablTokens.espaceM),
                       FutureBuilder<DonneesAudience>(
                         future: _futurAudience,
@@ -326,13 +326,13 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                           Icon(
                             Icons.nightlight_round,
                             size: 13,
-                            color: c.texteDoux,
+                            color: c.texteDetail,
                           ),
                           const SizedBox(width: TablTokens.espaceS),
                           Expanded(
                             child: Text(
                               'Visible sur votre profil, jamais dans le Feed.',
-                              style: c.legende.copyWith(fontSize: 13),
+                              style: c.detail,
                             ),
                           ),
                         ],
@@ -394,9 +394,9 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    TablTokens.espaceL - 4,
+                    TablTokens.margeFeuille,
                     TablTokens.espaceL,
-                    TablTokens.espaceL - 4,
+                    TablTokens.margeFeuille,
                     TablTokens.espaceS,
                   ),
                   child: TablBouton(
@@ -447,19 +447,16 @@ class _FeuilleQuandState extends State<_FeuilleQuand> {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          TablTokens.espaceL - 4,
+          TablTokens.margeFeuille,
           0,
-          TablTokens.espaceL - 4,
+          TablTokens.margeFeuille,
           TablTokens.espaceM,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Quand était-ce ?',
-              style: c.titreAffichage.copyWith(fontSize: 26),
-            ),
+            Text('Quand était-ce ?', style: c.titreEcran),
             const SizedBox(height: TablTokens.espaceS),
             TablRouesDate(
               jours: ['—', for (var j = 1; j <= jours; j++) '$j'],
@@ -496,7 +493,7 @@ class _FeuilleQuandState extends State<_FeuilleQuand> {
                   ? Center(
                       child: Text(
                         'Cette date n\'est pas encore passée.',
-                        style: c.legende.copyWith(color: c.erreur),
+                        style: c.detail.copyWith(color: c.erreur),
                       ),
                     )
                   : null,

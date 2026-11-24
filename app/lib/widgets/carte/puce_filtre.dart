@@ -22,23 +22,26 @@ class TablPuceFiltre extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final couleur = actif ? c.texteSurPrimaire : c.texte;
+    // Une pastille ; choisie, de la couleur du texte (la règle du choisi).
+    final couleur = actif ? c.surTexte : c.texte;
     return Material(
-      color: actif ? c.primaire : c.surface,
+      color: actif ? c.texte : c.bordFin,
       shape: StadiumBorder(
-        side: BorderSide(color: actif ? c.primaire : c.bordure),
+        side: BorderSide(color: actif ? c.texte : c.bordFort, width: 0.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPresse,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(14, 7, avecChoix ? 8 : 14, 7),
+        child: Container(
+          height: TablTokens.hauteurPastille,
+          alignment: Alignment.center,
+          padding: EdgeInsets.only(left: 13, right: avecChoix ? 8 : 13),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 libelle,
-                style: c.legende.copyWith(
+                style: c.pastille.copyWith(
                   color: couleur,
                   fontWeight: actif ? FontWeight.w600 : FontWeight.w500,
                 ),

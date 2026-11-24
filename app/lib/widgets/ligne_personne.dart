@@ -38,12 +38,16 @@ class TablLignePersonne extends StatelessWidget {
       onTap: onPresse,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: TablTokens.espaceL - 4,
-          vertical: 10,
+          horizontal: TablTokens.margeEcran,
+          vertical: 12,
         ),
         child: Row(
           children: [
-            TablAvatar(pseudo: pseudo, photoUrl: photoUrl, rayon: 23),
+            TablAvatar(
+              pseudo: pseudo,
+              photoUrl: photoUrl,
+              rayon: TablTokens.tailleRond / 2,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -54,10 +58,7 @@ class TablLignePersonne extends StatelessWidget {
                     pseudo,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: c.corps.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: c.nom,
                   ),
                   if (precision != null) ...[
                     const SizedBox(height: 2),
@@ -65,13 +66,16 @@ class TablLignePersonne extends StatelessWidget {
                       precision!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: c.legende.copyWith(fontSize: 12.5),
+                      style: c.petit.copyWith(color: c.texteDetail),
                     ),
                   ],
                 ],
               ),
             ),
-            for (final action in actions) ...[const SizedBox(width: 6), action],
+            for (final action in actions) ...[
+              const SizedBox(width: TablTokens.espaceS),
+              action,
+            ],
           ],
         ),
       ),

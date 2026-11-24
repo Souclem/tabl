@@ -16,6 +16,7 @@ class DepotPublicationSimule implements DepotPublication {
   final fichiers = <String, Uint8List>{};
   final liens = <String, Set<String>>{};
   final tables = <String, Set<String>>{};
+  final recettes = <String, RecetteAEcrire>{};
   final appels = <String>[];
 
   /// Le dépôt du fichier de ce rang échoue (réseau coupé).
@@ -82,6 +83,7 @@ class DepotPublicationSimule implements DepotPublication {
     liens.remove('photos');
     liens.remove('amis');
     tables.remove(momentId);
+    recettes.remove(momentId);
   }
 
   @override
@@ -91,7 +93,9 @@ class DepotPublicationSimule implements DepotPublication {
     required Set<String> empreintes,
     required Set<String> amisTaguesIds,
     required Set<String> personnesAudienceIds,
+    RecetteAEcrire? recette,
   }) async {
+    if (recette != null) recettes.putIfAbsent(momentId, () => recette);
     liens['photos'] = {...?liens['photos'], ...cheminsAutresPhotos};
     liens['empreintes'] = {...?liens['empreintes'], ...empreintes};
     liens['amis'] = {...?liens['amis'], ...amisTaguesIds};

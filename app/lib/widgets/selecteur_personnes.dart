@@ -17,7 +17,7 @@ class PersonneSelectionnable {
 }
 
 /// « Qui était là ? » : les têtes des personnes en rangée qui défile ;
-/// toucher une tête la coche (anneau doré et petite coche), la retoucher
+/// toucher une tête la coche (anneau d'accent et petite coche), la retoucher
 /// la décoche. On reconnaît quelqu'un à son visage bien avant son pseudo.
 class TablSelecteurPersonnes extends StatelessWidget {
   const TablSelecteurPersonnes({
@@ -91,7 +91,7 @@ class _Tete extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: cochee ? c.primaire : c.bordure,
+                          color: cochee ? c.accent : c.bord,
                           width: cochee ? 2 : 1,
                         ),
                       ),
@@ -116,14 +116,14 @@ class _Tete extends StatelessWidget {
                           width: 22,
                           height: 22,
                           decoration: BoxDecoration(
-                            color: c.primaire,
+                            color: c.accent,
                             shape: BoxShape.circle,
                             border: Border.all(color: c.fond, width: 2),
                           ),
                           child: Icon(
                             Icons.check_rounded,
                             size: 13,
-                            color: c.texteSurPrimaire,
+                            color: c.surAccent,
                           ),
                         ),
                       ),
@@ -137,9 +137,8 @@ class _Tete extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: c.legende.copyWith(
-                  fontSize: 12,
-                  color: cochee ? c.primaire : c.texte,
+                style: c.petit.copyWith(
+                  color: cochee ? c.accentTexte : c.texte,
                 ),
               ),
             ],

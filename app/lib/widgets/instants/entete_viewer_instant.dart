@@ -27,12 +27,17 @@ class TablEnteteViewerInstant extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Posé sur l'Instant (sous un `TablNuit`) : les couleurs de la nuit.
+    final c = TablCouleurs.of(context);
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x99000000), Colors.transparent],
+          colors: [
+            TablSurPhoto.voile.withValues(alpha: 0.6),
+            TablSurPhoto.voile.withValues(alpha: 0),
+          ],
         ),
       ),
       child: SafeArea(
@@ -53,18 +58,11 @@ class TablEnteteViewerInstant extends StatelessWidget {
                   children: [
                     Text(
                       auteurPseudo,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: c.pastille.copyWith(fontWeight: FontWeight.w600),
                     ),
                     Text(
                       sousLigne,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.72),
-                        fontSize: 12,
-                      ),
+                      style: c.petit.copyWith(color: c.texteDoux),
                     ),
                   ],
                 ),
@@ -74,10 +72,9 @@ class TablEnteteViewerInstant extends StatelessWidget {
                   padding: const EdgeInsets.only(right: TablTokens.espaceS),
                   child: Text(
                     '$position / $total',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 12.5,
+                    style: c.petit.copyWith(
                       fontWeight: FontWeight.w600,
+                      color: c.texteDoux,
                     ),
                   ),
                 ),
@@ -86,9 +83,9 @@ class TablEnteteViewerInstant extends StatelessWidget {
                 child: GestureDetector(
                   onTap: onFermer,
                   behavior: HitTestBehavior.opaque,
-                  child: const Padding(
-                    padding: EdgeInsets.all(TablTokens.espaceXs),
-                    child: Icon(Icons.close_rounded, color: Colors.white, size: 22),
+                  child: SizedBox.square(
+                    dimension: TablTokens.tailleRond,
+                    child: Icon(Icons.close_rounded, color: c.texte, size: 22),
                   ),
                 ),
               ),

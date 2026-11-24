@@ -16,15 +16,15 @@ class TablBoutonAjouterInstant extends StatelessWidget {
     return TextButton.icon(
       onPressed: onPresse,
       style: TextButton.styleFrom(
-        foregroundColor: TablCouleurs.of(context).primaire,
+        foregroundColor: TablCouleurs.of(context).accent,
         padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceXs),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
       icon: const Icon(Icons.add_circle_outline_rounded, size: 17),
-      label: const Text(
+      label: Text(
         'Instant',
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        style: TablTokens.petit.copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }

@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/services/services.dart';
@@ -7,18 +5,12 @@ import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_abonnes.dart';
 import 'package:app/ecrans/ecran_profil_autre.dart';
+import '../services/services_simules.dart';
 
 /// Faux [AbonnementService] à état contrôlable : les demandes acceptées
 /// ou refusées disparaissent réellement de [demandesRecues], comme le
 /// ferait le vrai service — pour tester le rafraîchissement après action.
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<CompteursProfil> compteurs(String profilId) =>
-      throw UnimplementedError();
-
-  @override
-  Future<String> definirPhotoProfil(Uint8List photo) =>
-      throw UnimplementedError();
+class _FauxAbonnementService extends AbonnementServiceSimule {
   @override
   Future<ProfilVisite> profil(String id) async => ProfilVisite(
     id: id,
@@ -32,17 +24,10 @@ class _FauxAbonnementService implements AbonnementService {
 
   @override
   Future<({List<ProfilPublic> abonnes, List<ProfilPublic> abonnements})>
-  abonnesEtAbonnements() async =>
-      (abonnes: abonnes, abonnements: abonnements);
-
-  @override
-  Future<Set<String>> mesAbonnesIds() async => {};
+  abonnesEtAbonnements() async => (abonnes: abonnes, abonnements: abonnements);
 
   @override
   Future<bool> monProfilEstPrive() async => true;
-
-  @override
-  Future<void> definirProfilPrive(bool prive) async {}
 
   _FauxAbonnementService({
     this._resultatsRecherche = const [],
@@ -104,20 +89,6 @@ class _FauxAbonnementService implements AbonnementService {
 
   @override
   Future<int> nombreDemandesEnAttente() async => _demandes.length;
-
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => [];
-}
-
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
-  @override
-  Future<List<String>> ajouterSouvenir(NouveauSouvenir souvenir) =>
-      throw UnimplementedError();
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 void main() {
@@ -129,7 +100,7 @@ void main() {
       MaterialApp(
         home: EcranAbonnes(
           abonnementService: service,
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: SouvenirServiceSimule(),
         ),
       ),
     );
@@ -139,6 +110,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(EcranProfilAutre), findsOneWidget);
+    // Sous sa couverture.
+    await tester.scrollUntilVisible(find.text('Ce profil est privé'), 300);
     expect(find.text('Ce profil est privé'), findsOneWidget);
   });
 
@@ -158,7 +131,7 @@ void main() {
       MaterialApp(
         home: EcranAbonnes(
           abonnementService: service,
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: SouvenirServiceSimule(),
         ),
       ),
     );
@@ -179,7 +152,7 @@ void main() {
       MaterialApp(
         home: EcranAbonnes(
           abonnementService: service,
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: SouvenirServiceSimule(),
         ),
       ),
     );
@@ -193,14 +166,14 @@ void main() {
     expect(service.retraitsAppeles, ['a']);
   });
 
-  testWidgets('recherche sans résultat : « Personne de ce nom. »', (
+  testWidgets('recherche sans résultat : « Personne de ce nom »', (
     tester,
   ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: EcranAbonnes(
           abonnementService: _FauxAbonnementService(),
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: SouvenirServiceSimule(),
         ),
       ),
     );
@@ -210,7 +183,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.text('Personne de ce nom.'), findsOneWidget);
+    expect(find.text('Personne de ce nom'), findsOneWidget);
 
     // La croix efface et ramène les listes.
     await tester.tap(find.byTooltip('Effacer'));
@@ -230,7 +203,7 @@ void main() {
       MaterialApp(
         home: EcranAbonnes(
           abonnementService: service,
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: SouvenirServiceSimule(),
         ),
       ),
     );
@@ -252,7 +225,7 @@ void main() {
       MaterialApp(
         home: EcranAbonnes(
           abonnementService: service,
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: SouvenirServiceSimule(),
         ),
       ),
     );
@@ -274,7 +247,7 @@ void main() {
       MaterialApp(
         home: EcranAbonnes(
           abonnementService: service,
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: SouvenirServiceSimule(),
         ),
       ),
     );
@@ -320,7 +293,7 @@ void main() {
         MaterialApp(
           home: EcranAbonnes(
             abonnementService: service,
-            souvenirService: _FauxSouvenirService(),
+            souvenirService: SouvenirServiceSimule(),
           ),
         ),
       );
@@ -360,7 +333,7 @@ void main() {
         MaterialApp(
           home: EcranAbonnes(
             abonnementService: service,
-            souvenirService: _FauxSouvenirService(),
+            souvenirService: SouvenirServiceSimule(),
           ),
         ),
       );
@@ -399,7 +372,7 @@ void main() {
         MaterialApp(
           home: EcranAbonnes(
             abonnementService: service,
-            souvenirService: _FauxSouvenirService(),
+            souvenirService: SouvenirServiceSimule(),
           ),
         ),
       );
@@ -429,7 +402,7 @@ void main() {
       MaterialApp(
         home: EcranAbonnes(
           abonnementService: service,
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: SouvenirServiceSimule(),
         ),
       ),
     );
@@ -454,13 +427,17 @@ void main() {
         ProfilPublic(id: 'b', pseudo: 'lucas', statut: StatutAbonnement.abonne),
       ]
       ..abonnements = const [
-        ProfilPublic(id: 'c', pseudo: 'thomas', statut: StatutAbonnement.abonne),
+        ProfilPublic(
+          id: 'c',
+          pseudo: 'thomas',
+          statut: StatutAbonnement.abonne,
+        ),
       ];
     await tester.pumpWidget(
       MaterialApp(
         home: EcranAbonnes(
           abonnementService: service,
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: SouvenirServiceSimule(),
         ),
       ),
     );
@@ -498,7 +475,7 @@ void main() {
       MaterialApp(
         home: EcranAbonnes(
           abonnementService: service,
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: SouvenirServiceSimule(),
         ),
       ),
     );

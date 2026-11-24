@@ -23,7 +23,7 @@ class TablLigneLieu extends StatelessWidget {
   /// "Emma et Thomas y sont allés".
   final String resume;
 
-  /// Visité par mon réseau : pastille pleine, résumé en doré.
+  /// Visité par mon réseau : pastille pleine, résumé en accent.
   final bool duReseau;
   final bool estEnvie;
 
@@ -38,8 +38,8 @@ class TablLigneLieu extends StatelessWidget {
       onTap: onPresse,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: TablTokens.espaceL,
-          vertical: TablTokens.espaceM,
+          horizontal: TablTokens.margeFeuille,
+          vertical: 12,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,8 +51,8 @@ class TablLigneLieu extends StatelessWidget {
                 height: 12,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: duReseau ? c.primaire : Colors.transparent,
-                  border: Border.all(color: c.primaire, width: 2),
+                  color: duReseau ? c.accentTexte : null,
+                  border: Border.all(color: c.accentTexte, width: 2),
                 ),
               ),
             ),
@@ -63,13 +63,8 @@ class TablLigneLieu extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(
-                          nom,
-                          style: c.corps.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      if (distance != null) Text(distance!, style: c.legende),
+                      Expanded(child: Text(nom, style: c.nom)),
+                      if (distance != null) Text(distance!, style: c.detail),
                     ],
                   ),
                   if (description.isNotEmpty)
@@ -77,7 +72,7 @@ class TablLigneLieu extends StatelessWidget {
                       description,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: c.legende,
+                      style: c.detail,
                     ),
                   const SizedBox(height: 2),
                   Row(
@@ -85,8 +80,8 @@ class TablLigneLieu extends StatelessWidget {
                       Expanded(
                         child: Text(
                           resume,
-                          style: c.legende.copyWith(
-                            color: duReseau ? c.primaire : c.texteDoux,
+                          style: c.detail.copyWith(
+                            color: duReseau ? c.accentTexte : c.texteDetail,
                           ),
                         ),
                       ),
@@ -94,7 +89,7 @@ class TablLigneLieu extends StatelessWidget {
                         Icon(
                           Icons.bookmark_rounded,
                           size: 16,
-                          color: c.primaire,
+                          color: c.accentTexte,
                         ),
                     ],
                   ),

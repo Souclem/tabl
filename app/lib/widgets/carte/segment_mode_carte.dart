@@ -27,12 +27,13 @@ class TablSegmentModeCarte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
+    // Comme le contrôle segmenté d'iOS (et les onglets du profil) : une
+    // piste teintée, une bulle pleine sous le choisi.
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: c.surface,
+        color: c.bordFin,
         borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
-        border: Border.all(color: c.bordure),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -59,14 +60,18 @@ class TablSegmentModeCarte extends StatelessWidget {
             vertical: TablTokens.espaceS,
           ),
           decoration: BoxDecoration(
-            color: actif ? c.primaire : Colors.transparent,
+            color: actif ? c.plein : c.plein.withValues(alpha: 0),
             borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
+            border: Border.all(
+              color: actif ? c.bord : c.bord.withValues(alpha: 0),
+            ),
+            boxShadow: actif ? c.ombreCarte : null,
           ),
           child: Text(
             libelle,
-            style: c.legende.copyWith(
+            style: c.pastille.copyWith(
               fontWeight: FontWeight.w600,
-              color: actif ? c.texteSurPrimaire : c.texteDoux,
+              color: actif ? c.texte : c.texteDetail,
             ),
           ),
         ),

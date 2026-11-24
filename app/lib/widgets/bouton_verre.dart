@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
-/// Bouton rond en verre dépoli, posé sur une photo (haut d'un profil,
-/// moment agrandi) : il reste lisible quelle que soit l'image dessous.
+/// Un rond de verre de 44 px : la couche de navigation (le haut d'un écran)
+/// ou un geste posé sur une photo. Il suit la charte du contexte : clair sur
+/// le fond, sombre sous un `TablNuit` (sur une photo).
 class TablBoutonVerre extends StatelessWidget {
   const TablBoutonVerre({
     super.key,
@@ -13,7 +14,7 @@ class TablBoutonVerre extends StatelessWidget {
     required this.libelle,
     required this.onPresse,
     this.pastille = false,
-    this.doree = false,
+    this.enAccent = false,
   });
 
   final IconData icone;
@@ -22,21 +23,17 @@ class TablBoutonVerre extends StatelessWidget {
   final String libelle;
   final VoidCallback onPresse;
 
-  /// Petit point doré : quelque chose attend derrière ce bouton.
+  /// Le point d'accent : quelque chose attend derrière ce bouton.
   final bool pastille;
 
-  /// Icône dorée : le geste est déjà fait (marque-page gardé).
-  final bool doree;
+  /// L'icône en accent : le geste est déjà fait (marque-page gardé).
+  final bool enAccent;
 
   @override
   Widget build(BuildContext context) {
-    // Posé sur une photo : le verre reste sombre (icône claire) dans les
-    // deux apparences, seul l'accent de la pastille suit le thème.
-    const verre = TablCouleurs.sombre;
     final c = TablCouleurs.of(context);
-    return SizedBox(
-      width: 44,
-      height: 44,
+    return SizedBox.square(
+      dimension: TablTokens.tailleRond,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -44,17 +41,15 @@ class TablBoutonVerre extends StatelessWidget {
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
               child: Material(
-                color: verre.fond.withValues(alpha: 0.45),
-                shape: CircleBorder(
-                  side: BorderSide(color: verre.texte.withValues(alpha: 0.14)),
-                ),
+                color: c.verreNav,
+                shape: CircleBorder(side: BorderSide(color: c.bordVerre)),
                 child: IconButton(
                   onPressed: onPresse,
                   tooltip: libelle,
                   icon: Icon(
                     icone,
                     size: 20,
-                    color: doree ? c.primaire : verre.texte,
+                    color: enAccent ? c.accentTexte : c.texte,
                   ),
                 ),
               ),
@@ -68,9 +63,9 @@ class TablBoutonVerre extends StatelessWidget {
                 width: 11,
                 height: 11,
                 decoration: BoxDecoration(
-                  color: c.primaire,
+                  color: c.accentTexte,
                   shape: BoxShape.circle,
-                  border: Border.all(color: verre.fond, width: 2),
+                  border: Border.all(color: c.fond, width: 2),
                 ),
               ),
             ),

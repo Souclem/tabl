@@ -49,7 +49,7 @@ Future<ResultatOuEtQuand?> ouvrirFeuilleOuEtQuand(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    barrierColor: voileFeuilleCreation,
+    barrierColor: TablSurPhoto.voileFeuille,
     builder: (_) => _FeuilleOuEtQuand(
       lieu: lieu,
       moment: moment,
@@ -386,7 +386,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
       style: TablTokens.policeCreation.copyWith(
         fontSize: 13.5,
         fontWeight: FontWeight.w400,
-        color: TablCouleurs.sombre.texte.withValues(alpha: 0.6),
+        color: TablCouleurs.nuit.texte.withValues(alpha: 0.6),
       ),
     ),
   );
@@ -455,7 +455,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
       if (rechercheEnCours)
         LinearProgressIndicator(
           minHeight: 2,
-          color: TablCouleurs.sombre.primaire,
+          color: TablCouleurs.nuit.accent,
           backgroundColor: Colors.transparent,
         ),
       ...liste,

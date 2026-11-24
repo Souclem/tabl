@@ -7,6 +7,7 @@ import 'package:app/widgets/widgets.dart';
 import 'package:app/ecrans/ecran_notifications.dart';
 import 'package:app/ecrans/ecran_repondre_avis.dart';
 import 'package:app/ecrans/feuille_restaurant.dart';
+import '../services/services_simules.dart';
 
 class _FauxAvisService implements AvisService {
   final List<({String restaurant, List<String> a, String message})> demandes =
@@ -33,10 +34,7 @@ class _FauxAvisService implements AvisService {
   }) async => reponses.add((demande: demandeId, reponse: reponse, mot: mot));
 }
 
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   _FauxSouvenirService([this.moments = const []]);
 
   final List<SouvenirFeed> moments;
@@ -44,20 +42,6 @@ class _FauxSouvenirService implements SouvenirService {
   @override
   Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId) async =>
       moments;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<void> ecarterSuggestion(String profilId) async {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 class _FauxNotificationService implements NotificationService {
@@ -106,7 +90,7 @@ void main() {
     await mockNetworkImagesFor(() async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: TablTheme.sombre(),
+          theme: TablTheme.nuit(),
           home: FicheRestaurant(
             nom: 'Septime',
             sousTitre: 'Gastronomique · Paris',
@@ -162,7 +146,7 @@ void main() {
     final retours = <bool?>[];
     await tester.pumpWidget(
       MaterialApp(
-        theme: TablTheme.sombre(),
+        theme: TablTheme.nuit(),
         home: Scaffold(
           body: Builder(
             builder: (context) => ElevatedButton(
@@ -213,7 +197,7 @@ void main() {
       await mockNetworkImagesFor(() async {
         await tester.pumpWidget(
           MaterialApp(
-            theme: TablTheme.sombre(),
+            theme: TablTheme.nuit(),
             home: EcranNotifications(
               notificationService: _FauxNotificationService([
                 NotificationTabl(
@@ -226,7 +210,7 @@ void main() {
                   demandeId: 'd1',
                 ),
               ]),
-              abonnementService: _FauxAbonnementService(),
+              abonnementService: AbonnementServiceSimule(),
               souvenirService: _FauxSouvenirService(),
               avisService: _FauxAvisService(),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import '../navigation/connexion_oauth.dart';
 import '../navigation/transitions.dart';
 import 'ecran_accueil.dart';
@@ -13,22 +14,15 @@ import 'ecran_principal.dart';
 /// C'est ici que le métier et le visuel se rencontrent : on demande les
 /// règles à `services/`, on affiche avec `widgets/`.
 class EcranConnexion extends StatefulWidget {
-  const EcranConnexion({
-    super.key,
-    required this.authService,
-    required this.abonnementService,
-    required this.souvenirService,
-  });
-
-  final AuthService authService;
-  final AbonnementService abonnementService;
-  final SouvenirService souvenirService;
+  const EcranConnexion({super.key});
 
   @override
   State<EcranConnexion> createState() => _EcranConnexionState();
 }
 
 class _EcranConnexionState extends State<EcranConnexion> {
+  AuthService get _auth => FournisseurServices.of(context).auth;
+
   final _email = TextEditingController();
   final _motDePasse = TextEditingController();
 
@@ -58,19 +52,14 @@ class _EcranConnexionState extends State<EcranConnexion> {
 
     setState(() => _enCours = true);
     try {
-      final utilisateur = await widget.authService.connexion(
+      final utilisateur = await _auth.connexion(
         email: _email.text.trim(),
         motDePasse: _motDePasse.text,
       );
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        EcranPrincipal.route(
-          authService: widget.authService,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-          utilisateur: utilisateur,
-        ),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
     } on ErreurAuth catch (e) {
       if (!mounted) return;
       afficherMessage(context, e.message);
@@ -86,22 +75,14 @@ class _EcranConnexionState extends State<EcranConnexion> {
   }
 
   void _allerVersInscription() {
-    Navigator.of(context).pushReplacement(
-      remplacerFormulaire(
-        EcranInscription(
-          authService: widget.authService,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-        ),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(remplacerFormulaire(EcranInscription()));
   }
 
-  Future<void> _connexionApple() =>
-      _connexionOAuth(widget.authService.connexionApple);
+  Future<void> _connexionApple() => _connexionOAuth(_auth.connexionApple);
 
-  Future<void> _connexionGoogle() =>
-      _connexionOAuth(widget.authService.connexionGoogle);
+  Future<void> _connexionGoogle() => _connexionOAuth(_auth.connexionGoogle);
 
   Future<void> _connexionOAuth(
     Future<ResultatConnexionOAuth?> Function() connexion,
@@ -113,14 +94,9 @@ class _EcranConnexionState extends State<EcranConnexion> {
 
     switch (resultat) {
       case ConnexionOAuthReussie(:final utilisateur):
-        Navigator.of(context).pushReplacement(
-          EcranPrincipal.route(
-            authService: widget.authService,
-            abonnementService: widget.abonnementService,
-            souvenirService: widget.souvenirService,
-            utilisateur: utilisateur,
-          ),
-        );
+        Navigator.of(
+          context,
+        ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
       // Pas de profil = pas encore de compte Tabl : la connexion ne crée
       // pas de compte à la volée (contrairement à l'inscription), on
       // renvoie explicitement vers l'inscription plutôt que de laisser
@@ -131,15 +107,9 @@ class _EcranConnexionState extends State<EcranConnexion> {
           "Aucun compte Tabl n'est associé à ce compte. Crée d'abord un "
           'compte.',
         );
-        Navigator.of(context).pushReplacement(
-          remplacerFormulaire(
-            EcranInscription(
-              authService: widget.authService,
-              abonnementService: widget.abonnementService,
-              souvenirService: widget.souvenirService,
-            ),
-          ),
-        );
+        Navigator.of(
+          context,
+        ).pushReplacement(remplacerFormulaire(EcranInscription()));
     }
   }
 
@@ -148,12 +118,7 @@ class _EcranConnexionState extends State<EcranConnexion> {
     return EnveloppeFormulaire(
       titre: 'Bon retour',
       sousTitre: 'Connecte-toi pour retrouver les tables de tes amis.',
-      onRetour: () => revenirVersAccueilOuSecours(
-        context,
-        widget.authService,
-        widget.abonnementService,
-        widget.souvenirService,
-      ),
+      onRetour: () => revenirVersAccueilOuSecours(context),
       children: [
         TablChampTexte(
           libelle: 'E-mail',

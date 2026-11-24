@@ -95,9 +95,9 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(
-                  TablTokens.espaceL - 4,
+                  TablTokens.margeFeuille,
                   TablTokens.espaceL,
-                  TablTokens.espaceL - 4,
+                  TablTokens.margeFeuille,
                   TablTokens.espaceL,
                 ),
                 children: [
@@ -132,7 +132,7 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
                   const SizedBox(height: TablTokens.espaceXl),
                   Text(
                     'Répondez en un toucher. Votre réponse reste privée.',
-                    style: c.legende.copyWith(fontSize: 13),
+                    style: c.detail,
                   ),
                   const SizedBox(height: TablTokens.espaceM - 4),
                   for (final r in ReponseAvis.values)
@@ -172,9 +172,9 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceL - 4,
+                TablTokens.margeFeuille,
                 TablTokens.espaceS,
-                TablTokens.espaceL - 4,
+                TablTokens.margeFeuille,
                 TablTokens.espaceM,
               ),
               child: Column(

@@ -14,6 +14,7 @@ class VueConstellation extends StatefulWidget {
     this.chargement = false,
     this.anime = true,
     this.carte,
+    this.depart,
   });
 
   /// Mes lieux (ceux où je suis allé).
@@ -30,6 +31,10 @@ class VueConstellation extends StatefulWidget {
   /// La carte posée dessous : de près, au repos, on y voit le plan de la
   /// ville (rues, eau, parcs), sans aucun nom.
   final ControleurCarte? carte;
+
+  /// Là où s'ouvre le ciel : ce que montrait la carte ; `null` : sur toutes
+  /// mes étoiles.
+  final ({double latitude, double longitude, double zoom})? depart;
 
   @override
   State<VueConstellation> createState() => _VueConstellationState();
@@ -191,100 +196,115 @@ class _VueConstellationState extends State<VueConstellation>
     final fiche = choisie == null
         ? null
         : ficheEtoile(choisie.$1, choisie.$2.nom);
-    return FadeTransition(
-      opacity: CurvedAnimation(parent: _apparition, curve: Curves.easeOut),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          TablCielConstellation(
-            reveler: widget.anime && widget.carte != null,
-            onRepos: (c) =>
-                widget.carte?.placer(c.latitude, c.longitude, c.zoom),
-            etoiles: _etoiles,
-            groupes: _groupes,
-            liens: _liens,
-            fond: _fond,
-            cleChoisie: _choisie,
-            anime: widget.anime,
-            margeHaut: marges.top + 110,
-            margeBas: marges.bottom + 60,
-            onTapEtoile: (cle) => setState(() => _choisie = cle),
-            onTapVide: () {
-              if (_choisie != null) setState(() => _choisie = null);
-            },
-            onGeste: () => setState(() => _aide = false),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TablTitreConstellation(compteurs: _ciel.compteurs),
-                    ),
-                    const SizedBox(width: TablTokens.espaceS),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: TablBoutonConstellation(
-                        actif: true,
-                        onPresse: _quitter,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+    // Le ciel est toujours la nuit, quelle que soit la charte.
+    return TablNuit(
+      child: FadeTransition(
+        opacity: CurvedAnimation(parent: _apparition, curve: Curves.easeOut),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            TablCielConstellation(
+              reveler: widget.anime && widget.carte != null,
+              depart: widget.depart,
+              onRepos: (c) =>
+                  widget.carte?.placer(c.latitude, c.longitude, c.zoom),
+              etoiles: _etoiles,
+              groupes: _groupes,
+              liens: _liens,
+              fond: _fond,
+              cleChoisie: _choisie,
+              anime: widget.anime,
+              margeHaut: marges.top + 110,
+              margeBas: marges.bottom + 60,
+              onTapEtoile: (cle) => setState(() => _choisie = cle),
+              onTapVide: () {
+                if (_choisie != null) setState(() => _choisie = null);
+              },
+              onGeste: () => setState(() => _aide = false),
             ),
-          ),
-          if (_ciel.estVide && !widget.chargement)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: TablTokens.espaceXl),
-                child: Text(
-                  'Vos souvenirs apparaîtront ici, une étoile par restaurant.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'BricolageGrotesque',
-                    fontSize: 15,
-                    color: Color.fromRGBO(245, 240, 232, 0.64),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    TablTokens.margeEcran,
+                    14,
+                    TablTokens.margeEcran,
+                    0,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TablTitreConstellation(
+                          compteurs: _ciel.compteurs,
+                        ),
+                      ),
+                      const SizedBox(width: TablTokens.espaceS),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: TablBoutonConstellation(
+                          actif: true,
+                          onPresse: _quitter,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: marges.bottom + 14,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (fiche != null) ...[
-                  TablFicheEtoile(
-                    nom: fiche.nom,
-                    detail: fiche.detail,
-                    depuis: fiche.depuis,
-                    retour: fiche.retour,
-                    onPresse: () {
-                      final lieu = widget.lieux
-                          .where((l) => l.cle == _choisie)
-                          .firstOrNull;
-                      if (lieu != null) widget.onOuvrirLieu(lieu);
+            if (_ciel.estVide && !widget.chargement)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: TablTokens.espaceXl,
+                  ),
+                  child: Builder(
+                    builder: (context) {
+                      final c = TablCouleurs.of(context);
+                      return Text(
+                        'Vos souvenirs apparaîtront ici, une étoile par '
+                        'restaurant.',
+                        textAlign: TextAlign.center,
+                        style: c.corps.copyWith(color: c.texteDoux),
+                      );
                     },
                   ),
-                  const SizedBox(height: 10),
+                ),
+              ),
+            Positioned(
+              left: TablTokens.margeEcran,
+              right: TablTokens.margeEcran,
+              bottom: marges.bottom + TablTokens.espaceM,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (fiche != null) ...[
+                    TablFicheEtoile(
+                      nom: fiche.nom,
+                      detail: fiche.detail,
+                      depuis: fiche.depuis,
+                      retour: fiche.retour,
+                      onPresse: () {
+                        final lieu = widget.lieux
+                            .where((l) => l.cle == _choisie)
+                            .firstOrNull;
+                        if (lieu != null) widget.onOuvrirLieu(lieu);
+                      },
+                    ),
+                    const SizedBox(height: TablTokens.espaceS),
+                  ],
+                  if (!_ciel.estVide)
+                    TablAideConstellation(visible: _aide && fiche == null),
                 ],
-                if (!_ciel.estVide)
-                  TablAideConstellation(visible: _aide && fiche == null),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

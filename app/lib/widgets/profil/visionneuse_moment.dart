@@ -231,9 +231,9 @@ class _Panneau extends StatelessWidget {
     final c = TablCouleurs.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
-        22,
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
+        TablTokens.espaceL,
+        TablTokens.margeFeuille,
         TablTokens.espaceXl + MediaQuery.paddingOf(context).bottom,
       ),
       child: Column(
@@ -242,16 +242,9 @@ class _Panneau extends StatelessWidget {
           if (v.estSouvenir) ...[
             Row(
               children: [
-                Icon(Icons.nightlight_round, size: 13, color: c.texteDoux),
+                Icon(Icons.nightlight_round, size: 13, color: c.texteDetail),
                 const SizedBox(width: 6),
-                Text(
-                  'SOUVENIR',
-                  style: c.legende.copyWith(
-                    fontSize: 11,
-                    letterSpacing: 1.6,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('SOUVENIR', style: c.rubrique),
               ],
             ),
             const SizedBox(height: 6),
@@ -268,10 +261,7 @@ class _Panneau extends StatelessWidget {
                     onTap: v.onOuvrirLieu,
                     child: Text(
                       v.restaurantNom,
-                      style: c.titreAffichage.copyWith(
-                        fontSize: 30,
-                        height: 1.1,
-                      ),
+                      style: c.titreAccueil.copyWith(height: 1.1),
                     ),
                   ),
                 ),
@@ -284,10 +274,8 @@ class _Panneau extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: c.surfaceBasse,
-                    border: Border.all(
-                      color: c.primaire.withValues(alpha: 0.25),
-                    ),
+                    color: c.pleinBas,
+                    border: Border.all(color: c.bordFin),
                   ),
                   child: Text(
                     v.emojiEmotion!,
@@ -301,12 +289,14 @@ class _Panneau extends StatelessWidget {
           Row(
             children: [
               if (v.audienceRestreinte) ...[
-                Icon(Icons.lock_outline_rounded, size: 13, color: c.texteDoux),
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 13,
+                  color: c.texteDetail,
+                ),
                 const SizedBox(width: 5),
               ],
-              Expanded(
-                child: Text(v.details, style: c.legende.copyWith(fontSize: 14)),
-              ),
+              Expanded(child: Text(v.details, style: c.detail)),
             ],
           ),
           if (v.bulles.isNotEmpty) ...[
@@ -319,10 +309,7 @@ class _Panneau extends StatelessWidget {
                   Expanded(
                     child: Text(
                       v.avecQui!,
-                      style: c.corps.copyWith(
-                        fontSize: 14,
-                        color: c.texte.withValues(alpha: 0.82),
-                      ),
+                      style: c.corps.copyWith(color: c.texteDoux),
                     ),
                   ),
               ],
@@ -330,16 +317,7 @@ class _Panneau extends StatelessWidget {
           ],
           if (v.legende != null) ...[
             const SizedBox(height: 18),
-            Text(
-              v.legende!,
-              style: c.titreSerif.copyWith(
-                fontSize: 20,
-                fontStyle: FontStyle.italic,
-                fontWeight: FontWeight.w400,
-                height: 1.4,
-                color: c.texte.withValues(alpha: 0.92),
-              ),
-            ),
+            Text(v.legende!, style: c.mot.copyWith(fontSize: 20, height: 1.4)),
           ],
           if (v.impressions.isNotEmpty) ...[
             const SizedBox(height: TablTokens.espaceM),
@@ -353,7 +331,7 @@ class _Panneau extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 18),
-          Divider(height: 1, color: c.surface),
+          Divider(height: 1, color: c.plein),
           const SizedBox(height: 10),
           TablActionsPublication(
             jaiReagi: v.jaiReagi,

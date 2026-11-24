@@ -32,7 +32,7 @@ class TablCommentairesMoment extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(titre, style: c.sousTitre),
+        Text(titre, style: c.titreFeuille),
         const SizedBox(height: TablTokens.espaceM),
         AnimatedSize(
           duration: const Duration(milliseconds: 260),
@@ -44,10 +44,7 @@ class TablCommentairesMoment extends StatelessWidget {
                   child: Center(
                     child: SizedBox.square(
                       dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: c.primaire,
-                      ),
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
                 )

@@ -67,7 +67,13 @@ class TablChampTexte extends StatelessWidget {
         // Sans libellé (le titre autour dit déjà ce qu'on y tape) : pas
         // d'espace vide au-dessus du champ.
         if (libelle.isNotEmpty) ...[
-          Text(libelle, style: c.sousTitre),
+          Text(
+            libelle,
+            style: c.detail.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.texteDoux,
+            ),
+          ),
           const SizedBox(height: TablTokens.espaceS),
         ],
         TextField(
@@ -76,30 +82,33 @@ class TablChampTexte extends StatelessWidget {
           keyboardType: typeClavier,
           textInputAction: actionClavier,
           enabled: actif,
-          style: c.corps,
+          style: c.saisie,
+          cursorColor: c.accentTexte,
           onChanged: onChanged,
           onSubmitted: onSoumis,
           maxLines: lignes,
           decoration: InputDecoration(
             hintText: indication,
-            hintStyle: c.corps.copyWith(color: c.texteDoux),
+            hintStyle: c.saisieIndication,
             filled: true,
-            fillColor: c.surface,
+            fillColor: c.plein,
             prefixIcon: iconePrefixe != null
-                ? Icon(iconePrefixe, size: 20, color: c.texteDoux)
+                ? Icon(iconePrefixe, size: 20, color: c.texteDetail)
                 : null,
             suffixIcon: suffixe,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: TablTokens.espaceM,
-              vertical: TablTokens.espaceM,
+              vertical: 15,
             ),
-            enabledBorder: _bordure(enErreur ? c.erreur : c.bordure),
+            enabledBorder: enErreur
+                ? _bordure(c.erreur, epaisseur: 1.5)
+                : _bordure(c.trait),
             focusedBorder: _bordure(
-              enErreur ? c.erreur : c.primaire,
-              epaisseur: 2,
+              enErreur ? c.erreur : c.accentTexte,
+              epaisseur: 1.5,
             ),
-            disabledBorder: _bordure(c.bordure),
-            border: _bordure(c.bordure),
+            disabledBorder: _bordure(c.bordFin),
+            border: _bordure(c.trait),
             // On gère l'erreur nous-mêmes en dessous, pour maîtriser
             // l'espacement et le style.
             errorStyle: const TextStyle(height: 0, fontSize: 0),
@@ -113,10 +122,7 @@ class TablChampTexte extends StatelessWidget {
               Icon(Icons.error_outline_rounded, size: 14, color: c.erreur),
               const SizedBox(width: TablTokens.espaceXs),
               Expanded(
-                child: Text(
-                  erreur!,
-                  style: c.legende.copyWith(color: c.erreur),
-                ),
+                child: Text(erreur!, style: c.petit.copyWith(color: c.erreur)),
               ),
             ],
           ),
@@ -127,7 +133,7 @@ class TablChampTexte extends StatelessWidget {
 
   OutlineInputBorder _bordure(Color couleur, {double epaisseur = 1}) {
     return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(TablTokens.arrondiS),
+      borderRadius: BorderRadius.circular(TablTokens.arrondiM),
       borderSide: BorderSide(color: couleur, width: epaisseur),
     );
   }

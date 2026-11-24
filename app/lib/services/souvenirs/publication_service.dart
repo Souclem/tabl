@@ -53,6 +53,8 @@ class DemandePublication {
     this.amisTaguesIds = const {},
     this.audience = AudienceSouvenir.toutLeMonde,
     this.empreintes = const [],
+    this.recetteTexte,
+    this.recettePhoto,
   });
 
   final String id;
@@ -77,6 +79,11 @@ class DemandePublication {
   /// Celles des photos venues de la photothèque, pour qu'un import les
   /// reconnaisse.
   final List<String> empreintes;
+
+  /// La recette (seulement hors restaurant : voir
+  /// [LieuRestaurant.accueilleUneRecette]) : son texte, sa photo.
+  final String? recetteTexte;
+  final Uint8List? recettePhoto;
 }
 
 /// Jusqu'à dix photos par moment.

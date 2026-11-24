@@ -17,6 +17,26 @@ List<Brouillon> brouillonsAReprendre(
     if (b.photos.isNotEmpty && !enAttente.contains(b.id)) b,
 ]..sort((a, b) => b.modifieLe.compareTo(a.modifieLe));
 
+/// Le brouillon à rouvrir au lancement de l'app, et à quelle étape : celui
+/// resté ouvert ([ouvert]) quand elle a été fermée, s'il existe encore et
+/// n'attend pas d'être envoyé. Une finalisation sans photo (elles ont toutes
+/// été retirées) revient à la caméra.
+({Brouillon brouillon, EtapeCreation etape})? brouillonARouvrir(
+  BrouillonOuvert? ouvert,
+  List<Brouillon> brouillons, {
+  Set<String> enAttente = const {},
+}) {
+  if (ouvert == null || enAttente.contains(ouvert.brouillonId)) return null;
+  final brouillon = brouillons
+      .where((b) => b.id == ouvert.brouillonId)
+      .firstOrNull;
+  if (brouillon == null) return null;
+  return (
+    brouillon: brouillon,
+    etape: brouillon.photos.isEmpty ? EtapeCreation.camera : ouvert.etape,
+  );
+}
+
 /// Ceux qui dépassent la limite parmi [aReprendre] (rangés par
 /// [brouillonsAReprendre]) : les plus anciens, au-delà des
 /// [nombreMaxBrouillons] plus récents. Le téléphone les efface (brouillons

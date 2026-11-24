@@ -53,17 +53,7 @@ const List<_DonneesEtape> _etapes = [
 /// qui amène à l'écran d'accueil et marque le parcours comme vu
 /// (FR-006/FR-009).
 class EcranOnboarding extends StatefulWidget {
-  const EcranOnboarding({
-    super.key,
-    required this.authService,
-    required this.abonnementService,
-    required this.souvenirService,
-    required this.etatOnboarding,
-  });
-
-  final AuthService authService;
-  final AbonnementService abonnementService;
-  final SouvenirService souvenirService;
+  const EcranOnboarding({super.key, required this.etatOnboarding});
   final EtatOnboarding etatOnboarding;
 
   @override
@@ -87,15 +77,9 @@ class _EcranOnboardingState extends State<EcranOnboarding> {
     // dessous, pour que son bouton retour puisse y revenir. Le parcours
     // ne réapparaîtra pas pour autant au prochain lancement, puisque
     // `marquerOnboardingVu` est déjà passé (voir EcranDemarrage).
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EcranAccueil(
-          authService: widget.authService,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-        ),
-      ),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => EcranAccueil()));
     // L'onboarding reste vivant sous l'accueil : sans ça, un retour
     // arrière rejoue la dernière étape vue plutôt que de repartir de
     // « Bienvenue ».

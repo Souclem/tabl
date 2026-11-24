@@ -4,16 +4,16 @@ import '../../theme/apparence.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
 
-/// Ce qu'une tuile dit d'une adresse, par son bord (charte « verre ») :
-/// toutes sont en verre.
+/// Ce qu'une tuile dit d'une adresse, par son bord. Toutes sont des
+/// cartes de papier chaud, posées sur le fond uni de la liste.
 enum GenreTuile {
-  /// Mon cercle y est allé : verre, bord ivoire discret.
+  /// Mes abonnements y sont allés : bord fin.
   cercle,
 
-  /// Mes proches y retournent : verre doré.
+  /// Mes proches y retournent : bord d'accent.
   retour,
 
-  /// J'y suis allé moi aussi : bord ivoire franc.
+  /// J'y suis allé moi aussi : bord franc.
   vous,
 }
 
@@ -49,7 +49,7 @@ class TablTuileLieu extends StatelessWidget {
   /// "+4" ; `null` : personne de plus.
   final String? autres;
 
-  /// Beaucoup de monde (« +10 ») : la pastille se dore.
+  /// Beaucoup de monde (« +10 ») : la pastille prend l'accent.
   final bool autresNombreux;
 
   /// « et vous » après les visages.
@@ -71,19 +71,12 @@ class TablTuileLieu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = PaletteExplorer.of(context);
-    // Charte « verre » : une surface de verre sur la nuit, le genre se lit
-    // au bord (et à une teinte dorée pour « ils y retournent »).
-    const c = TablCouleurs.sombre;
-    final fond = genre == GenreTuile.retour
-        ? c.primaire.withValues(alpha: 0.1)
-        : c.texte.withValues(alpha: 0.055);
+    final c = TablCouleurs.of(context);
     final contour = switch (genre) {
-      GenreTuile.cercle => c.texte.withValues(alpha: 0.12),
-      GenreTuile.retour => c.primaire.withValues(alpha: 0.4),
-      GenreTuile.vous => c.texte.withValues(alpha: 0.42),
+      GenreTuile.cercle => c.bordFin,
+      GenreTuile.retour => c.accentTexte.withValues(alpha: 0.55),
+      GenreTuile.vous => c.texteIndication,
     };
-    const encre = TablTokens.texte;
-    final encreDouce = TablTokens.texte.withValues(alpha: 0.66);
     final note = this.note;
     return Semantics(
       button: true,
@@ -97,14 +90,20 @@ class TablTuileLieu extends StatelessWidget {
               Positioned.fill(
                 child: CustomPaint(
                   painter: _FondTuile(
-                    couleur: fond,
+                    couleur: c.tuileChaude,
                     contour: contour,
+                    epaisseur: genre == GenreTuile.cercle ? 1 : 1.5,
                     encoche: note != null,
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 15, 15, 13),
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceM,
+                  TablTokens.espaceM,
+                  TablTokens.espaceM,
+                  12,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -114,15 +113,18 @@ class TablTuileLieu extends StatelessWidget {
                         nom,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: TablTokens.titreSerre.copyWith(
-                          fontSize: nom.length > 22 ? 17.5 : 21,
-                          color: encre,
+                        style: c.titreFeuille.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
+                          height: 1.15,
                         ),
                       ),
                     ),
                     if (visages.isNotEmpty || autres != null || etVous)
                       Padding(
-                        padding: const EdgeInsets.only(top: 9),
+                        padding: const EdgeInsets.only(
+                          top: TablTokens.espaceS + 2,
+                        ),
                         child: GestureDetector(
                           onTap: onVisages,
                           behavior: HitTestBehavior.opaque,
@@ -131,7 +133,7 @@ class TablTuileLieu extends StatelessWidget {
                             autres: autres,
                             autresNombreux: autresNombreux,
                             etVous: etVous,
-                            fondTuile: c.fond,
+                            fondTuile: c.tuileChaude,
                             genre: genre,
                           ),
                         ),
@@ -139,7 +141,7 @@ class TablTuileLieu extends StatelessWidget {
                     if (enGras != null || detail != null)
                       Padding(
                         padding: EdgeInsets.only(
-                          top: 6,
+                          top: TablTokens.espaceS,
                           bottom: note != null ? 32 : 0,
                         ),
                         child: Text.rich(
@@ -150,7 +152,7 @@ class TablTuileLieu extends StatelessWidget {
                                   text: enGras,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    color: encre,
+                                    color: c.texte,
                                   ),
                                 ),
                               if (enGras != null && detail != null)
@@ -160,10 +162,7 @@ class TablTuileLieu extends StatelessWidget {
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TablTokens.legende.copyWith(
-                            fontSize: 13,
-                            color: encreDouce,
-                          ),
+                          style: c.detail,
                         ),
                       ),
                   ],
@@ -183,7 +182,7 @@ class TablTuileLieu extends StatelessWidget {
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
                     size: 19,
-                    color: envie ? c.primaire : encre.withValues(alpha: 0.5),
+                    color: envie ? c.accentTexte : c.texteDetail,
                   ),
                 ),
               ),
@@ -200,10 +199,8 @@ class TablTuileLieu extends StatelessWidget {
                       const SizedBox(width: 3),
                       Text(
                         note,
-                        style: TablTokens.corps.copyWith(
-                          fontSize: 15.5,
+                        style: c.nom.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: palette.texte,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -237,10 +234,11 @@ class _Visages extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
     final autres = this.autres;
     final (fondPlus, textePlus) = autresNombreux
-        ? (TablTokens.primaire.withValues(alpha: 0.18), TablTokens.primaire)
-        : (TablTokens.texte.withValues(alpha: 0.12), TablTokens.texte);
+        ? (c.accentTexte.withValues(alpha: 0.14), c.accentTexte)
+        : (c.bord, c.texte);
     Widget visage(int i) => Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(color: fondTuile, shape: BoxShape.circle),
@@ -275,8 +273,8 @@ class _Visages extends StatelessWidget {
               ),
               child: Text(
                 autres,
-                style: TablTokens.legende.copyWith(
-                  fontSize: 11.5,
+                style: c.rubrique.copyWith(
+                  letterSpacing: 0,
                   fontWeight: FontWeight.w700,
                   color: textePlus,
                 ),
@@ -291,10 +289,9 @@ class _Visages extends StatelessWidget {
                 'et vous',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TablTokens.legende.copyWith(
-                  fontSize: 12.5,
+                style: c.petit.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: TablTokens.texte,
+                  color: c.texte,
                 ),
               ),
             ),
@@ -311,18 +308,20 @@ class _FondTuile extends CustomPainter {
     required this.couleur,
     required this.encoche,
     this.contour,
+    this.epaisseur = 1,
   });
 
   final Color couleur;
   final bool encoche;
   final Color? contour;
+  final double epaisseur;
 
   Path _forme(Size taille) {
     final fond = Path()
       ..addRRect(
         RRect.fromRectAndRadius(
           Offset.zero & taille,
-          const Radius.circular(24),
+          const Radius.circular(TablTokens.arrondiL),
         ),
       );
     if (!encoche) return fond;
@@ -351,7 +350,7 @@ class _FondTuile extends CustomPainter {
         Paint()
           ..color = contour
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
+          ..strokeWidth = epaisseur,
       );
     }
   }
@@ -360,5 +359,6 @@ class _FondTuile extends CustomPainter {
   bool shouldRepaint(_FondTuile ancien) =>
       ancien.couleur != couleur ||
       ancien.encoche != encoche ||
-      ancien.contour != contour;
+      ancien.contour != contour ||
+      ancien.epaisseur != epaisseur;
 }

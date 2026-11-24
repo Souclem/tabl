@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/apparence.dart';
 import '../../theme/tokens.dart';
 
-/// « Trié par Récents ⌄ » : un toucher ouvre un petit menu sur papier
-/// clair, chaque tri avec ce qu'il fait ; le choisi porte une coche.
+/// « Trié par Récents ⌄ » : un toucher ouvre un petit menu plein, chaque
+/// tri avec ce qu'il fait ; le choisi porte une coche.
 ///
 /// Composant pur : les tris arrivent prêts à afficher, le choix repart
 /// par [onChoisir].
@@ -29,11 +29,14 @@ class TablMenuTri extends StatelessWidget {
       onSelected: onChoisir,
       position: PopupMenuPosition.under,
       offset: const Offset(0, 6),
-      color: c.surface,
+      color: c.plein,
       elevation: 12,
-      shadowColor: c.texte.withValues(alpha: 0.4),
+      shadowColor: c.matiere.ombre.withValues(alpha: 0.3),
       constraints: const BoxConstraints(minWidth: 272, maxWidth: 272),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
+        side: BorderSide(color: c.bordFin),
+      ),
       menuPadding: const EdgeInsets.all(6),
       itemBuilder: (_) => [
         for (var i = 0; i < options.length; i++)
@@ -44,8 +47,8 @@ class TablMenuTri extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: i == choisi ? c.fond : null,
-                borderRadius: BorderRadius.circular(16),
+                color: i == choisi ? c.bordFin : null,
+                borderRadius: BorderRadius.circular(TablTokens.arrondiM),
               ),
               child: Row(
                 children: [
@@ -53,54 +56,35 @@ class TablMenuTri extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          options[i].libelle,
-                          style: TablTokens.corps.copyWith(
-                            fontSize: 15.5,
-                            fontWeight: i == choisi
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                            color: c.texte,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
+                        Text(options[i].libelle, style: c.nom),
+                        const SizedBox(height: 2),
                         Text(
                           options[i].description,
-                          style: TablTokens.legende.copyWith(
-                            fontSize: 12.5,
-                            color: c.texteDoux,
-                          ),
+                          style: c.petit.copyWith(color: c.texteDetail),
                         ),
                       ],
                     ),
                   ),
                   if (i == choisi)
-                    Icon(
-                      Icons.check_rounded,
-                      size: 20,
-                      color: c.primaireFoncee,
-                    ),
+                    Icon(Icons.check_rounded, size: 20, color: c.accentTexte),
                 ],
               ),
             ),
           ),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+      // 44 px de haut : une cible qu'on touche sans viser.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: TablTokens.tailleRond),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               'Trié par ',
-              style: TablTokens.legende.copyWith(
-                fontSize: 14,
-                color: palette.texteDoux,
-              ),
+              style: c.pastille.copyWith(color: palette.texteDetail),
             ),
             Text(
               options[choisi].libelle,
-              style: TablTokens.corps.copyWith(
-                fontSize: 14,
+              style: c.pastille.copyWith(
                 fontWeight: FontWeight.w600,
                 color: palette.texte,
               ),
@@ -109,7 +93,7 @@ class TablMenuTri extends StatelessWidget {
             Icon(
               Icons.keyboard_arrow_down_rounded,
               size: 18,
-              color: palette.texteDoux,
+              color: palette.texteDetail,
             ),
           ],
         ),

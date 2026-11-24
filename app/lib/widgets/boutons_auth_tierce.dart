@@ -12,7 +12,6 @@ class TablBoutonsAuthTierce extends StatelessWidget {
     this.onPresseApple,
     this.onPresseGoogle,
     this.avecApple = true,
-    this.pilule = false,
     this.styleApple = TablBoutonSocialStyle.contour,
     this.styleGoogle = TablBoutonSocialStyle.contour,
   });
@@ -22,7 +21,6 @@ class TablBoutonsAuthTierce extends StatelessWidget {
 
   /// `false` : Google seul (Apple n'est pas proposé sur cet appareil).
   final bool avecApple;
-  final bool pilule;
   final TablBoutonSocialStyle styleApple;
   final TablBoutonSocialStyle styleGoogle;
 
@@ -36,7 +34,6 @@ class TablBoutonsAuthTierce extends StatelessWidget {
             libelle: 'Continuer avec Apple',
             icone: Icons.apple,
             style: styleApple,
-            pilule: pilule,
             onPresse: onPresseApple,
           ),
           const SizedBox(height: TablTokens.espaceM),
@@ -45,7 +42,6 @@ class TablBoutonsAuthTierce extends StatelessWidget {
           libelle: 'Continuer avec Google',
           icone: Icons.g_mobiledata_rounded,
           style: styleGoogle,
-          pilule: pilule,
           onPresse: onPresseGoogle,
         ),
       ],

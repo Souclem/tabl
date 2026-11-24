@@ -1,0 +1,466 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../position/position_service.dart';
+import '../restaurants/distance.dart';
+import 'carte_service.dart';
+import 'filtres_carte.dart';
+import 'lieu_carte.dart';
+import 'presentation_carte.dart';
+import 'presentation_carte.dart' as presentation show villeRegardee;
+
+/// Les trois crans de la liste posée sur la carte : repliée (la carte en
+/// grand), entrouverte (une seule adresse, en grand), ouverte (toute la
+/// liste, cette adresse en tête).
+enum CranListe { repliee, entrouverte, ouverte }
+
+/// Ce que montre l'Explorer, et comment il réagit : les lieux du mode
+/// (filtres appliqués par la base), la zone regardée, l'adresse en avant
+/// et le cran de la liste, les photos déjà signées.
+///
+/// L'écran lui transmet les gestes (toucher un lieu, la carte, balayer,
+/// changer de mode ou de filtres) et affiche ce qu'il en dit ; quand un
+/// geste ouvre un lieu, la méthode le rend, et l'écran y amène la caméra.
+/// Tout se vérifie ici sans carte ni écran.
+class Explorateur extends ChangeNotifier {
+  Explorateur({
+    required this._carte,
+    this._filtres = const FiltresCarte(),
+    this.delaiFermeture = const Duration(milliseconds: 80),
+  });
+
+  final CarteService _carte;
+
+  /// Un tap sur la carte ferme l'aperçu, mais ce temps-là plus tard : si
+  /// ce tap était en fait sur un lieu, son ouverture l'annule.
+  final Duration delaiFermeture;
+
+  ModeExplorer _mode = ModeExplorer.cercle;
+  FiltresCarte _filtres;
+  TriCercle _tri = TriCercle.recents;
+  CranListe _cran = CranListe.entrouverte;
+
+  /// La Belgique tant que la carte n'a pas dit ce qu'elle montre.
+  ZoneCarte _zone = const ZoneCarte(
+    sud: 49.4,
+    ouest: 2.5,
+    nord: 51.6,
+    est: 6.5,
+  );
+  double _zoom = 6.5;
+
+  List<LieuCarte> _lieux = const [];
+  bool _chargement = false;
+  bool _chargeUneFois = false;
+  bool _enErreur = false;
+  int _demande = 0;
+
+  Coordonnees? _position;
+
+  LieuCarte? _selection;
+  Timer? _fermetureEnAttente;
+
+  /// Les adresses affichables des photos déjà demandées, par chemin.
+  final Map<String, String> _photos = {};
+  final Set<String> _photosDemandees = {};
+
+  bool _ferme = false;
+
+  // ---------------------------------------------------------------
+  //  Ce qu'il montre
+  // ---------------------------------------------------------------
+
+  /// Abonnements, envies, mes adresses, ou la Constellation.
+  ModeExplorer get mode => _mode;
+  FiltresCarte get filtres => _filtres;
+  TriCercle get tri => _tri;
+
+  /// Où en est la liste posée sur la carte.
+  CranListe get cran => _cran;
+
+  ZoneCarte get zone => _zone;
+  double get zoom => _zoom;
+
+  /// Tous les lieux du mode, chargés d'un coup pour le monde entier : les
+  /// bulles chiffrées comptent juste à tous les zooms, et déplacer la
+  /// carte ne demande rien de plus à la base.
+  List<LieuCarte> get lieux => _lieux;
+  bool get chargement => _chargement;
+  bool get chargeUneFois => _chargeUneFois;
+  bool get enErreur => _enErreur;
+  Coordonnees? get position => _position;
+
+  /// Le lieu qu'on a touché (sur la carte ou dans la liste) ; `null` :
+  /// aucun.
+  LieuCarte? get selection => _selection;
+
+  /// L'adresse en avant, en grand en tête de la liste : celle qu'on a
+  /// touchée, sinon la première de la zone regardée dans l'ordre du tri.
+  LieuCarte? get enAvant => _selection ?? lieuxListe.firstOrNull;
+
+  /// Les autres adresses de la liste, sous celle en avant.
+  List<LieuCarte> get autres {
+    final cle = enAvant?.cle;
+    return [
+      for (final l in lieuxListe)
+        if (l.cle != cle) l,
+    ];
+  }
+
+  /// Les lieux dans la zone regardée.
+  List<LieuCarte> get lieuxVisibles => [
+    for (final l in _lieux)
+      if (_zone.contient(l.latitude, l.longitude)) l,
+  ];
+
+  /// Les lieux hors de la zone regardée.
+  List<LieuCarte> get lieuxAilleurs => [
+    for (final l in _lieux)
+      if (!_zone.contient(l.latitude, l.longitude)) l,
+  ];
+
+  List<VilleCercle> get villes => villesDuCercle(_lieux);
+
+  /// La ville regardée : la plus proche du centre de la carte, si on est
+  /// assez près pour que ça ait un sens.
+  VilleCercle? get villeRegardee {
+    if (_zoom < 8) return null;
+    return presentation.villeRegardee(
+      villes,
+      (_zone.sud + _zone.nord) / 2,
+      (_zone.ouest + _zone.est) / 2,
+    );
+  }
+
+  /// Ce que dit la liste quand elle n'a aucune adresse à mettre en avant ;
+  /// `null` quand elle en a une.
+  String? get messageVide {
+    if (enAvant != null) return null;
+    if (_enErreur && !_chargeUneFois) {
+      return 'Les adresses n\'ont pas pu être chargées';
+    }
+    if (!_chargeUneFois) return 'Chargement…';
+    if (_lieux.isEmpty) return rienDuTout;
+    return compte(0);
+  }
+
+  /// Les débuts : on ne suit encore personne qui ait partagé une adresse
+  /// (vue de ses abonnements, sans filtre, chargée sans erreur). L'écran
+  /// montre alors la carte floutée et une invitation, plutôt qu'une liste
+  /// vide.
+  bool get debuts =>
+      _mode == ModeExplorer.cercle &&
+      _chargeUneFois &&
+      _lieux.isEmpty &&
+      _filtres.nombreActifs == 0;
+
+  /// Rien dans la zone regardée, mais des adresses ailleurs : de quoi aller
+  /// voir ses villes.
+  bool get rienIciMaisAilleurs =>
+      enAvant == null && _chargeUneFois && _lieux.isNotEmpty;
+
+  /// « 12 adresses de votre cercle », selon le mode.
+  String compte(int n) => switch (_mode) {
+    ModeExplorer.cercle => adressesDuCercle(n),
+    ModeExplorer.envies => switch (n) {
+      0 => 'Aucune envie ici',
+      1 => '1 adresse gardée pour plus tard',
+      _ => '$n adresses gardées pour plus tard',
+    },
+    ModeExplorer.mesAdresses || ModeExplorer.maCarte => switch (n) {
+      0 => 'Vous n\'êtes encore allé nulle part ici',
+      1 => '1 adresse où vous êtes allé',
+      _ => '$n adresses où vous êtes allé',
+    },
+  };
+
+  /// Rien du tout dans ce mode (pas seulement ici).
+  String get rienDuTout => switch (_mode) {
+    ModeExplorer.cercle =>
+      _filtres.nombreActifs > 0
+          ? 'Aucune adresse de vos proches ne correspond à ces filtres.'
+          : 'Vos proches n\'ont encore partagé aucune adresse.',
+    ModeExplorer.envies =>
+      'Aucune envie pour l\'instant. Gardez une adresse pour la retrouver ici.',
+    ModeExplorer.mesAdresses || ModeExplorer.maCarte =>
+      'Vos souvenirs apparaîtront ici, à leur place sur la carte.',
+  };
+
+  /// La grille : les lieux de la zone regardée, dans l'ordre du tri ;
+  /// pour la Constellation, tous (elle raconte toute mon histoire, ville par
+  /// ville).
+  List<LieuCarte> get lieuxListe => trierLieux(
+    _mode == ModeExplorer.maCarte ? _lieux : lieuxVisibles,
+    _tri,
+    position: _position,
+  );
+
+  /// À quelle distance de moi, si ma position est connue.
+  double? distance(LieuCarte lieu) {
+    final p = _position;
+    if (p == null) return null;
+    return distanceEnMetres(
+      p.latitude,
+      p.longitude,
+      lieu.latitude,
+      lieu.longitude,
+    );
+  }
+
+  /// L'adresse affichable de la photo de [lieu], une fois signée.
+  String? photo(LieuCarte lieu) =>
+      lieu.cheminPhoto == null ? null : _photos[lieu.cheminPhoto];
+
+  // ---------------------------------------------------------------
+  //  Les gestes
+  // ---------------------------------------------------------------
+
+  /// Recharge les lieux du mode avec les filtres actuels. Rend `false` si
+  /// la base a refusé (l'écran le dit) ; une réponse arrivée après une
+  /// demande plus récente est ignorée.
+  Future<bool> charger() async {
+    final numero = ++_demande;
+    _chargement = true;
+    _notifier();
+    try {
+      final lieux = await _carte.lieuxReseau(
+        ZoneCarte.monde,
+        _filtres,
+        mode: _mode,
+      );
+      if (_ferme || numero != _demande) return true;
+      _lieux = lieux;
+      _chargeUneFois = true;
+      _enErreur = false;
+      // Le lieu ouvert, à jour (ou fermé s'il n'est plus là).
+      final s = _selection;
+      if (s != null) {
+        _selection = lieux.where((l) => l.cle == s.cle).firstOrNull;
+      }
+      _notifier();
+      _demanderPhotos();
+      return true;
+    } catch (e) {
+      debugPrint('Explorateur: chargement : $e');
+      if (_ferme || numero != _demande) return true;
+      _enErreur = true;
+      return false;
+    } finally {
+      if (!_ferme && numero == _demande) {
+        _chargement = false;
+        _notifier();
+      }
+    }
+  }
+
+  /// Change de mode : ce qui était ouvert se ferme, les lieux du nouveau
+  /// mode se chargent. Même retour que [charger].
+  Future<bool> choisirMode(ModeExplorer mode) {
+    if (mode == _mode) return Future.value(true);
+    // Mes adresses et la Constellation montrent les mêmes lieux : rien à
+    // recharger.
+    final memesLieux =
+        mode.valeur == _mode.valeur && _chargeUneFois && !_enErreur;
+    _mode = mode;
+    _selection = null;
+    if (memesLieux) {
+      _notifier();
+      return Future.value(true);
+    }
+    _lieux = const [];
+    _notifier();
+    return charger();
+  }
+
+  /// D'autres filtres : ce qui était ouvert se ferme, les lieux se
+  /// rechargent. Même retour que [charger].
+  Future<bool> appliquerFiltres(FiltresCarte filtres) {
+    _filtres = filtres;
+    _selection = null;
+    _notifier();
+    return charger();
+  }
+
+  /// Combien d'adresses l'en-tête compterait avec [filtres], dans la
+  /// zone regardée : « Voir 12 adresses » tient parole.
+  Future<int> compterAvec(FiltresCarte filtres) async {
+    final lieux = await _carte.lieuxReseau(
+      ZoneCarte.monde,
+      filtres,
+      mode: _mode,
+    );
+    return lieux.where((l) => _zone.contient(l.latitude, l.longitude)).length;
+  }
+
+  /// La carte dit ce qu'elle montre.
+  void voirZone(ZoneCarte zone, double zoom) {
+    _zone = zone;
+    _zoom = zoom;
+    _notifier();
+  }
+
+  /// Le téléphone dit où l'on est (pour trier et dire les distances,
+  /// jamais pour l'enregistrer).
+  void positionConnue(Coordonnees position) {
+    _position = position;
+    _notifier();
+  }
+
+  /// La liste glisse à un autre cran (du doigt, ou d'un tap sur sa
+  /// poignée) ; l'adresse en avant reste la même.
+  void choisirCran(CranListe cran) {
+    if (cran == _cran) return;
+    _cran = cran;
+    _notifier();
+  }
+
+  void choisirTri(TriCercle tri) {
+    _tri = tri;
+    _notifier();
+    _demanderPhotos();
+  }
+
+  /// Un tap sur la carte, ailleurs que sur un lieu : la liste se replie et
+  /// l'adresse en avant redevient la plus pertinente, après
+  /// [delaiFermeture] (si ce tap était en fait sur un lieu, son ouverture
+  /// l'annule).
+  void toucherCarte() {
+    _fermetureEnAttente?.cancel();
+    _fermetureEnAttente = Timer(delaiFermeture, () {
+      if (_selection == null && _cran == CranListe.repliee) return;
+      _selection = null;
+      _cran = CranListe.repliee;
+      _notifier();
+    });
+  }
+
+  /// Un tap sur un lieu de la carte : il passe en avant, la liste
+  /// entrouverte. Rend le lieu, où amener la caméra ; `null` s'il n'est
+  /// plus là.
+  LieuCarte? toucherLieu(String cle) {
+    _fermetureEnAttente?.cancel();
+    final lieu = _trouver(cle);
+    if (lieu == null) return null;
+    _cran = CranListe.entrouverte;
+    _choisir(lieu);
+    return lieu;
+  }
+
+  /// Un tap sur une tuile de la liste : elle monte en tête, la liste
+  /// reste où elle est. Rend le lieu, où amener la caméra.
+  LieuCarte? choisirDansListe(String cle) {
+    final lieu = _trouver(cle);
+    if (lieu != null) _choisir(lieu);
+    return lieu;
+  }
+
+  /// L'adresse d'à côté dans la liste, dans l'ordre du tri : la suivante
+  /// ([sens] = 1) ou la précédente (-1). La liste boucle : après la
+  /// dernière revient la première. `null` s'il n'y en a pas d'autre.
+  LieuCarte? voisin(int sens) {
+    final liste = lieuxListe;
+    if (liste.isEmpty) return null;
+    final ici = liste.indexWhere((l) => l.cle == enAvant?.cle);
+    // En avant mais hors de la zone regardée : on entre dans la liste.
+    if (ici < 0) return sens > 0 ? liste.first : liste.last;
+    if (liste.length < 2) return null;
+    return liste[(ici + sens) % liste.length];
+  }
+
+  /// Un glissé sur l'adresse en avant : sa voisine ([voisin]) passe en
+  /// avant, la liste reste où elle est. Rend le lieu, où amener la caméra.
+  LieuCarte? glisser(int sens) {
+    final lieu = voisin(sens);
+    if (lieu != null) _choisir(lieu);
+    return lieu;
+  }
+
+  /// Montrer [lieu] sur la carte, de près, en avant dans la liste
+  /// entrouverte.
+  void montrerSurLaCarte(LieuCarte lieu) {
+    _cran = CranListe.entrouverte;
+    _choisir(lieu);
+  }
+
+  /// Plus de lieu touché : l'adresse en avant redevient la plus
+  /// pertinente.
+  void fermer() {
+    if (_selection == null) return;
+    _selection = null;
+    _notifier();
+  }
+
+  /// « Enregistrer » : le lieu entre dans mes envies ou en sort. Optimiste :
+  /// l'étiquette change tout de suite, et revient si la base refuse.
+  /// Rend le nouvel état enregistré, ou `null` si la base a refusé.
+  Future<bool?> basculerEnvie(LieuCarte lieu) async {
+    final envie = !lieu.estEnvie;
+    _marquerEnvie(lieu.cle, envie);
+    try {
+      final id = await _carte.idRestaurant(lieu);
+      await _carte.basculerEnvie(id, envie: envie);
+      return envie;
+    } catch (e) {
+      debugPrint('Explorateur: envie : $e');
+      if (!_ferme) _marquerEnvie(lieu.cle, !envie);
+      return null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ferme = true;
+    _fermetureEnAttente?.cancel();
+    super.dispose();
+  }
+
+  // ---------------------------------------------------------------
+  //  Dedans
+  // ---------------------------------------------------------------
+
+  LieuCarte? _trouver(String cle) =>
+      _lieux.where((l) => l.cle == cle).firstOrNull;
+
+  void _choisir(LieuCarte lieu) {
+    _selection = lieu;
+    _notifier();
+    _demanderPhotos();
+  }
+
+  void _marquerEnvie(String cle, bool envie) {
+    _lieux = [
+      for (final l in _lieux)
+        if (l.cle == cle) l.copierAvec(estEnvie: envie) else l,
+    ];
+    final s = _selection;
+    if (s != null && s.cle == cle) _selection = s.copierAvec(estEnvie: envie);
+    _notifier();
+  }
+
+  /// Signe la photo de l'adresse en avant, pour sa fiche (l'Explorer
+  /// lui-même ne montre aucune photo de restaurant).
+  Future<void> _demanderPhotos() async {
+    final aAfficher = [?enAvant];
+    final chemins = {
+      for (final l in aAfficher)
+        if (l.cheminPhoto != null && !_photosDemandees.contains(l.cheminPhoto))
+          l.cheminPhoto!,
+    };
+    if (chemins.isEmpty) return;
+    _photosDemandees.addAll(chemins);
+    try {
+      final liens = await _carte.photos(chemins);
+      if (_ferme) return;
+      _photos.addAll(liens);
+      _notifier();
+    } catch (e) {
+      debugPrint('Explorateur: photos : $e');
+      _photosDemandees.removeAll(chemins);
+    }
+  }
+
+  void _notifier() {
+    if (!_ferme) notifyListeners();
+  }
+}

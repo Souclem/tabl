@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import 'actions_publications.dart';
 import 'contenu_profil.dart';
 import 'ecran_accueil.dart';
@@ -10,11 +11,11 @@ import 'ecran_aide.dart';
 import 'ecran_abonnes.dart';
 import 'ecran_choix_souvenir.dart';
 
-/// Onglet Profil : en haut, qui on est (photo, prénom, moments, abonnés,
-/// abonnements) ; dessous, son journal en grille par mois et son bilan
-/// de l'année (voir [ContenuProfil]). Les réglages (profil privé,
-/// déconnexion, suppression du compte) sont derrière le bouton en haut à
-/// droite.
+/// Onglet Profil : en haut, la couverture (ses chiffres, dans le style
+/// qu'on choisit) et qui on est ; dessous, ses Souvenirs, ses Restaurants
+/// et ses Listes (voir [ContenuProfil]). « Ma carte » ouvre la
+/// Constellation ; le « ⋯ » mène à la couverture et aux réglages (profil
+/// privé, déconnexion, suppression du compte).
 class EcranProfil extends StatefulWidget {
   const EcranProfil({
     super.key,
@@ -26,6 +27,9 @@ class EcranProfil extends StatefulWidget {
     this.retourService,
     this.rechercheLieuService,
     this.positionService,
+    this.listeService,
+    this.onMaCarte,
+    this.onPublier,
   });
 
   final AuthService authService;
@@ -33,20 +37,30 @@ class EcranProfil extends StatefulWidget {
   final SouvenirService souvenirService;
   final Utilisateur utilisateur;
 
-  /// `null` par défaut : construit à la demande (feuille "Qui peut
-  /// voir ?") à partir de `TablBackend.client`, même principe que
-  /// `EcranPrincipal.carteService` — ne jamais toucher `TablBackend`
-  /// avant que ce soit nécessaire.
+  /// `null` par défaut : celui des services de l'app
+  /// ([FournisseurServices]), lu au moment de s'en servir (feuille « Qui
+  /// peut voir ? »).
   final TableService? tableService;
 
-  /// `null` par défaut : construit à l'ouverture d'« Aide et contact »,
-  /// même principe que [tableService].
+  /// `null` par défaut : lu à l'ouverture d'« Aide et contact », même
+  /// principe que [tableService].
   final RetourService? retourService;
 
-  /// `null` par défaut : construits à l'ouverture d'« Ajouter un
-  /// souvenir », même principe que [tableService].
+  /// `null` par défaut : lus à l'ouverture d'« Ajouter un souvenir »,
+  /// même principe que [tableService].
   final RechercheLieuService? rechercheLieuService;
   final PositionService? positionService;
+
+  /// `null` par défaut : celui des services de l'app.
+  final ListeService? listeService;
+
+  /// « Ma carte », sur la couverture : la Constellation de l'Explorer ;
+  /// `null` : pas de bouton.
+  final VoidCallback? onMaCarte;
+
+  /// « Publier un moment », sur un profil encore vide : le « + » de la
+  /// barre ; `null` : pas de bouton.
+  final VoidCallback? onPublier;
 
   @override
   State<EcranProfil> createState() => _EcranProfilState();
@@ -58,6 +72,23 @@ class _EcranProfilState extends State<EcranProfil>
 
   @override
   String? get prenomProfil => null;
+
+  @override
+  String get idProfil => widget.utilisateur.id;
+
+  @override
+  double get reserveDroiteCouverture =>
+      14 +
+      (widget.onMaCarte == null
+          ? TablEnTeteProfil.hauteurBoutons + 8
+          : TablBoutonsCouverture.largeur) +
+      12;
+
+  @override
+  bool get profilPrive => _profilPrive ?? false;
+
+  @override
+  ListeService? get listeServiceFourni => widget.listeService;
 
   @override
   void Function(SouvenirFeed)? get optionsMoment => optionsPublication;
@@ -74,6 +105,9 @@ class _EcranProfilState extends State<EcranProfil>
   @override
   VoidCallback get onAjouterSouvenir => _ajouterDesSouvenirs;
 
+  @override
+  VoidCallback? get onPublierMoment => widget.onPublier;
+
   /// Le menu « Comment retrouver vos souvenirs ? » ; au retour d'un
   /// souvenir ajouté, ses souvenirs se rechargent et s'affichent.
   Future<void> _ajouterDesSouvenirs() async {
@@ -85,8 +119,9 @@ class _EcranProfilState extends State<EcranProfil>
           tableService: _tableService,
           rechercheLieuService:
               rechercheLieuService ??
-              RechercheLieuServiceSupabase(TablBackend.client),
-          positionService: positionService ?? PositionServiceGeolocator(),
+              FournisseurServices.of(context).rechercheLieu,
+          positionService:
+              positionService ?? FournisseurServices.of(context).position,
           photosRecentes: [
             for (final s in souvenirs ?? const <SouvenirFeed>[]) ?s.photoUrl,
           ].take(3).toList(),
@@ -95,7 +130,7 @@ class _EcranProfilState extends State<EcranProfil>
     );
     if ((ajoutes ?? 0) == 0 || !mounted) return;
     recharger();
-    setState(() => rubrique = RubriqueProfil.souvenirs);
+    setState(() => onglet = OngletProfil.souvenirs);
     afficherMessage(
       context,
       ajoutes == 1 ? 'Souvenir ajouté.' : '$ajoutes souvenirs ajoutés.',
@@ -110,7 +145,7 @@ class _EcranProfilState extends State<EcranProfil>
 
   /// Ses propres abonnés et abonnements se lisent directement (la base
   /// laisse chacun voir ses relations) : pas besoin de la fonction qui
-  /// compte ceux des autres. Le nombre de moments vient de la liste.
+  /// compte ceux des autres.
   Future<CompteursProfil> _chargerCompteurs() async {
     final (:abonnes, :abonnements) = await widget.abonnementService
         .abonnesEtAbonnements();
@@ -142,6 +177,7 @@ class _EcranProfilState extends State<EcranProfil>
       _compteurs = _chargerCompteurs();
       souvenirs = null;
     });
+    chargerContenuProfil();
   }
 
   // `null` tant que le réglage n'est pas chargé : l'interrupteur reste
@@ -152,6 +188,7 @@ class _EcranProfilState extends State<EcranProfil>
   void initState() {
     super.initState();
     _chargerConfidentialite();
+    chargerContenuProfil();
   }
 
   Future<void> _chargerConfidentialite() async {
@@ -173,7 +210,6 @@ class _EcranProfilState extends State<EcranProfil>
       final confirme = await showDialog<bool>(
         context: context,
         builder: (contexteDialogue) => AlertDialog(
-          backgroundColor: TablCouleurs.of(contexteDialogue).surface,
           title: const Text('Rendre votre profil public ?'),
           content: const Text(
             'Tous les utilisateurs de Tabl pourront voir vos moments '
@@ -213,14 +249,14 @@ class _EcranProfilState extends State<EcranProfil>
   }
 
   TableService get _tableService =>
-      widget.tableService ?? TableServiceSupabase(TablBackend.client);
+      widget.tableService ?? FournisseurServices.of(context).tables;
 
   void _ouvrirAide() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranAide(
           retourService:
-              widget.retourService ?? RetourServiceSupabase(TablBackend.client),
+              widget.retourService ?? FournisseurServices.of(context).retour,
         ),
       ),
     );
@@ -251,11 +287,30 @@ class _EcranProfilState extends State<EcranProfil>
     });
   }
 
+  /// Le « ⋯ » de la couverture : son menu s'ouvre juste dessous.
+  Future<void> _ouvrirMenu(Rect ancre) async {
+    final choix = await ouvrirMenuAncre<VoidCallback>(
+      context,
+      ancre: ancre,
+      options: [
+        OptionFeuilleMenu(
+          valeur: personnaliserCouverture,
+          icone: Icons.edit_outlined,
+          libelle: 'Personnaliser ma couverture',
+        ),
+        OptionFeuilleMenu(
+          valeur: _ouvrirReglages,
+          icone: Icons.settings_outlined,
+          libelle: 'Réglages',
+        ),
+      ],
+    );
+    if (choix != null && mounted) choix();
+  }
+
   void _ouvrirReglages() {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: TablCouleurs.of(context).surface,
-      showDragHandle: true,
       builder: (contexteFeuille) => StatefulBuilder(
         builder: (contexteFeuille, redessiner) {
           final c = TablCouleurs.of(contexteFeuille);
@@ -264,13 +319,19 @@ class _EcranProfilState extends State<EcranProfil>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: TablTokens.espaceL,
-                  ),
-                  child: Text('Réglages', style: c.titre),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: TablTokens.espaceS),
+                  child: TablPoigneeFeuille(),
                 ),
-                const SizedBox(height: TablTokens.espaceS),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    TablTokens.margeFeuille,
+                    TablTokens.espaceS,
+                    TablTokens.margeFeuille,
+                    TablTokens.espaceS,
+                  ),
+                  child: Text('Réglages', style: c.titreEcran),
+                ),
                 if (_profilPrive != null)
                   _InterrupteurProfilPrive(
                     prive: _profilPrive!,
@@ -281,35 +342,37 @@ class _EcranProfilState extends State<EcranProfil>
                       },
                     ),
                   ),
-                // Charte « verre » : un thème unique, pas de réglage
-                // Apparence.
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: TablTokens.espaceL,
-                  ),
-                  leading: Icon(Icons.support_agent_rounded, color: c.primaire),
-                  title: Text('Aide et contact', style: c.corps),
-                  subtitle: Text(
-                    'Un bug, une idée, une question',
-                    style: c.legende,
-                  ),
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: c.texteDoux,
-                  ),
-                  onTap: () {
+                TablLigneFeuille(
+                  icone: Icons.contrast_rounded,
+                  libelle: 'Apparence',
+                  detail: TablApparence.of(context).libelle,
+                  fin: Icon(Icons.chevron_right_rounded, color: c.texteDetail),
+                  onPresse: () {
+                    Navigator.of(contexteFeuille).pop();
+                    _choisirApparence();
+                  },
+                ),
+                TablLigneFeuille(
+                  icone: Icons.support_agent_rounded,
+                  libelle: 'Aide et contact',
+                  detail: 'Un bug, une idée, une question',
+                  fin: Icon(Icons.chevron_right_rounded, color: c.texteDetail),
+                  onPresse: () {
                     Navigator.of(contexteFeuille).pop();
                     _ouvrirAide();
                   },
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
+                    TablTokens.margeFeuille,
                     TablTokens.espaceL,
-                    TablTokens.espaceL,
-                    TablTokens.espaceL,
+                    TablTokens.margeFeuille,
                     0,
                   ),
+                  // Se déconnecter n'est pas l'action qu'on vient faire
+                  // ici : un bouton plein, pas l'accent.
                   child: TablBouton(
+                    secondaire: true,
                     libelle: 'Se déconnecter',
                     enCours: _enCours,
                     onPresse: () {
@@ -325,7 +388,7 @@ class _EcranProfilState extends State<EcranProfil>
                   },
                   child: Text(
                     'Supprimer mon compte',
-                    style: c.legende.copyWith(color: c.erreur),
+                    style: c.detail.copyWith(color: c.erreur),
                   ),
                 ),
                 const SizedBox(height: TablTokens.espaceS),
@@ -337,27 +400,42 @@ class _EcranProfilState extends State<EcranProfil>
     );
   }
 
-  void _modifierProfil() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: TablCouleurs.of(context).surface,
-      showDragHandle: true,
-      builder: (contexteFeuille) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Changer la photo de profil'),
-              onTap: () {
-                Navigator.of(contexteFeuille).pop();
-                _changerPhoto();
-              },
-            ),
-          ],
-        ),
-      ),
+  /// Clair (le papier), sombre (la nuit), ou comme le téléphone.
+  Future<void> _choisirApparence() async {
+    final actuelle = TablApparence.of(context);
+    final choix = await TablFeuilleMenu.ouvrir<Apparence>(
+      context,
+      titre: 'Apparence',
+      options: [
+        for (final apparence in Apparence.values)
+          OptionFeuilleMenu(
+            valeur: apparence,
+            icone: switch (apparence) {
+              Apparence.automatique => Icons.brightness_auto_outlined,
+              Apparence.clair => Icons.light_mode_outlined,
+              Apparence.sombre => Icons.dark_mode_outlined,
+            },
+            libelle: apparence.libelle,
+            detail: apparence.detail,
+            choisie: apparence == actuelle,
+          ),
+      ],
     );
+    if (choix != null && mounted) TablApparence.choisir(context, choix);
+  }
+
+  Future<void> _modifierProfil() async {
+    final choix = await TablFeuilleMenu.ouvrir<VoidCallback>(
+      context,
+      options: [
+        OptionFeuilleMenu(
+          valeur: _changerPhoto,
+          icone: Icons.photo_camera_outlined,
+          libelle: 'Changer la photo de profil',
+        ),
+      ],
+    );
+    if (choix != null && mounted) choix();
   }
 
   Future<void> _changerPhoto() async {
@@ -418,127 +496,118 @@ class _EcranProfilState extends State<EcranProfil>
   }
 
   void _revenirALAccueil() {
-    Navigator.of(context).pushAndRemoveUntil(
-      EcranAccueil.route(
-        widget.authService,
-        widget.abonnementService,
-        widget.souvenirService,
-      ),
-      (route) => false,
-    );
+    Navigator.of(
+      context,
+    ).pushAndRemoveUntil(EcranAccueil.route(), (route) => false);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    // Charte « verre » : le profil défile sur sa photo de couverture,
-    // floutée.
+    final onMaCarte = widget.onMaCarte;
     return Scaffold(
       backgroundColor: c.fond,
-      body: TablFondNuit(
-        child: FutureBuilder<List<SouvenirFeed>>(
-          future: _futurSouvenirs,
-          builder: (context, snapshot) {
-            final termine = snapshot.connectionState == ConnectionState.done;
-            if (termine && snapshot.hasError) {
-              debugPrint(
-                'EcranProfil: ${snapshot.error}\n${snapshot.stackTrace}',
-              );
-            }
-            final mesSouvenirs = termine && !snapshot.hasError
-                ? (souvenirs ??= snapshot.data!)
-                : null;
-            return TablFondPhoto(
-              photoUrl: mesSouvenirs == null
-                  ? null
-                  : photoCouverture(mesSouvenirs),
-              child: RefreshIndicator(
-                color: c.primaire,
-                edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
-                onRefresh: () async {
-                  recharger();
-                  await _futurSouvenirs;
-                },
-                child: CustomScrollView(
-                  slivers: [
-                    SliverAppBar(
-                      pinned: true,
-                      expandedHeight: TablEnTeteProfil.hauteurDepliee(
-                        context,
-                        avecAction: false,
-                      ),
-                      backgroundColor: Colors.transparent,
-                      surfaceTintColor: Colors.transparent,
-                      elevation: 0,
-                      scrolledUnderElevation: 0,
-                      automaticallyImplyLeading: false,
-                      actions: [
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            right: TablTokens.espaceM,
-                          ),
-                          child: TablBoutonVerre(
-                            icone: Icons.tune_rounded,
-                            libelle: 'Réglages',
-                            onPresse: _ouvrirReglages,
-                          ),
-                        ),
-                      ],
-                      flexibleSpace: _EnTete(
-                        utilisateur: widget.utilisateur,
-                        photoUrl: _photoUrl ?? widget.utilisateur.photoUrl,
-                        souvenirs: mesSouvenirs,
-                        compteurs: _compteurs,
-                        nombreDemandes: _nombreDemandes,
-                        onModifier: _modifierProfil,
-                        onAbonnes: () => _allerVersAbonnes(ongletAbonnes: true),
-                        onAbonnements: () =>
-                            _allerVersAbonnes(ongletAbonnes: false),
+      body: FutureBuilder<List<SouvenirFeed>>(
+        future: _futurSouvenirs,
+        builder: (context, snapshot) {
+          final termine = snapshot.connectionState == ConnectionState.done;
+          if (termine && snapshot.hasError) {
+            debugPrint(
+              'EcranProfil: ${snapshot.error}\n${snapshot.stackTrace}',
+            );
+          }
+          final mesSouvenirs = termine && !snapshot.hasError
+              ? (souvenirs ??= snapshot.data!)
+              : null;
+          final hauteur = hauteurCouverture(context);
+          // Son profil encore vide : une bulle montre le « + » de la barre.
+          final bulle =
+              mesSouvenirs != null &&
+                  mesSouvenirs.isEmpty &&
+                  widget.onPublier != null
+              ? invitationPremierMoment(DateTime.now())
+              : null;
+          final page = RefreshIndicator(
+            color: c.accent,
+            edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
+            onRefresh: () async {
+              recharger();
+              await _futurSouvenirs;
+            },
+            child: CustomScrollView(
+              controller: defilementProfil,
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  expandedHeight: TablEnTeteProfil.hauteurDepliee(
+                    context,
+                    hauteurCouverture: hauteur,
+                    avecAction: false,
+                  ),
+                  backgroundColor: Colors.transparent,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  automaticallyImplyLeading: false,
+                  flexibleSpace: _EnTete(
+                    utilisateur: widget.utilisateur,
+                    photoUrl: _photoUrl ?? widget.utilisateur.photoUrl,
+                    couverture: couverture(
+                      context,
+                      invitation: (
+                        libelle: '+ Ajouter ma première adresse',
+                        onPresse: _ajouterDesSouvenirs,
                       ),
                     ),
-                    if (!termine)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.all(TablTokens.espaceXl),
-                          child: Center(
-                            child: CircularProgressIndicator(color: c.primaire),
-                          ),
-                        ),
-                      )
-                    else if (mesSouvenirs == null)
-                      const SliverToBoxAdapter(
-                        child: _MessageListe(texte: messageErreurGenerique),
-                      )
-                    else if (mesSouvenirs.isEmpty)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            TablTokens.espaceL - 4,
-                            TablTokens.espaceL,
-                            TablTokens.espaceL - 4,
-                            0,
-                          ),
-                          child: TablInvitationSouvenirs(
-                            titre: 'Votre histoire gastronomique commence ici',
-                            texte:
-                                'Ajoutez vos repas passés : ils se rangent à '
-                                'leur date sur votre profil.',
-                            libelleBouton: 'Retrouver mes souvenirs',
-                            onPresse: _ajouterDesSouvenirs,
-                          ),
-                        ),
-                      )
-                    else
-                      ...slivresJournalEtBilan(mesSouvenirs),
-                    // La barre de navigation flotte par-dessus (voir
-                    // EcranPrincipal).
-                    const SliverToBoxAdapter(child: SizedBox(height: 120)),
-                  ],
+                    hauteurCouverture: hauteur,
+                    couvertureSombre: couvertureSombre,
+                    chiffres: chiffresProfil(),
+                    compteurs: _compteurs,
+                    nombreDemandes: _nombreDemandes,
+                    onModifier: _modifierProfil,
+                    onAbonnes: () => _allerVersAbonnes(ongletAbonnes: true),
+                    onAbonnements: () =>
+                        _allerVersAbonnes(ongletAbonnes: false),
+                    boutons: (surCouverture) => TablBoutonsCouverture(
+                      palette: surCouverture ? paletteCouverture : null,
+                      onMaCarte: onMaCarte,
+                      onPlus: _ouvrirMenu,
+                    ),
+                  ),
                 ),
+                if (!termine)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(TablTokens.espaceXl),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  )
+                else if (mesSouvenirs == null)
+                  const SliverToBoxAdapter(
+                    child: _MessageListe(texte: messageErreurGenerique),
+                  )
+                else
+                  ...slivresOnglets(mesSouvenirs),
+                // La barre de navigation flotte par-dessus (voir
+                // EcranPrincipal).
+                const SliverToBoxAdapter(child: SizedBox(height: 120)),
+              ],
+            ),
+          );
+          final avecAlbum = pageAvecAlbum(context, page);
+          if (bulle == null) return avecAlbum;
+          return Stack(
+            children: [
+              avecAlbum,
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: TablBarreNavigation.hauteurOccupee(context) + 4,
+                child: Center(child: TablBulleVersPlus(texte: bulle)),
               ),
-            );
-          },
-        ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -549,57 +618,61 @@ class _EnTete extends StatelessWidget {
   const _EnTete({
     required this.utilisateur,
     required this.photoUrl,
-    required this.souvenirs,
+    required this.couverture,
+    required this.hauteurCouverture,
+    required this.couvertureSombre,
+    required this.chiffres,
     required this.compteurs,
     required this.nombreDemandes,
     required this.onModifier,
     required this.onAbonnes,
     required this.onAbonnements,
+    required this.boutons,
   });
 
   final Utilisateur utilisateur;
   final String? photoUrl;
-  final List<SouvenirFeed>? souvenirs;
+  final Widget couverture;
+  final double hauteurCouverture;
+  final bool couvertureSombre;
+  final List<CompteurProfil> chiffres;
   final Future<CompteursProfil> compteurs;
   final Future<int> nombreDemandes;
   final VoidCallback onModifier;
   final VoidCallback onAbonnes;
   final VoidCallback onAbonnements;
+  final Widget Function(bool surCouverture) boutons;
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<CompteursProfil>(
       future: compteurs,
-      builder: (context, chiffres) {
-        if (chiffres.hasError) {
-          debugPrint('EcranProfil: compteurs : ${chiffres.error}');
+      builder: (context, nombres) {
+        if (nombres.hasError) {
+          debugPrint('EcranProfil: compteurs : ${nombres.error}');
         }
         return FutureBuilder<int>(
           future: nombreDemandes,
           builder: (context, demandes) => TablEnTeteProfil(
             pseudo: utilisateur.pseudo,
             photoUrl: photoUrl,
-            couvertureUrl: souvenirs == null
-                ? null
-                : photoCouverture(souvenirs!),
+            couverture: couverture,
+            hauteurCouverture: hauteurCouverture,
+            couvertureSombre: couvertureSombre,
             onModifier: onModifier,
-            compteurs: [
-              CompteurProfil(
-                nombre: souvenirs?.length,
-                libelle: souvenirs?.length == 1 ? 'moment' : 'moments',
-              ),
-              CompteurProfil(
-                nombre: chiffres.data?.abonnes,
-                libelle: 'abonnés',
-                onPresse: onAbonnes,
-                pastille: (demandes.data ?? 0) > 0,
-              ),
-              CompteurProfil(
-                nombre: chiffres.data?.abonnements,
-                libelle: 'abonnements',
-                onPresse: onAbonnements,
-              ),
-            ],
+            abonnes: CompteurProfil(
+              nombre: nombres.data?.abonnes,
+              libelle: 'abonnés',
+              onPresse: onAbonnes,
+              pastille: (demandes.data ?? 0) > 0,
+            ),
+            abonnements: CompteurProfil(
+              nombre: nombres.data?.abonnements,
+              libelle: 'abonnements',
+              onPresse: onAbonnements,
+            ),
+            chiffres: chiffres,
+            boutons: boutons,
           ),
         );
       },
@@ -616,21 +689,19 @@ class _InterrupteurProfilPrive extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceM),
-      child: SwitchListTile.adaptive(
+    return TablLigneFeuille(
+      icone: prive ? Icons.lock_outline_rounded : Icons.public_rounded,
+      libelle: 'Profil privé',
+      detail: prive
+          ? 'Seules les personnes que vous acceptez voient vos moments.'
+          : 'Tous les utilisateurs de Tabl peuvent voir vos moments '
+                'et vous suivre.',
+      fin: Switch.adaptive(
         value: prive,
         onChanged: onChange,
-        activeTrackColor: c.primaire,
-        title: Text('Profil privé', style: c.corps),
-        subtitle: Text(
-          prive
-              ? 'Seules les personnes que vous acceptez voient vos moments.'
-              : 'Tous les utilisateurs de Tabl peuvent voir vos moments '
-                    'et vous suivre.',
-          style: c.legende,
-        ),
+        activeTrackColor: c.accent,
       ),
+      onPresse: () => onChange(!prive),
     );
   }
 }
@@ -667,7 +738,7 @@ class _ConfirmationSuppressionCompteState
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return AlertDialog(
-      backgroundColor: c.surface,
+      backgroundColor: c.plein,
       title: const Text('Supprimer votre compte ?'),
       content: const Text(
         'Vos souvenirs, vos moments et leurs photos, vos abonnés, vos '
@@ -715,7 +786,7 @@ class _MessageListe extends StatelessWidget {
       child: Text(
         texte,
         textAlign: TextAlign.center,
-        style: c.corps.copyWith(color: c.texteDoux),
+        style: c.corps.copyWith(color: c.texteDetail),
       ),
     );
   }

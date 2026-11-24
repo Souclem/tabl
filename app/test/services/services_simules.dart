@@ -1,0 +1,376 @@
+import 'dart:typed_data';
+
+import 'package:app/services/services.dart';
+
+// Les services simulés partagés par les tests d'écrans : une base en
+// mémoire, où les lectures rendent vide et les écritures ne font rien,
+// et [ServicesSimules] pour les poser tous d'un coup au-dessus de l'app.
+// Un test n'y redéfinit que ce qui compte pour lui :
+//
+//   class _FauxSouvenirService extends SouvenirServiceSimule {
+//     @override
+//     Future<List<SouvenirFeed>> feed() async => [monMoment];
+//   }
+//
+// Ce qui n'a pas de valeur « vide » naturelle (un profil, un statut)
+// lève une erreur qui dit quoi redéfinir.
+
+Never _aRedefinir(String methode) =>
+    throw UnimplementedError('$methode : à redéfinir dans le test');
+
+/// [SouvenirService] en mémoire, vide.
+class SouvenirServiceSimule implements SouvenirService {
+  const SouvenirServiceSimule();
+
+  @override
+  Future<List<String>> ajouterSouvenir(NouveauSouvenir souvenir) async =>
+      const [];
+
+  @override
+  Future<Set<String>> empreintesImportees() async => {};
+
+  @override
+  Future<({AudienceSouvenir audience, Set<String> amisTaguesIds})>
+  audienceActuelle(String souvenirId) async => _aRedefinir('audienceActuelle');
+
+  @override
+  Future<List<String>> modifierAudience(
+    String souvenirId,
+    AudienceSouvenir audience,
+  ) async => const [];
+
+  @override
+  Future<MomentModifiable> momentModifiable(String souvenirId) async =>
+      _aRedefinir('momentModifiable');
+
+  @override
+  Future<List<String>> modifier(
+    String souvenirId,
+    MomentModifiable moment,
+  ) async => const [];
+
+  @override
+  Future<List<SouvenirFeed>> feed() async => const [];
+
+  @override
+  Future<SouvenirFeed?> souvenir(String souvenirId) async => null;
+
+  @override
+  Future<List<SouvenirFeed>> souvenirsDe(String auteurId) async => const [];
+
+  @override
+  Future<List<VisiteProfil>> visitesDe(String auteurId) async => const [];
+
+  @override
+  Future<List<SouvenirFeed>> mesMomentsAvec(String profilId) async => const [];
+
+  @override
+  Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId) async =>
+      const [];
+
+  @override
+  Future<void> basculerEnvie(
+    String restaurantId, {
+    required bool envie,
+  }) async {}
+
+  @override
+  Future<void> supprimer(String souvenirId) async {}
+
+  @override
+  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
+
+  @override
+  Future<void> basculerReaction(
+    String souvenirId, {
+    required bool reagir,
+  }) async {}
+
+  @override
+  Future<List<Commentaire>> commentaires(String souvenirId) async => const [];
+
+  @override
+  Future<void> commenter(
+    String souvenirId,
+    String texte, {
+    String? parentId,
+  }) async {}
+
+  @override
+  Future<void> basculerJaimeCommentaire(
+    String commentaireId, {
+    required bool aimer,
+  }) async {}
+
+  @override
+  Future<void> supprimerCommentaire(String commentaireId) async {}
+}
+
+/// [AbonnementService] en mémoire, vide : personne, aucune demande, un
+/// profil public.
+class AbonnementServiceSimule implements AbonnementService {
+  const AbonnementServiceSimule();
+
+  @override
+  Future<List<ProfilPublic>> rechercher(String requete) async => const [];
+
+  @override
+  Future<ProfilVisite> profil(String id) async => _aRedefinir('profil');
+
+  @override
+  Future<CompteursProfil> compteurs(String profilId) async =>
+      _aRedefinir('compteurs');
+
+  @override
+  Future<StatutAbonnement> suivre(String suiviId) async =>
+      _aRedefinir('suivre');
+
+  @override
+  Future<void> arreterDeSuivre(String suiviId) async {}
+
+  @override
+  Future<List<DemandeAbonnement>> demandesRecues() async => const [];
+
+  @override
+  Future<void> accepterDemande(String suiveurId) async {}
+
+  @override
+  Future<void> refuserDemande(String suiveurId) async {}
+
+  @override
+  Future<int> nombreDemandesEnAttente() async => 0;
+
+  @override
+  Future<List<ProfilPublic>> mesRelations() async => const [];
+
+  @override
+  Future<({List<ProfilPublic> abonnes, List<ProfilPublic> abonnements})>
+  abonnesEtAbonnements() async =>
+      (abonnes: const <ProfilPublic>[], abonnements: const <ProfilPublic>[]);
+
+  @override
+  Future<Set<String>> mesAbonnesIds() async => {};
+
+  @override
+  Future<bool> monProfilEstPrive() async => false;
+
+  @override
+  Future<String> definirPhotoProfil(Uint8List photo) async =>
+      _aRedefinir('definirPhotoProfil');
+
+  @override
+  Future<StyleCouverture> styleCouverture(String profilId) async =>
+      StyleCouverture.parDefaut;
+
+  @override
+  Future<void> definirStyleCouverture(StyleCouverture style) async {}
+
+  @override
+  Future<void> definirProfilPrive(bool prive) async {}
+
+  @override
+  Future<List<SuggestionAmi>> suggestions() async => const [];
+
+  @override
+  Future<void> ecarterSuggestion(String profilId) async {}
+}
+
+/// [InstantService] en mémoire, vide : aucun Instant.
+class InstantServiceSimule implements InstantService {
+  const InstantServiceSimule();
+
+  @override
+  Future<void> creer({
+    required String experienceId,
+    required TypeMediaInstant type,
+    required Uint8List media,
+  }) async {}
+
+  @override
+  Future<List<InstantAffichable>> instantsDe(String experienceId) async =>
+      const [];
+
+  @override
+  Future<void> marquerVu(String instantId) async {}
+
+  @override
+  Future<void> supprimer(String instantId) async {}
+
+  @override
+  Future<Map<String, SignalInstants>> signaux(
+    List<String> experienceIds,
+  ) async => const {};
+}
+
+/// [NotificationService] en mémoire, vide : rien de neuf.
+class NotificationServiceSimule implements NotificationService {
+  const NotificationServiceSimule();
+
+  @override
+  Future<({List<NotificationTabl> notifications, DateTime? vuesLe})>
+  mesNotifications() async =>
+      (notifications: const <NotificationTabl>[], vuesLe: null);
+
+  @override
+  Future<void> marquerVues(DateTime moment) async {}
+}
+
+/// [PositionService] sans position : la localisation est refusée.
+class PositionServiceSimule implements PositionService {
+  const PositionServiceSimule();
+
+  @override
+  Future<Coordonnees?> positionActuelle() async => null;
+}
+
+/// Aucune liste ; créer rend la liste telle quelle, à moi.
+class ListeServiceSimule implements ListeService {
+  const ListeServiceSimule();
+
+  @override
+  Future<List<ListeRestaurants>> listesDe(String auteurId) async => const [];
+
+  @override
+  Future<List<ListeRestaurants>> listesEnregistrees() async => const [];
+
+  @override
+  Future<ListeRestaurants> creer({
+    required String nom,
+    String? description,
+    required bool publique,
+    required List<RestaurantDeListe> restaurants,
+  }) async => ListeRestaurants(
+    id: 'liste-$nom',
+    auteurId: 'moi',
+    auteurPseudo: 'moi',
+    nom: nom,
+    description: description,
+    publique: publique,
+    restaurants: restaurants,
+    estAMoi: true,
+  );
+
+  @override
+  Future<void> modifier(ListeRestaurants liste) async {}
+
+  @override
+  Future<void> supprimer(String listeId) async {}
+
+  @override
+  Future<void> enregistrer(String listeId, {required bool enregistrer}) async {}
+}
+
+/// Tous les services de l'app pour un test ([ServicesTabl]), à poser
+/// avec `FournisseurServices`. Souvenirs, abonnements, Instants,
+/// notifications et position sont simulés et vides ; les autres, un test
+/// les donne s'il s'en sert — sinon, s'en servir dit lequel manque.
+class ServicesSimules implements ServicesTabl {
+  ServicesSimules({
+    AuthService? auth,
+    this.souvenirs = const SouvenirServiceSimule(),
+    this.abonnements = const AbonnementServiceSimule(),
+    TableService? tables,
+    CarteService? carte,
+    AvisService? avis,
+    this.instants = const InstantServiceSimule(),
+    this.notifications = const NotificationServiceSimule(),
+    this.listes = const ListeServiceSimule(),
+    this.notificationsSysteme,
+    RechercheLieuService? rechercheLieu,
+    this.position = const PositionServiceSimule(),
+    RetourService? retour,
+    EnvoiPublications? envois,
+    this._camera,
+  }) : auth = auth ?? _AuthNonFourni(),
+       tables = tables ?? _TablesNonFournies(),
+       carte = carte ?? _CarteNonFournie(),
+       avis = avis ?? _AvisNonFourni(),
+       rechercheLieu = rechercheLieu ?? _RechercheNonFournie(),
+       retour = retour ?? _RetourNonFourni(),
+       envois = envois ?? _EnvoisNonFournis();
+
+  @override
+  final AuthService auth;
+  @override
+  final SouvenirService souvenirs;
+  @override
+  final AbonnementService abonnements;
+  @override
+  final TableService tables;
+  @override
+  final CarteService carte;
+  @override
+  final AvisService avis;
+  @override
+  final InstantService instants;
+  @override
+  final NotificationService notifications;
+  @override
+  final ListeService listes;
+  @override
+  final NotificationsSysteme? notificationsSysteme;
+  @override
+  final RechercheLieuService rechercheLieu;
+  @override
+  final PositionService position;
+  @override
+  final RetourService retour;
+  @override
+  final EnvoiPublications envois;
+
+  final CameraService Function()? _camera;
+
+  @override
+  CameraService nouvelleCamera() => _camera?.call() ?? _CameraNonFournie();
+}
+
+/// Un service qu'un test n'a pas donné à [ServicesSimules] : s'en servir
+/// dit lequel manque.
+mixin _NonFourni {
+  String get nom;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+    '$nom non fourni à ServicesSimules : passez-le au constructeur.',
+  );
+}
+
+class _AuthNonFourni with _NonFourni implements AuthService {
+  @override
+  String get nom => 'auth';
+}
+
+class _TablesNonFournies with _NonFourni implements TableService {
+  @override
+  String get nom => 'tables';
+}
+
+class _CarteNonFournie with _NonFourni implements CarteService {
+  @override
+  String get nom => 'carte';
+}
+
+class _AvisNonFourni with _NonFourni implements AvisService {
+  @override
+  String get nom => 'avis';
+}
+
+class _RechercheNonFournie with _NonFourni implements RechercheLieuService {
+  @override
+  String get nom => 'rechercheLieu';
+}
+
+class _RetourNonFourni with _NonFourni implements RetourService {
+  @override
+  String get nom => 'retour';
+}
+
+class _EnvoisNonFournis with _NonFourni implements EnvoiPublications {
+  @override
+  String get nom => 'envois';
+}
+
+class _CameraNonFournie with _NonFourni implements CameraService {
+  @override
+  String get nom => 'camera';
+}

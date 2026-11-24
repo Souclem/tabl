@@ -113,14 +113,28 @@ interdite aussi.
 - **Buckets privés (`souvenirs`, `instants`) : toujours `liensSignes(…)`**
   (`services/stockage/liens_signes.dart`), jamais `createSignedUrl` à la main
   (liens expirés = photos vides partout).
+- **Toute photo venue du réseau passe par `TablImageReseau`**
+  (`widgets/image_reseau.dart`), jamais `Image.network` ni `NetworkImage` :
+  décodée à la taille où elle s'affiche (l'album en pleine résolution
+  vidait la mémoire des images, des photos restaient vides), et les photos
+  des buckets privés gardées sur le téléphone (un lancement ne les
+  retélécharge pas). Vérifié par `test/architecture/`.
 - Une image vide sans erreur visible : les `errorBuilder` avalent l'erreur →
   `debugPrint` temporaire pour la voir.
 
 ## Textes et interface
 
-- **Style (branche `charte-verre`)** : tout écran principal suit
-  `docs/charte_verre.md` (nuit, verre, bulles, Instrument Sans ; Playfair
-  seulement pour « Tabl. » et les « »).
+- **Style (branche `charte-verre`)** : toute l'app suit
+  `docs/charte_verre.md` (Papier · Braise). Aucune couleur écrite à la
+  main : tout vient de `theme/tokens.dart` (`TablCouleurs.of(context)`,
+  `TablSurPhoto`), et la charte se change en deux lignes (`TablCharte`).
+  Un texte prend un style de `TablCouleurs` (`c.corps`, `c.nom`,
+  `c.saisie`…) ; une taille à la main seulement pour un émoji, le parcours
+  de création (sa propre échelle, `policeCreation`), le ciel de la
+  Constellation ou la couverture du profil (hors charte, tout dans
+  `theme/couverture.dart`). Marges et espaces : `TablTokens`. Sur une photo, toujours la nuit
+  (`TablNuit`). Instrument Sans ; Playfair seulement pour « Tabl. » et les
+  « ».
 
 - **Vouvoiement** partout, sauf l'onglet Bilan du profil (« tu »).
 - **Vocabulaire Instagram** : abonnés, abonnements, « Tout le monde ». Jamais
@@ -138,11 +152,33 @@ interdite aussi.
   entier ARGB.
 - **Explorer** : ne jamais envelopper l'écran de façon conditionnelle (ça
   recrée la carte Mapbox) ; une page posée par-dessus la carte est
-  `opaque: false`.
+  `opaque: false`. Ce qu'il montre et comment il réagit (lieux, zone,
+  adresse en avant, cran de la liste, fermeture différée, envie optimiste)
+  vit dans `services/carte/explorateur.dart` et se teste là, sans carte ;
+  `ecran_carte.dart` affiche et amène la caméra où le module le dit.
+
+## Services de l'app
+
+- **L'app se branche sur Supabase à un seul endroit** : `main.dart`
+  construit `ServicesSupabase` (`services/services_tabl.dart`, chaque
+  service créé à sa première demande) et le pose au-dessus de tous les
+  écrans avec `FournisseurServices` (`navigation/`). Un écran reçoit un
+  service en paramètre ou le lit dans `FournisseurServices.of(context)` ;
+  jamais `…Supabase(TablBackend.client)` dans `ecrans/` (la cloche du Feed
+  en était devenue intestable). Un écran ne prend pas un service
+  seulement pour le passer à l'écran suivant.
 
 ## Tests
 
 - `app/test/architecture/mur_ui_metier_test.dart` vérifie que `widgets/`
-  n'importe jamais `services/`.
+  n'importe jamais `services/` ;
+  `services_branches_une_fois_test.dart` qu'aucun écran ne construit un
+  service ni ne touche `TablBackend`.
+- **Un faux service hérite de la base simulée partagée**
+  (`app/test/services/services_simules.dart` : `SouvenirServiceSimule`,
+  `AbonnementServiceSimule`…, vides) et ne redéfinit que ce qui compte pour
+  le test ; jamais une copie de l'interface entière (il y en avait vingt).
+  Pour un écran qui lit les services de l'app : `FournisseurServices` +
+  `ServicesSimules`.
 - Les services sont simulés dans les tests : RLS, grants et fonctions SQL se
   vérifient sur PGlite (voir plus haut).

@@ -24,7 +24,7 @@ class TablLienBasDePage extends StatelessWidget {
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(question, style: c.legende),
+        Text(question, style: c.detail),
         TablBoutonTexte(libelle: libelleAction, onPresse: onAction),
       ],
     );

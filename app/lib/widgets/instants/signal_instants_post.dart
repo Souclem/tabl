@@ -23,7 +23,7 @@ class TablSignalInstants extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final couleur = nonVus > 0 ? c.primaire : c.texteDoux;
+    final couleur = nonVus > 0 ? c.accent : c.texteDetail;
     final libelle = nonVus > 0
         ? (nonVus > 1 ? '$nonVus nouveaux Instants' : '$nonVus nouvel Instant')
         : '$total Instant${total > 1 ? 's' : ''}';
@@ -40,8 +40,7 @@ class TablSignalInstants extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               libelle,
-              style: TextStyle(
-                fontSize: 12.5,
+              style: c.petit.copyWith(
                 fontWeight: nonVus > 0 ? FontWeight.w600 : FontWeight.w500,
                 color: couleur,
               ),

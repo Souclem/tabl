@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import 'ecran_carte.dart';
 import 'ecran_feed.dart';
 import 'ecran_notifications.dart';
@@ -17,82 +18,43 @@ import 'parcours_creation.dart';
 class EcranPrincipal extends StatefulWidget {
   const EcranPrincipal({
     super.key,
-    required this.authService,
-    required this.abonnementService,
-    required this.souvenirService,
     required this.utilisateur,
-    this.carteService,
-    this.tableService,
-    this.instantService,
-    this.notificationService,
-    this.avisService,
-    this.notificationsSysteme,
-    this.rechercheLieuService,
-    this.positionService,
-    this.camera,
-    this.envois,
     this.ouvrirParcours,
   });
 
-  final AuthService authService;
-  final AbonnementService abonnementService;
-  final SouvenirService souvenirService;
   final Utilisateur utilisateur;
-
-  /// `null` par défaut : construits ici même à partir de
-  /// `TablBackend.client`, pour ne pas obliger tous les écrans qui
-  /// amènent à `EcranPrincipal` (connexion, inscription, choix du
-  /// pseudo, attente de confirmation, accueil...) à connaître ces
-  /// services alors qu'ils ne les utilisent jamais eux-mêmes. Les tests
-  /// injectent des faux via ces mêmes paramètres.
-  final CarteService? carteService;
-  final TableService? tableService;
-  final InstantService? instantService;
-  final NotificationService? notificationService;
-  final AvisService? avisService;
-  final NotificationsSysteme? notificationsSysteme;
-  final RechercheLieuService? rechercheLieuService;
-  final PositionService? positionService;
-
-  /// La caméra et la file d'envoi de la création d'un moment : `null` en
-  /// production (la vraie caméra, `TablBackend.envois`), simulées en test.
-  final CameraService? camera;
-  final EnvoiPublications? envois;
 
   /// Remplace le parcours de création (caméra, finalisation, cloche) : un
   /// test rend directement le [ResultatCloche] dont il veut voir la suite.
   final Future<ResultatCloche?> Function(BuildContext context)? ouvrirParcours;
 
-  /// Route standard vers l'écran principal, une fois connecté. Centralisé
-  /// ici (même principe que `EcranAccueil.route`) pour que tous les
-  /// écrans qui y amènent (connexion, inscription, choix du pseudo,
-  /// attente de confirmation...) construisent le même wiring, sans
-  /// répéter les trois services à chaque appel.
-  static Route<void> route({
-    required AuthService authService,
-    required AbonnementService abonnementService,
-    required SouvenirService souvenirService,
-    required Utilisateur utilisateur,
-  }) {
-    return MaterialPageRoute<void>(
-      builder: (_) => EcranPrincipal(
-        authService: authService,
-        abonnementService: abonnementService,
-        souvenirService: souvenirService,
-        utilisateur: utilisateur,
-      ),
-    );
-  }
+  /// Route vers l'écran principal, une fois connecté : la même pour tous
+  /// les écrans qui y amènent (connexion, inscription, choix du pseudo,
+  /// attente de confirmation...). Les services, il les lit lui-même
+  /// ([FournisseurServices]).
+  static Route<void> route({required Utilisateur utilisateur}) =>
+      MaterialPageRoute<void>(
+        builder: (_) => EcranPrincipal(utilisateur: utilisateur),
+      );
 
   @override
   State<EcranPrincipal> createState() => _EcranPrincipalState();
 }
 
-class _EcranPrincipalState extends State<EcranPrincipal> {
+class _EcranPrincipalState extends State<EcranPrincipal>
+    with WidgetsBindingObserver {
+  ServicesTabl get _services => FournisseurServices.of(context);
+
   TablOnglet _onglet = TablOnglet.feed;
 
   /// La Constellation est ouverte en plein écran : la barre s'efface.
   bool _immersion = false;
+
+  /// Un moment commencé attend d'être terminé : un point sur le « + ».
+  bool _brouillonATerminer = false;
+
+  /// Le parcours de création est ouvert (pas deux à la fois).
+  bool _enCreation = false;
 
   /// Change à chaque moment publié : le Feed repart de zéro et le montre.
   int _versionFeed = 0;
@@ -125,7 +87,7 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
   @override
   void initState() {
     super.initState();
-    final systeme = _notificationsSysteme;
+    final systeme = _services.notificationsSysteme;
     if (systeme != null) {
       _touchees = systeme.touchees.listen(
         (type) => type == typeNotificationBrouillon
@@ -136,10 +98,67 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
       // pas sur un écran blanc.
       WidgetsBinding.instance.addPostFrameCallback((_) => systeme.activer());
     }
+    WidgetsBinding.instance.addObserver(this);
+    // L'app avait été fermée en plein parcours : on y retourne.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _rouvrirBrouillon());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState etat) {
+    if (etat == AppLifecycleState.resumed) unawaited(_compterBrouillons());
+  }
+
+  /// Y a-t-il un moment commencé à terminer (le point sur le « + ») ?
+  Future<void> _compterBrouillons() async {
+    try {
+      final envois = _services.envois;
+      final enAttente = {
+        for (final e in await envois.enAttenteDEnvoi()) e.brouillonId,
+      };
+      final aReprendre = brouillonsAReprendre(
+        await envois.brouillons.lister(),
+        enAttente: enAttente,
+      );
+      if (mounted) {
+        setState(() => _brouillonATerminer = aReprendre.isNotEmpty);
+      }
+    } catch (e) {
+      debugPrint('EcranPrincipal: brouillons : $e');
+    }
+  }
+
+  /// Le brouillon resté ouvert quand l'app a été fermée (on était dans la
+  /// caméra ou la finalisation) : l'app s'ouvre directement dessus, pour
+  /// le terminer. Sinon, elle s'ouvre normalement.
+  Future<void> _rouvrirBrouillon() async {
+    try {
+      final envois = _services.envois;
+      final ouvert = await envois.brouillons.brouillonOuvert();
+      if (ouvert != null && mounted) {
+        final enAttente = {
+          for (final e in await envois.enAttenteDEnvoi()) e.brouillonId,
+        };
+        final aRouvrir = brouillonARouvrir(
+          ouvert,
+          await envois.brouillons.lister(),
+          enAttente: enAttente,
+        );
+        if (aRouvrir == null) {
+          await envois.brouillons.fermerBrouillonOuvert();
+        } else if (mounted) {
+          await _publier(reprise: aRouvrir);
+          return;
+        }
+      }
+    } catch (e) {
+      debugPrint('EcranPrincipal: brouillon ouvert : $e');
+    }
+    await _compterBrouillons();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _reprise?.cancel();
     _touchees?.cancel();
     super.dispose();
@@ -155,8 +174,8 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
   }
 
   Future<void> _ouvrirNotifications() async {
-    final service = _notificationService;
-    if (service == null || !mounted) return;
+    if (!mounted) return;
+    final services = _services;
     _selectionnerOnglet(TablOnglet.feed);
     // Ce qui était ouvert par-dessus se referme : la notification passe
     // devant.
@@ -165,21 +184,12 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranNotifications(
-          notificationService: service,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-          avisService: _avisService,
-          // Comme `_notificationsSysteme` : sans backend (tests), rien.
-          carteService:
-              widget.carteService ??
-              (TablBackend.estDemarre
-                  ? CarteServiceSupabase(TablBackend.client)
-                  : null),
-          tableService:
-              widget.tableService ??
-              (TablBackend.estDemarre
-                  ? TableServiceSupabase(TablBackend.client)
-                  : null),
+          notificationService: services.notifications,
+          abonnementService: services.abonnements,
+          souvenirService: services.souvenirs,
+          avisService: services.avis,
+          carteService: services.carte,
+          tableService: services.tables,
         ),
       ),
     );
@@ -187,10 +197,8 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
 
   // Les onglets Tables et Carte ne sont construits qu'une fois réellement
   // ouverts : IndexedStack construit sinon tous ses enfants dès le
-  // premier affichage, ce qui déclencherait des appels réseau (et, sans
-  // backend injecté, un accès à `TablBackend.client` avant que Supabase
-  // ne soit forcément initialisé) même pour qui ne les visite jamais —
-  // et la carte Mapbox est lourde à démarrer.
+  // premier affichage, ce qui déclencherait des appels réseau même pour
+  // qui ne les visite jamais — et la carte Mapbox est lourde à démarrer.
   // L'onglet Tables est en construction : il montre seulement une page
   // d'attente. L'écran des Tables (EcranTables) reste tel quel, prêt :
   // repasser à `false` pour le retrouver.
@@ -201,38 +209,15 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
     TablOnglet.profil,
   };
 
-  // Le Feed en a besoin dès son premier build. Venu de `main`, ils sont
-  // passés ; après une connexion ([route]), on les construit ici — si
-  // Supabase est démarré, donc jamais dans les tests sans backend.
-  late final InstantService? _instantService =
-      widget.instantService ??
-      (TablBackend.estDemarre
-          ? InstantServiceSupabase(TablBackend.client)
-          : null);
-  late final NotificationService? _notificationService =
-      widget.notificationService ??
-      (TablBackend.estDemarre
-          ? NotificationServiceSupabase(TablBackend.client)
-          : null);
+  /// Voir [EcranCarte.demandesMaCarte].
+  int _demandesMaCarte = 0;
 
-  late final NotificationsSysteme? _notificationsSysteme =
-      widget.notificationsSysteme ??
-      (TablBackend.estDemarre
-          ? NotificationsSystemeSupabase(TablBackend.client)
-          : null);
-
-  late final CarteService _carteService =
-      widget.carteService ?? CarteServiceSupabase(TablBackend.client);
-  // Paresseux comme les autres : seulement à l'ouverture d'Explorer.
-  late final AvisService _avisService =
-      widget.avisService ?? AvisServiceSupabase(TablBackend.client);
-  late final TableService _tableService =
-      widget.tableService ?? TableServiceSupabase(TablBackend.client);
-  late final RechercheLieuService _rechercheLieuService =
-      widget.rechercheLieuService ??
-      RechercheLieuServiceSupabase(TablBackend.client);
-  late final PositionService _positionService =
-      widget.positionService ?? PositionServiceGeolocator();
+  /// « Ma carte », sur la couverture du profil : l'Explorer, en
+  /// Constellation.
+  void _ouvrirMaCarte() {
+    _demandesMaCarte++;
+    _selectionnerOnglet(TablOnglet.carte);
+  }
 
   void _selectionnerOnglet(TablOnglet onglet) {
     setState(() {
@@ -241,19 +226,20 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
     });
   }
 
-  Future<void> _publier() async {
-    final resultat =
-        await (widget.ouvrirParcours?.call(context) ??
-            ParcoursCreation.ouvrir(
-              context,
-              souvenirService: widget.souvenirService,
-              abonnementService: widget.abonnementService,
-              camera: widget.camera ?? CameraServiceAppareil(),
-              envois: widget.envois ?? TablBackend.envois,
-              tableService: _tableService,
-              rechercheLieuService: _rechercheLieuService,
-              positionService: _positionService,
-            ));
+  /// « + » : le parcours de création ; [reprise] : directement ce
+  /// brouillon, à cette étape (l'app avait été fermée dessus).
+  Future<void> _publier({
+    ({Brouillon brouillon, EtapeCreation etape})? reprise,
+  }) async {
+    if (_enCreation) return;
+    _enCreation = true;
+    final ResultatCloche? resultat;
+    try {
+      resultat = await _ouvrirParcours(reprise);
+    } finally {
+      _enCreation = false;
+    }
+    unawaited(_compterBrouillons());
     if (resultat == null || !mounted) return;
     final suite = suiteApresCloche(resultat);
     if (suite.montrerLeFil) {
@@ -266,8 +252,41 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
     if (message != null) afficherMessage(context, message);
   }
 
+  Future<ResultatCloche?> _ouvrirParcours(
+    ({Brouillon brouillon, EtapeCreation etape})? reprise,
+  ) {
+    final remplace = widget.ouvrirParcours;
+    if (remplace != null) return remplace(context);
+    final services = _services;
+    if (reprise != null) {
+      return ParcoursCreation.reprendre(
+        context,
+        brouillon: reprise.brouillon,
+        etape: reprise.etape,
+        souvenirService: services.souvenirs,
+        abonnementService: services.abonnements,
+        camera: services.nouvelleCamera(),
+        envois: services.envois,
+        tableService: services.tables,
+        rechercheLieuService: services.rechercheLieu,
+        positionService: services.position,
+      );
+    }
+    return ParcoursCreation.ouvrir(
+      context,
+      souvenirService: services.souvenirs,
+      abonnementService: services.abonnements,
+      camera: services.nouvelleCamera(),
+      envois: services.envois,
+      tableService: services.tables,
+      rechercheLieuService: services.rechercheLieu,
+      positionService: services.position,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final services = _services;
     return Scaffold(
       backgroundColor: TablCouleurs.of(context).fond,
       // La barre flotte au-dessus du contenu (Stack), plutôt que
@@ -282,15 +301,14 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
               children: [
                 EcranFeed(
                   key: ValueKey(_versionFeed),
-                  souvenirService: widget.souvenirService,
-                  abonnementService: widget.abonnementService,
-                  instantService: _instantService,
-                  notificationService: _notificationService,
-                  // Les nullables, comme pour EcranProfil : construits
-                  // ici, ils le seraient avant que Supabase soit prêt.
-                  tableService: widget.tableService,
-                  rechercheLieuService: widget.rechercheLieuService,
-                  positionService: widget.positionService,
+                  souvenirService: services.souvenirs,
+                  abonnementService: services.abonnements,
+                  instantService: services.instants,
+                  notificationService: services.notifications,
+                  tableService: services.tables,
+                  rechercheLieuService: services.rechercheLieu,
+                  positionService: services.position,
+                  onMaCarte: _ouvrirMaCarte,
                 ),
                 !_ongletsConstruits.contains(TablOnglet.tables)
                     ? const SizedBox.shrink()
@@ -302,9 +320,9 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
                             'Elle arrive bientôt.',
                       )
                     : EcranTables(
-                        tableService: _tableService,
-                        abonnementService: widget.abonnementService,
-                        souvenirService: widget.souvenirService,
+                        tableService: services.tables,
+                        abonnementService: services.abonnements,
+                        souvenirService: services.souvenirs,
                         estOnglet: true,
                       ),
                 _ongletsConstruits.contains(TablOnglet.carte)
@@ -312,12 +330,13 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
                     ? TickerMode(
                         enabled: _onglet == TablOnglet.carte,
                         child: EcranCarte(
-                          carteService: _carteService,
-                          positionService: _positionService,
-                          tableService: _tableService,
-                          abonnementService: widget.abonnementService,
-                          souvenirService: widget.souvenirService,
-                          avisService: _avisService,
+                          carteService: services.carte,
+                          positionService: services.position,
+                          tableService: services.tables,
+                          abonnementService: services.abonnements,
+                          souvenirService: services.souvenirs,
+                          avisService: services.avis,
+                          demandesMaCarte: _demandesMaCarte,
                           onImmersion: (immersion) {
                             if (immersion != _immersion) {
                               setState(() => _immersion = immersion);
@@ -327,17 +346,13 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
                       )
                     : const SizedBox.shrink(),
                 EcranProfil(
-                  authService: widget.authService,
-                  abonnementService: widget.abonnementService,
-                  souvenirService: widget.souvenirService,
+                  authService: services.auth,
+                  abonnementService: services.abonnements,
+                  souvenirService: services.souvenirs,
                   utilisateur: widget.utilisateur,
-                  // `widget.tableService` (nullable) et non `_tableService` :
-                  // EcranProfil est construit eagerly (pas de lazy comme
-                  // Explorer) — `_tableService` y accéderait dès le premier
-                  // build et construirait `TableServiceSupabase` avant que
-                  // Supabase soit forcément initialisé. EcranProfil a déjà
-                  // son propre fallback paresseux (au tap de "Vos Tables").
-                  tableService: widget.tableService,
+                  tableService: services.tables,
+                  onMaCarte: _ouvrirMaCarte,
+                  onPublier: _publier,
                 ),
               ],
             ),
@@ -363,6 +378,7 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
                         onSelection: _selectionnerOnglet,
                         onPublier: _publier,
                         compacte: _barreCompacte,
+                        brouillonATerminer: _brouillonATerminer,
                       ),
                     ),
                   ),

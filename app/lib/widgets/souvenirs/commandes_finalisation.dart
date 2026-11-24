@@ -63,7 +63,7 @@ class TablBoutonIconeVerre extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return Tooltip(
       message: libelle,
       child: Semantics(
@@ -102,7 +102,7 @@ class TablPiluleAudience extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return Semantics(
       button: true,
       label: 'Qui peut voir ? $libelle',
@@ -124,7 +124,7 @@ class TablPiluleAudience extends StatelessWidget {
                         ? Icons.lock_outline_rounded
                         : Icons.public_rounded,
                     size: 17,
-                    color: restreinte ? c.primaire : c.texte,
+                    color: restreinte ? c.accentTexte : c.texte,
                   ),
                   const SizedBox(width: 7),
                   Flexible(
@@ -179,8 +179,8 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
-    final texte = vitre ? c.texte : c.texteSurPrimaire;
+    const c = TablCouleurs.nuit;
+    final texte = vitre ? c.texte : c.surAccent;
     final contenu = ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 128),
       child: SizedBox(
@@ -229,15 +229,9 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
               ? VerreCamera(arrondi: hauteur / 2, child: contenu)
               : DecoratedBox(
                   decoration: BoxDecoration(
-                    color: c.primaire,
+                    color: c.accent,
                     borderRadius: BorderRadius.circular(hauteur / 2),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x40000000),
-                        blurRadius: 22,
-                        offset: Offset(0, 8),
-                      ),
-                    ],
+                    boxShadow: c.ombreBouton,
                   ),
                   child: contenu,
                 ),

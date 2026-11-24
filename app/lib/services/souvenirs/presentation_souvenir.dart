@@ -37,6 +37,30 @@ String? libelleMomentRepas(String moment) => switch (moment) {
   _ => null,
 };
 
+/// La bulle des débuts, qui montre le « + » à l'heure d'un repas :
+/// petit-déjeuner de 7 h à 10 h 30, déjeuner de 11 h 45 à 14 h 30, dîner
+/// de 18 h 30 à 22 h 30 ; `null` le reste du temps.
+String? invitationRepas(DateTime maintenant) {
+  final minutes = maintenant.hour * 60 + maintenant.minute;
+  bool entre(int debut, int fin) => minutes >= debut && minutes < fin;
+  if (entre(7 * 60, 10 * 60 + 30)) {
+    return 'Un petit-déjeuner en cours ? Partagez-le avec +';
+  }
+  if (entre(11 * 60 + 45, 14 * 60 + 30)) {
+    return 'À table pour déjeuner ? Partagez-le avec +';
+  }
+  if (entre(18 * 60 + 30, 22 * 60 + 30)) {
+    return 'À table pour dîner ? Partagez-le avec +';
+  }
+  return null;
+}
+
+/// Sur son profil encore vide, la bulle montre toujours le « + » : à
+/// l'heure d'un repas, l'invitation du repas ([invitationRepas]) ; sinon
+/// une invitation au premier moment.
+String invitationPremierMoment(DateTime maintenant) =>
+    invitationRepas(maintenant) ?? 'Votre premier moment se publie avec +';
+
 /// "Arthur", "Arthur et Emma", "Arthur, Emma et Louise" ; au-delà de
 /// trois : "Arthur, Emma et 2 autres".
 String listeDeNoms(List<String> noms) {
@@ -90,6 +114,22 @@ String? libelleJaimeCommentaire(int nombre) =>
 /// "Voir les 3 réponses".
 String libelleVoirReponses(int nombre) =>
     nombre == 1 ? 'Voir la réponse' : 'Voir les $nombre réponses';
+
+/// Sous une publication, pour ouvrir les commentaires : "Voir le
+/// commentaire", "Voir les 23 commentaires" ; `null` tant qu'il n'y en a
+/// aucun.
+String? libelleVoirCommentaires(int nombre) => switch (nombre) {
+  0 => null,
+  1 => 'Voir le commentaire',
+  _ => 'Voir les $nombre commentaires',
+};
+
+/// Qui était là : "avec Léa", "avec vous et Hugo", "avec Léa, Hugo et
+/// 8 autres" ; `null` si personne n'est tagué.
+String? libellePresents(SouvenirFeed s) {
+  if (s.presents.isEmpty) return null;
+  return 'avec ${listeDeNoms([for (final p in s.presents) p.estMoi ? 'vous' : p.pseudo])}';
+}
 
 /// La légende d'un moment telle qu'affichée partout dans l'app : entre
 /// guillemets « », c'est la voix de son auteur. Les guillemets que

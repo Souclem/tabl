@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Le lien qui ouvre l'application de plans vers un restaurant : avec ses
@@ -21,6 +22,23 @@ Uri? lienItineraire({
           'destination': destination,
         });
 }
+
+/// [lienItineraire] pour ce téléphone : Plans sur iPhone (et Mac),
+/// Google Maps ailleurs.
+Uri? lienItineraireIci({
+  double? latitude,
+  double? longitude,
+  String? nom,
+  String? adresse,
+}) => lienItineraire(
+  latitude: latitude,
+  longitude: longitude,
+  nom: nom,
+  adresse: adresse,
+  pourApple:
+      defaultTargetPlatform == TargetPlatform.iOS ||
+      defaultTargetPlatform == TargetPlatform.macOS,
+);
 
 String? _coordonnees(double? latitude, double? longitude) {
   if (latitude == null || longitude == null) return null;

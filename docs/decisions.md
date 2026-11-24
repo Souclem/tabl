@@ -55,9 +55,12 @@ sont dans `docs/regles.md`.
   ne remplace jamais les photos déjà là). On en retire une avec le ×.
   « Continuer » mène à la finalisation, puis la publication passe par la
   cloche. Parcours : caméra → finalisation → cloche (`ParcoursCreation`).
-  Chaque écran remplace le précédent : la caméra ne reste pas sous la
-  finalisation, et l'appareil photo en haut à droite de la finalisation
-  (« Reprendre des photos ») ramène à la caméra, sur le même brouillon.
+  **Caméra et finalisation, un seul écran (2026-11-24, `EcranCreation`)** :
+  « Continuer » fait monter la finalisation par-dessus la caméra, sans
+  changer de page ; l'appareil photo en haut à droite de la finalisation
+  (« Reprendre des photos »), ou sa poignée tirée vers le bas, la fait
+  redescendre vers la caméra, sur le même brouillon. La caméra s'éteint
+  quand la finalisation la recouvre entièrement.
   Plus de feuille « Photos du moment » ni d'étape « Choisir les photos » :
   le tri se fait dans la caméra (× sur une photo), qui ne laisse continuer
   qu'avec une à dix photos ; toutes les photos du brouillon sont publiées.
@@ -116,7 +119,7 @@ sont dans `docs/regles.md`.
     et « Pas dans Tabl ? Ajoutez-le » s'écrit sur place (nom déjà repris
     de la recherche, ville, « Placer sur la carte » pour l'épingle). À
     droite de la recherche, **une maison** : touchée, le verre se
-    réchauffe et la maison devient dorée, sans texte d'explication. Une
+    réchauffe et la maison prend l'accent, sans texte d'explication. Une
     **rangée de ronds qui défile de côté** : Chez moi, toutes les personnes
     que l'on suit (photo et pseudo ; celles qui étaient à table d'abord),
     mes « chez » et « Chez… » pour quelqu'un qui n'est pas sur Tabl
@@ -177,8 +180,8 @@ sont dans `docs/regles.md`.
   saturées, teinte nuit à 36 % — la photo se voit à travers (teinte chaude
   côté maison d'« Où et quand »). Le moment du repas : « Petit-déjeuner » (`matin`, 5 h –
   10 h), « Déjeuner » (`midi`), « Dîner » (`soir`), comme l'en-tête ; pas
-  de goûter (non demandé). Le filtre « moment » d'Explorer ne propose
-  encore que déjeuner et dîner. « Ajouter un mot » est une barre posée sur le
+  de goûter (non demandé). Le filtre « moment » d'Explorer propose les trois
+  (petit-déjeuner ajouté le 2026-11-17). « Ajouter un mot » est une barre posée sur le
   clavier. Une photo supprimée dit seulement « Photo supprimée » avec
   « Annuler » : aucune corbeille n'est montrée, on ne promet donc pas de la
   récupérer plus tard.
@@ -191,7 +194,15 @@ sont dans `docs/regles.md`.
   photos arrivées. Un envoi interrompu ne montre jamais un moment à moitié.
 - **Reprise après fermeture** : fermer la caméra, « Plus tard » ou quitter
   l'app garde le brouillon ; « + » le retrouve. Un envoi en attente repart
-  dès que possible.
+  dès que possible (au lancement de l'app ou à son retour au premier plan) :
+  publier marche sans réseau.
+- **Brouillon ouvert (2026-11-17)** : tant qu'on est dans la caméra ou la
+  finalisation d'un brouillon, il est « ouvert » (repère sur le téléphone,
+  avec l'étape). L'app fermée là, elle se rouvre directement dessus, à la
+  même étape : le premier réflexe en revenant est de terminer le moment.
+  Sorti du parcours (fermer, « Plus tard », publié), il redevient un
+  brouillon comme les autres et l'app s'ouvre normalement. Un point
+  d'accent sur le « + » dit qu'un moment commencé attend d'être terminé.
 - **Pendant la cloche** (2026-11-14) : ni « Modifier » ni « Annuler ».
   Une fois « Publier » touché, la publication va au bout ; les boutons
   n'apparaissent qu'en cas d'échec ou sans réseau (Garder en brouillon,
@@ -210,6 +221,20 @@ sont dans `docs/regles.md`.
   cloche ; **photos et date figées** ; les souvenirs ne sont pas encore
   modifiables.
 - Pas encore : « Sans photo », import de photos de plus de 24 h.
+- **La recette** (2026-11-24) : un repas fait chez soi ou chez quelqu'un
+  (jamais au restaurant, ni « ailleurs ») peut porter sa recette, en
+  photo, en texte (4 000 caractères au plus), ou les deux. À la création,
+  une bulle « La recette » de plus dans le rail, sous « Avec qui » ; elle
+  n'apparaît qu'avec un lieu chez soi ou chez quelqu'un. Changer de lieu
+  pour un restaurant la garde au brouillon mais ne l'envoie pas. Dans le
+  Feed et sur les profils : une pastille de verre « Recette » en bas à
+  droite de la photo, qui ouvre la recette dans une feuille. La photo de
+  la recette se voit de qui voit le moment, sans métadonnées, comme les
+  autres. **Table à part** (`recettes`, une ligne par moment, sa propre
+  clé et ses propres droits), jamais des colonnes de `souvenirs` : pour
+  pouvoir gérer les recettes indépendamment du moment plus tard. Elle part
+  avec le moment. Pas encore : l'ajouter ou la changer en modifiant un
+  moment publié.
 - **Qui peut voir ?** : une feuille, jamais une page. Trois choix : Tout le
   monde / Seulement… (Tables et/ou personnes) / Tout le monde sauf…
   (personnes). Une Table choisie inclut ses futurs membres. Taguer quelqu'un
@@ -249,17 +274,110 @@ sont dans `docs/regles.md`.
   quand j'aime, puis les personnes que je suis, 3 au plus.
 - **Plusieurs photos** : compteur « 1/3 » en haut à droite + points sous la
   photo (sur la photo, ils étaient invisibles).
+- **Une publication (2026-11-24)** : la photo en haut, sans rien dessus que
+  l'auteur, le compteur et le « ⋯ » ; tout le reste dans **une bulle
+  blanche qui mord sur le bas de la photo** : le lieu, la légende,
+  ce qui ressort, qui était là (photos + « avec Léa, Hugo et 8 autres »),
+  puis les visages « a aimé », la cloche, les commentaires et
+  « Voir les N commentaires ».
+
+- **Les encarts (2026-11-24)** : de temps en temps, entre deux
+  publications, un encart blanc comme la bulle d'une publication. **Tous
+  dans `services/social/encarts_feed.dart`** : en ajouter ou en retirer un,
+  c'est une ligne là. Trois genres : les suggestions de personnes (leur
+  rythme ne change pas : après la 4ᵉ publication, au plus tous les 3 jours),
+  **une ou deux statistiques sur les personnes suivies** (« Cette semaine,
+  Léa a découvert 3 adresses », « Le Comptoir a la cote », avec leurs
+  photos ; calculées seulement sur les moments déjà visibles dans le Feed,
+  jamais un lieu personnel ni un souvenir), et **une astuce par jour**, à
+  tour de rôle (Constellation, Envies, souvenirs, Listes, trouver des
+  personnes). Le premier après la 4ᵉ publication, puis un toutes les 5 ; le
+  ✕ retire un encart pour de bon sur l'appareil (une statistique revient
+  la semaine ou le mois suivant). L'astuce « Vu sur TikTok ? » est écrite
+  mais éteinte : l'import depuis TikTok n'existe pas encore.
+
+## Les débuts, sans personne à suivre (2026-11-24)
+
+Le Feed, l'Explorer et son profil encore vides ne disent jamais seulement
+« rien ici » (`TablDebuts`) : trois cartes qui tombent, une phrase dont le
+dernier mot tourne (« Bientôt ici, des dîners · brunchs · cafés… »), une
+ligne d'explication et une action principale (« Trouver des personnes »).
+**À l'heure d'un repas** (7 h – 10 h 30, 11 h 45 – 14 h 30, 18 h 30 –
+22 h 30), une bulle montre le « + » de la barre : « À table pour dîner ?
+Partagez-le avec + ». Sur son profil vide, la bulle est toujours là (hors
+repas : « Votre premier moment se publie avec + »), sans bouton : le « + »
+est juste en dessous. L'Explorer vide montre la carte floutée derrière.
 
 ## Profil
 
-- En-tête : photo + prénom + **moments · abonnés · abonnements**. Pas de « sur
-  Tabl depuis », pas de bouton Partager (aucun lien de profil à partager).
-- Onglets texte : **Bilan** d'abord (au « tu », pastilles par année), puis
-  **Souvenirs** (grille serrée par mois). D'autres onglets viendront
-  (`RubriqueProfil`).
+Refait le 2026-11-17 d'après la maquette « Tabl. · Profil » (artefact
+Claude), dans la charte — sauf la couverture.
+
+- **La couverture, ce sont ses chiffres** (plus de photo de couverture, plus
+  d'onglet Bilan) : des pages qu'on fait glisser — Top 3 restaurants, Top 3
+  villes, Pays visités (drapeaux), Cuisine préférée (pas de saison, retirée
+  le 2026-11-17 : peu parlante) ; une page sans rien à montrer n'apparaît
+  pas. **La hauteur d'une photo de couverture** (environ un tiers de
+  l'écran), pas plus : le titre de la page tient sur la ligne des boutons,
+  les points sont en bas à gauche, à côté de la photo de profil. Calculée sur **tous** ses repas
+  publiés (`visitesDe`), pas seulement les 50 moments chargés. Les lieux
+  personnels (chez moi, chez quelqu'un) comptent dans les expériences et les
+  saisons, jamais dans les restaurants, les villes ni les pays. Le pays vient
+  des contours du monde de la Constellation (`chargerPaysDuMonde`).
+- **Six styles au choix**, « ⋯ » → « Personnaliser ma couverture » (feuille
+  « Ma couverture » copiée de la maquette : vignettes trois par ligne, le
+  choix s'applique tout de suite derrière la feuille, qui reste ouverte) : trois
+  affiches (ivoire et rouge, moutarde, bleu nuit) et trois ardoises (verte,
+  noire craie jaune, bordeaux). Retenu dans `profils.style_couverture`, vu
+  de tous. **La couverture garde le style de la maquette, hors charte** :
+  ses palettes, ses polices (Archivo, Instrument Serif, Geist Mono) et ses
+  drapeaux vivent dans `theme/couverture.dart`, nulle part ailleurs. Aucun
+  style secret ni payant.
+- Sans aucun restaurant (son profil) : les places du Top 3 en pointillés et
+  « + Ajouter ma première adresse ».
+- Sur la couverture, son profil : une capsule **« Ma carte » | « ⋯ »**
+  (la Constellation de l'Explorer ; Personnaliser ma couverture, Réglages).
+  Le menu du « ⋯ » s'ouvre **juste sous le bouton**, depuis son coin,
+  jamais en feuille au bas de l'écran.
+- **« Sa carte » sur le profil de quelqu'un (2026-11-17)**, au même endroit,
+  quand ses moments me sont ouverts : l'Explorer s'ouvre par-dessus (retour
+  vers son profil), filtré sur cette personne (puce à son nom). Même si je
+  ne la suis pas, si son profil est public : `lieux_carte` prend ses
+  moments, toujours passés par `peut_voir_souvenir`.
+- **En défilant (2026-11-17)**, la photo de profil et le prénom ne sont
+  jamais remplacés : la même photo glisse et rétrécit jusqu'à la barre
+  compacte, le prénom la suit à sa droite. Les bandes épinglées (onglets,
+  mois du journal) ont le même flou (`TablTokens.flouBandeau`).
+- En dessous : photo de profil qui mord sur la couverture, dans un anneau
+  sobre de la couleur de la page (pas d'anneau d'accent), prénom,
+  **abonnés · abonnements** (à toucher), **restaurants · expériences**.
+  **Ni ville ni bio** : une personne n'est pas reliée à une ville. Pas de
+  « sur Tabl depuis », pas de bouton Partager.
+- Onglets : **Souvenirs** (les photos, **comme l'album Photos** depuis le
+  2026-11-24 : une seule grille 3 × 3, sans coupure ; la période de la
+  rangée du haut — « Octobre 2026 », « Juin – août 2026 » — apparaît sur un
+  voile flouté quand la grille atteint le haut de l'écran, et une poignée à
+  droite fait remonter le temps ; toucher
+  une photo ouvre le moment en grand, `ouvrirPageMoment` — gardé tel quel
+  le 2026-11-17, pas de publications dépliées ici), **Restaurants** (recherche « Nom ou ville », tris
+  Visites / Récents / A à Z, une ligne s'ouvre sur sa dernière visite et
+  « Voir le restaurant »), **Listes**.
+- **Listes** : des listes de restaurants où l'on est allé, dans l'ordre
+  qu'on choisit. Chacune **privée** (moi seul) ou **publique** — elle suit
+  alors la confidentialité du profil : abonnés acceptés si le profil est
+  privé, tout le monde sinon (`peut_voir_liste`, comme un moment « Tout le
+  monde »). Jamais un lieu personnel dans une liste. On enregistre la liste
+  publique d'un autre (« Liste de X », « Enregistrer ») ; elle rejoint
+  « Mes listes ». Création en deux temps (nom, qui la voit ; puis les
+  restaurants), modification (nom, qui la voit, ordre, ajouts, retraits,
+  suppression), « Voir sur la carte ». Puis les **guides par ville** (tous
+  ses restaurants, ville par ville). **Pas de partage pour l'instant**, pas
+  de filtre par moment de la journée.
+- Le choix « Qui peut voir ? » d'une liste reprend les options de la
+  feuille des moments (`TablOptionAudience`), réduites à ses deux cas.
 - **J'aime = la cloche de service** (2026-11-14, remplace les deux verres
-  qui trinquent) : au tap, le dôme se soulève, un cœur doré jaillit, puis
-  la cloche retombe et se remplit d'or, le cœur gravé dedans. Retaper la
+  qui trinquent) : au tap, le dôme se soulève, un cœur d'accent jaillit, puis
+  la cloche retombe et se remplit d'accent, le cœur gravé dedans. Retaper la
   vide, sans animation.
 
 ## Carte et Explorer
@@ -267,25 +385,52 @@ sont dans `docs/regles.md`.
 - La carte ne montre **que les restaurants où au moins une personne suivie
   est allée**. De loin, des bulles chiffrées (regroupement Mapbox natif,
   valable partout dans le monde) ; de près, chaque resto.
-- **Explorer = la maquette « Carnet »** : grille de tuiles + barre flottante
-  + recherche + thème clair et sombre (réglage Apparence
-  Automatique/Clair/Sombre ; le thème de l'app le suit, écran par écran :
-  fait pour le Feed et l'Explorer, le reste est en cours de migration, voir
-  « Apparence » ci-dessous). Les
-  modes Envies et Le cercle ont été supprimés. Filtres : feuille (papier
-  en clair), une ligne par filtre, une seule ouverte, compte en direct
+- **Explorer refait (2026-11-17, maquette « Explorer · carte et liste »)** :
+  plus de bascule Carte | Grille, on est toujours sur la carte. Peu de texte :
+  ni nom de ville, ni nombre d'adresses, ni titre de section.
+  - **En haut, sur une ligne (2026-11-17, variante « Tout sur une seule
+    ligne »)** : les filtres (un rond, qui ne bouge pas), la recherche (un
+    rond, la loupe), puis une capsule avec **quatre vues** : Abonnements
+    (la carte classique), Envies, Mes adresses (où je suis allé, sur la
+    carte), Constellation (les mêmes, dans le ciel, plein écran). Seule la
+    vue choisie dit son nom ; les autres sont des icônes. Pas cachées dans
+    les filtres : on y touche souvent. La vue est retenue d'une ouverture à
+    l'autre ; quitter la Constellation ramène à la vue d'où l'on venait.
+    Toucher la recherche l'allonge et range les vues en un rond (l'icône de
+    la vue choisie) ; toucher ce rond ou la loupe, ou glisser vers le
+    haut, referme la recherche. Les filtres actifs, en puces, dessous.
+  - **La liste est une feuille posée sur la carte, à trois crans** : repliée
+    (sa poignée seule), entrouverte (une seule adresse, en grand), ouverte
+    (le tri « Trié par », cette adresse en tête puis les autres en tuiles,
+    deux par rangée, note dans l'encoche). L'adresse en avant : celle
+    touchée sur la carte, sinon la première de la zone dans l'ordre du tri.
+    Toucher une tuile la fait monter en tête (la liste reste ouverte) ;
+    glisser l'adresse en avant de côté passe à la suivante ou à la
+    précédente, dans l'ordre du tri, en boucle (après la dernière, la
+    première) ; toucher la carte ailleurs replie la
+    liste et oublie le lieu touché.
+  - **Un restaurant n'a pas de photo** : l'adresse en avant montre son nom,
+    sa note, cuisine · distance, les visages des proches et une phrase, puis
+    Itinéraire et le marque-page ; un tap ouvre la fiche. Pas de
+    « Proposer à une Table » tant que les groupes ne sont pas faits.
+  - Couleurs : les cartes de la liste sont d'un papier chaud teinté de
+    l'accent (`tuileChaude`, `carteEnAvant`), plus le blanc.
+- **Un lieu qui passe en avant recentre la carte dessus** (2026-11-14,
+  étendu le 2026-11-17 aux tuiles et au glissé) : au milieu de la largeur,
+  au milieu de ce qui reste visible au-dessus de la liste entrouverte. Toucher une bulle chiffrée zoome dessus jusqu'à ce qu'elle
+  s'ouvre.
+- Filtres : feuille, une
+  ligne par filtre, une seule ouverte, compte en direct
   (« Voir N adresses »). Tri : menu « Trié par » avec descriptions.
-- **Recherche** : la pilule glisse vers le haut (jamais de téléportation) ;
+- **Recherche** : sa page reprend la barre du haut, recherche ouverte ;
   on cherche d'abord un **endroit** (villes connues puis géocodage Mapbox :
   villes, quartiers, rues, adresses, codes postaux), 1er résultat =
   « Chercher les restaurants dont le nom est « … » ». Un endroit choisi
   où personne n'est allé : la carte recule, centrée sur lui, jusqu'aux 3
   adresses les plus proches (à moins de 25 km ; au-delà, elle reste sur
-  l'endroit et dit « rien ici »). La barre flottante
-  (Rechercher, filtres, Carte | Grille) s'efface pendant qu'on déplace la
-  carte du doigt et revient quand elle s'arrête.
+  l'endroit et dit « rien ici »).
 - **Fiche « Éventail » (faite)** : bandeau nuit (photo, nom, retour,
-  marque-page doré quand l'adresse est gardée, qui remplace « Garder »),
+  marque-page en accent quand l'adresse est gardée, qui remplace « Garder »),
   puis les proches qui y sont allés en cartes en éventail (≤ 4 proches → 4
   cartes, au-delà 3 cartes + « +min(n−3, 10) » qui ouvre « Qui y est
   allé » ; une carte ouvre le profil), « On y va ? » (propose à l'une de
@@ -305,8 +450,14 @@ sont dans `docs/regles.md`.
   logique dans `services/carte/ciel_constellation.dart`), immersion : seuls
   le titre, les compteurs et le bouton Constellation restent.
 - Liens **Dense** (le mode « Chrono » a été refusé : tout était relié à la
-  ville principale). Carte toujours affichée sous le ciel ; le plan Mapbox de
-  près n'apparaît qu'au repos.
+  ville principale). Carte toujours affichée sous le ciel.
+- **Même endroit en entrant et en sortant (2026-11-17)** : touchée dans la
+  barre, la Constellation s'ouvre exactement où était la carte (centre et
+  zoom) ; en sortant, la carte reste où était le ciel. Ouverte d'ailleurs
+  (« Ma carte » du profil), elle cadre toutes les étoiles.
+- **De près, on voit la carte (2026-11-17)** : à partir du zoom 9,5, le ciel
+  s'ouvre sur le plan Mapbox (sans noms), même en bougeant (la carte suit le
+  ciel à chaque image) ; les bords restent sombres.
 - Hiérarchie pays → régions → villes → restos ; un groupe s'ouvre quand il a
   la place à l'écran. Plus de différence entre ville et restaurant : les
   étoiles trop proches n'en font qu'une, au nom de la plus grande, et se
@@ -336,24 +487,22 @@ l'instant on garde tout ») ; rien n'a été appliqué à la base. Pour le
 reprendre : `git revert dfd6712`. Exigence : des règles valables pour le
 monde entier, jamais de liste d'exclusion à la main.
 
-## Apparence (clair / sombre)
+## Barre de navigation (2026-11-24)
 
-- Le réglage Apparence pilote le thème de toute l'app (`TablTheme.clair()`,
-  `TablTheme.sombre()`, `themeMode`). Le clair de tous les écrans reprend la
-  palette de l'Explorer (fond de lin, braise, ivoire, encre).
-- La Constellation reste TOUJOURS de nuit, quel que soit le réglage.
-- Connexion, inscription et accueil suivent aussi le réglage.
-- Un écran lit ses couleurs par `TablCouleurs.of(context)` (dans
-  `theme/tokens.dart`), jamais par `TablTokens.fond` & co, qui sont les
-  couleurs du sombre seul. Un écran qui lit encore `TablTokens.<couleur>`
-  est illisible en clair tant qu'il n'est pas migré.
-- L'Explorer a sa propre palette (`PaletteExplorer`) et son thème la suit
-  (clair avec elle, sombre dans la Constellation). Ses composants lisent
-  `TablCouleurs.of(context)` ou la palette ; ses feuilles (filtres, tri,
-  « Proposer », « Où cherchez-vous ? ») suivent le réglage — la feuille des
-  filtres n'est plus « toujours papier » (décision réversible). Restent
-  volontairement fixes : la barre flottante et les tuiles de lieux (objets
-  sombres ou ivoire, encre propre à chaque type de tuile) et la pilule
-  « Rechercher » (ivoire, encre). La
-  fiche d'un restaurant (`widgets/carte/fiche.dart`) suit le réglage ; seul
-  le voile noir posé sur sa photo, derrière le bouton retour, reste noir.
+La barre en verre garde ses icônes, chacune avec son nom dessous (Feed,
+Tables, Explorer, Profil, Publier) : l'onglet choisi est en accent.
+
+## Apparence : une seule charte (2026-11-14)
+
+- **Plus de réglage Apparence** : l'app a une seule charte à la fois,
+  choisie dans `TablCharte` (`theme/tokens.dart`) — une matière (papier ou
+  nuit) et une teinte (braise, sauge, bleu, mono). Aujourd'hui : **Papier ·
+  Braise**. Changer ces deux lignes change toute l'app ; un test vérifie
+  que chaque combinaison reste lisible (contraste ≥ 4,5).
+  Le réglage reste retenu (`Apparence`) mais n'a plus d'effet visible.
+- **Sur une photo, toujours la nuit** : caméra, finalisation, visionneuse,
+  gestes posés sur la photo d'un moment. La
+  Constellation (un ciel) aussi. Le détail est dans `docs/charte_verre.md`.
+- Un écran lit ses couleurs par `TablCouleurs.of(context)`, jamais une
+  couleur écrite à la main ; l'Explorer garde sa palette (`PaletteExplorer`),
+  tirée de celle de la charte.

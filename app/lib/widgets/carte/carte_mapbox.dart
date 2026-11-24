@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
 import '../../theme/apparence.dart';
-import '../../theme/tokens.dart';
 
 /// Permet au parent de déplacer la carte (recentrer sur ma position,
 /// zoomer sur un lieu de la liste...) sans en connaître les détails.
@@ -48,6 +47,37 @@ class ControleurCarte {
       return;
     }
     carte.setCamera(camera);
+  }
+
+  /// Ce que montre la carte en ce moment : le point au milieu de l'écran
+  /// et le zoom (à l'échelle de Mapbox) ; `null` tant qu'elle n'est pas
+  /// prête. La Constellation s'ouvre exactement là.
+  Future<({double latitude, double longitude, double zoom})?> vue() async {
+    final carte = _carte;
+    if (carte == null) return null;
+    try {
+      final etat = await carte.getCameraState();
+      var centre = etat.center;
+      // Avec une marge, le centre de la caméra n'est pas celui de l'écran.
+      final m = etat.padding;
+      if (m.top != 0 || m.bottom != 0 || m.left != 0 || m.right != 0) {
+        final p = await carte.pixelForCoordinate(centre);
+        centre = await carte.coordinateForPixel(
+          ScreenCoordinate(
+            x: p.x + (m.right - m.left) / 2,
+            y: p.y + (m.bottom - m.top) / 2,
+          ),
+        );
+      }
+      return (
+        latitude: centre.coordinates.lat.toDouble(),
+        longitude: centre.coordinates.lng.toDouble(),
+        zoom: etat.zoom,
+      );
+    } catch (e) {
+      debugPrint('ControleurCarte : vue : $e');
+      return null;
+    }
   }
 
   /// Cache (ou remontre) tous les noms du style : rues, villes, commerces.
@@ -192,10 +222,10 @@ const styleCarteTabl = 'mapbox://styles/clemlon/cmvfdwxja009q01pl6rox6613';
 /// assez pour l'ouvrir. De près, chaque lieu est un point de la couleur
 /// de sa tuile (propriété `teinte` : nuit, braise ou ivoire), avec sa
 /// note dans une pastille de la même couleur (`etiquette`) ; le lieu
-/// choisi grossit, cerclé d'or (`choisi`). Le regroupement est celui de Mapbox : il suit la
+/// choisi grossit, cerclé d'accent (`choisi`). Le regroupement est celui de Mapbox : il suit la
 /// distance à l'écran, pas les frontières, et vaut partout dans le
 /// monde. Un point marqué `repere` (l'endroit d'une photo) est un rond
-/// blanc cerclé d'or, qu'on ne touche pas.
+/// clair cerclé d'accent, qu'on ne touche pas.
 ///
 /// Composant pur : reçoit les lieux déjà choisis (au format GeoJSON) et
 /// renvoie le tap sur un lieu ([onTapLieu], avec sa clé), la zone
@@ -392,7 +422,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
       LocationComponentSettings(
         enabled: widget.avecMaPosition,
         pulsingEnabled: true,
-        pulsingColor: TablTokens.primaire.toARGB32(),
+        pulsingColor: _palette.accent.toARGB32(),
         showAccuracyRing: false,
       ),
     );
@@ -411,7 +441,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   }
 
   PaletteExplorer get _palette =>
-      widget.clair ? PaletteExplorer.clair : PaletteExplorer.sombre;
+      widget.clair ? PaletteExplorer.charte : PaletteExplorer.nuit;
 
   /// La couleur d'un lieu, d'après sa `teinte`.
   List<Object> get _couleurTeinte => [
@@ -461,11 +491,11 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         const Radius.circular(12),
       );
       toile.drawRRect(forme, Paint()..color = couleur);
-      if (teinte == 'vous') {
+      if (teinte == 'vous' && _palette.contourVous.a > 0) {
         toile.drawRRect(
           forme,
           Paint()
-            ..color = TablTokens.encre
+            ..color = _palette.contourVous
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.4,
         );
@@ -519,16 +549,14 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
       ),
     );
 
-    // Les groupes : une bulle (sombre la nuit, blanche le jour), plus
-    // grande quand ils sont nombreux, et leur nombre au centre.
+    // Les groupes : une bulle pleine, plus grande quand ils sont nombreux,
+    // et leur nombre au centre.
     await carte.addLayer(
       CircleLayer(
         id: _coucheGroupes,
         sourceId: _source,
         filter: _estUnGroupe,
-        circleColor: widget.clair
-            ? const Color(0xFFFFFFFF).toARGB32()
-            : const Color(0xF21A1C21).toARGB32(),
+        circleColor: _palette.groupe.toARGB32(),
         circleRadiusExpression: [
           'step',
           ['get', 'point_count'],
@@ -540,9 +568,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
           200,
           26.0,
         ],
-        circleStrokeColor: widget.clair
-            ? TablTokens.encre.withValues(alpha: 0.1).toARGB32()
-            : const Color(0x52F5F0E8).toARGB32(),
+        circleStrokeColor: _palette.groupeContour.toARGB32(),
         circleStrokeWidth: 1.2,
       ),
     );
@@ -562,41 +588,39 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
           200,
           16.0,
         ],
-        textColor: widget.clair
-            ? TablTokens.encre.toARGB32()
-            : TablTokens.texte.toARGB32(),
+        textColor: _palette.groupeTexte.toARGB32(),
         textAllowOverlap: true,
         textIgnorePlacement: true,
       ),
     );
 
-    // L'endroit d'une photo : un rond blanc cerclé d'or, sous les lieux.
+    // L'endroit d'une photo : un rond clair cerclé d'accent, sous les lieux.
     await carte.addLayer(
       CircleLayer(
         id: _coucheRepere,
         sourceId: _source,
         filter: _estUnRepere,
-        circleColor: TablTokens.texte.toARGB32(),
+        circleColor: _palette.repere.toARGB32(),
         circleRadius: 7.0,
-        circleStrokeColor: TablTokens.primaire.toARGB32(),
+        circleStrokeColor: _palette.accent.toARGB32(),
         circleStrokeWidth: 3.0,
       ),
     );
 
-    // Le lieu choisi : un halo doré derrière son point.
+    // Le lieu choisi : un halo d'accent derrière son point.
     await carte.addLayer(
       CircleLayer(
         id: _coucheHalo,
         sourceId: _source,
         filter: _estChoisi,
-        circleColor: TablTokens.primaire.withValues(alpha: 0.28).toARGB32(),
+        circleColor: _palette.accent.withValues(alpha: 0.28).toARGB32(),
         circleRadius: 17.0,
         circleBlur: 0.6,
       ),
     );
 
     // Un lieu seul : un point de la couleur de sa tuile, plus gros et
-    // cerclé d'or s'il est choisi.
+    // cerclé d'accent s'il est choisi.
     await carte.addLayer(
       CircleLayer(
         id: _coucheLieux,
@@ -607,10 +631,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         circleStrokeColorExpression: [
           'case',
           _choisiExpression,
-          _rgba(TablTokens.primaire),
-          widget.clair
-              ? _rgba(const Color(0xFFFFFFFF))
-              : _rgba(const Color(0xE6101114)),
+          _rgba(_palette.accent),
+          _rgba(_palette.contourPoint),
         ],
         circleStrokeWidthExpression: ['case', _choisiExpression, 3.0, 1.6],
       ),
@@ -630,9 +652,11 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         textColorExpression: [
           'match',
           ['get', 'teinte'],
+          'retour',
+          _rgba(_palette.texteSurTuile('retour')),
           'vous',
-          _rgba(TablTokens.encre),
-          _rgba(TablTokens.texte),
+          _rgba(_palette.texteSurTuile('vous')),
+          _rgba(_palette.texteSurTuile('cercle')),
         ],
         textAnchor: TextAnchor.BOTTOM,
         textOffset: [0, -0.9],
@@ -655,6 +679,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         id: _coucheToucher,
         sourceId: _source,
         filter: _estUnLieu,
+        // Presque transparent : Mapbox ne touche pas un rond invisible.
         circleColor: const Color(0x03FFFFFF).toARGB32(),
         circleRadius: 18.0,
       ),

@@ -96,6 +96,7 @@ class DepotPublicationSupabase implements DepotPublication {
           .from('associations_experience_table')
           .delete()
           .eq('souvenir_id', momentId),
+      _client.from('recettes').delete().eq('souvenir_id', momentId),
     ).wait;
   }
 
@@ -106,6 +107,7 @@ class DepotPublicationSupabase implements DepotPublication {
     required Set<String> empreintes,
     required Set<String> amisTaguesIds,
     required Set<String> personnesAudienceIds,
+    RecetteAEcrire? recette,
   }) async {
     // Une ligne déjà écrite par un essai précédent est ignorée, pas
     // refusée.
@@ -136,6 +138,15 @@ class DepotPublicationSupabase implements DepotPublication {
           {'souvenir_id': momentId, 'profil_id': p},
       ], 'souvenir_id,profil_id'),
       ecrirePersonnesAudience(_client, momentId, personnesAudienceIds),
+      inserer('recettes', [
+        if (recette != null)
+          {
+            'souvenir_id': momentId,
+            'auteur_id': monId,
+            'texte': recette.texte,
+            'photo_url': recette.cheminPhoto,
+          },
+      ], 'souvenir_id'),
     ).wait;
   }
 

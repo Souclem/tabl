@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'parcours_simule.dart';
+import '../services/services_simules.dart';
 
 /// La file d'envoi, simulée : la publication réussit aussitôt.
 class _FauxEnvois implements EnvoiPublications {
@@ -90,8 +91,8 @@ void main() {
                 onPressed: () async {
                   resultat = await ParcoursCreation.ouvrir(
                     context,
-                    souvenirService: FauxSouvenirService(),
-                    abonnementService: FauxAbonnementService(),
+                    souvenirService: SouvenirServiceSimule(),
+                    abonnementService: AbonnementServiceSimule(),
                     camera: camera,
                     envois: envois,
                     rechercheLieuService: FausseRechercheLieu(),
@@ -136,13 +137,6 @@ void main() {
     return faits;
   }
 
-  /// Le parcours a rendu la main au Fil ; les transitions (en temps simulé)
-  /// se terminent ensuite.
-  Future<void> attendreRetourAuFil(WidgetTester tester) async {
-    await attendreJusque(tester, () => termine, attendu: 'le retour au Fil');
-    await attendre(tester, tours: 10);
-  }
-
   /// Une photo prise, puis « Continuer » (le restaurant est proposé d'après
   /// la position).
   Future<void> prendreUnePhotoEtContinuer(WidgetTester tester) async {
@@ -152,6 +146,95 @@ void main() {
     await attendreAffichage(tester, find.byType(EcranFinalisation));
     await attendreAffichage(tester, find.text('Le Comptoir'));
   }
+
+  /// Le brouillon retenu comme ouvert, une fois les écritures faites :
+  /// relu par petits tours jusqu'à valoir [attendu] (ou abandonné après
+  /// une seconde ; on rend alors ce qui est lu).
+  Future<BrouillonOuvert?> ouvertApres(
+    WidgetTester tester,
+    BrouillonOuvert? attendu,
+  ) async {
+    BrouillonOuvert? lu;
+    for (var i = 0; i < 40; i++) {
+      await attendre(tester, tours: 1);
+      // Relu par un autre accès : celui de l'écran a sa file à lui.
+      lu = await tester.runAsync<BrouillonOuvert?>(
+        () => BrouillonsLocaux(racine).brouillonOuvert(),
+      );
+      if (lu == attendu) break;
+    }
+    return lu;
+  }
+
+  /// Le parcours a rendu la main au Fil ; les transitions (en temps simulé)
+  /// se terminent ensuite.
+  Future<void> attendreRetourAuFil(WidgetTester tester) async {
+    await attendreJusque(tester, () => termine, attendu: 'le retour au Fil');
+    await attendre(tester, tours: 10);
+    // La dernière écriture du parcours : le brouillon n'est plus « ouvert ».
+    // Avant elle, la file de l'écran est occupée, et la lire hors du temps
+    // simulé (runAsync) l'attendrait sans fin.
+    await ouvertApres(tester, null);
+  }
+
+  group('brouillon ouvert', () {
+    testWidgets('la caméra puis la finalisation le retiennent ; « Plus '
+        'tard » le ferme', (tester) async {
+      await demarrer(tester);
+      await tester.tap(find.byType(DeclencheurCamera));
+      await attendreAffichage(tester, find.text('Continuer · 1'));
+      const camera = (brouillonId: 'id1', etape: EtapeCreation.camera);
+      expect(await ouvertApres(tester, camera), camera);
+
+      await tester.tap(find.text('Continuer · 1'));
+      await attendreAffichage(tester, find.byType(EcranFinalisation));
+      const finalisation = (
+        brouillonId: 'id1',
+        etape: EtapeCreation.finalisation,
+      );
+      expect(await ouvertApres(tester, finalisation), finalisation);
+
+      await tester.tap(find.text('Plus tard'));
+      await attendreRetourAuFil(tester);
+      expect(await ouvertApres(tester, null), isNull);
+    });
+
+    testWidgets('reprendre à la finalisation l\'ouvre directement', (
+      tester,
+    ) async {
+      final b = (await brouillonsEnCours(tester, ['Le Comptoir'])).single;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => ParcoursCreation.reprendre(
+                    context,
+                    brouillon: b,
+                    etape: EtapeCreation.finalisation,
+                    souvenirService: SouvenirServiceSimule(),
+                    abonnementService: AbonnementServiceSimule(),
+                    camera: camera,
+                    envois: envois,
+                    rechercheLieuService: FausseRechercheLieu(),
+                    positionService: PositionFixe(),
+                    maintenant: () => maintenant,
+                  ),
+                  child: const Text('Fil'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Fil'));
+      await attendreAffichage(tester, find.byType(EcranFinalisation));
+      expect(find.byType(EcranCamera), findsNothing);
+      expect(find.text('Le Comptoir'), findsWidgets);
+    });
+  });
 
   testWidgets('« + » ouvre la caméra', (tester) async {
     await demarrer(tester);

@@ -11,28 +11,9 @@ import 'package:app/ecrans/ecran_creer_instant.dart';
 import 'package:app/ecrans/ecran_feed.dart';
 import 'package:app/ecrans/ecran_profil_autre.dart';
 import 'package:app/ecrans/ecran_viewer_instants.dart';
+import '../services/services_simules.dart';
 
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
-  @override
-  Future<SouvenirFeed?> souvenir(String souvenirId) =>
-      throw UnimplementedError();
-  @override
-  Future<Set<String>> empreintesImportees() => throw UnimplementedError();
-  @override
-  Future<void> supprimer(String souvenirId) => throw UnimplementedError();
-  @override
-  Future<List<String>> ajouterSouvenir(NouveauSouvenir souvenir) =>
-      throw UnimplementedError();
-  @override
-  Future<List<SouvenirFeed>> mesMomentsAvec(String profilId) =>
-      throw UnimplementedError();
-  @override
-  Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId) async =>
-      [];
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   final List<(String, bool)> appelsEnvie = [];
 
   @override
@@ -69,69 +50,10 @@ class _FauxSouvenirService implements SouvenirService {
     if (erreurReaction) throw Exception('erreur réseau');
     appelsReaction.add((souvenirId, reagir));
   }
-
-  @override
-  Future<List<String>> publier({
-    required LieuRestaurant lieu,
-    required List<Uint8List> photos,
-    required Emotion emotion,
-    String? legende,
-    List<String> amisTaguesIds = const [],
-    List<String> impressions = const [],
-    String? boissonTexte,
-    Uint8List? boissonPhoto,
-    Map<String, int> notes = const {},
-    AudienceSouvenir audience = AudienceSouvenir.toutLeMonde,
-    List<String> empreintes = const [],
-  }) => throw UnimplementedError();
-
-  @override
-  Future<String> enregistrerBrouillon({
-    required LieuRestaurant lieu,
-    required Uint8List photo,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<({AudienceSouvenir audience, Set<String> amisTaguesIds})>
-  audienceActuelle(String souvenirId) => throw UnimplementedError();
-
-  @override
-  Future<List<String>> modifierAudience(
-    String souvenirId,
-    AudienceSouvenir audience,
-  ) => throw UnimplementedError();
-
-  @override
-  Future<List<Commentaire>> commentaires(String souvenirId) async => [];
-
-  @override
-  Future<void> commenter(
-    String souvenirId,
-    String texte, {
-    String? parentId,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<void> basculerJaimeCommentaire(
-    String commentaireId, {
-    required bool aimer,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<MomentModifiable> momentModifiable(String souvenirId) =>
-      throw UnimplementedError();
-
-  @override
-  Future<List<String>> modifier(String souvenirId, MomentModifiable moment) =>
-      throw UnimplementedError();
-
-  @override
-  Future<void> supprimerCommentaire(String commentaireId) =>
-      throw UnimplementedError();
 }
 
-/// Faux [AbonnementService] : aucune méthode n'est appelée tant qu'on ne
-/// tape pas sur "Trouver des personnes".
+/// Faux [NotificationService] : les notifications à montrer, et combien
+/// de fois on les a demandées.
 class _FauxNotificationService implements NotificationService {
   final List<NotificationTabl> notifications = [];
   int appels = 0;
@@ -147,7 +69,7 @@ class _FauxNotificationService implements NotificationService {
   Future<void> marquerVues(DateTime moment) async {}
 }
 
-class _FauxAbonnementService implements AbonnementService {
+class _FauxAbonnementService extends AbonnementServiceSimule {
   _FauxAbonnementService({
     this.abonnements = const [],
     this.suggestionsProposees = const [],
@@ -167,13 +89,6 @@ class _FauxAbonnementService implements AbonnementService {
   }
 
   @override
-  Future<CompteursProfil> compteurs(String profilId) =>
-      throw UnimplementedError();
-
-  @override
-  Future<String> definirPhotoProfil(Uint8List photo) =>
-      throw UnimplementedError();
-  @override
   Future<ProfilVisite> profil(String id) async => ProfilVisite(
     id: id,
     pseudo: 'martin',
@@ -187,41 +102,13 @@ class _FauxAbonnementService implements AbonnementService {
       (abonnes: <ProfilPublic>[], abonnements: abonnements);
 
   @override
-  Future<Set<String>> mesAbonnesIds() async => {};
-
-  @override
   Future<bool> monProfilEstPrive() async => true;
-
-  @override
-  Future<void> definirProfilPrive(bool prive) async {}
-
-  @override
-  Future<List<ProfilPublic>> rechercher(String requete) =>
-      throw UnimplementedError();
 
   @override
   Future<StatutAbonnement> suivre(String suiviId) async {
     suivis.add(suiviId);
     return StatutAbonnement.abonne;
   }
-
-  @override
-  Future<void> arreterDeSuivre(String suiviId) => throw UnimplementedError();
-
-  @override
-  Future<List<DemandeAbonnement>> demandesRecues() async => [];
-
-  @override
-  Future<void> accepterDemande(String suiveurId) => throw UnimplementedError();
-
-  @override
-  Future<void> refuserDemande(String suiveurId) => throw UnimplementedError();
-
-  @override
-  Future<int> nombreDemandesEnAttente() async => 0;
-
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => [];
 }
 
 class _FausseMemoireSuggestions implements MemoireSuggestions {
@@ -375,7 +262,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Votre feed est encore vide.'), findsOneWidget);
+    expect(find.text('Bientôt ici, des'), findsOneWidget);
     expect(find.text('Trouver des personnes'), findsOneWidget);
   });
 
@@ -392,6 +279,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // L'écran de test est petit : les débuts y défilent.
+    await tester.ensureVisible(find.text('Trouver des personnes'));
     await tester.tap(find.text('Trouver des personnes'));
     await tester.pumpAndSettle();
 
@@ -462,7 +351,7 @@ void main() {
     expect(find.byTooltip('Commenter'), findsOneWidget);
     // Jamais un chiffre brut mis en avant pour les réactions : une phrase.
     expect(find.text('Louise, Arthur et 1 autre ont aimé'), findsOneWidget);
-    expect(find.text('Votre feed est encore vide.'), findsNothing);
+    expect(find.text('Bientôt ici, des'), findsNothing);
     // Leurs têtes, à côté de la phrase.
     final bulles = tester.widget<TablBullesPersonnes>(
       find.byType(TablBullesPersonnes),
@@ -917,7 +806,9 @@ void main() {
           w is Container &&
           w.decoration is BoxDecoration &&
           (w.decoration! as BoxDecoration).shape == BoxShape.circle &&
-          (w.decoration! as BoxDecoration).color == TablTokens.primaire,
+          // La pastille de la cloche : un point d'accent (charte).
+          (w.decoration! as BoxDecoration).color ==
+              TablCouleurs.charte.accentTexte,
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -1039,7 +930,7 @@ void main() {
         memoire: _FausseMemoireSuggestions(DateTime.now()),
       );
 
-      expect(find.text('Votre feed est encore vide.'), findsOneWidget);
+      expect(find.text('Bientôt ici, des'), findsOneWidget);
       expect(find.text('Vous les connaissez peut-être'), findsOneWidget);
       expect(find.text('anna'), findsOneWidget);
     });

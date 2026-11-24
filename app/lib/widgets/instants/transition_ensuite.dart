@@ -23,6 +23,8 @@ class TablTransitionEnsuite extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Entre deux Instants (sous un `TablNuit`) : les couleurs de la nuit.
+    final c = TablCouleurs.of(context);
     return Center(
       child: GestureDetector(
         onTap: onContinuer,
@@ -32,30 +34,19 @@ class TablTransitionEnsuite extends StatelessWidget {
           children: [
             Text(
               'Ensuite',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.6),
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
+              style: c.detail.copyWith(fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: TablTokens.espaceS),
-            Text(
-              auteurPseudo,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            Text(auteurPseudo, style: c.lieuPhoto),
             const SizedBox(height: 2),
             Text(
               '$restaurantNom · $nombreInstants Instant${nombreInstants > 1 ? 's' : ''}',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.75)),
+              style: c.corps.copyWith(color: c.texteDoux),
             ),
             const SizedBox(height: TablTokens.espaceL),
             TextButton(
               onPressed: onFermer,
-              style: TextButton.styleFrom(foregroundColor: Colors.white70),
+              style: TextButton.styleFrom(foregroundColor: c.texteDoux),
               child: const Text('Fermer'),
             ),
           ],

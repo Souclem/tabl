@@ -154,6 +154,36 @@ void main() {
       expect(await app.file.lister(), isEmpty);
     });
 
+    test('la recette part avec un repas chez soi, jamais avec un '
+        'restaurant', () async {
+      Future<RecetteAEcrire?> envoyerAvecRecette(LieuRestaurant lieu) async {
+        final app = ouvrirApp();
+        final b = await brouillonPret(app.brouillons);
+        await app.brouillons.mettreAJour(
+          b.id,
+          (b) => b.copieAvec(lieu: () => lieu, recetteTexte: () => 'Tomates'),
+        );
+        await app.brouillons.photoRecette(b.id, octets(9));
+        expect((await app.envois.envoyer(b.id)).statut, StatutEnvoi.publie);
+        return depot.recettes[b.id];
+      }
+
+      final chezMoi = await envoyerAvecRecette(
+        const LieuRestaurant(
+          nom: 'Chez moi',
+          ville: '',
+          genre: GenreLieu.domicile,
+        ),
+      );
+      expect(chezMoi?.texte, 'Tomates');
+      expect(depot.fichiers[chezMoi?.cheminPhoto], isNotNull);
+
+      final resto = await envoyerAvecRecette(
+        const LieuRestaurant(nom: 'Chez Marcel', ville: 'Liège'),
+      );
+      expect(resto, isNull);
+    });
+
     test('la file est écrite avant le premier envoi', () async {
       final serveur = _DepotLent();
       final app = ouvrirApp(serveur);

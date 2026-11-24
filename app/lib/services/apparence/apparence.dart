@@ -1,10 +1,11 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Clair ou sombre : le thème de l'app suit ce réglage (voir `TablTheme`),
-/// sauf la Constellation, toujours de nuit.
+/// Clair ou sombre : le thème de l'app suit ce réglage (voir `TablTheme`) —
+/// le papier le jour, la nuit le soir. Ce qui est posé sur une photo, et la
+/// Constellation, restent de nuit dans les deux.
 enum Apparence {
   automatique('Automatique', 'Comme votre téléphone'),
-  clair('Clair', 'Fond ivoire'),
+  clair('Clair', 'Fond papier'),
   sombre('Sombre', 'Fond nuit');
 
   const Apparence(this.libelle, this.detail);

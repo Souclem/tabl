@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'profil_public.dart';
+import 'style_couverture.dart';
 import 'suggestion_ami.dart';
 
 /// Contrat du graphe social de Tabl.
@@ -67,6 +68,12 @@ abstract interface class AbonnementService {
   /// Remplace ma photo de profil (déjà recadrée, JPEG) ; retourne son
   /// adresse publique.
   Future<String> definirPhotoProfil(Uint8List photo);
+
+  /// Le style de couverture d'un profil (le mien compris).
+  Future<StyleCouverture> styleCouverture(String profilId);
+
+  /// Change le style de ma couverture.
+  Future<void> definirStyleCouverture(StyleCouverture style);
 
   /// Rend mon profil privé ou public. Passer en public accepte toutes
   /// les demandes en attente, comme Instagram : elles n'ont plus de

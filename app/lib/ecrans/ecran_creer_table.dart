@@ -96,7 +96,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                     onPresse: () => Navigator.of(context).pop(false),
                   ),
                   const SizedBox(width: TablTokens.espaceM),
-                  Text('Nouvelle Table', style: c.titre),
+                  Text('Nouvelle Table', style: c.titreEcran),
                 ],
               ),
             ),
@@ -117,7 +117,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                     indication: '☀️',
                   ),
                   const SizedBox(height: TablTokens.espaceL),
-                  Text('Membres', style: c.sousTitre),
+                  Text('Membres', style: c.titreFeuille),
                   const SizedBox(height: TablTokens.espaceS),
                   if (_chargementAmis)
                     Padding(
@@ -130,7 +130,6 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: c.primaire,
                           ),
                         ),
                       ),
@@ -138,7 +137,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                   else if (_amis.isEmpty)
                     Text(
                       'Suivez des personnes pour pouvoir les inviter.',
-                      style: c.legende.copyWith(color: c.texteDoux),
+                      style: c.detail.copyWith(color: c.texteDetail),
                     )
                   else
                     for (final ami in _amis)
@@ -152,7 +151,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                           }
                         }),
                         title: Text(ami.pseudo, style: c.corps),
-                        activeColor: c.primaire,
+                        activeColor: c.accent,
                         contentPadding: EdgeInsets.zero,
                         controlAffinity: ListTileControlAffinity.leading,
                       ),

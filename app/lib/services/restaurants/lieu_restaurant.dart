@@ -244,6 +244,11 @@ class LieuRestaurant {
   /// Hors restaurant : jamais localisé.
   bool get personnel => genre != GenreLieu.restaurant;
 
+  /// Un repas fait chez soi ou chez quelqu'un : on peut y joindre la
+  /// recette.
+  bool get accueilleUneRecette =>
+      genre == GenreLieu.domicile || genre == GenreLieu.chez;
+
   /// Tel que je le lis, moi qui publie : « Chez vous », « Chez Emma »,
   /// « Bibo ».
   String get libelle => libelleLieu(

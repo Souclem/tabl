@@ -6,6 +6,7 @@ import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_carte.dart';
 import 'package:app/ecrans/feuille_restaurant.dart';
+import '../services/services_simules.dart';
 
 /// Faux service : applique quelques filtres comme le ferait la base, et
 /// garde les recherches reçues pour vérifier que l'écran recharge.
@@ -32,6 +33,7 @@ class _FauxCarteService implements CarteService {
       for (final l in lieux)
         if (switch (mode) {
               ModeExplorer.envies => l.estEnvie,
+              ModeExplorer.mesAdresses ||
               ModeExplorer.maCarte => l.visiteParMoi,
               ModeExplorer.cercle => l.amis > 0,
             } &&
@@ -57,13 +59,7 @@ class _FauxCarteService implements CarteService {
   }
 }
 
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<void> ecarterSuggestion(String profilId) async {}
-
+class _FauxAbonnementService extends AbonnementServiceSimule {
   @override
   Future<({List<ProfilPublic> abonnes, List<ProfilPublic> abonnements})>
   abonnesEtAbonnements() async => (
@@ -72,9 +68,6 @@ class _FauxAbonnementService implements AbonnementService {
       ProfilPublic(id: 'emma', pseudo: 'Emma', statut: StatutAbonnement.abonne),
     ],
   );
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 /// Un restaurant où Emma est allée (à Liège, sauf [latitude] et
@@ -148,23 +141,13 @@ LieuCarte _lieu(
   ],
 );
 
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
-  @override
-  Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId) async =>
-      const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
 Future<_FauxCarteService> _ouvrir(
   WidgetTester tester,
   List<LieuCarte> lieux, {
   ValueChanged<bool>? onImmersion,
   SouvenirService? souvenirService,
+  FiltresCarte filtres = FiltresCarte.aucun,
+  ProfilPublic? personneFiltree,
 }) async {
   tester.view.physicalSize = const Size(1000, 2200);
   tester.view.devicePixelRatio = 1.0;
@@ -173,7 +156,7 @@ Future<_FauxCarteService> _ouvrir(
   final service = _FauxCarteService(lieux);
   await tester.pumpWidget(
     MaterialApp(
-      theme: TablTheme.sombre(),
+      theme: TablTheme.nuit(),
       home: EcranCarte(
         carteService: service,
         abonnementService: _FauxAbonnementService(),
@@ -181,6 +164,9 @@ Future<_FauxCarteService> _ouvrir(
         afficherCarte: false,
         onImmersion: onImmersion,
         souvenirService: souvenirService,
+        filtresInitiaux: filtres,
+        personneFiltree: personneFiltree,
+        estOnglet: personneFiltree == null,
       ),
     ),
   );
@@ -188,12 +174,11 @@ Future<_FauxCarteService> _ouvrir(
   return service;
 }
 
-/// L'en-tête et la barre de l'Explorer se voient (et se touchent).
+/// La barre du haut et la liste de l'Explorer se voient (et se touchent).
 bool _explorerVisible(WidgetTester tester) {
-  // Tous les fondus au-dessus de la barre : celui de l'Explorer (derrière
-  // la Constellation) et le sien (le temps qu'on déplace la carte).
+  // Le fondu de l'Explorer, derrière la Constellation.
   final fondus = find.ancestor(
-    of: find.byType(TablBarreExplorer),
+    of: find.byType(TablBarreHautExplorer),
     matching: find.byType(AnimatedOpacity),
   );
   return tester
@@ -201,11 +186,32 @@ bool _explorerVisible(WidgetTester tester) {
       .every((f) => f.opacity == 1);
 }
 
-/// Les noms des tuiles de la grille, dans l'ordre.
+/// L'adresse en avant, en tête de la liste.
+String? _enAvant(WidgetTester tester) => tester
+    .widgetList<TablCarteEnAvant>(find.byType(TablCarteEnAvant))
+    .firstOrNull
+    ?.nom;
+
+/// Les noms des tuiles, sous l'adresse en avant, dans l'ordre (même celles
+/// que la liste entrouverte cache encore).
 List<String> _tuiles(WidgetTester tester) => [
-  for (final t in tester.widgetList<TablTuileLieu>(find.byType(TablTuileLieu)))
+  for (final t in tester.widgetList<TablTuileLieu>(
+    find.byType(TablTuileLieu, skipOffstage: false),
+  ))
     t.nom,
 ];
+
+/// Toute la liste : l'adresse en avant, puis les tuiles.
+List<String> _liste(WidgetTester tester) => [
+  ?_enAvant(tester),
+  ..._tuiles(tester),
+];
+
+/// La liste, d'entrouverte à ouverte, d'un tap sur sa poignée.
+Future<void> _ouvrirListe(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel('Agrandir la liste'));
+  await tester.pumpAndSettle();
+}
 
 Future<void> _ouvrirFiltres(WidgetTester tester) async {
   await tester.tap(find.bySemanticsLabel(RegExp('^Filtres')));
@@ -228,20 +234,43 @@ Future<void> _voirLesAdresses(WidgetTester tester) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('en-tête et barre du bas : la ville, la Constellation, '
-      'rechercher, filtrer, carte ou grille', (tester) async {
+  testWidgets('la barre du haut : filtrer, rechercher, et les quatre vues ; '
+      'ni ville, ni compte, ni Carte | Grille', (tester) async {
     await _ouvrir(tester, [_lieu('Bibo'), _lieu('Le Campus')]);
 
-    // Trop loin pour une ville : tout le cercle.
-    expect(find.text('Votre cercle'), findsOneWidget);
-    expect(find.text('2 adresses connues par vos proches'), findsOneWidget);
-    expect(find.bySemanticsLabel('Constellation'), findsOneWidget);
-    for (final libelle in ['Rechercher', 'Filtres', 'Carte', 'Grille']) {
+    for (final libelle in [
+      'Rechercher',
+      'Filtres',
+      'Abonnements',
+      'Envies',
+      'Mes adresses',
+      'Constellation',
+    ]) {
       expect(find.bySemanticsLabel(libelle), findsOneWidget);
     }
-    // Plus de modes « Envies » ni « Le cercle » : le marque-page et les
-    // filtres s'en chargent.
-    expect(find.text('Envies'), findsNothing);
+    // On est toujours sur la carte, la liste par-dessus.
+    for (final libelle in ['Carte', 'Grille']) {
+      expect(find.bySemanticsLabel(libelle), findsNothing);
+    }
+    expect(find.text('Votre cercle'), findsNothing);
+    expect(find.text('2 adresses connues par vos proches'), findsNothing);
+  });
+
+  testWidgets('ouvert depuis un profil : filtré sur cette personne, nommée '
+      'même si je ne la suis pas', (tester) async {
+    final service = await _ouvrir(
+      tester,
+      [_lieu('Bibo')],
+      filtres: const FiltresCarte(personneId: 'lea-id'),
+      personneFiltree: const ProfilPublic(
+        id: 'lea-id',
+        pseudo: 'léa',
+        statut: StatutAbonnement.aucun,
+      ),
+    );
+    expect(service.recherches.last.personneId, 'lea-id');
+    expect(find.text('léa'), findsOneWidget);
+    expect(find.text('Une personne'), findsNothing);
   });
 
   testWidgets('tout est chargé d\'un coup, en mode « Le cercle »', (
@@ -254,8 +283,8 @@ void main() {
     expect(service.modes.single, ModeExplorer.cercle);
   });
 
-  testWidgets('la grille : des tuiles de la zone regardée, les plus '
-      'récentes d\'abord', (tester) async {
+  testWidgets('la liste : la plus récente en avant, sans photo, les autres '
+      'en tuiles', (tester) async {
     await _ouvrir(tester, [
       _lieu('Bibo', derniere: DateTime(2026, 8, 1)),
       _lieu('Le Campus', derniere: DateTime(2026, 10, 1), amis: 2),
@@ -263,12 +292,62 @@ void main() {
     ]);
 
     // « Récents » ; la zone regardée est la Belgique au départ.
-    expect(_tuiles(tester), ['Le Campus', 'Bibo']);
-    final campus = tester.widget<TablTuileLieu>(
-      find.byKey(const ValueKey('tuile-Le Campus')),
+    expect(_enAvant(tester), 'Le Campus');
+    expect(_tuiles(tester), ['Bibo']);
+    final campus = tester.widget<TablCarteEnAvant>(
+      find.byType(TablCarteEnAvant),
     );
     expect(campus.visages.map((v) => v.pseudo), ['Emma', 'Martin']);
-    expect(campus.genre, GenreTuile.cercle);
+    expect(campus.signal, 'Emma et Martin la connaissent');
+    // Un restaurant n'a pas de photo.
+    expect(find.byType(Image), findsNothing);
+    expect(
+      tester
+          .widget<TablTuileLieu>(find.byKey(const ValueKey('tuile-Bibo')))
+          .genre,
+      GenreTuile.cercle,
+    );
+  });
+
+  testWidgets('toucher une tuile la fait monter en tête ; la liste reste '
+      'ouverte', (tester) async {
+    await _ouvrir(tester, [
+      _lieu('Bibo', derniere: DateTime(2026, 10, 1)),
+      _lieu('Le Campus', derniere: DateTime(2026, 8, 1)),
+    ]);
+    expect(_liste(tester), ['Bibo', 'Le Campus']);
+
+    await _ouvrirListe(tester);
+    await tester.tap(find.byKey(const ValueKey('tuile-Le Campus')));
+    await tester.pumpAndSettle();
+
+    expect(_liste(tester), ['Le Campus', 'Bibo']);
+    expect(find.bySemanticsLabel('Rabaisser la liste'), findsOneWidget);
+  });
+
+  testWidgets('glisser l\'adresse en avant de côté passe à la suivante, '
+      'et boucle', (tester) async {
+    await _ouvrir(tester, [
+      _lieu('Bibo', derniere: DateTime(2026, 10, 1)),
+      _lieu('Le Campus', derniere: DateTime(2026, 8, 1)),
+      _lieu('Mamma', derniere: DateTime(2026, 6, 1)),
+    ]);
+    Future<void> glisser(double dx) async {
+      await tester.fling(find.byType(TablCarteEnAvant), Offset(dx, 0), 1500);
+      await tester.pumpAndSettle();
+    }
+
+    expect(_enAvant(tester), 'Bibo');
+    await glisser(-300);
+    expect(_liste(tester), ['Le Campus', 'Bibo', 'Mamma']);
+    await glisser(-300);
+    expect(_enAvant(tester), 'Mamma');
+    // Après la dernière, la première.
+    await glisser(-300);
+    expect(_enAvant(tester), 'Bibo');
+    // Avant la première, la dernière.
+    await glisser(300);
+    expect(_enAvant(tester), 'Mamma');
   });
 
   testWidgets('les tris : « Ils y retournent » d\'abord ceux qui reviennent', (
@@ -278,9 +357,11 @@ void main() {
       _lieu('Bibo', derniere: DateTime(2026, 10, 1)),
       _lieu('Le Campus', revenants: 2, derniere: DateTime(2026, 1, 1)),
     ]);
-    expect(_tuiles(tester).first, 'Bibo');
+    expect(_enAvant(tester), 'Bibo');
 
-    // Le tri se choisit dans le menu « Trié par ».
+    // Le tri se choisit dans le menu « Trié par », liste ouverte.
+    expect(find.text('Trié par '), findsNothing);
+    await _ouvrirListe(tester);
     expect(find.text('Ils y retournent'), findsNothing);
     await tester.tap(find.text('Trié par '));
     await tester.pumpAndSettle();
@@ -289,14 +370,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Ils y retournent'), findsOneWidget);
-    expect(_tuiles(tester).first, 'Le Campus');
-    // Ils y retournent : la tuile est braise.
-    expect(
-      tester
-          .widget<TablTuileLieu>(find.byKey(const ValueKey('tuile-Le Campus')))
-          .genre,
-      GenreTuile.retour,
-    );
+    expect(_liste(tester), ['Le Campus', 'Bibo']);
   });
 
   testWidgets('« Rechercher » : un endroit d\'abord, et l\'Explorer s\'y '
@@ -310,12 +384,15 @@ void main() {
         longitude: 2.35,
       ),
     ]);
-    expect(_tuiles(tester), ['Bibo']);
+    expect(_liste(tester), ['Bibo']);
 
     await tester.tap(find.bySemanticsLabel('Rechercher'));
     await tester.pumpAndSettle();
+    // La recherche s'est allongée (dans l'Explorer, dessous, comme sur sa
+    // page) : la Constellation n'est plus qu'un rond, qui la referme.
+    expect(find.bySemanticsLabel('Fermer la recherche'), findsWidgets);
     // Sans rien taper : les villes de mon cercle.
-    expect(find.text('Là où votre cercle a des adresses'), findsOneWidget);
+    expect(find.text('LÀ OÙ VOTRE CERCLE A DES ADRESSES'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'par');
     await tester.pump(const Duration(milliseconds: 350));
@@ -330,11 +407,69 @@ void main() {
     expect(find.text('Parme'), findsOneWidget);
     expect(find.text('Île-de-France, France'), findsNothing);
 
-    // Paris, ville du cercle, d'abord : la grille s'y rend.
+    // Paris, ville du cercle, d'abord : la liste s'y rend.
     await tester.tap(find.text('Paris').first);
     await tester.pumpAndSettle();
-    expect(_tuiles(tester), ['Le Comptoir Paris']);
+    expect(_liste(tester), ['Le Comptoir Paris']);
+    // La Constellation a repris sa place.
+    expect(find.bySemanticsLabel('Constellation'), findsOneWidget);
   });
+
+  testWidgets('l\'étincelle de la Constellation referme la recherche', (
+    tester,
+  ) async {
+    await _ouvrir(tester, [_lieu('Bibo')]);
+    await tester.tap(find.bySemanticsLabel('Rechercher'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Fermer la recherche').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.bySemanticsLabel('Constellation'), findsOneWidget);
+    // Rien n'a changé : on n'est pas entré dans la Constellation.
+    expect(_explorerVisible(tester), isTrue);
+  });
+
+  testWidgets('la loupe de la recherche ouverte la referme', (tester) async {
+    await _ouvrir(tester, [_lieu('Bibo')]);
+    await tester.tap(find.bySemanticsLabel('Rechercher'));
+    await tester.pumpAndSettle();
+
+    // La loupe : le plus à gauche des « Fermer la recherche ».
+    final fermer = find.bySemanticsLabel('Fermer la recherche');
+    final loupe = tester
+        .elementList(fermer)
+        .map((e) => tester.getRect(find.byElementPredicate((x) => x == e)))
+        .reduce((a, b) => a.left <= b.left ? a : b);
+    await tester.tapAt(loupe.center);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(_explorerVisible(tester), isTrue);
+  });
+
+  testWidgets(
+    'glisser vers le haut referme la recherche',
+    (tester) async {
+      await _ouvrir(tester, [_lieu('Bibo')]);
+      await tester.tap(find.bySemanticsLabel('Rechercher'));
+      await tester.pumpAndSettle();
+
+      // Vers le bas, elle reste.
+      await tester.drag(find.byType(ListView).last, const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+
+      await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(_explorerVisible(tester), isTrue);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 
   testWidgets('« Rechercher » : une rue où personne n\'est allé recule '
       'jusqu\'aux adresses les plus proches', (tester) async {
@@ -352,7 +487,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Rien dans la rue même : Bibo, à 2 km, se montre ; Paris, non.
-    expect(_tuiles(tester), ['Bibo']);
+    expect(_liste(tester), ['Bibo']);
   });
 
   testWidgets('« Rechercher » : les restaurants de ce nom, sur demande', (
@@ -373,9 +508,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Ailleurs'), findsOneWidget);
+    expect(find.text('AILLEURS'), findsOneWidget);
     expect(find.text('Le Comptoir Paris'), findsOneWidget);
-    expect(find.text('Restaurants de votre cercle'), findsNothing);
+    expect(find.text('RESTAURANTS DE VOTRE CERCLE'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pumpAndSettle();
@@ -405,13 +540,13 @@ void main() {
 
     expect(service.recherches.last.coupsDeCoeur, isTrue);
     expect(find.bySemanticsLabel('Filtres, 1 actifs'), findsOneWidget);
-    expect(find.text('Bibo'), findsNothing);
+    expect(_liste(tester), ['Le Campus']);
 
     // La puce retire le filtre.
     await tester.tap(find.bySemanticsLabel('Retirer le filtre Coups de cœur'));
     await tester.pumpAndSettle();
     expect(service.recherches.last.coupsDeCoeur, isFalse);
-    expect(find.text('Bibo'), findsOneWidget);
+    expect(_liste(tester), contains('Bibo'));
   });
 
   testWidgets('filtre « Personnes » : la personne part à la base', (
@@ -453,23 +588,30 @@ void main() {
     );
   });
 
-  testWidgets('le marque-page d\'une tuile garde l\'adresse pour plus tard', (
-    tester,
-  ) async {
-    final service = await _ouvrir(tester, [_lieu('Bibo')]);
+  testWidgets('le marque-page garde l\'adresse pour plus tard : celle en '
+      'avant, comme une tuile', (tester) async {
+    final service = await _ouvrir(tester, [
+      _lieu('Bibo', derniere: DateTime(2026, 10, 1)),
+      _lieu('Le Campus', derniere: DateTime(2026, 8, 1)),
+    ]);
 
+    await tester.tap(find.bySemanticsLabel('Garder pour plus tard'));
+    await tester.pumpAndSettle();
+    expect(service.envies.single, (id: 'Bibo', envie: true));
+
+    await _ouvrirListe(tester);
     await tester.tap(find.byTooltip('Garder pour plus tard'));
     await tester.pumpAndSettle();
-
-    expect(service.envies.single.envie, isTrue);
+    expect(service.envies.last, (id: 'Le Campus', envie: true));
   });
 
   testWidgets(
-    'une tuile ouvre la fiche, posée sur l\'Explorer sans le cacher',
+    'l\'adresse en avant ouvre la fiche, posée sur l\'Explorer sans le '
+    'cacher',
     (tester) async {
       await _ouvrir(tester, [
         _lieu('Bibo'),
-      ], souvenirService: _FauxSouvenirService());
+      ], souvenirService: SouvenirServiceSimule());
 
       await tester.tap(find.text('Bibo'));
       await tester.pumpAndSettle();
@@ -524,14 +666,14 @@ void main() {
     expect(immersions, [true]);
     expect(find.byType(TablCielConstellation), findsOneWidget);
     expect(find.text('2 tables · 8 repas · 2 villes'), findsOneWidget);
-    // Plus de recherche, de filtres ni de vue à choisir : l'Explorer s'est
-    // effacé derrière le ciel.
+    // Plus de recherche, de filtres ni de liste : l'Explorer s'est effacé
+    // derrière le ciel.
     expect(_explorerVisible(tester), isFalse);
     // Retenue pour la prochaine ouverture.
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('explorer_mode'), 'maCarte');
 
-    // Celui du ciel (celui de l'Explorer, effacé, est derrière).
+    // Celui du ciel.
     await tester.tap(find.byType(TablBoutonConstellation).last);
     await tester.pumpAndSettle();
     expect(immersions, [true, false]);
@@ -539,10 +681,60 @@ void main() {
     expect(_explorerVisible(tester), isTrue);
   });
 
-  testWidgets('« Où cherchez-vous ? » : les villes du cercle', (tester) async {
+  testWidgets('les vues de la barre du haut : Envies et Mes adresses '
+      'restent sur la carte ; sortir de la Constellation ramène à la vue '
+      'd\'avant', (tester) async {
+    final immersions = <bool>[];
+    final service = await _ouvrir(tester, [
+      _lieu('Bibo', envie: true),
+      LieuCarte(
+        restaurantId: 'r1',
+        nom: 'Le Comptoir',
+        ville: 'Liège',
+        latitude: 50.64,
+        longitude: 5.57,
+        visiteParMoi: true,
+        mesVisites: 2,
+        maPremiereVisite: DateTime(2025, 1, 1),
+        maDerniereVisite: DateTime(2026, 8, 1),
+      ),
+    ], onImmersion: immersions.add);
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.tap(find.bySemanticsLabel('Envies'));
+    await tester.pumpAndSettle();
+    expect(service.modes.last, ModeExplorer.envies);
+    expect(prefs.getString('explorer_mode'), 'envies');
+    expect(_explorerVisible(tester), isTrue);
+
+    await tester.tap(find.bySemanticsLabel('Mes adresses'));
+    await tester.pumpAndSettle();
+    expect(service.modes.last, ModeExplorer.mesAdresses);
+    // Sur la carte, pas dans le ciel.
+    expect(find.byType(TablCielConstellation), findsNothing);
+    expect(_explorerVisible(tester), isTrue);
+    expect(immersions, isEmpty);
+
+    await tester.tap(find.bySemanticsLabel('Constellation'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TablCielConstellation), findsOneWidget);
+    await tester.tap(find.byType(TablBoutonConstellation).last);
+    await tester.pumpAndSettle();
+    expect(service.modes.last, ModeExplorer.mesAdresses);
+    expect(immersions, [true, false]);
+  });
+
+  testWidgets('la vue choisie est retenue pour la prochaine ouverture', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'explorer_mode': 'envies'});
+    final service = await _ouvrir(tester, [_lieu('Bibo', envie: true)]);
+    expect(service.modes.single, ModeExplorer.envies);
+  });
+
+  testWidgets('rien ici mais ailleurs : la liste le dit, et « Voir mes '
+      'villes » y emmène', (tester) async {
     await _ouvrir(tester, [
-      _lieu('Bibo'),
-      _lieu('Le Campus'),
       _lieu(
         'Le Comptoir Paris',
         ville: 'Paris',
@@ -550,17 +742,15 @@ void main() {
         longitude: 2.35,
       ),
     ]);
+    expect(_enAvant(tester), isNull);
 
-    await tester.tap(find.bySemanticsLabel(RegExp('Changer de ville')));
+    await tester.tap(find.text('Voir mes villes'));
     await tester.pumpAndSettle();
     expect(find.text('OÙ CHERCHEZ-VOUS ?'), findsOneWidget);
-    expect(find.text('2 adresses connues par vos proches'), findsWidgets);
 
     await tester.tap(find.text('Paris'));
     await tester.pumpAndSettle();
-
-    expect(find.text('Paris'), findsOneWidget);
-    expect(find.text('1 adresse connue par vos proches'), findsOneWidget);
+    expect(_liste(tester), ['Le Comptoir Paris']);
   });
 
   testWidgets('« Fermer » renonce : rien ne change', (tester) async {
@@ -595,32 +785,29 @@ void main() {
     expect(find.text('Déjeuner'), findsOneWidget);
   });
 
-  testWidgets('charte « verre » : même réglé en clair, l\'Explorer est de '
-      'nuit', (tester) async {
+  testWidgets('l\'Explorer suit la charte ; la Constellation, un ciel, est '
+      'de nuit', (tester) async {
     tester.view.physicalSize = const Size(1000, 2200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      TablApparence(
-        reglage: ValueNotifier(Apparence.clair),
-        child: MaterialApp(
-          theme: TablTheme.sombre(),
-          home: EcranCarte(
-            carteService: _FauxCarteService([_lieu('Bibo')]),
-            abonnementService: _FauxAbonnementService(),
-            afficherCarte: false,
-          ),
+      MaterialApp(
+        theme: TablTheme.charte(),
+        home: EcranCarte(
+          carteService: _FauxCarteService([_lieu('Bibo')]),
+          abonnementService: _FauxAbonnementService(),
+          afficherCarte: false,
         ),
       ),
     );
     await tester.pumpAndSettle();
     Color fond() =>
         tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor!;
-    expect(fond(), PaletteExplorer.sombre.fond);
+    expect(fond(), PaletteExplorer.charte.fond);
 
     await tester.tap(find.bySemanticsLabel('Constellation'));
     await tester.pumpAndSettle();
-    expect(fond(), PaletteExplorer.sombre.fond);
+    expect(fond(), PaletteExplorer.nuit.fond);
   });
 }

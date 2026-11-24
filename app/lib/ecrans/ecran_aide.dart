@@ -115,7 +115,7 @@ class _EcranAideState extends State<EcranAide> {
 
   Widget _formulaire() {
     final c = TablCouleurs.of(context);
-    const marge = TablTokens.espaceL - 4;
+    const marge = TablTokens.margeFeuille;
     return Column(
       key: const ValueKey('formulaire'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,7 +131,7 @@ class _EcranAideState extends State<EcranAide> {
             children: [
               TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
               const SizedBox(width: TablTokens.espaceM),
-              Text('Aide et contact', style: c.titre),
+              Text('Aide et contact', style: c.titreEcran),
             ],
           ),
         ),
@@ -145,14 +145,11 @@ class _EcranAideState extends State<EcranAide> {
               TablTokens.espaceL,
             ),
             children: [
-              Text(
-                'Un souci, une idée ?',
-                style: c.titreAffichage.copyWith(fontSize: 28),
-              ),
+              Text('Un souci, une idée ?', style: c.titreEcran),
               const SizedBox(height: TablTokens.espaceS),
               Text(
                 'Écris-nous : toute l’équipe lit chaque message.',
-                style: c.corps.copyWith(color: c.texteDoux),
+                style: c.corps.copyWith(color: c.texteDetail),
               ),
               const SizedBox(height: TablTokens.espaceL),
               const TablTitreSection(texte: 'De quoi s’agit-il ?'),
@@ -177,19 +174,19 @@ class _EcranAideState extends State<EcranAide> {
                 maxLength: longueurMaxRetour,
                 textCapitalization: TextCapitalization.sentences,
                 style: c.corps,
-                cursorColor: c.primaire,
+                cursorColor: c.accent,
                 decoration: InputDecoration(
                   hintText:
                       _type?.invite ??
                       'Choisis d’abord de quoi il s’agit, puis raconte-nous.',
                   hintMaxLines: 3,
-                  hintStyle: c.corps.copyWith(color: c.texteDoux),
-                  counterStyle: c.legende.copyWith(fontSize: 12),
+                  hintStyle: c.corps.copyWith(color: c.texteDetail),
+                  counterStyle: c.petit,
                   filled: true,
-                  fillColor: c.surfaceBasse,
+                  fillColor: c.pleinBas,
                   contentPadding: const EdgeInsets.all(TablTokens.espaceM),
-                  enabledBorder: _bord(c.bordure),
-                  focusedBorder: _bord(c.primaire.withValues(alpha: 0.6)),
+                  enabledBorder: _bord(c.trait),
+                  focusedBorder: _bord(c.accent.withValues(alpha: 0.6)),
                 ),
               ),
               const SizedBox(height: TablTokens.espaceM),
@@ -197,7 +194,7 @@ class _EcranAideState extends State<EcranAide> {
               Text(
                 'Facultatif, $nombreMaxCaptures au plus. Pour un bug, une '
                 'capture vaut souvent mieux qu’un long texte.',
-                style: c.legende,
+                style: c.detail,
               ),
               const SizedBox(height: 12),
               TablVignettesCaptures(

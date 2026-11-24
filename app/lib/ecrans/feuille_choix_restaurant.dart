@@ -29,7 +29,7 @@ Future<LieuRestaurant?> choisirRestaurant(
   return showModalBottomSheet<LieuRestaurant>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: c.surface,
+    backgroundColor: c.plein,
     showDragHandle: true,
     builder: (_) => _FeuilleRestaurant(
       rechercheLieuService: rechercheLieuService,
@@ -257,18 +257,15 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceL - 4,
+                TablTokens.margeFeuille,
                 0,
-                TablTokens.espaceL - 4,
+                TablTokens.margeFeuille,
                 TablTokens.espaceM,
               ),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Quel restaurant ?',
-                      style: c.titreAffichage.copyWith(fontSize: 26),
-                    ),
+                    child: Text('Quel restaurant ?', style: c.titreEcran),
                   ),
                   if (!_aLaMain && !_nouveauLieuPersonnel)
                     TablSegmentModeCarte(
@@ -300,9 +297,9 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
   Widget _vueALaMain() {
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         0,
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         TablTokens.espaceL,
       ),
       children: [
@@ -326,7 +323,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
           _epingle == null
               ? 'Facultatif : sans épingle, il n\'apparaît sur aucune carte.'
               : 'Ce lieu sera visible sur la carte par vos abonnés.',
-          style: TablCouleurs.of(context).legende.copyWith(fontSize: 13),
+          style: TablCouleurs.of(context).detail,
         ),
         Wrap(
           children: [
@@ -353,9 +350,9 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
     final c = TablCouleurs.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         0,
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         TablTokens.espaceL,
       ),
       children: [
@@ -367,7 +364,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
               child: Icon(
                 Icons.lock_outline_rounded,
                 size: 15,
-                color: c.texteDoux,
+                color: c.texteDetail,
               ),
             ),
             const SizedBox(width: TablTokens.espaceS),
@@ -376,7 +373,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
                 'Un lieu à vous, comme « Chez mes parents ». Seul son nom '
                 'apparaît sur vos souvenirs : jamais d\'adresse ni de '
                 'position, et personne d\'autre ne le retrouve.',
-                style: c.legende.copyWith(fontSize: 13),
+                style: c.detail,
               ),
             ),
           ],
@@ -408,14 +405,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
         : _mesLieux;
     Widget section(String titre) => Padding(
       padding: const EdgeInsets.only(top: TablTokens.espaceM),
-      child: Text(
-        titre,
-        style: c.legende.copyWith(
-          fontSize: 11,
-          letterSpacing: 1.6,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+      child: Text(titre, style: c.rubrique),
     );
     Widget ligne(LieuRestaurant lieu) => TablLigneSuggestionLieu(
       nom: lieu.nom,
@@ -425,9 +415,9 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         0,
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         TablTokens.espaceL,
       ),
       children: [
@@ -444,7 +434,6 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
         if (rechercheEnCours)
           LinearProgressIndicator(
             minHeight: 2,
-            color: c.primaire,
             backgroundColor: Colors.transparent,
           ),
         if (aCherche && mesLieux.isNotEmpty) ...[
@@ -456,7 +445,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
           if (!rechercheEnCours && suggestions.isEmpty && mesLieux.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: TablTokens.espaceM),
-              child: Text('Aucun restaurant trouvé.', style: c.legende),
+              child: Text('Aucun restaurant trouvé.', style: c.detail),
             ),
         ] else
           for (var i = 0; i < widget.prochesParEndroit.length; i++)
@@ -577,7 +566,7 @@ Future<Coordonnees?> placerEpingle(
   return showModalBottomSheet<Coordonnees>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: c.surface,
+    backgroundColor: c.plein,
     showDragHandle: true,
     builder: (contexteFeuille) {
       return SizedBox(

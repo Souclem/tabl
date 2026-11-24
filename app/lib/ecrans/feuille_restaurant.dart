@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
@@ -214,26 +213,12 @@ class _FicheRestaurantState extends State<FicheRestaurant>
   /// Pont 16, Liège »).
   String get _adresse => widget.sousTitre.split(' · ').last;
 
-  Uri? get _lienItineraire => lienItineraire(
+  Uri? get _lienItineraire => lienItineraireIci(
     latitude: widget.latitude,
     longitude: widget.longitude,
     nom: widget.nom,
     adresse: _adresse,
-    pourApple:
-        defaultTargetPlatform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.macOS,
   );
-
-  Future<void> _itineraire(Uri lien) async {
-    try {
-      if (await ouvrirItineraire(lien)) return;
-    } catch (e) {
-      debugPrint('FicheRestaurant: itinéraire : $e');
-    }
-    if (mounted) {
-      afficherMessage(context, 'Impossible d\'ouvrir l\'application de plans.');
-    }
-  }
 
   Future<void> _proposer() async {
     final c = TablCouleurs.of(context);
@@ -241,26 +226,23 @@ class _FicheRestaurantState extends State<FicheRestaurant>
     if (service == null || _tables.isEmpty) return;
     final table = await showModalBottomSheet<ResumeTable>(
       context: context,
-      backgroundColor: TablCouleurs.of(context).surfaceBasse,
+      backgroundColor: TablCouleurs.of(context).pleinBas,
       showDragHandle: true,
       builder: (contexte) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(
-            TablTokens.espaceL - 4,
+            TablTokens.margeFeuille,
             0,
-            TablTokens.espaceL - 4,
+            TablTokens.margeFeuille,
             TablTokens.espaceM,
           ),
           children: [
-            Text(
-              'Proposer ${widget.nom}',
-              style: c.titreAffichage.copyWith(fontSize: 24),
-            ),
+            Text('Proposer ${widget.nom}', style: c.titreEcran),
             const SizedBox(height: 4),
             Text(
               'À quelle Table ? Elle répondra GO ou non, puis on trouvera la date.',
-              style: c.legende,
+              style: c.detail,
             ),
             const SizedBox(height: TablTokens.espaceM),
             for (final t in _tables)
@@ -271,7 +253,10 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                   style: const TextStyle(fontSize: 22),
                 ),
                 title: Text(t.nom, style: c.corps),
-                trailing: Icon(Icons.chevron_right_rounded, color: c.texteDoux),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  color: c.texteDetail,
+                ),
                 onTap: () => Navigator.of(contexte).pop(t),
               ),
           ],
@@ -304,19 +289,19 @@ class _FicheRestaurantState extends State<FicheRestaurant>
     final c = TablCouleurs.of(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: TablCouleurs.of(context).surfaceBasse,
+      backgroundColor: TablCouleurs.of(context).pleinBas,
       showDragHandle: true,
       builder: (contexte) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(
-            TablTokens.espaceL - 4,
+            TablTokens.margeFeuille,
             0,
-            TablTokens.espaceL - 4,
+            TablTokens.margeFeuille,
             TablTokens.espaceM,
           ),
           children: [
-            Text(titre, style: c.titreAffichage.copyWith(fontSize: 24)),
+            Text(titre, style: c.titreEcran),
             const SizedBox(height: TablTokens.espaceS),
             for (final p in proches)
               ListTile(
@@ -329,7 +314,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                 title: Text(p.pseudo, style: c.corps),
                 subtitle: Text(
                   p.fois == 1 ? 'Une fois' : '${p.fois} fois',
-                  style: c.legende,
+                  style: c.detail,
                 ),
                 onTap: abonnementService == null
                     ? null
@@ -434,7 +419,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
           ),
           Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: TablTokens.espaceL - 4,
+              horizontal: TablTokens.margeFeuille,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -448,7 +433,9 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                   onYVa: widget.tableService != null && _tables.isNotEmpty
                       ? _proposer
                       : null,
-                  onItineraire: lien == null ? null : () => _itineraire(lien),
+                  onItineraire: lien == null
+                      ? null
+                      : () => allerAuRestaurant(context, lien),
                 ),
                 if (actions.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -460,9 +447,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                 else if (_chargement)
                   Padding(
                     padding: EdgeInsets.all(TablTokens.espaceXl),
-                    child: Center(
-                      child: CircularProgressIndicator(color: c.primaire),
-                    ),
+                    child: Center(child: CircularProgressIndicator()),
                   )
                 else if (r.estVide)
                   const _Message(
@@ -565,8 +550,21 @@ class _Message extends StatelessWidget {
       child: Text(
         texte,
         textAlign: TextAlign.center,
-        style: c.titreAffichage.copyWith(fontSize: 19, height: 1.35),
+        style: c.lieuPhoto.copyWith(height: 1.35),
       ),
     );
+  }
+}
+
+/// « Itinéraire » : l'application de plans s'ouvre vers [lien] ; si le
+/// téléphone ne peut pas, on le dit. Pour la fiche et l'Explorer.
+Future<void> allerAuRestaurant(BuildContext context, Uri lien) async {
+  try {
+    if (await ouvrirItineraire(lien)) return;
+  } catch (e) {
+    debugPrint('Itinéraire : $e');
+  }
+  if (context.mounted) {
+    afficherMessage(context, 'Impossible d\'ouvrir l\'application de plans.');
   }
 }

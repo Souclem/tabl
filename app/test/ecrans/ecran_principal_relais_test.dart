@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/services/services.dart';
@@ -5,32 +8,12 @@ import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_feed.dart';
 import 'package:app/ecrans/ecran_principal.dart';
-
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<int> nombreDemandesEnAttente() async => 0;
-
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
-class _FauxAuthService implements AuthService {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
+import 'package:app/navigation/fournisseur_services.dart';
+import '../services/services_simules.dart';
 
 /// Le Fil : ce que le serveur rend change quand [publie] passe à vrai, et
 /// [appelsFeed] compte les chargements.
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   int appelsFeed = 0;
   bool publie = false;
 
@@ -42,12 +25,6 @@ class _FauxSouvenirService implements SouvenirService {
       _moment('1', 'Le Comptoir'),
     ];
   }
-
-  @override
-  Future<List<SouvenirFeed>> souvenirsDe(String auteurId) async => [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 SouvenirFeed _moment(String id, String restaurantNom) => SouvenirFeed(
@@ -64,6 +41,21 @@ SouvenirFeed _moment(String id, String restaurantNom) => SouvenirFeed(
   nombreCommentaires: 0,
   auteurId: 'martin-id',
 );
+
+/// La file d'envoi, sur de vrais brouillons du téléphone (dossier
+/// temporaire) ; rien n'attend d'être envoyé.
+class _Envois implements EnvoiPublications {
+  _Envois(this.brouillons);
+
+  @override
+  final BrouillonsLocaux brouillons;
+
+  @override
+  Future<List<EnvoiPublication>> enAttenteDEnvoi() async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
 
 void main() {
   late _FauxSouvenirService souvenirs;
@@ -83,25 +75,98 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      MaterialApp(
-        home: EcranPrincipal(
-          authService: _FauxAuthService(),
-          abonnementService: _FauxAbonnementService(),
-          souvenirService: souvenirs,
-          utilisateur: const Utilisateur(
-            id: 'moi',
-            email: 'moi@exemple.com',
-            pseudo: 'moi',
+      FournisseurServices(
+        services: ServicesSimules(souvenirs: souvenirs),
+        child: MaterialApp(
+          home: EcranPrincipal(
+            utilisateur: const Utilisateur(
+              id: 'moi',
+              email: 'moi@exemple.com',
+              pseudo: 'moi',
+            ),
+            ouvrirParcours: (_) async {
+              parcoursOuverts++;
+              return resultatDuParcours;
+            },
           ),
-          ouvrirParcours: (_) async {
-            parcoursOuverts++;
-            return resultatDuParcours;
-          },
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  group('brouillon ouvert', () {
+    late Directory racine;
+    late BrouillonsLocaux brouillons;
+
+    setUp(() {
+      racine = Directory.systemTemp.createTempSync('principal_brouillons');
+      brouillons = BrouillonsLocaux(racine);
+    });
+    tearDown(() => racine.deleteSync(recursive: true));
+
+    Future<void> lancer(WidgetTester tester) async {
+      await tester.pumpWidget(
+        FournisseurServices(
+          services: ServicesSimules(
+            souvenirs: souvenirs,
+            envois: _Envois(brouillons),
+          ),
+          child: MaterialApp(
+            home: EcranPrincipal(
+              utilisateur: const Utilisateur(
+                id: 'moi',
+                email: 'moi@exemple.com',
+                pseudo: 'moi',
+              ),
+              ouvrirParcours: (_) async {
+                parcoursOuverts++;
+                return null;
+              },
+            ),
+          ),
+        ),
+      );
+      // Les brouillons se lisent sur le disque : du vrai temps.
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    Future<Brouillon> unBrouillon(WidgetTester tester) async =>
+        (await tester.runAsync(
+          () => brouillons.ajouterPhoto(
+            octets: Uint8List.fromList([1, 2, 3]),
+            priseLe: DateTime(2026, 11, 17, 12),
+          ),
+        ))!;
+
+    testWidgets('fermée en plein parcours, l\'app s\'ouvre sur ce '
+        'brouillon', (tester) async {
+      final b = await unBrouillon(tester);
+      await tester.runAsync(
+        () => brouillons.marquerOuvert(b.id, EtapeCreation.finalisation),
+      );
+      await lancer(tester);
+      expect(parcoursOuverts, 1);
+    });
+
+    testWidgets('sinon elle s\'ouvre normalement ; un point sur « + » dit '
+        'qu\'un brouillon attend', (tester) async {
+      await unBrouillon(tester);
+      final semantique = tester.ensureSemantics();
+      await lancer(tester);
+      expect(parcoursOuverts, 0);
+      expect(
+        find.bySemanticsLabel('Publier un moment, un brouillon à terminer'),
+        findsOneWidget,
+      );
+      semantique.dispose();
+    });
+  });
 
   int ongletAffiche(WidgetTester tester) =>
       tester.widget<IndexedStack>(find.byType(IndexedStack).first).index!;

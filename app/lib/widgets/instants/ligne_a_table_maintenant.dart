@@ -32,11 +32,11 @@ class TablLigneATableMaintenant extends StatelessWidget {
       onTap: onTap,
       leading: CircleAvatar(
         radius: 18,
-        backgroundColor: c.primaire.withValues(alpha: nonVu ? 0.85 : 0.4),
+        backgroundColor: c.accent.withValues(alpha: nonVu ? 0.85 : 0.4),
         child: Text(
           initiale,
-          style: c.legende.copyWith(
-            color: c.texteSurPrimaire,
+          style: c.detail.copyWith(
+            color: c.surAccent,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -49,7 +49,7 @@ class TablLigneATableMaintenant extends StatelessWidget {
       ),
       subtitle: Text(
         '$restaurantNom · $libelleInstants',
-        style: c.legende.copyWith(color: nonVu ? c.primaire : c.texteDoux),
+        style: c.detail.copyWith(color: nonVu ? c.accentTexte : c.texteDetail),
       ),
     );
   }

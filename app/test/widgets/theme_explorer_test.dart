@@ -12,33 +12,27 @@ Color? _couleurDuTexte(WidgetTester tester, String texte) =>
 
 void main() {
   for (final (nom, theme, couleurs) in [
-    ('clair', TablTheme.clair(), TablCouleurs.clair),
-    ('sombre', TablTheme.sombre(), TablCouleurs.sombre),
+    ('clair', TablTheme.charte(), TablCouleurs.charte),
+    ('sombre', TablTheme.nuit(), TablCouleurs.nuit),
   ]) {
-    testWidgets('l\'aperçu d\'un lieu suit l\'apparence $nom', (tester) async {
+    testWidgets('l\'adresse en avant suit l\'apparence $nom', (tester) async {
       await tester.pumpWidget(
         _enveloppe(
           theme,
-          TablApercuLieu(
+          TablCarteEnAvant(
             nom: 'Chez Léon',
-            detail: 'Italien · Hors-Château',
-            photoUrl: null,
-            visages: const [],
-            quiLaConnait: 'Emma la connaît',
-            onFermer: () {},
-            onVoirFiche: () {},
-            enregistre: false,
-            onEnregistrer: () {},
+            detail: 'Italien · 1,2 km',
+            signal: 'Emma la connaît',
+            envie: false,
+            onPresse: () {},
+            onEnvie: () {},
           ),
         ),
       );
       expect(tester.takeException(), isNull);
       expect(_couleurDuTexte(tester, 'Chez Léon'), couleurs.texte);
-      expect(_couleurDuTexte(tester, 'Emma la connaît'), couleurs.texte);
-      expect(
-        _couleurDuTexte(tester, 'Italien · Hors-Château'),
-        couleurs.texteDoux,
-      );
+      expect(_couleurDuTexte(tester, 'Emma la connaît'), couleurs.texteDoux);
+      expect(_couleurDuTexte(tester, 'Italien · 1,2 km'), couleurs.texteDetail);
     });
 
     testWidgets('la feuille et le menu de tri suivent l\'apparence $nom', (
@@ -73,7 +67,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(_couleurDuTexte(tester, 'Filtres'), couleurs.texte);
-      expect(_couleurDuTexte(tester, '12 adresses'), couleurs.texteDoux);
+      expect(_couleurDuTexte(tester, '12 adresses'), couleurs.texteDetail);
     });
   }
 }

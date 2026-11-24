@@ -7,7 +7,7 @@ import '../theme/tokens.dart';
 
 /// Le « J'aime » de Tabl : la cloche de service, la signature de l'app.
 /// Au tap, elle se tasse, son dôme se soulève et laisse jaillir un cœur
-/// doré dans quelques éclats, puis retombe et se remplit d'or, le cœur
+/// d'accent dans quelques éclats, puis retombe et se remplit d'accent, le cœur
 /// gravé dedans ; retaper la vide. Rien que de l'image : pas de libellé,
 /// le geste se comprend tout seul.
 ///
@@ -53,7 +53,7 @@ class _TablBoutonReactionState extends State<TablBoutonReaction>
 
   /// Où est le cœur : sous le dôme, au-dessus du plateau quand il a
   /// jailli, puis vers sa place gravée quand le dôme retombe (il s'efface
-  /// alors, l'or prend le relais).
+  /// alors, l'accent prend le relais).
   static const _coeurDepart = Offset(15, 22);
   static const _coeurHaut = _PeintreCloche.coeurHaut;
 
@@ -90,7 +90,7 @@ class _TablBoutonReactionState extends State<TablBoutonReaction>
             child: Center(
               child: TweenAnimationBuilder<double>(
                 tween: Tween(end: widget.actif ? 1 : 0),
-                // L'or arrive quand le dôme est retombé.
+                // L'accent arrive quand le dôme est retombé.
                 duration: widget.actif
                     ? _duree
                     : const Duration(milliseconds: 300),
@@ -137,8 +137,8 @@ class _TablBoutonReactionState extends State<TablBoutonReaction>
                         remplissage: remplissage,
                         anime: anime,
                         actif: widget.actif,
-                        couleurActive: couleurs.primaire,
-                        couleurRepos: couleurs.texteDoux,
+                        couleurActive: couleurs.accent,
+                        couleurRepos: couleurs.texteDetail,
                       ),
                     );
                   },
@@ -184,10 +184,10 @@ class _PeintreCloche extends CustomPainter {
   /// 0 → 1 : les éclats jaillissent puis s'effacent.
   final double eclats;
 
-  /// 0 → 1 : le dôme se remplit d'or, le cœur gravé dedans.
+  /// 0 → 1 : le dôme se remplit d'accent, le cœur gravé dedans.
   final double remplissage;
 
-  /// L'animation joue (la cloche est alors dorée même avant d'être
+  /// L'animation joue (la cloche est alors en accent même avant d'être
   /// aimée).
   final bool anime;
   final bool actif;

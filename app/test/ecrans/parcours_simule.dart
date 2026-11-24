@@ -17,28 +17,6 @@ const comptoirTest = LieuRestaurant(
   longitude: 5.5799,
 );
 
-class FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
-class FauxAbonnementService implements AbonnementService {
-  @override
-  Future<bool> monProfilEstPrive() async => false;
-
-  @override
-  Future<Set<String>> mesAbonnesIds() async => {};
-
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
 class FausseRechercheLieu implements RechercheLieuService {
   @override
   Future<List<LieuRestaurant>> lieuxProches({

@@ -1,7 +1,7 @@
 name: app
 description: "Tabl — application mobile."
 publish_to: 'none'
-version: 0.1.0+9
+version: 0.1.0+10
 
 environment:
   sdk: ^3.12.2
@@ -37,9 +37,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # Bricolage Grotesque (licence libre OFL, voir assets/polices/OFL.txt) :
-  # les noms et les titres de l'Explorer, serrés comme dans la maquette
-  # de Martin. Police variable : graisse et largeur se règlent à l'usage.
   # Le fond de la Constellation : terres, frontières et grandes routes du
   # monde (Natural Earth, domaine public), simplifiées.
   assets:
@@ -49,9 +46,6 @@ flutter:
   # la police de toute l'interface (charte « verre », docs/charte_verre.md),
   # celle de la création d'un moment, embarquée plutôt que téléchargée.
   fonts:
-    - family: BricolageGrotesque
-      fonts:
-        - asset: assets/polices/BricolageGrotesque.ttf
     - family: InstrumentSans
       fonts:
         - asset: assets/polices/InstrumentSans-400.ttf
@@ -62,3 +56,17 @@ flutter:
           weight: 600
         - asset: assets/polices/InstrumentSans-700.ttf
           weight: 700
+    # La couverture-statistiques du profil garde le style de sa maquette,
+    # hors charte (docs/decisions.md, Profil) : Archivo (largeur variable),
+    # Instrument Serif et Geist Mono, licences OFL dans assets/polices/.
+    - family: Archivo
+      fonts:
+        - asset: assets/polices/Archivo-Variable.ttf
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/polices/InstrumentSerif-Regular.ttf
+        - asset: assets/polices/InstrumentSerif-Italic.ttf
+          style: italic
+    - family: GeistMono
+      fonts:
+        - asset: assets/polices/GeistMono-Variable.ttf

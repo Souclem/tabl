@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../image_reseau.dart';
 
 /// Cover ou mosaïque d'une Table (megaprompt Bloc 3, règles 11-16).
 ///
@@ -38,18 +39,14 @@ class TablCouvertureTable extends StatelessWidget {
   Widget _fallback(BuildContext context) {
     final c = TablCouleurs.of(context);
     return Container(
-      color: c.surface,
+      color: c.plein,
       alignment: Alignment.center,
-      child: Icon(Icons.table_restaurant_outlined, color: c.texteDoux),
+      child: Icon(Icons.table_restaurant_outlined, color: c.texteDetail),
     );
   }
 
   Widget _photo(String url) {
-    return Image.network(
-      url,
-      fit: BoxFit.cover,
-      errorBuilder: (context, error, stack) => _fallback(context),
-    );
+    return TablImageReseau(url, erreur: Builder(builder: _fallback));
   }
 
   Widget _split(List<String> urls, List<double> proportions) {

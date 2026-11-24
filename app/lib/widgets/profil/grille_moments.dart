@@ -3,62 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
-
-/// L'en-tête d'un mois du journal, fait pour rester épinglé pendant
-/// qu'on parcourt ses photos : « Octobre 2026 · 3 moments ».
-class TablEnTeteMois extends StatelessWidget {
-  const TablEnTeteMois({
-    super.key,
-    required this.titre,
-    required this.annee,
-    required this.compte,
-  });
-
-  static const double hauteur = 56;
-
-  /// "Octobre".
-  final String titre;
-
-  /// "2026".
-  final String annee;
-
-  /// "3 moments".
-  final String compte;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          height: hauteur,
-          color: c.fond.withValues(alpha: 0.9),
-          padding: const EdgeInsets.fromLTRB(
-            TablTokens.espaceL - 4,
-            14,
-            TablTokens.espaceL - 4,
-            6,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(titre, style: c.titreAffichage.copyWith(fontSize: 26)),
-              const SizedBox(width: 8),
-              Text(annee, style: c.legende.copyWith(fontSize: 15)),
-              const Spacer(),
-              Text(
-                compte.toUpperCase(),
-                style: c.legende.copyWith(fontSize: 12, letterSpacing: 1.2),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+import '../image_reseau.dart';
 
 /// Une photo de la grille.
 class TuileMoment {
@@ -82,71 +27,116 @@ class TuileMoment {
   final bool marquant;
 }
 
-/// Les photos d'un mois, collées en rangées de trois comme la galerie
-/// de l'iPhone. Le moment vedette (s'il y en a un) prend la place de
-/// quatre, avec deux petites à côté.
-class TablGrilleMoments extends StatelessWidget {
-  const TablGrilleMoments({super.key, required this.tuiles, this.indexVedette});
+/// L'album d'un profil, comme celui de l'iPhone : une seule grille de trois
+/// colonnes, carrée, sans coupure entre les mois. Un sliver, à poser dans
+/// la page du profil.
+///
+/// La date ne prend pas de place dans la grille : à chaque mise en page,
+/// [onPeriodeEnHaut] reçoit la période de la rangée cachée sous le haut de
+/// l'écran (`null` tant que l'album n'y est pas arrivé), que l'écran
+/// affiche sur un voile flouté ([TablVoilePeriode]).
+class TablAlbumMoments extends StatelessWidget {
+  const TablAlbumMoments({
+    super.key,
+    required this.tuiles,
+    required this.periodes,
+    required this.onPeriodeEnHaut,
+  });
 
   final List<TuileMoment> tuiles;
-  final int? indexVedette;
+
+  /// Une par rangée de trois ("Juin – août 2026").
+  final List<String> periodes;
+
+  final ValueChanged<String?> onPeriodeEnHaut;
 
   static const double _espace = 2;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return SliverLayoutBuilder(
       builder: (context, contraintes) {
-        final cote = (contraintes.maxWidth - 2 * _espace) / 3;
-        final restantes = [...tuiles];
-        final rangees = <Widget>[];
-        var rang = 0;
-
-        Widget tuile(TuileMoment t, double taille) =>
-            _Tuile(tuile: t, taille: taille, rang: rang++);
-
-        final vedette = indexVedette;
-        if (vedette != null && tuiles.length >= 3) {
-          final grande = restantes.removeAt(vedette);
-          final petites = [restantes.removeAt(0), restantes.removeAt(0)];
-          rangees.add(
-            Row(
-              children: [
-                tuile(grande, cote * 2 + _espace),
-                const SizedBox(width: _espace),
-                Column(
-                  children: [
-                    tuile(petites[0], cote),
-                    const SizedBox(height: _espace),
-                    tuile(petites[1], cote),
-                  ],
-                ),
-              ],
-            ),
-          );
-        }
-        for (var i = 0; i < restantes.length; i += 3) {
-          final ligne = restantes.skip(i).take(3).toList();
-          rangees.add(
-            Row(
-              children: [
-                for (var j = 0; j < ligne.length; j++) ...[
-                  if (j > 0) const SizedBox(width: _espace),
-                  tuile(ligne[j], cote),
-                ],
-              ],
-            ),
-          );
-        }
-        return Column(
-          children: [
-            for (var i = 0; i < rangees.length; i++) ...[
-              if (i > 0) const SizedBox(height: _espace),
-              rangees[i],
-            ],
-          ],
+        final cote = (contraintes.crossAxisExtent - 2 * _espace) / 3;
+        // Ce qui de l'album est déjà passé sous le haut de l'écran (sous
+        // les bandes épinglées comprises).
+        final cache = contraintes.scrollOffset + contraintes.overlap;
+        final String? enHaut = cache <= 0 || periodes.isEmpty
+            ? null
+            : periodes[(cache ~/ (cote + _espace)).clamp(
+                0,
+                periodes.length - 1,
+              )];
+        // Pendant la mise en page, l'écran ne peut pas changer : il
+        // l'apprend juste après.
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => onPeriodeEnHaut(enHaut),
+        );
+        return SliverGrid.builder(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: _espace,
+            crossAxisSpacing: _espace,
+          ),
+          itemCount: tuiles.length,
+          itemBuilder: (context, i) => _Tuile(
+            tuile: tuiles[i],
+            taille: cote,
+            // Seul le premier écran arrive en cascade ; plus bas, les
+            // photos apparaissent simplement en défilant.
+            rang: i < 12 ? i : 0,
+          ),
         );
       },
+    );
+  }
+}
+
+/// La période de la rangée du haut de l'album (« Juin – août 2026 »), sur
+/// un voile flouté posé sur les photos, comme l'album de l'iPhone. Absente
+/// tant que [periode] est `null`.
+class TablVoilePeriode extends StatelessWidget {
+  const TablVoilePeriode({super.key, required this.periode});
+
+  final String? periode;
+
+  static const double hauteur = 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    final texte = periode;
+    return IgnorePointer(
+      child: AnimatedOpacity(
+        opacity: texte == null ? 0 : 1,
+        duration: const Duration(milliseconds: 200),
+        child: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Container(
+              height: hauteur,
+              width: double.infinity,
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(
+                horizontal: TablTokens.margeEcran,
+              ),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    c.fond.withValues(alpha: 0.86),
+                    c.fond.withValues(alpha: 0.5),
+                  ],
+                ),
+              ),
+              child: Text(
+                texte ?? '',
+                style: c.nom.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -197,7 +187,7 @@ class _Tuile extends StatelessWidget {
                     child: Icon(
                       Icons.favorite_rounded,
                       size: 17,
-                      color: c.primaire,
+                      color: c.accentSurPhoto,
                       shadows: const [
                         Shadow(color: Colors.black54, blurRadius: 6),
                       ],
@@ -223,16 +213,10 @@ class _Photo extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return ColoredBox(
-      color: c.surface,
+      color: c.plein,
       child: url == null
-          ? Center(child: Icon(Icons.restaurant_rounded, color: c.texteDoux))
-          : Image.network(
-              url!,
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
+          ? Center(child: Icon(Icons.restaurant_rounded, color: c.texteDetail))
+          : SizedBox.expand(child: TablImageReseau(url!)),
     );
   }
 }
@@ -243,7 +227,7 @@ class _Photo extends StatelessWidget {
 RectTween volEnLigneDroite(Rect? debut, Rect? fin) =>
     RectTween(begin: debut, end: fin);
 
-/// La même photo, pour le moment agrandi (voir [TablGrilleMoments]).
+/// La même photo, pour le moment agrandi (voir [TablAlbumMoments]).
 class TablPhotoMoment extends StatelessWidget {
   const TablPhotoMoment({super.key, required this.url});
 

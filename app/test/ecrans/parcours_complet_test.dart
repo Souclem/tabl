@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../services/depot_publication_simule.dart';
 import 'parcours_simule.dart';
+import '../services/services_simules.dart';
 
 /// Le parcours complet, avec la vraie file d'envoi et un serveur en mémoire :
 /// caméra → finalisation → cloche → publié, puis les pannes (hors ligne,
@@ -80,8 +81,8 @@ void main() {
                 onPressed: () async {
                   resultat = await ParcoursCreation.ouvrir(
                     context,
-                    souvenirService: FauxSouvenirService(),
-                    abonnementService: FauxAbonnementService(),
+                    souvenirService: SouvenirServiceSimule(),
+                    abonnementService: AbonnementServiceSimule(),
                     camera: camera,
                     envois: envois,
                     rechercheLieuService: FausseRechercheLieu(),

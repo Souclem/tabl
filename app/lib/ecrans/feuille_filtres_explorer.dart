@@ -20,7 +20,7 @@ Future<FiltresCarte?> ouvrirFiltresExplorer(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: TablCouleurs.of(context).surface,
+    backgroundColor: TablCouleurs.of(context).plein,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
@@ -64,7 +64,7 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
   Timer? _attente;
   int _demande = 0;
 
-  static const _moments = ['midi', 'soir'];
+  static const _moments = ['matin', 'midi', 'soir'];
 
   @override
   void initState() {
@@ -164,9 +164,11 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
                     for (final m in _moments)
                       (
                         libelle: valeurMoment(m),
-                        icone: m == 'midi'
-                            ? Icons.wb_sunny_outlined
-                            : Icons.nightlight_outlined,
+                        icone: switch (m) {
+                          'matin' => Icons.free_breakfast_outlined,
+                          'midi' => Icons.wb_sunny_outlined,
+                          _ => Icons.nightlight_outlined,
+                        },
                       ),
                   ],
                   choisies: {
@@ -329,7 +331,7 @@ Future<Object?> ouvrirOuChercher(
   return showModalBottomSheet<Object>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: TablCouleurs.of(context).surfaceBasse,
+    backgroundColor: TablCouleurs.of(context).pleinBas,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -345,16 +347,14 @@ Future<Object?> ouvrirOuChercher(
       }) {
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
+          // Le choix en cours : une carte bordée de la couleur du texte.
           child: Material(
-            color: actuelle
-                ? c.primaire.withValues(alpha: 0.1)
-                : c.texte.withValues(alpha: 0.035),
+            color: c.pleinBas,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(TablTokens.arrondiM),
               side: BorderSide(
-                color: actuelle
-                    ? c.primaire.withValues(alpha: 0.5)
-                    : c.texte.withValues(alpha: 0.07),
+                color: actuelle ? c.texte : c.bord,
+                width: actuelle ? 1.5 : 1,
               ),
             ),
             child: ListTile(
@@ -362,27 +362,21 @@ Future<Object?> ouvrirOuChercher(
                 borderRadius: BorderRadius.circular(TablTokens.arrondiM),
               ),
               leading: Container(
-                width: 34,
-                height: 34,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: c.texte.withValues(alpha: 0.06),
+                  color: c.bordFin,
                 ),
-                child: Icon(icone, size: 17, color: c.texte),
+                child: Icon(icone, size: 18, color: c.texte),
               ),
-              title: Text(
-                titre,
-                style: c.corps.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: actuelle ? c.primaire : c.texte,
-                ),
-              ),
+              title: Text(titre, style: c.nom),
               subtitle: Text(
                 sousTitre,
-                style: c.legende.copyWith(fontSize: 12.5),
+                style: c.petit.copyWith(color: c.texteDetail),
               ),
               trailing: actuelle
-                  ? Icon(Icons.check_rounded, color: c.primaire)
+                  ? Icon(Icons.check_rounded, color: c.texte)
                   : null,
               onTap: () => Navigator.of(contexte).pop(valeur),
             ),
@@ -398,22 +392,13 @@ Future<Object?> ouvrirOuChercher(
           child: ListView(
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(
-              TablTokens.espaceL - 4,
+              TablTokens.margeFeuille,
               0,
-              TablTokens.espaceL - 4,
+              TablTokens.margeFeuille,
               TablTokens.espaceM,
             ),
             children: [
-              Text(
-                'OÙ CHERCHEZ-VOUS ?',
-                style: c.legende.copyWith(
-                  fontSize: 11,
-                  letterSpacing: 1.5,
-                  fontWeight: FontWeight.w700,
-                  color: c.primaire,
-                ),
-              ),
-              const SizedBox(height: TablTokens.espaceM),
+              const TablTitreSection(texte: 'Où cherchez-vous ?'),
               if (positionConnue)
                 ligne(
                   icone: Icons.near_me_outlined,
@@ -435,7 +420,7 @@ Future<Object?> ouvrirOuChercher(
                   padding: const EdgeInsets.symmetric(
                     vertical: TablTokens.espaceM,
                   ),
-                  child: Text('Pas encore de ville ici.', style: c.legende),
+                  child: Text('Pas encore de ville ici.', style: c.detail),
                 ),
             ],
           ),

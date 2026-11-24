@@ -19,33 +19,38 @@ final flouVerre = ImageFilter.compose(
 /// La teinte nuit posée sur le flou : assez légère pour voir la photo.
 const teinteVerre = 0.36;
 
-/// Une surface de verre dépoli posée sur le viseur : lisible quelle que
-/// soit l'image dessous. L'écran caméra est toujours sombre, dans les deux
-/// apparences.
+/// Une surface de verre dépoli posée sur une photo ou sur le viseur :
+/// toujours le verre sombre de la nuit, quelle que soit la charte, pour
+/// rester lisible sur n'importe quelle image.
 class VerreCamera extends StatelessWidget {
   const VerreCamera({
     super.key,
     required this.child,
-    this.arrondi = 16,
+    this.arrondi = TablTokens.arrondiM,
     this.padding = EdgeInsets.zero,
+    this.teinte = TablSurPhoto.verre,
   });
 
   final Widget child;
   final double arrondi;
   final EdgeInsetsGeometry padding;
 
+  /// La teinte posée sur le flou : `TablSurPhoto.verre` (36 %), ou
+  /// `TablSurPhoto.verreRond` pour un rond, `verreChaud` hors restaurant.
+  final Color teinte;
+
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    final forme = BorderRadius.circular(arrondi);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(arrondi),
+      borderRadius: forme,
       child: BackdropFilter(
         filter: flouVerre,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: c.fond.withValues(alpha: teinteVerre),
-            borderRadius: BorderRadius.circular(arrondi),
-            border: Border.all(color: c.texte.withValues(alpha: 0.12)),
+            color: teinte,
+            borderRadius: forme,
+            border: Border.all(color: TablSurPhoto.ivoire12),
           ),
           child: Padding(padding: padding, child: child),
         ),

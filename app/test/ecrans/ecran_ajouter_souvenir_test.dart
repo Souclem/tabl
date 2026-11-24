@@ -8,12 +8,10 @@ import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_ajouter_souvenir.dart';
 import 'package:app/ecrans/ecran_choix_souvenir.dart';
+import '../services/services_simules.dart';
 
 /// Seul l'ajout d'un souvenir est exercé ici.
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   final List<NouveauSouvenir> ajoutes = [];
 
   @override
@@ -21,60 +19,11 @@ class _FauxSouvenirService implements SouvenirService {
     ajoutes.add(souvenir);
     return const [];
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<void> ecarterSuggestion(String profilId) async {}
-
-  @override
-  Future<CompteursProfil> compteurs(String profilId) =>
-      throw UnimplementedError();
-
-  @override
-  Future<String> definirPhotoProfil(Uint8List photo) =>
-      throw UnimplementedError();
-  @override
-  Future<ProfilVisite> profil(String id) => throw UnimplementedError();
-
-  @override
-  Future<({List<ProfilPublic> abonnes, List<ProfilPublic> abonnements})>
-  abonnesEtAbonnements() async =>
-      (abonnes: <ProfilPublic>[], abonnements: <ProfilPublic>[]);
-
-  @override
-  Future<Set<String>> mesAbonnesIds() async => {};
-
+class _FauxAbonnementService extends AbonnementServiceSimule {
   @override
   Future<bool> monProfilEstPrive() async => true;
-
-  @override
-  Future<void> definirProfilPrive(bool prive) async {}
-
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => const [];
-
-  @override
-  Future<List<ProfilPublic>> rechercher(String requete) =>
-      throw UnimplementedError();
-  @override
-  Future<StatutAbonnement> suivre(String suiviId) => throw UnimplementedError();
-  @override
-  Future<void> arreterDeSuivre(String suiviId) => throw UnimplementedError();
-  @override
-  Future<List<DemandeAbonnement>> demandesRecues() async => [];
-  @override
-  Future<void> accepterDemande(String suiveurId) => throw UnimplementedError();
-  @override
-  Future<void> refuserDemande(String suiveurId) => throw UnimplementedError();
-  @override
-  Future<int> nombreDemandesEnAttente() async => 0;
 }
 
 class _FausseRechercheLieu implements RechercheLieuService {
@@ -158,7 +107,7 @@ Future<List<Object?>> _ouvrir(WidgetTester tester, Widget ecran) async {
   final retours = <Object?>[];
   await tester.pumpWidget(
     MaterialApp(
-      theme: TablTheme.sombre(),
+      theme: TablTheme.nuit(),
       home: Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(

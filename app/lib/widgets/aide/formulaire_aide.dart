@@ -22,7 +22,7 @@ class OptionChoix {
 }
 
 /// Des cartes à toucher, deux par rangée, une seule choisie à la fois
-/// (bordure et pastille dorées).
+/// (bordure et pastille en accent).
 class TablGrilleChoix extends StatelessWidget {
   const TablGrilleChoix({
     super.key,
@@ -98,10 +98,10 @@ class _CarteChoix extends StatelessWidget {
           curve: Curves.easeOut,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: choisie ? c.primaire.withValues(alpha: 0.1) : c.surfaceBasse,
+            color: choisie ? c.accent.withValues(alpha: 0.1) : c.pleinBas,
             borderRadius: BorderRadius.circular(TablTokens.arrondiM),
             border: Border.all(
-              color: choisie ? c.primaire : c.bordure,
+              color: choisie ? c.accent : c.bord,
               width: choisie ? 1.5 : 1,
             ),
           ),
@@ -114,27 +114,18 @@ class _CarteChoix extends StatelessWidget {
                 height: 34,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: choisie ? c.primaire : c.surface,
+                  color: choisie ? c.accent : c.plein,
                 ),
                 child: Icon(
                   option.icone,
                   size: 18,
-                  color: choisie ? c.texteSurPrimaire : c.primaire,
+                  color: choisie ? c.surAccent : c.accentTexte,
                 ),
               ),
               const SizedBox(height: 10),
-              Text(
-                option.libelle,
-                style: c.corps.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Text(option.libelle, style: c.nom),
               const SizedBox(height: 2),
-              Text(
-                option.description,
-                style: c.legende.copyWith(fontSize: 12.5),
-              ),
+              Text(option.description, style: c.petit),
             ],
           ),
         ),
@@ -193,12 +184,12 @@ class TablVignettesCaptures extends StatelessWidget {
                         height: 24,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.black.withValues(alpha: 0.65),
+                          color: TablSurPhoto.voile.withValues(alpha: 0.65),
                         ),
                         child: Icon(
                           Icons.close_rounded,
                           size: 15,
-                          color: Colors.white,
+                          color: TablSurPhoto.ivoire,
                         ),
                       ),
                     ),
@@ -218,15 +209,18 @@ class TablVignettesCaptures extends StatelessWidget {
                 height: _hauteur,
                 decoration: BoxDecoration(
                   borderRadius: rayon,
-                  color: c.surfaceBasse,
-                  border: Border.all(color: c.bordure),
+                  color: c.pleinBas,
+                  border: Border.all(color: c.bord),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.add_photo_alternate_outlined, color: c.primaire),
+                    Icon(
+                      Icons.add_photo_alternate_outlined,
+                      color: c.accentTexte,
+                    ),
                     const SizedBox(height: 6),
-                    Text('Ajouter', style: c.legende.copyWith(fontSize: 12)),
+                    Text('Ajouter', style: c.petit),
                   ],
                 ),
               ),
@@ -237,7 +231,7 @@ class TablVignettesCaptures extends StatelessWidget {
   }
 }
 
-/// Ce qui remplace un formulaire une fois envoyé : une coche dorée qui
+/// Ce qui remplace un formulaire une fois envoyé : une coche d'accent qui
 /// apparaît, un mot de remerciement, de quoi revenir.
 class TablConfirmationEnvoi extends StatelessWidget {
   const TablConfirmationEnvoi({
@@ -272,26 +266,18 @@ class TablConfirmationEnvoi extends StatelessWidget {
               height: 76,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: c.primaire,
+                color: c.accent,
               ),
-              child: Icon(
-                Icons.check_rounded,
-                size: 40,
-                color: c.texteSurPrimaire,
-              ),
+              child: Icon(Icons.check_rounded, size: 40, color: c.surAccent),
             ),
           ),
           const SizedBox(height: TablTokens.espaceL),
-          Text(
-            titre,
-            textAlign: TextAlign.center,
-            style: c.titreAffichage.copyWith(fontSize: 30),
-          ),
+          Text(titre, textAlign: TextAlign.center, style: c.titreAccueil),
           const SizedBox(height: TablTokens.espaceS),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: c.corps.copyWith(color: c.texteDoux),
+            style: c.corps.copyWith(color: c.texteDetail),
           ),
           const SizedBox(height: TablTokens.espaceXl),
           TextButton(
@@ -299,7 +285,7 @@ class TablConfirmationEnvoi extends StatelessWidget {
             child: Text(
               libelleBouton,
               style: c.corps.copyWith(
-                color: c.primaire,
+                color: c.accentTexte,
                 fontWeight: FontWeight.w600,
               ),
             ),

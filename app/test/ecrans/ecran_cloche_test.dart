@@ -669,7 +669,9 @@ void main() {
     });
   });
 
-  testWidgets('l\'écran est sombre quel que soit le thème', (tester) async {
+  testWidgets('l\'écran suit la charte : pas de photo, pas de nuit', (
+    tester,
+  ) async {
     await ouvrir(tester);
 
     final scaffold = tester.widget<Scaffold>(
@@ -678,6 +680,6 @@ void main() {
         matching: find.byType(Scaffold),
       ),
     );
-    expect(scaffold.backgroundColor, TablTokens.fond);
+    expect(scaffold.backgroundColor, TablCouleurs.charte.fond);
   });
 }

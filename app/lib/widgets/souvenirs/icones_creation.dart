@@ -12,11 +12,10 @@ class IconeMot extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       'Aa',
-      style: TablTokens.titreAffichage.copyWith(
-        fontSize: 19,
+      style: TablTokens.lieuPhoto.copyWith(
         height: 1,
         fontWeight: FontWeight.w400,
-        color: couleur ?? TablTokens.texte,
+        color: couleur ?? TablSurPhoto.ivoire,
       ),
     );
   }
@@ -32,7 +31,7 @@ class IconeEtincelle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(taille),
-    painter: _PeintreEtincelle(couleur ?? TablTokens.texte),
+    painter: _PeintreEtincelle(couleur ?? TablSurPhoto.ivoire),
   );
 }
 
@@ -46,7 +45,22 @@ class IconeAvecQui extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(taille),
-    painter: _PeintreAvecQui(couleur ?? TablTokens.texte),
+    painter: _PeintreAvecQui(couleur ?? TablSurPhoto.ivoire),
+  );
+}
+
+/// Un livre ouvert : « La recette ».
+class IconeRecette extends StatelessWidget {
+  const IconeRecette({super.key, this.taille = 19, this.couleur});
+
+  final double taille;
+  final Color? couleur;
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    Icons.menu_book_outlined,
+    size: taille,
+    color: couleur ?? TablSurPhoto.ivoire,
   );
 }
 

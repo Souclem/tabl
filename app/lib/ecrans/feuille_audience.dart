@@ -24,7 +24,7 @@ Future<AudienceSouvenir?> ouvrirFeuilleAudience(
   return showModalBottomSheet<AudienceSouvenir>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: c.surface,
+    backgroundColor: c.plein,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(TablTokens.arrondiL),
@@ -153,11 +153,7 @@ class _FeuilleAudienceState extends State<_FeuilleAudience> {
               if (donnees == null) {
                 return Padding(
                   padding: const EdgeInsets.all(TablTokens.espaceXl),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: TablCouleurs.of(context).primaire,
-                    ),
-                  ),
+                  child: Center(child: CircularProgressIndicator()),
                 );
               }
               return _contenu(donnees);
@@ -189,21 +185,9 @@ class _FeuilleAudienceState extends State<_FeuilleAudience> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: c.bordure,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
+          const TablPoigneeFeuille(),
           const SizedBox(height: TablTokens.espaceM),
-          Text(
-            'Qui peut voir ce moment ?',
-            style: c.titreAffichage.copyWith(fontSize: 26),
-          ),
+          Text('Qui peut voir ce moment ?', style: c.titreEcran),
           const SizedBox(height: TablTokens.espaceM),
           TablOptionAudience(
             titre: 'Tout le monde',
@@ -224,7 +208,7 @@ class _FeuilleAudienceState extends State<_FeuilleAudience> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (donnees.tables.isNotEmpty) ...[
-                  const _Rubrique(texte: 'Tables'),
+                  const TablTitreSection(texte: 'Tables'),
                   Wrap(
                     spacing: TablTokens.espaceS,
                     runSpacing: TablTokens.espaceS,
@@ -241,7 +225,7 @@ class _FeuilleAudienceState extends State<_FeuilleAudience> {
                   ),
                   const SizedBox(height: TablTokens.espaceM),
                 ],
-                const _Rubrique(texte: 'Personnes'),
+                const TablTitreSection(texte: 'Personnes'),
                 _choixPersonnes(donnees.relations),
               ],
             ),
@@ -265,7 +249,7 @@ class _FeuilleAudienceState extends State<_FeuilleAudience> {
           Text(
             contexte.libellePortee(_audience),
             textAlign: TextAlign.center,
-            style: c.legende,
+            style: c.detail,
           ),
           const SizedBox(height: TablTokens.espaceM),
           TablBouton(
@@ -286,7 +270,7 @@ class _FeuilleAudienceState extends State<_FeuilleAudience> {
     if (relations.isEmpty) {
       return Text(
         'Personne pour l\'instant — suivez des gens pour les choisir ici.',
-        style: c.legende,
+        style: c.detail,
       );
     }
     final filtre = _recherche.text.trim().toLowerCase();
@@ -335,28 +319,6 @@ class _FeuilleAudienceState extends State<_FeuilleAudience> {
   }
 }
 
-class _Rubrique extends StatelessWidget {
-  const _Rubrique({required this.texte});
-
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: TablTokens.espaceS),
-      child: Text(
-        texte.toUpperCase(),
-        style: c.legende.copyWith(
-          fontSize: 11,
-          letterSpacing: 0.8,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
 class _AvertissementTague extends StatelessWidget {
   const _AvertissementTague({required this.pseudo, required this.onAjouter});
 
@@ -370,12 +332,12 @@ class _AvertissementTague extends StatelessWidget {
       padding: const EdgeInsets.only(top: TablTokens.espaceS),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 16, color: c.primaire),
+          Icon(Icons.info_outline_rounded, size: 16, color: c.accentTexte),
           const SizedBox(width: TablTokens.espaceS),
           Expanded(
             child: Text(
               '$pseudo était avec vous mais ne verra pas ce moment.',
-              style: c.legende.copyWith(color: c.texte),
+              style: c.detail.copyWith(color: c.texte),
             ),
           ),
           if (onAjouter != null)
@@ -399,7 +361,7 @@ class _Message extends StatelessWidget {
       child: Text(
         texte,
         textAlign: TextAlign.center,
-        style: c.corps.copyWith(color: c.texteDoux),
+        style: c.corps.copyWith(color: c.texteDetail),
       ),
     );
   }

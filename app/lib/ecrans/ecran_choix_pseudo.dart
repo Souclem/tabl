@@ -3,24 +3,14 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'ecran_principal.dart';
+import '../navigation/fournisseur_services.dart';
 
 /// Affiché après un premier login Apple/Google : ces comptes n'ont pas de
 /// pseudo (contrairement à l'inscription par e-mail, qui le demande dès le
 /// départ). Le compte Supabase existe déjà — il ne manque que le profil
 /// public.
 class EcranChoixPseudo extends StatefulWidget {
-  const EcranChoixPseudo({
-    super.key,
-    required this.authService,
-    required this.abonnementService,
-    required this.souvenirService,
-    required this.id,
-    required this.email,
-  });
-
-  final AuthService authService;
-  final AbonnementService abonnementService;
-  final SouvenirService souvenirService;
+  const EcranChoixPseudo({super.key, required this.id, required this.email});
   final String id;
   final String email;
 
@@ -29,6 +19,8 @@ class EcranChoixPseudo extends StatefulWidget {
 }
 
 class _EcranChoixPseudoState extends State<EcranChoixPseudo> {
+  AuthService get _auth => FournisseurServices.of(context).auth;
+
   final _pseudo = TextEditingController();
 
   String? _erreurPseudo;
@@ -47,20 +39,15 @@ class _EcranChoixPseudoState extends State<EcranChoixPseudo> {
 
     setState(() => _enCours = true);
     try {
-      final utilisateur = await widget.authService.completerProfil(
+      final utilisateur = await _auth.completerProfil(
         id: widget.id,
         email: widget.email,
         pseudo: _pseudo.text.trim(),
       );
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        EcranPrincipal.route(
-          authService: widget.authService,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-          utilisateur: utilisateur,
-        ),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
     } on ErreurAuth catch (e) {
       if (!mounted) return;
       afficherMessage(context, e.message);

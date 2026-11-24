@@ -160,7 +160,7 @@ class _CaseCapsule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return Semantics(
       button: true,
       selected: actif,
@@ -189,7 +189,7 @@ class _CaseCapsule extends StatelessWidget {
                       gradient: RadialGradient(
                         colors: [
                           c.texte.withValues(alpha: actif ? 0.22 : 0),
-                          c.texte.withValues(alpha: 0),
+                          c.bordFin,
                         ],
                         stops: const [0, 0.68],
                       ),
@@ -219,16 +219,8 @@ class _CaseCapsule extends StatelessWidget {
                     overflow: TextOverflow.visible,
                     style: TablTokens.policeCreation.copyWith(
                       fontSize: 10,
-                      color: actif
-                          ? c.primaire
-                          : c.texte.withValues(alpha: 0.85),
-                      shadows: const [
-                        Shadow(
-                          blurRadius: 6,
-                          offset: Offset(0, 1),
-                          color: Color(0x99000000),
-                        ),
-                      ],
+                      color: actif ? c.accentTexte : c.texteDoux,
+                      shadows: TablSurPhoto.ombreTexte,
                     ),
                   ),
                 ),
@@ -281,7 +273,7 @@ class _BoutonEmotion extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: actif
-                      ? c.primaire.withValues(alpha: 0.14)
+                      ? c.accent.withValues(alpha: 0.14)
                       : Colors.transparent,
                 ),
                 child: Text(emoji, style: const TextStyle(fontSize: 32)),
@@ -298,9 +290,9 @@ class _BoutonEmotion extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.fade,
                     softWrap: false,
-                    style: c.legende.copyWith(
+                    style: c.detail.copyWith(
                       fontSize: 12,
-                      color: actif ? c.primaire : c.texteDoux,
+                      color: actif ? c.accentTexte : c.texteDetail,
                     ),
                   ),
                 ),

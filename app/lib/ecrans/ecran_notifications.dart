@@ -232,48 +232,23 @@ class _EcranNotificationsState extends State<EcranNotifications>
     );
   }
 
-  /// Charte « verre » : chaque notification est sa propre bulle de verre,
-  /// posée sur la photo floutée du fond.
+  /// Une section : ses notifications groupées dans une carte pleine.
   Widget _groupe(BuildContext context, List<LigneNotification> lignes) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(
-        children: [
-          for (final l in lignes)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: VerreCamera(
-                arrondi: 24,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: _ligne(l),
-                ),
-              ),
-            ),
-        ],
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: TablTokens.margeEcran),
+      child: TablListeGroupee(lignes: [for (final l in lignes) _ligne(l)]),
     );
   }
 
   Widget _section(BuildContext context, String titre) {
-    final c = TablCouleurs.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
+        TablTokens.margeEcran,
         TablTokens.espaceL,
-        TablTokens.espaceL - 4,
-        TablTokens.espaceXs,
+        TablTokens.margeEcran,
+        0,
       ),
-      child: Text(
-        titre.toUpperCase(),
-        style: c.legende.copyWith(
-          fontSize: 11,
-          letterSpacing: 1.5,
-          fontWeight: FontWeight.w700,
-          color: c.texte.withValues(alpha: 0.7),
-          shadows: const [Shadow(blurRadius: 8, color: Color(0x8C000000))],
-        ),
-      ),
+      child: TablTitreSection(texte: titre),
     );
   }
 
@@ -293,123 +268,71 @@ class _EcranNotificationsState extends State<EcranNotifications>
         if (!l.nouvelle) l,
     ];
     final charge = _demandes != null;
-    // Charte « verre » : la liste défile sous une barre de verre.
+    // La liste défile sous la barre du haut.
     final haut = TablEcranVerre.haut(context);
     return TablEcranVerre(
       barre: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceM),
+        padding: const EdgeInsets.symmetric(horizontal: TablTokens.margeEcran),
         child: Row(
           children: [
             TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
             const SizedBox(width: TablTokens.espaceS),
-            Text(
-              'Notifications',
-              style: c.titreAffichage.copyWith(fontSize: 26),
-            ),
+            Text('Notifications', style: c.titreEcran),
           ],
         ),
       ),
-      // La photo du moment le plus récent qu'une notification montre,
-      // floutée derrière la liste.
-      corps: TablFondPhoto(
-        photoUrl: [
-          ...demandes,
-          ..._autres,
-        ].map((l) => l.souvenirPhotoUrl).nonNulls.firstOrNull,
-        child: RefreshIndicator(
-          color: c.primaire,
-          edgeOffset: haut,
-          onRefresh: recharger,
-          child: ListView(
-            padding: EdgeInsets.only(
-              top: haut + TablTokens.espaceS,
-              bottom:
-                  MediaQuery.paddingOf(context).bottom + TablTokens.espaceXl,
-            ),
-            children: [
-              if (_erreur && !charge)
-                const _Vide(texte: messageErreurGenerique)
-              else if (!charge)
-                Padding(
-                  padding: EdgeInsets.all(TablTokens.espaceXl),
-                  child: Center(
-                    child: CircularProgressIndicator(color: c.primaire),
-                  ),
-                )
-              else if (demandes.isEmpty && _autres.isEmpty)
-                const _Vide(
-                  texte: 'Rien de neuf pour l\'instant.',
-                  detail:
-                      'Les j\'aime, les commentaires et les demandes '
-                      'de suivi arriveront ici.',
-                )
-              else ...[
-                if (demandes.isNotEmpty) ...[
-                  _section(
-                    context,
-                    demandes.every(
-                          (d) => d.type == TypeNotification.demandeSuivi,
-                        )
-                        ? (demandes.length == 1
-                              ? 'Demande de suivi'
-                              : 'Demandes de suivi')
-                        : demandes.length == 1
-                        ? 'Une demande'
-                        : 'Demandes',
-                  ),
-                  _groupe(context, demandes),
-                ],
-                if (nouvelles.isNotEmpty) ...[
-                  _section(context, 'Nouvelles'),
-                  _groupe(context, nouvelles),
-                ],
-                if (avant.isNotEmpty) ...[
-                  _section(context, 'Plus tôt'),
-                  _groupe(context, avant),
-                ],
+      corps: RefreshIndicator(
+        edgeOffset: haut,
+        onRefresh: recharger,
+        child: ListView(
+          padding: EdgeInsets.only(
+            top: haut + TablTokens.espaceS,
+            bottom: MediaQuery.paddingOf(context).bottom + TablTokens.espaceXl,
+          ),
+          children: [
+            if (_erreur && !charge)
+              const TablEtatVide(
+                icone: Icons.cloud_off_rounded,
+                titre: messageErreurGenerique,
+              )
+            else if (!charge)
+              Padding(
+                padding: EdgeInsets.all(TablTokens.espaceXl),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (demandes.isEmpty && _autres.isEmpty)
+              const TablEtatVide(
+                icone: Icons.notifications_none_rounded,
+                titre: 'Rien de neuf pour l\'instant',
+                texte:
+                    'Les j\'aime, les commentaires et les demandes '
+                    'de suivi arriveront ici.',
+              )
+            else ...[
+              if (demandes.isNotEmpty) ...[
+                _section(
+                  context,
+                  demandes.every((d) => d.type == TypeNotification.demandeSuivi)
+                      ? (demandes.length == 1
+                            ? 'Demande de suivi'
+                            : 'Demandes de suivi')
+                      : demandes.length == 1
+                      ? 'Une demande'
+                      : 'Demandes',
+                ),
+                _groupe(context, demandes),
+              ],
+              if (nouvelles.isNotEmpty) ...[
+                _section(context, 'Nouvelles'),
+                _groupe(context, nouvelles),
+              ],
+              if (avant.isNotEmpty) ...[
+                _section(context, 'Plus tôt'),
+                _groupe(context, avant),
               ],
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Vide extends StatelessWidget {
-  const _Vide({required this.texte, this.detail});
-
-  final String texte;
-  final String? detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceXl,
-        TablTokens.espaceXxl,
-        TablTokens.espaceXl,
-        0,
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.notifications_none_rounded, size: 36, color: c.texteDoux),
-          const SizedBox(height: TablTokens.espaceM),
-          Text(
-            texte,
-            textAlign: TextAlign.center,
-            style: c.titreAffichage.copyWith(fontSize: 21),
-          ),
-          if (detail != null) ...[
-            const SizedBox(height: TablTokens.espaceS),
-            Text(
-              detail!,
-              textAlign: TextAlign.center,
-              style: c.legende.copyWith(fontSize: 14),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }

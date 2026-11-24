@@ -134,16 +134,16 @@ class _EcranTablesState extends State<EcranTables> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Vos Tables', style: c.titre),
+                        Text('Vos Tables', style: c.titreEcran),
                         Text(
                           'Vos restaurants, entre vous.',
-                          style: c.legende.copyWith(color: c.texteDoux),
+                          style: c.detail.copyWith(color: c.texteDetail),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: Icon(Icons.add_circle_outline, color: c.primaire),
+                    icon: Icon(Icons.add_circle_outline, color: c.accentTexte),
                     onPressed: _creerTable,
                   ),
                 ],
@@ -159,7 +159,7 @@ class _EcranTablesState extends State<EcranTables> {
   Widget _corps() {
     final c = TablCouleurs.of(context);
     if (_chargement) {
-      return Center(child: CircularProgressIndicator(color: c.primaire));
+      return Center(child: CircularProgressIndicator());
     }
     if (_erreur) {
       return Center(
@@ -204,7 +204,7 @@ class _EcranTablesState extends State<EcranTables> {
       children: [
         if (_invitations.isNotEmpty) ...[
           const SizedBox(height: TablTokens.espaceM),
-          Text('Invitations', style: c.sousTitre),
+          Text('Invitations', style: c.titreFeuille),
           for (final invitation in _invitations)
             _LigneInvitation(
               invitation: invitation,
@@ -262,8 +262,8 @@ class _LigneInvitation extends StatelessWidget {
           FilledButton(
             onPressed: onAccepter,
             style: FilledButton.styleFrom(
-              backgroundColor: c.primaire,
-              foregroundColor: c.texteSurPrimaire,
+              backgroundColor: c.accent,
+              foregroundColor: c.surAccent,
             ),
             child: const Text('Accepter'),
           ),

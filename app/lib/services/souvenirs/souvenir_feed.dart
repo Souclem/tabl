@@ -38,6 +38,8 @@ class SouvenirFeed {
     this.hotePseudo,
     this.hotePhotoUrl,
     this.jeSuisLHote = false,
+    this.recetteTexte,
+    this.recettePhotoUrl,
   });
 
   final String id;
@@ -133,6 +135,21 @@ class SouvenirFeed {
   /// Le moment a été publié chez moi : je peux retirer mon nom du lieu.
   final bool jeSuisLHote;
 
+  /// La recette d'un repas fait chez soi ou chez quelqu'un : son texte, et
+  /// sa photo (lien signé, prêt à afficher).
+  final String? recetteTexte;
+  final String? recettePhotoUrl;
+
+  bool get aUneRecette => recetteTexte != null || recettePhotoUrl != null;
+
+  /// Le même moment, « j'aime » posé ou retiré : la réaction et son
+  /// compteur changent ensemble. La seule règle d'un j'aime affiché avant
+  /// la réponse du réseau, sur une publication comme sur un moment agrandi.
+  SouvenirFeed reactionBasculee() => copierAvec(
+    jaiReagi: !jaiReagi,
+    nombreReactions: nombreReactions + (jaiReagi ? -1 : 1),
+  );
+
   /// Nouvelle instance avec certains champs remplacés — pour la mise à
   /// jour optimiste après une action (réagir, commenter), sans recharger
   /// tout le Feed.
@@ -175,6 +192,8 @@ class SouvenirFeed {
       hotePseudo: hotePseudo,
       hotePhotoUrl: hotePhotoUrl,
       jeSuisLHote: jeSuisLHote,
+      recetteTexte: recetteTexte,
+      recettePhotoUrl: recettePhotoUrl,
     );
   }
 }

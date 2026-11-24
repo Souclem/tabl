@@ -80,11 +80,14 @@ const Map<String, Set<String>> famillesCuisine = {
   },
 };
 
-/// Les trois façons de regarder l'Explorer.
+/// Les quatre façons de regarder l'Explorer, dans l'ordre de la barre du
+/// haut : les adresses de mes abonnements, mes envies, les miennes sur la
+/// carte, puis les miennes dans le ciel (la Constellation, en plein écran).
 enum ModeExplorer {
-  maCarte('Ma carte', 'moi'),
+  cercle('Abonnements', 'cercle'),
   envies('Envies', 'envies'),
-  cercle('Le cercle', 'cercle');
+  mesAdresses('Mes adresses', 'moi'),
+  maCarte('Constellation', 'moi');
 
   const ModeExplorer(this.libelle, this.valeur);
 
@@ -106,7 +109,11 @@ enum PeriodeCarte {
 
   /// La première date retenue ; `null` : depuis toujours.
   DateTime? depuis(DateTime maintenant) => switch (this) {
-    troisMois => DateTime(maintenant.year, maintenant.month - 3, maintenant.day),
+    troisMois => DateTime(
+      maintenant.year,
+      maintenant.month - 3,
+      maintenant.day,
+    ),
     unAn => DateTime(maintenant.year - 1, maintenant.month, maintenant.day),
     tout => null,
   };

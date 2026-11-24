@@ -55,7 +55,7 @@ class TablChampMotDePasse extends StatelessWidget {
         icon: Icon(
           visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           size: 20,
-          color: c.texteDoux,
+          color: c.texteDetail,
         ),
         onPressed: onToggleVisible,
       ),

@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import 'actions_publications.dart';
 import 'contenu_profil.dart';
+import 'ecran_carte.dart';
 
-/// Le profil d'une autre personne, présenté comme le sien : en-tête
-/// (photo, prénom, moments, abonnés, abonnements, « Suivre »), « Toi &
-/// elle » si on a déjà partagé des tables, puis son journal et son bilan
-/// (voir [ContenuProfil]).
+/// Le profil d'une autre personne, présenté comme le sien : sa
+/// couverture (dans le style qu'elle a choisi), qui elle est (abonnés,
+/// abonnements, restaurants, expériences, « Suivre »), « Toi & elle » si
+/// on a déjà partagé des tables, puis ses Souvenirs, ses Restaurants et
+/// ses Listes publiques (voir [ContenuProfil]).
 ///
 /// Comme Instagram : un profil privé que je ne suis pas ne montre que
 /// l'en-tête et "Suivre" ; ses publications restent cachées. Pour le
@@ -21,6 +24,7 @@ class EcranProfilAutre extends StatefulWidget {
     required this.pseudo,
     required this.abonnementService,
     required this.souvenirService,
+    this.listeService,
   });
 
   final String profilId;
@@ -29,6 +33,9 @@ class EcranProfilAutre extends StatefulWidget {
   final String pseudo;
   final AbonnementService abonnementService;
   final SouvenirService souvenirService;
+
+  /// `null` par défaut : celui des services de l'app.
+  final ListeService? listeService;
 
   @override
   State<EcranProfilAutre> createState() => _EcranProfilAutreState();
@@ -44,6 +51,48 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
 
   @override
   String? get prenomProfil => _profil?.pseudo ?? widget.pseudo;
+
+  @override
+  String get idProfil => widget.profilId;
+
+  /// Le bouton retour, à gauche de la ligne du titre de la couverture.
+  @override
+  double get reserveGaucheCouverture => TablTokens.espaceM + 44 + 12;
+
+  /// « Sa carte », en haut à droite, quand ses moments me sont ouverts.
+  @override
+  double get reserveDroiteCouverture => (_profil?.publicationsVisibles ?? false)
+      ? 14 + TablBoutonsCouverture.largeurSeule + 12
+      : 0;
+
+  /// L'Explorer, filtré sur cette personne : les restaurants où elle est
+  /// allée (ceux de ses moments que je peux voir).
+  void _voirSaCarte(ProfilVisite profil) {
+    final services = FournisseurServices.of(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranCarte(
+          carteService: services.carte,
+          positionService: services.position,
+          tableService: services.tables,
+          abonnementService: widget.abonnementService,
+          souvenirService: widget.souvenirService,
+          avisService: services.avis,
+          filtresInitiaux: FiltresCarte(personneId: profil.id),
+          personneFiltree: ProfilPublic(
+            id: profil.id,
+            pseudo: profil.pseudo,
+            photoUrl: profil.photoUrl,
+            statut: profil.statut,
+          ),
+          estOnglet: false,
+        ),
+      ),
+    );
+  }
+
+  @override
+  ListeService? get listeServiceFourni => widget.listeService;
   bool _chargement = true;
   bool _erreur = false;
   bool _actionEnCours = false;
@@ -61,7 +110,10 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
   }
 
   @override
-  void recharger() => _charger();
+  void recharger() {
+    _charger();
+    chargerContenuProfil();
+  }
 
   Future<void> _charger() async {
     setState(() {
@@ -196,112 +248,130 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
     final duo = _duo;
     final pseudo = profil?.pseudo ?? widget.pseudo;
     final c = TablCouleurs.of(context);
+    final hauteur = hauteurCouverture(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: RefreshIndicator(
-        color: c.primaire,
-        edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
-        onRefresh: _charger,
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              pinned: true,
-              expandedHeight: TablEnTeteProfil.hauteurDepliee(
-                context,
-                avecAction: true,
-              ),
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              scrolledUnderElevation: 0,
-              automaticallyImplyLeading: false,
-              leadingWidth: 44 + TablTokens.espaceM,
-              leading: Padding(
-                padding: const EdgeInsets.only(left: TablTokens.espaceM),
-                child: Center(
-                  child: TablBoutonVerre(
-                    icone: Icons.arrow_back_rounded,
-                    libelle: 'Retour',
-                    onPresse: () => Navigator.of(context).pop(),
+      body: pageAvecAlbum(
+        context,
+        RefreshIndicator(
+          edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
+          onRefresh: _charger,
+          child: CustomScrollView(
+            controller: defilementProfil,
+            slivers: [
+              SliverAppBar(
+                pinned: true,
+                expandedHeight: TablEnTeteProfil.hauteurDepliee(
+                  context,
+                  hauteurCouverture: hauteur,
+                  avecAction: true,
+                ),
+                backgroundColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                automaticallyImplyLeading: false,
+                leadingWidth: 44 + TablTokens.espaceM,
+                leading: Padding(
+                  padding: const EdgeInsets.only(left: TablTokens.espaceM),
+                  child: Center(
+                    // Sur une couverture sombre : le verre sombre.
+                    child: TablNuit(
+                      active: couvertureSombre,
+                      child: TablBoutonVerre(
+                        icone: Icons.arrow_back_rounded,
+                        libelle: 'Retour',
+                        onPresse: () => Navigator.of(context).pop(),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              flexibleSpace: TablEnTeteProfil(
-                pseudo: pseudo,
-                photoUrl: profil?.photoUrl,
-                couvertureUrl: visibles && publications != null
-                    ? photoCouverture(publications)
-                    : null,
-                avecRetour: true,
-                compteurs: [
-                  CompteurProfil(
-                    // Ce que je peux voir quand ses moments me sont
-                    // ouverts, sinon le total publié (comme Instagram).
-                    nombre: visibles
-                        ? publications?.length
-                        : _compteurs?.moments,
-                    libelle: 'moments',
-                  ),
-                  CompteurProfil(
+                flexibleSpace: TablEnTeteProfil(
+                  pseudo: pseudo,
+                  photoUrl: profil?.photoUrl,
+                  couverture: couverture(context),
+                  hauteurCouverture: hauteur,
+                  couvertureSombre: couvertureSombre,
+                  avecRetour: true,
+                  boutons: profil == null || !profil.publicationsVisibles
+                      ? null
+                      : (surCouverture) => TablBoutonsCouverture(
+                          palette: surCouverture ? paletteCouverture : null,
+                          libelleCarte: 'Sa carte',
+                          onMaCarte: () => _voirSaCarte(profil),
+                        ),
+                  abonnes: CompteurProfil(
                     nombre: _compteurs?.abonnes,
                     libelle: 'abonnés',
                   ),
-                  CompteurProfil(
+                  abonnements: CompteurProfil(
                     nombre: _compteurs?.abonnements,
                     libelle: 'abonnements',
                   ),
-                ],
-                action: SizedBox(
-                  height: 46,
-                  child: profil == null ? null : _boutonSuivi(profil),
+                  // Ses chiffres quand ses moments me sont ouverts ; sinon
+                  // le total publié (comme Instagram).
+                  chiffres: visibles
+                      ? chiffresProfil()
+                      : [
+                          const CompteurProfil(
+                            nombre: null,
+                            libelle: 'restaurants',
+                          ),
+                          CompteurProfil(
+                            nombre: _compteurs?.moments,
+                            libelle: 'expériences',
+                          ),
+                        ],
+                  action: SizedBox(
+                    height: TablTokens.hauteurBouton,
+                    child: profil == null ? null : _boutonSuivi(profil),
+                  ),
                 ),
               ),
-            ),
-            if (_chargement && profil == null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(TablTokens.espaceXl),
-                  child: Center(
-                    child: CircularProgressIndicator(color: c.primaire),
-                  ),
-                ),
-              )
-            else if (_erreur || profil == null)
-              const SliverToBoxAdapter(
-                child: _Message(texte: messageErreurGenerique),
-              )
-            else if (!profil.publicationsVisibles)
-              SliverToBoxAdapter(child: _ProfilPrive(pseudo: profil.pseudo))
-            else if (publications == null || publications.isEmpty)
-              const SliverToBoxAdapter(
-                child: _Message(texte: 'Aucun moment à afficher.'),
-              )
-            else ...[
-              if (duo != null)
+              if (_chargement && profil == null)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      TablTokens.espaceL - 4,
-                      TablTokens.espaceS,
-                      TablTokens.espaceL - 4,
-                      TablTokens.espaceS,
-                    ),
-                    child: TablCarteDuo(
-                      monPseudo: 'Toi',
-                      sonPseudo: pseudo,
-                      saPhotoUrl: profil.photoUrl,
-                      depuis: duo.depuis,
-                      resume: duo.resume,
-                      onRevoir: () => revoirMomentsADeux(duo.souvenirs),
+                    padding: const EdgeInsets.all(TablTokens.espaceXl),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                )
+              else if (_erreur || profil == null)
+                const SliverToBoxAdapter(
+                  child: _Message(texte: messageErreurGenerique),
+                )
+              else if (!profil.publicationsVisibles)
+                SliverToBoxAdapter(child: _ProfilPrive(pseudo: profil.pseudo))
+              else if (publications == null)
+                const SliverToBoxAdapter(
+                  child: _Message(texte: messageErreurGenerique),
+                )
+              else ...[
+                if (duo != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TablTokens.margeEcran,
+                        TablTokens.espaceS,
+                        TablTokens.margeEcran,
+                        TablTokens.espaceS,
+                      ),
+                      child: TablCarteDuo(
+                        monPseudo: 'Toi',
+                        sonPseudo: pseudo,
+                        saPhotoUrl: profil.photoUrl,
+                        depuis: duo.depuis,
+                        resume: duo.resume,
+                        onRevoir: () => revoirMomentsADeux(duo.souvenirs),
+                      ),
                     ),
                   ),
-                ),
-              ...slivresJournalEtBilan(publications),
+                ...slivresOnglets(publications),
+              ],
+              const SliverToBoxAdapter(
+                child: SizedBox(height: TablTokens.espaceXxl),
+              ),
             ],
-            const SliverToBoxAdapter(
-              child: SizedBox(height: TablTokens.espaceXxl),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -315,10 +385,6 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
       case StatutAbonnement.demandeRecue:
         return FilledButton(
           onPressed: enCours ? null : () => _suivre(profil),
-          style: FilledButton.styleFrom(
-            backgroundColor: c.primaire,
-            foregroundColor: c.texteSurPrimaire,
-          ),
           child: Text(profil.meSuit ? 'Suivre en retour' : 'Suivre'),
         );
       case StatutAbonnement.demandeEnvoyee:
@@ -329,7 +395,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
       case StatutAbonnement.abonne:
         return OutlinedButton.icon(
           onPressed: enCours ? null : () => _nePlusSuivre(profil),
-          icon: Icon(Icons.check_rounded, size: 18, color: c.primaire),
+          icon: Icon(Icons.check_rounded, size: 18, color: c.accentTexte),
           label: const Text('Abonné'),
         );
     }
@@ -344,21 +410,12 @@ class _ProfilPrive extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
     return Padding(
       padding: const EdgeInsets.all(TablTokens.espaceXl),
-      child: Column(
-        children: [
-          Icon(Icons.lock_outline_rounded, size: 32, color: c.texteDoux),
-          const SizedBox(height: TablTokens.espaceM),
-          Text('Ce profil est privé', style: c.sousTitre),
-          const SizedBox(height: TablTokens.espaceXs),
-          Text(
-            'Suivez $pseudo pour voir ses moments.',
-            textAlign: TextAlign.center,
-            style: c.corps.copyWith(color: c.texteDoux),
-          ),
-        ],
+      child: TablEtatVide(
+        icone: Icons.lock_outline_rounded,
+        titre: 'Ce profil est privé',
+        texte: 'Suivez $pseudo pour voir ses moments.',
       ),
     );
   }
@@ -377,7 +434,7 @@ class _Message extends StatelessWidget {
       child: Text(
         texte,
         textAlign: TextAlign.center,
-        style: c.corps.copyWith(color: c.texteDoux),
+        style: c.corps.copyWith(color: c.texteDetail),
       ),
     );
   }

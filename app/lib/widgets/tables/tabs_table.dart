@@ -7,7 +7,7 @@ import '../../theme/tokens.dart';
 ///
 /// Visuellement distinct du segmented control de la carte (règle 76 :
 /// "pas même design que GO / Garder / Voir sur la carte") — un
-/// soulignement champagne très subtil plutôt qu'un fond plein, pour
+/// soulignement d'accent très subtil plutôt qu'un fond plein, pour
 /// rester clairement des tabs de navigation, pas des boutons d'action.
 /// Composant pur et générique, comme `TablSegmentModeCarte`.
 class TablTabsTable extends StatelessWidget {
@@ -47,7 +47,7 @@ class TablTabsTable extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: actif ? c.primaire : Colors.transparent,
+                color: actif ? c.accent : Colors.transparent,
                 width: 2,
               ),
             ),
@@ -56,9 +56,9 @@ class TablTabsTable extends StatelessWidget {
           child: Text(
             libelle,
             textAlign: TextAlign.center,
-            style: c.legende.copyWith(
+            style: c.detail.copyWith(
               fontWeight: actif ? FontWeight.w700 : FontWeight.w500,
-              color: actif ? c.texte : c.texteDoux,
+              color: actif ? c.texte : c.texteDetail,
             ),
           ),
         ),

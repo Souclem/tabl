@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
+import '../feuille_menu.dart';
 import 'commandes_finalisation.dart';
 import 'verre_camera.dart';
 
@@ -9,15 +11,12 @@ import 'verre_camera.dart';
 // posé sur la photo, titre court, rubriques en petites capitales, lignes à
 // cocher, et le bouton en bas à droite. Toujours sombres, comme la caméra.
 
-const _c = TablCouleurs.sombre;
+const _c = TablCouleurs.nuit;
 const _marge = 20.0;
-
-/// Le voile posé sur la photo derrière une feuille.
-const voileFeuilleCreation = Color(0x3807111F);
 
 /// Le cadre d'une feuille : la poignée, le [titre] (et une [note] à droite,
 /// « facultatif »), le [contenu] qui défile, le [pied] qui reste toujours
-/// visible, puis le bouton [libelleAction] en bas à droite ([dore] : en or
+/// visible, puis le bouton [libelleAction] en bas à droite ([enAccent] : en accent
 /// plutôt qu'en verre). [chaud] : le verre se réchauffe (« Où et quand »
 /// hors restaurant).
 class TablCadreFeuilleCreation extends StatelessWidget {
@@ -29,7 +28,7 @@ class TablCadreFeuilleCreation extends StatelessWidget {
     this.libelleAction,
     this.onAction,
     this.pied,
-    this.dore = false,
+    this.enAccent = false,
     this.chaud = false,
     this.hauteurMax = 0.85,
   });
@@ -40,7 +39,7 @@ class TablCadreFeuilleCreation extends StatelessWidget {
   final Widget? pied;
   final String? libelleAction;
   final VoidCallback? onAction;
-  final bool dore;
+  final bool enAccent;
   final bool chaud;
 
   /// La part de l'écran que la feuille peut prendre au plus.
@@ -58,14 +57,12 @@ class TablCadreFeuilleCreation extends StatelessWidget {
           duration: const Duration(milliseconds: 250),
           decoration: BoxDecoration(
             color: chaud
-                ? const Color(0xB82E1E10)
-                : const Color(0xFF07111F).withValues(alpha: teinteVerre),
+                ? TablSurPhoto.verreChaud
+                : TablSurPhoto.encre.withValues(alpha: teinteVerre),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             border: Border(
               top: BorderSide(
-                color: chaud
-                    ? _c.primaire.withValues(alpha: 0.45)
-                    : _c.texte.withValues(alpha: 0.12),
+                color: chaud ? _c.accent.withValues(alpha: 0.45) : _c.bord,
               ),
             ),
           ),
@@ -79,16 +76,9 @@ class TablCadreFeuilleCreation extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 5,
-                      margin: const EdgeInsets.only(top: 8),
-                      decoration: BoxDecoration(
-                        color: _c.texte.withValues(alpha: 0.26),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: TablPoigneeFeuille(couleur: _c.texteEteint),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(_marge, 10, _marge, 6),
@@ -110,7 +100,7 @@ class TablCadreFeuilleCreation extends StatelessWidget {
                             note,
                             style: TablTokens.policeCreation.copyWith(
                               fontSize: 13,
-                              color: _c.texte.withValues(alpha: 0.66),
+                              color: _c.texteDetail,
                             ),
                           ),
                       ],
@@ -144,7 +134,7 @@ class TablCadreFeuilleCreation extends StatelessWidget {
                         alignment: Alignment.centerRight,
                         child: TablBoutonPrincipalFinalisation(
                           libelle: action,
-                          vitre: !dore,
+                          vitre: !enAccent,
                           onPresse: onAction,
                         ),
                       ),
@@ -179,7 +169,7 @@ class TablRubriqueCreation extends StatelessWidget {
         style: TablTokens.policeCreation.copyWith(
           fontSize: 11,
           letterSpacing: 0.88,
-          color: _c.texte.withValues(alpha: 0.5),
+          color: _c.texteIndication,
         ),
       ),
     );
@@ -245,12 +235,12 @@ class TablRechercheCreation extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 4),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: _c.texte.withValues(alpha: 0.1),
+        color: _c.bord,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
         children: [
-          Icon(icone, size: 18, color: _c.texte.withValues(alpha: 0.8)),
+          Icon(icone, size: 18, color: _c.texteDoux),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -259,19 +249,15 @@ class TablRechercheCreation extends StatelessWidget {
               onSubmitted: onSoumis,
               autofocus: autofocus,
               style: style,
-              cursorColor: _c.primaire,
+              cursorColor: _c.accent,
               // Un nom s'écrit avec sa majuscule ; une recherche, non.
               textCapitalization: actionClavier == TextInputAction.search
                   ? TextCapitalization.none
                   : TextCapitalization.sentences,
               textInputAction: actionClavier,
-              decoration: InputDecoration(
-                isCollapsed: true,
-                border: InputBorder.none,
-                hintText: indication,
-                hintStyle: style.copyWith(
-                  color: _c.texte.withValues(alpha: 0.5),
-                ),
+              decoration: TablTheme.champNu(
+                indication: indication,
+                styleIndication: style.copyWith(color: _c.texteIndication),
               ),
             ),
           ),
@@ -282,7 +268,7 @@ class TablRechercheCreation extends StatelessWidget {
 }
 
 /// La maison, à droite de la recherche d'« Où et quand » : touchée, la
-/// feuille quitte les restaurants ([actif] : dorée).
+/// feuille quitte les restaurants ([actif] : en accent).
 class TablBoutonMaisonCreation extends StatelessWidget {
   const TablBoutonMaisonCreation({
     super.key,
@@ -309,10 +295,8 @@ class TablBoutonMaisonCreation extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 4),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: actif ? _c.primaire : _c.texte.withValues(alpha: 0.08),
-            border: Border.all(
-              color: actif ? _c.primaire : _c.texte.withValues(alpha: 0.16),
-            ),
+            color: actif ? _c.accent : _c.bordFin,
+            border: Border.all(color: actif ? _c.accent : _c.bordFort),
           ),
           // La maison change avec un petit rebond (pleine quand elle est
           // touchée).
@@ -332,9 +316,7 @@ class TablBoutonMaisonCreation extends StatelessWidget {
               actif ? Icons.home_rounded : Icons.home_outlined,
               key: ValueKey(actif),
               size: 20,
-              color: actif
-                  ? const Color(0xFF07111F)
-                  : _c.texte.withValues(alpha: 0.62),
+              color: actif ? TablSurPhoto.encre : _c.texteDetail,
             ),
           ),
         ),
@@ -345,7 +327,7 @@ class TablBoutonMaisonCreation extends StatelessWidget {
 
 /// Un choix en rond, dans une rangée qui défile de côté (« Chez qui ? ») :
 /// une photo ([avatar]) ou une [icone], le [libelle] dessous, et quand il
-/// est [choisi], un anneau doré et une coche. [semantique] : ce que lit
+/// est [choisi], un anneau d'accent et une coche. [semantique] : ce que lit
 /// VoiceOver (« Chez emma »), quand le libellé seul ne suffit pas.
 class TablRondChoixCreation extends StatelessWidget {
   const TablRondChoixCreation({
@@ -404,7 +386,7 @@ class TablRondChoixCreation extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: choisi ? _c.primaire : Colors.transparent,
+                          color: choisi ? _c.accent : Colors.transparent,
                           width: 2,
                         ),
                       ),
@@ -414,7 +396,7 @@ class TablRondChoixCreation extends StatelessWidget {
                         alignment: Alignment.center,
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          color: _c.texte.withValues(alpha: 0.1),
+                          color: _c.bord,
                           shape: BoxShape.circle,
                         ),
                         child: avatar != null
@@ -433,14 +415,14 @@ class TablRondChoixCreation extends StatelessWidget {
                             color: _c.texte,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFF07111F),
+                              color: TablSurPhoto.encre,
                               width: 1.5,
                             ),
                           ),
                           child: const Icon(
                             Icons.check_rounded,
                             size: 12,
-                            color: Color(0xFF07111F),
+                            color: TablSurPhoto.encre,
                           ),
                         ),
                       ),
@@ -508,9 +490,7 @@ class TablOptionCreation extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 54),
           padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: _c.texte.withValues(alpha: 0.07)),
-            ),
+            border: Border(bottom: BorderSide(color: _c.bordFin)),
           ),
           child: Row(
             children: [
@@ -520,7 +500,7 @@ class TablOptionCreation extends StatelessWidget {
                 alignment: Alignment.center,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: _c.texte.withValues(alpha: 0.1),
+                  color: _c.bord,
                   shape: BoxShape.circle,
                 ),
                 child: avatar != null
@@ -556,7 +536,7 @@ class TablOptionCreation extends StatelessWidget {
                         style: TablTokens.policeCreation.copyWith(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w400,
-                          color: _c.texte.withValues(alpha: 0.6),
+                          color: _c.texteDetail,
                         ),
                       ),
                     ],
@@ -574,16 +554,13 @@ class TablOptionCreation extends StatelessWidget {
                     color: coche ? _c.texte : Colors.transparent,
                     border: coche
                         ? null
-                        : Border.all(
-                            color: _c.texte.withValues(alpha: 0.35),
-                            width: 1.5,
-                          ),
+                        : Border.all(color: _c.texteEteint, width: 1.5),
                   ),
                   child: coche
                       ? const Icon(
                           Icons.check_rounded,
                           size: 14,
-                          color: Color(0xFF07111F),
+                          color: TablSurPhoto.encre,
                         )
                       : null,
                 ),
@@ -612,7 +589,7 @@ class TablPastilleCreation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final encre = choisie ? const Color(0xFF07111F) : _c.texte;
+    final encre = choisie ? TablSurPhoto.encre : _c.texte;
     return Semantics(
       button: true,
       selected: choisie,
@@ -625,14 +602,9 @@ class TablPastilleCreation extends StatelessWidget {
           height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 13),
           decoration: BoxDecoration(
-            color: choisie ? _c.texte : _c.texte.withValues(alpha: 0.08),
+            color: choisie ? _c.texte : _c.bordFin,
             borderRadius: BorderRadius.circular(17),
-            border: choisie
-                ? null
-                : Border.all(
-                    color: _c.texte.withValues(alpha: 0.18),
-                    width: 0.5,
-                  ),
+            border: choisie ? null : Border.all(color: _c.bordFort, width: 0.5),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -702,9 +674,7 @@ class TablBarreMot extends StatelessWidget {
                 style: TablTokens.policeCreation.copyWith(
                   fontSize: 12.5,
                   color: _c.erreur,
-                  shadows: const [
-                    Shadow(blurRadius: 8, color: Color(0x99000000)),
-                  ],
+                  shadows: TablSurPhoto.ombreTexte,
                 ),
               ),
             ),
@@ -715,9 +685,9 @@ class TablBarreMot extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(14, 5, 5, 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF07111F).withValues(alpha: teinteVerre),
+                  color: TablSurPhoto.encre.withValues(alpha: teinteVerre),
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: _c.texte.withValues(alpha: 0.12)),
+                  border: Border.all(color: _c.bord),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -732,14 +702,12 @@ class TablBarreMot extends StatelessWidget {
                           maxLines: 4,
                           onChanged: onChanged,
                           style: style,
-                          cursorColor: _c.primaire,
+                          cursorColor: _c.accent,
                           textCapitalization: TextCapitalization.sentences,
-                          decoration: InputDecoration(
-                            isCollapsed: true,
-                            border: InputBorder.none,
-                            hintText: indication,
-                            hintStyle: style.copyWith(
-                              color: _c.texte.withValues(alpha: 0.5),
+                          decoration: TablTheme.champNu(
+                            indication: indication,
+                            styleIndication: style.copyWith(
+                              color: _c.texteIndication,
                             ),
                           ),
                         ),
@@ -753,7 +721,7 @@ class TablBarreMot extends StatelessWidget {
                           style: TablTokens.policeCreation.copyWith(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w400,
-                            color: _c.texte.withValues(alpha: 0.6),
+                            color: _c.texteDetail,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -777,7 +745,7 @@ class TablBarreMot extends StatelessWidget {
                             'OK',
                             style: TablTokens.policeCreation.copyWith(
                               fontSize: 15,
-                              color: const Color(0xFF07111F),
+                              color: TablSurPhoto.encre,
                             ),
                           ),
                         ),

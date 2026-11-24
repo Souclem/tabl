@@ -2,70 +2,315 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import 'actions_publications.dart';
+import 'ecran_liste.dart';
+import 'feuille_restaurant.dart';
+import 'feuille_nouvelle_liste.dart';
 import 'page_moment.dart';
 
-/// Les rubriques d'un profil, dans l'ordre des onglets.
-enum RubriqueProfil {
-  bilan('Bilan'),
-  souvenirs('Souvenirs');
+/// Les onglets d'un profil.
+enum OngletProfil {
+  souvenirs('Souvenirs'),
+  restaurants('Restaurants'),
+  listes('Listes');
 
-  const RubriqueProfil(this.libelle);
+  const OngletProfil(this.libelle);
   final String libelle;
 }
 
-/// Ce que partagent son profil et celui des autres sous l'en-tête, en
-/// onglets comme sur Strava : le Bilan (en chiffres, depuis le début ou
-/// sur une année) puis les Souvenirs (tous les moments, en grille par
-/// mois). Un moment touché s'agrandit par-dessus ([ouvrirPageMoment]).
+/// Ce que partagent son profil et celui des autres : la couverture (ses
+/// chiffres, dans le style choisi par le propriétaire du profil) et, sous
+/// l'en-tête, trois onglets — les Souvenirs (les moments, mois par mois,
+/// qui se déplient sur place), les Restaurants (cherchés, triés) et les
+/// Listes (ses listes, puis ses guides par ville).
 mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
-  RubriqueProfil rubrique = RubriqueProfil.bilan;
-
-  /// La période du bilan ; `null` : depuis le début.
-  int? anneeBilan;
+  OngletProfil onglet = OngletProfil.souvenirs;
 
   /// « Revoir vos moments » : les souvenirs ne montrent plus que les
   /// moments partagés avec cette personne. `null` : tous.
   List<SouvenirFeed>? momentsADeux;
 
-  /// `null` sur son propre profil, son pseudo sur celui d'un autre (« Le
-  /// 2026 d'Arthur »).
+  /// `null` sur son propre profil, son pseudo sur celui d'un autre.
   String? get prenomProfil;
 
-  /// Son propre profil : pas d'« Enregistrer » sur ses propres moments.
+  /// Le profil affiché.
+  String get idProfil;
+
+  /// Son propre profil : pas d'« Enregistrer » sur ses propres moments,
+  /// ses listes à modifier.
   bool get estMonProfil => prenomProfil == null;
 
-  /// Le menu « ⋯ » d'un moment agrandi ; `null` : aucun.
+  /// Son profil est privé : une liste publique va alors à ses abonnés.
+  bool get profilPrive => false;
+
+  /// Passé à l'écran ; `null` : celui des services de l'app.
+  ListeService? get listeServiceFourni => null;
+
+  ListeService get listeService =>
+      listeServiceFourni ?? FournisseurServices.of(context).listes;
+
+  /// Le menu « ⋯ » d'un moment ; `null` : aucun.
   void Function(SouvenirFeed)? get optionsMoment => null;
 
-  /// « Ajouter un souvenir » en tête des souvenirs (son propre profil) ;
-  /// `null` : aucun.
+  /// « Ajouter un souvenir » (son propre profil) ; `null` : aucun.
   VoidCallback? get onAjouterSouvenir => null;
+
+  /// « Publier un moment » sur son profil encore vide ; `null` : aucun.
+  VoidCallback? get onPublierMoment => null;
+
+  // ---------------------------------------------------------------
+  //  Couverture
+  // ---------------------------------------------------------------
+
+  /// Tous ses repas publiés (pas seulement les moments chargés avec leur
+  /// photo) : la couverture, les Restaurants, les guides.
+  List<VisiteProfil>? visites;
+  StatsCouverture? stats;
+  StyleCouverture? styleCouverture;
+
+  /// Les contours du monde, chargés une fois pour toute l'app.
+  static Future<PaysDe>? _paysDuMonde;
+
+  /// Sous la barre d'état : le titre de la couverture tient sur la ligne
+  /// des boutons posés dessus.
+  double margeHautCouverture(BuildContext context) =>
+      MediaQuery.paddingOf(context).top +
+      (kToolbarHeight - TablEnTeteProfil.hauteurBoutons) / 2;
+
+  /// La place des boutons posés sur la ligne du titre de la couverture,
+  /// à gauche (retour) et à droite (« Ma carte », « ⋯ »).
+  double get reserveGaucheCouverture => 0;
+  double get reserveDroiteCouverture => 0;
+
+  PaletteCouverture get paletteCouverture => _palette(styleCouverture);
+
+  double hauteurCouverture(BuildContext context) =>
+      TablCouvertureStatistiques.hauteur(margeHautCouverture(context));
+
+  /// La couverture sombre : l'heure, la batterie et les boutons posés
+  /// dessus en clair.
+  bool get couvertureSombre => _palette(styleCouverture).sombre;
+
+  /// Charge la couverture (ses repas et son style) puis les pays,
+  /// plus lents : les chiffres s'affichent d'abord sans eux.
+  Future<void> chargerCouverture() async {
+    try {
+      final (lues, style) = await (
+        souvenirService.visitesDe(idProfil),
+        _styleDe(idProfil),
+      ).wait;
+      if (!mounted) return;
+      setState(() {
+        visites = lues;
+        styleCouverture = style;
+        stats = statsCouverture(lues);
+      });
+      final paysDe = await (_paysDuMonde ??= chargerPaysDuMonde());
+      if (!mounted || visites != lues) return;
+      setState(() => stats = statsCouverture(lues, paysDe: paysDe));
+    } catch (e) {
+      debugPrint('ContenuProfil: couverture : $e');
+      _paysDuMonde = null;
+      if (!mounted) return;
+      setState(() {
+        visites ??= const [];
+        stats ??= StatsCouverture.vide;
+        styleCouverture ??= StyleCouverture.parDefaut;
+      });
+    }
+  }
+
+  Future<StyleCouverture> _styleDe(String id) async {
+    final service = abonnementService;
+    if (service == null) return StyleCouverture.parDefaut;
+    try {
+      return await service.styleCouverture(id);
+    } catch (e) {
+      debugPrint('ContenuProfil: style de couverture : $e');
+      return StyleCouverture.parDefaut;
+    }
+  }
+
+  /// La couverture ; [invitation] sous les places vides (son profil).
+  Widget couverture(
+    BuildContext context, {
+    ({String libelle, VoidCallback onPresse})? invitation,
+  }) {
+    final style = styleCouverture;
+    final s = stats;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: style == null || s == null
+          ? ColoredBox(
+              key: const ValueKey('attente'),
+              color: TablCouleurs.of(context).pleinBas,
+            )
+          : TablCouvertureStatistiques(
+              key: ValueKey(style),
+              palette: _palette(style),
+              pages: _pages(s),
+              margeHaut: margeHautCouverture(context),
+              reserveGauche: reserveGaucheCouverture,
+              reserveDroite: reserveDroiteCouverture,
+              invitation: invitation,
+            ),
+    );
+  }
+
+  /// « 40 restaurants · 83 expériences », sous le nom.
+  List<CompteurProfil> chiffresProfil() {
+    final s = stats;
+    final restaurants = s?.nombreRestaurants;
+    final experiences = s?.nombreExperiences;
+    return [
+      CompteurProfil(
+        nombre: restaurants,
+        libelle: restaurants == 1 ? 'restaurant' : 'restaurants',
+      ),
+      CompteurProfil(
+        nombre: experiences,
+        libelle: experiences == 1 ? 'expérience' : 'expériences',
+      ),
+    ];
+  }
+
+  /// « Personnaliser ma couverture » : les six styles ; un choix
+  /// s'affiche tout de suite derrière la feuille et s'enregistre.
+  Future<void> personnaliserCouverture() async {
+    final service = abonnementService;
+    if (service == null) return;
+    final premier = stats?.restaurants.firstOrNull;
+    await TablFeuilleStylesCouverture.ouvrir(
+      context,
+      styles: [
+        for (final s in StyleCouverture.values)
+          (libelle: s.libelle, palette: _palette(s)),
+      ],
+      choisi: (styleCouverture ?? StyleCouverture.parDefaut).index,
+      mot: premier?.nom ?? 'Bel Canto',
+      chiffre: premier?.visites ?? 12,
+      onChoisir: (i) => _choisirStyle(service, StyleCouverture.values[i]),
+    );
+  }
+
+  Future<void> _choisirStyle(
+    AbonnementService service,
+    StyleCouverture choisi,
+  ) async {
+    final avant = styleCouverture ?? StyleCouverture.parDefaut;
+    if (!mounted || choisi == avant) return;
+    setState(() => styleCouverture = choisi);
+    try {
+      await service.definirStyleCouverture(choisi);
+    } catch (e) {
+      debugPrint('ContenuProfil: style de couverture : $e');
+      if (!mounted) return;
+      setState(() => styleCouverture = avant);
+      afficherMessage(context, messageErreurGenerique);
+    }
+  }
+
+  static PaletteCouverture _palette(StyleCouverture? style) => switch (style) {
+    null || StyleCouverture.afficheIvoire => PaletteCouverture.afficheIvoire,
+    StyleCouverture.afficheMoutarde => PaletteCouverture.afficheMoutarde,
+    StyleCouverture.afficheBleuNuit => PaletteCouverture.afficheBleuNuit,
+    StyleCouverture.ardoiseVerte => PaletteCouverture.ardoiseVerte,
+    StyleCouverture.ardoiseNoire => PaletteCouverture.ardoiseNoire,
+    StyleCouverture.ardoiseBordeaux => PaletteCouverture.ardoiseBordeaux,
+  };
+
+  static List<PageCouvertureVue> _pages(StatsCouverture s) => [
+    for (final page in s.pages)
+      page == PageCouverture.pays
+          ? PageCouvertureVue(
+              titre: page.titre,
+              pays: [for (final p in s.pays) (nom: p.nom, code: p.code)],
+              libellePays: libellePaysVisites(s.pays.length),
+            )
+          : PageCouvertureVue(
+              titre: page.titre,
+              rangs: [
+                for (final r in s.rangs(page).take(3))
+                  (
+                    nom: r.nom,
+                    visites: r.visites,
+                    unite: uniteVisites(r.visites),
+                  ),
+              ],
+            ),
+  ];
+
+  // ---------------------------------------------------------------
+  //  Listes
+  // ---------------------------------------------------------------
+
+  /// Les listes du profil que je peux voir ; sur le mien, suivies de
+  /// celles des autres que j'ai enregistrées.
+  List<ListeRestaurants>? listes;
+  bool toutesLesListes = false;
+
+  Future<void> chargerListes() async {
+    try {
+      final (siennes, enregistrees) = await (
+        listeService.listesDe(idProfil),
+        estMonProfil
+            ? listeService.listesEnregistrees()
+            : Future.value(const <ListeRestaurants>[]),
+      ).wait;
+      if (mounted) setState(() => listes = [...siennes, ...enregistrees]);
+    } catch (e) {
+      debugPrint('ContenuProfil: listes : $e');
+      if (mounted) setState(() => listes ??= const []);
+    }
+  }
+
+  /// Charge tout ce que montre le profil en plus de ses moments.
+  void chargerContenuProfil() {
+    chargerCouverture();
+    chargerListes();
+  }
+
+  // ---------------------------------------------------------------
+  //  Les onglets
+  // ---------------------------------------------------------------
+
+  TriRestaurantsProfil triRestaurants = TriRestaurantsProfil.visites;
+  String rechercheRestaurants = '';
+  String? restaurantOuvert;
+  final _champRecherche = TextEditingController();
+
+  @override
+  void dispose() {
+    _champRecherche.dispose();
+    periodeAlbum.dispose();
+    defilementProfil.dispose();
+    super.dispose();
+  }
 
   /// « Revoir vos moments » : les Souvenirs, réduits aux moments à deux.
   void revoirMomentsADeux(List<SouvenirFeed> ensemble) => setState(() {
-    rubrique = RubriqueProfil.souvenirs;
+    onglet = OngletProfil.souvenirs;
     momentsADeux = ensemble;
   });
 
-  /// Les slivers sous l'en-tête, pour une liste déjà chargée et non vide.
-  List<Widget> slivresJournalEtBilan(List<SouvenirFeed> tous) {
+  /// Les slivers sous l'en-tête : les onglets épinglés, puis le contenu
+  /// de celui qui est ouvert.
+  List<Widget> slivresOnglets(List<SouvenirFeed> tous) {
     return [
       SliverPersistentHeader(
         pinned: true,
         delegate: TablDelegueHauteurFixe(
           hauteur: TablOngletsTexte.hauteur,
           child: TablOngletsTexte(
-            libelles: [for (final r in RubriqueProfil.values) r.libelle],
-            index: rubrique.index,
-            onChoisir: (i) =>
-                setState(() => rubrique = RubriqueProfil.values[i]),
+            libelles: [for (final o in OngletProfil.values) o.libelle],
+            index: onglet.index,
+            onChoisir: (i) => setState(() => onglet = OngletProfil.values[i]),
           ),
         ),
       ),
-      ...switch (rubrique) {
-        RubriqueProfil.bilan => _slivresBilan(tous),
-        RubriqueProfil.souvenirs => [
+      ...switch (onglet) {
+        OngletProfil.souvenirs => [
           if (momentsADeux != null)
             SliverToBoxAdapter(
               child: _FiltreADeux(
@@ -74,6 +319,8 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
             ),
           ..._slivresSouvenirs(momentsADeux ?? tous),
         ],
+        OngletProfil.restaurants => _slivresRestaurants(),
+        OngletProfil.listes => _slivresListes(),
       },
     ];
   }
@@ -85,9 +332,9 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
-              TablTokens.espaceL - 4,
+              TablTokens.margeEcran,
               TablTokens.espaceM,
-              TablTokens.espaceL - 4,
+              TablTokens.margeEcran,
               TablTokens.espaceXs,
             ),
             child: Align(
@@ -99,238 +346,114 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
             ),
           ),
         ),
-      const SliverToBoxAdapter(child: SizedBox(height: TablTokens.espaceS)),
-      for (final mois in journalParMois(souvenirs))
-        SliverMainAxisGroup(
-          key: ValueKey('${mois.annee}-${mois.mois}-${momentsADeux != null}'),
-          slivers: [
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: TablDelegueHauteurFixe(
-                hauteur: TablEnTeteMois.hauteur,
-                child: TablEnTeteMois(
-                  titre: mois.titre,
-                  annee: '${mois.annee}',
-                  compte: mois.compte,
-                ),
+      // Son profil encore vide : les débuts, plutôt qu'une phrase.
+      if (souvenirs.isEmpty && momentsADeux == null)
+        if (onPublierMoment != null)
+          // Pas de bouton : la bulle posée par l'écran au-dessus de la
+          // barre montre le « + » (elle défilerait ici avec la page).
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 340,
+              child: TablDebuts(
+                debut: 'Votre premier',
+                mots: const ['dîner', 'brunch', 'café', 'apéro', 'resto'],
+                texte: 'Vos moments se rangeront ici, comme dans un album.',
+                reserverBarre: false,
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: TablTokens.espaceM),
-                child: TablGrilleMoments(
-                  indexVedette: mois.indexVedette,
-                  tuiles: [
-                    for (final s in mois.souvenirs)
-                      TuileMoment(
-                        cleHero: _cleHero(s),
-                        photoUrl: s.photoUrl,
-                        libelle: libelleTuileMoment(s),
-                        marquant: estMarquant(s),
-                        onPresse: () => ouvrirMoment(s),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          )
+        else
+          const SliverToBoxAdapter(
+            child: _MessageDiscret(texte: 'Aucun moment à afficher.'),
+          )
+      else if (souvenirs.isEmpty)
+        const SliverToBoxAdapter(
+          child: _MessageDiscret(texte: 'Aucun moment à afficher.'),
         ),
+      if (souvenirs.isNotEmpty) _album(souvenirs),
     ];
   }
 
-  List<Widget> _slivresBilan(List<SouvenirFeed> tous) {
-    final annees = anneesDuJournal(tous);
-    final annee = annees.contains(anneeBilan) ? anneeBilan : null;
-    final bilan = bilanDuProfil(tous, annee: annee, prenom: prenomProfil);
-    final titres = bilan.titres;
-    final c = TablCouleurs.of(context);
-    var rang = 0;
-    // Chaque section arrive après la précédente ; une autre période les
-    // fait toutes revenir.
-    Widget section(Widget enfant) => Padding(
-      padding: const EdgeInsets.only(bottom: 34),
-      child: TablApparition(
-        key: ValueKey('bilan-$annee-${rang++}'),
-        retard: Duration(milliseconds: 70 * rang),
-        child: enfant,
-      ),
+  /// L'album, comme celui de l'iPhone : une seule grille, la période de la
+  /// rangée du haut sur un voile ([voilePeriode]).
+  Widget _album(List<SouvenirFeed> souvenirs) {
+    final album = albumProfil(souvenirs);
+    return TablAlbumMoments(
+      key: ValueKey('album-${momentsADeux != null}'),
+      periodes: album.periodes,
+      onPeriodeEnHaut: (p) => periodeAlbum.value = p,
+      tuiles: [
+        for (final s in album.souvenirs)
+          TuileMoment(
+            cleHero: _cleHero(s),
+            photoUrl: s.photoUrl,
+            libelle: libelleTuileMoment(s),
+            marquant: estMarquant(s),
+            onPresse: () => ouvrirMoment(s),
+          ),
+      ],
     );
-
-    final binome = bilan.binome;
-    return [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(
-          TablTokens.espaceL - 4,
-          TablTokens.espaceM,
-          TablTokens.espaceL - 4,
-          0,
-        ),
-        sliver: SliverList.list(
-          children: [
-            if (annees.length > 1) ...[
-              TablChoixPeriode(
-                periodes: libellesPeriodes(annees),
-                index: annee == null ? 0 : annees.indexOf(annee) + 1,
-                onChoisir: (i) =>
-                    setState(() => anneeBilan = i == 0 ? null : annees[i - 1]),
-              ),
-              const SizedBox(height: TablTokens.espaceL),
-            ],
-            section(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    bilan.titre,
-                    style: c.titreAffichage.copyWith(fontSize: 36),
-                  ),
-                  const SizedBox(height: TablTokens.espaceS),
-                  Text(
-                    bilan.resume,
-                    style: c.corps.copyWith(
-                      fontSize: 14,
-                      color: c.texte.withValues(alpha: 0.75),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (binome != null)
-              section(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TablTitreSection(texte: titres.avecQui),
-                    TablCarteBinome(
-                      role: bilan.roleBinome,
-                      nom: binome.nom,
-                      photoUrl: binome.personne.photoUrl,
-                      detail: binome.detail,
-                      onPresse: _ouvrirPersonne(binome.personne),
-                    ),
-                    if (bilan.autresProches.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          for (var i = 0; i < 3; i++) ...[
-                            if (i > 0) const SizedBox(width: 10),
-                            Expanded(
-                              child: i < bilan.autresProches.length
-                                  ? TablCarteProche(
-                                      nom: bilan.autresProches[i].nom,
-                                      photoUrl: bilan
-                                          .autresProches[i]
-                                          .personne
-                                          .photoUrl,
-                                      detail: bilan.autresProches[i].detail,
-                                      onPresse: _ouvrirPersonne(
-                                        bilan.autresProches[i].personne,
-                                      ),
-                                    )
-                                  : const SizedBox.shrink(),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            section(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TablTitreSection(texte: titres.retours),
-                  if (bilan.retours.isEmpty)
-                    _MessageDiscret(texte: titres.aucunRetour)
-                  else
-                    for (final r in bilan.retours)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: TablCarteRetour(
-                          nom: r.restaurantNom,
-                          lieu: r.lieu,
-                          nombreVisites: r.nombreVisites,
-                          total: r.total,
-                          photoUrl: r.photoUrl,
-                        ),
-                      ),
-                ],
-              ),
-            ),
-            if (bilan.villes.isNotEmpty)
-              section(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TablTitreSection(texte: titres.villes),
-                    for (var i = 0; i < bilan.villes.length; i++)
-                      TablBarreVille(
-                        nom: bilan.villes[i].nom,
-                        compte: bilan.villes[i].compte,
-                        part: bilan.villes[i].part,
-                        rang: i,
-                      ),
-                  ],
-                ),
-              ),
-            if (bilan.moments.isNotEmpty)
-              section(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TablTitreSection(texte: titres.moments),
-                    TablAnneauMoments(
-                      total: bilan.nombreMoments,
-                      parts: [
-                        for (final m in bilan.moments)
-                          PartAnneau(
-                            libelle: m.libelle,
-                            detail: m.detail,
-                            part: m.part,
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            if (bilan.cuisines.isNotEmpty)
-              section(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TablTitreSection(texte: titres.cuisines),
-                    Wrap(
-                      spacing: TablTokens.espaceS,
-                      runSpacing: TablTokens.espaceS,
-                      children: [
-                        for (var i = 0; i < bilan.cuisines.length; i++)
-                          TablPastilleCuisine(
-                            texte: bilan.cuisines[i],
-                            enAvant: i == 0,
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            Text(titres.pied, style: c.legende),
-          ],
-        ),
-      ),
-    ];
   }
 
-  /// Ouvre le profil d'une personne (jamais le sien : on y est déjà, ou
-  /// on y revient par la barre du bas).
-  VoidCallback? _ouvrirPersonne(PersonnePresente p) =>
-      p.estMoi || abonnementService == null
-      ? null
-      : () => ouvrirProfilDe(p.id, p.pseudo);
+  /// La période de la rangée de l'album passée sous le haut de l'écran ;
+  /// `null` : l'album n'y est pas (ou un autre onglet est ouvert).
+  final periodeAlbum = ValueNotifier<String?>(null);
+
+  /// Le voile de la période, à poser par l'écran juste sous les onglets
+  /// épinglés (à [haut] du haut de l'écran).
+  Widget voilePeriode(double haut) => Positioned(
+    top: haut,
+    left: 0,
+    right: 0,
+    child: ValueListenableBuilder<String?>(
+      valueListenable: periodeAlbum,
+      builder: (context, periode, _) => TablVoilePeriode(
+        periode: onglet == OngletProfil.souvenirs ? periode : null,
+      ),
+    ),
+  );
+
+  /// Le défilement de la page du profil : la poignée le suit et le mène.
+  final defilementProfil = ScrollController();
+
+  /// La page du profil ([page] défile avec [defilementProfil]), avec, à
+  /// droite, une poignée qui apparaît pendant le défilement et qu'on fait
+  /// glisser pour remonter le temps, et le voile de la période de l'album
+  /// sous les onglets.
+  Widget pageAvecAlbum(BuildContext context, Widget page) {
+    final c = TablCouleurs.of(context);
+    final haut = hautVoilePeriode(context);
+    return Stack(
+      children: [
+        RawScrollbar(
+          controller: defilementProfil,
+          interactive: true,
+          thickness: 6,
+          radius: const Radius.circular(3),
+          minThumbLength: 52,
+          crossAxisMargin: 3,
+          thumbColor: c.texte.withValues(alpha: 0.4),
+          padding: EdgeInsets.only(
+            top: haut,
+            bottom: MediaQuery.paddingOf(context).bottom + TablTokens.espaceXl,
+          ),
+          child: page,
+        ),
+        voilePeriode(haut),
+      ],
+    );
+  }
+
+  /// Le haut du voile : sous la barre repliée du profil et ses onglets.
+  double hautVoilePeriode(BuildContext context) =>
+      MediaQuery.paddingOf(context).top +
+      kToolbarHeight +
+      TablOngletsTexte.hauteur;
 
   Object _cleHero(SouvenirFeed s) => 'moment-${s.id}';
 
-  /// Agrandit un moment par-dessus le profil.
+  /// Agrandit un moment par-dessus le profil : sa photo vole de la
+  /// grille jusqu'à la page du moment.
   Future<void> ouvrirMoment(SouvenirFeed s) => ouvrirPageMoment(
     context,
     souvenir: s,
@@ -344,9 +467,293 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
         ? null
         : (p) => ouvrirProfilDe(p.id, p.pseudo),
   );
+
+  List<Widget> _slivresRestaurants() {
+    final toutes = visites;
+    if (toutes == null) return [const _Chargement()];
+    final c = TablCouleurs.of(context);
+    final tous = restaurantsDuProfil(toutes);
+    final affiches = restaurantsDuProfil(
+      toutes,
+      tri: triRestaurants,
+      recherche: rechercheRestaurants,
+    );
+    if (tous.isEmpty) {
+      return [
+        const SliverToBoxAdapter(
+          child: _MessageDiscret(texte: 'Aucun restaurant pour l’instant.'),
+        ),
+      ];
+    }
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            TablTokens.margeEcran,
+            TablTokens.espaceM,
+            TablTokens.margeEcran,
+            TablTokens.espaceS,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text('Tous les restaurants', style: c.titreFeuille),
+                  const SizedBox(width: TablTokens.espaceS),
+                  Text('${tous.length}', style: c.detail),
+                ],
+              ),
+              const SizedBox(height: TablTokens.espaceS),
+              TablBarreRecherche(
+                controleur: _champRecherche,
+                indication: 'Nom ou ville',
+                onChanged: (q) => setState(() => rechercheRestaurants = q),
+              ),
+              const SizedBox(height: TablTokens.espaceS),
+              TablChoixPeriode(
+                periodes: [
+                  for (final t in TriRestaurantsProfil.values) t.libelle,
+                ],
+                index: triRestaurants.index,
+                onChoisir: (i) => setState(
+                  () => triRestaurants = TriRestaurantsProfil.values[i],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (affiches.isEmpty)
+        const SliverToBoxAdapter(
+          child: _MessageDiscret(texte: 'Aucun restaurant ne correspond.'),
+        )
+      else
+        SliverList.builder(
+          itemCount: affiches.length,
+          itemBuilder: (context, i) {
+            final r = affiches[i];
+            return TablLigneRestaurantProfil(
+              key: ValueKey(r.cle),
+              nom: r.nom,
+              detail: [
+                if (r.ville.trim().isNotEmpty) r.ville,
+                '${r.visites} ${uniteVisites(r.visites)}',
+              ].join(' · '),
+              derniereVisite:
+                  'Dernière visite le ${dateLisibleSouvenir(r.derniereVisite)}',
+              ouvert: restaurantOuvert == r.cle,
+              onPresse: () => setState(
+                () =>
+                    restaurantOuvert = restaurantOuvert == r.cle ? null : r.cle,
+              ),
+              onVoir: () => ouvrirFiche(
+                nom: r.nom,
+                ville: r.ville,
+                restaurantId: r.restaurantId,
+                latitude: r.latitude,
+                longitude: r.longitude,
+              ),
+            );
+          },
+        ),
+    ];
+  }
+
+  List<Widget> _slivresListes() {
+    final toutes = listes;
+    final mesVisites = visites;
+    if (toutes == null || mesVisites == null) return [const _Chargement()];
+    final guides = guidesParVille(mesVisites);
+    final creer = estMonProfil ? _creerListe : null;
+    final plusDeDeux = toutes.length > 2;
+    Widget carte(ListeRestaurants l) => TablCarteListe(
+      nom: l.nom,
+      apercu: [for (final r in l.restaurants) r.nom],
+      resume: l.resume,
+      privee: l.estAMoi && !l.publique,
+      auteur: l.estAMoi || !estMonProfil ? null : 'de ${l.auteurPseudo}',
+      onPresse: () => _ouvrirListe(l),
+    );
+    final cartes = [
+      if (creer != null) TablCarteNouvelleListe(onPresse: creer),
+      for (final l in toutes) carte(l),
+    ];
+    return [
+      SliverToBoxAdapter(
+        child: TablEnTeteRubrique(
+          titre: estMonProfil ? 'Mes listes' : 'Listes',
+          compte: toutes.isEmpty ? null : '${toutes.length}',
+          action: plusDeDeux
+              ? (
+                  libelle: toutesLesListes ? 'Réduire' : 'Tout voir',
+                  onPresse: () =>
+                      setState(() => toutesLesListes = !toutesLesListes),
+                )
+              : null,
+        ),
+      ),
+      if (cartes.isEmpty)
+        const SliverToBoxAdapter(
+          child: _MessageDiscret(texte: 'Aucune liste pour l’instant.'),
+        )
+      else if (toutesLesListes)
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: TablTokens.margeEcran,
+          ),
+          sliver: SliverGrid.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: TablTokens.espaceS,
+            crossAxisSpacing: TablTokens.espaceS,
+            childAspectRatio: 0.95,
+            children: cartes,
+          ),
+        )
+      else
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 176,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                horizontal: TablTokens.margeEcran,
+              ),
+              itemCount: cartes.length,
+              separatorBuilder: (_, _) =>
+                  const SizedBox(width: TablTokens.espaceS),
+              itemBuilder: (_, i) => SizedBox(width: 170, child: cartes[i]),
+            ),
+          ),
+        ),
+      if (guides.isNotEmpty) ...[
+        SliverToBoxAdapter(
+          child: TablEnTeteRubrique(
+            titre: 'Guides par ville',
+            sousTitre: estMonProfil
+                ? 'Toutes vos adresses, ville par ville.'
+                : 'Toutes ses adresses, ville par ville.',
+          ),
+        ),
+        SliverList.list(
+          children: [
+            for (final g in guides)
+              TablLigneGuide(
+                ville: g.ville,
+                detail: [
+                  '${g.restaurants.length} '
+                      '${g.restaurants.length > 1 ? 'adresses' : 'adresse'}',
+                  g.restaurants.take(3).map((r) => r.nom).join(', '),
+                ].join(' · '),
+                onPresse: () => _ouvrirGuide(g.ville, g.restaurants),
+              ),
+          ],
+        ),
+      ],
+    ];
+  }
+
+  /// La page d'un restaurant, par-dessus le profil.
+  Future<void> ouvrirFiche({
+    required String nom,
+    required String ville,
+    String? restaurantId,
+    double? latitude,
+    double? longitude,
+  }) => ouvrirFeuilleRestaurant(
+    context,
+    nom: nom,
+    sousTitre: ville,
+    restaurantId: restaurantId,
+    latitude: latitude,
+    longitude: longitude,
+    souvenirService: souvenirService,
+    abonnementService: abonnementService,
+    tableService: tableService,
+  );
+
+  /// Les restaurants qu'on peut mettre dans une liste : ceux où je suis
+  /// allé.
+  List<RestaurantDeListe> get _mesRestaurants => [
+    for (final r in restaurantsDuProfil(visites ?? const []))
+      if (r.restaurantId != null)
+        RestaurantDeListe(
+          restaurantId: r.restaurantId!,
+          nom: r.nom,
+          ville: r.ville,
+          latitude: r.latitude,
+          longitude: r.longitude,
+        ),
+  ];
+
+  Future<void> _creerListe() async {
+    final creee = await ouvrirFeuilleNouvelleListe(
+      context,
+      listeService: listeService,
+      restaurants: _mesRestaurants,
+      profilPrive: profilPrive,
+    );
+    if (creee == null || !mounted) return;
+    await chargerListes();
+    if (mounted) _ouvrirListe(creee);
+  }
+
+  Future<void> _ouvrirListe(ListeRestaurants liste) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranListe(
+          liste: liste,
+          listeService: listeService,
+          mesRestaurants: liste.estAMoi ? _mesRestaurants : const [],
+          profilPrive: profilPrive,
+          onOuvrirRestaurant: _ouvrirRestaurantDeListe,
+        ),
+      ),
+    );
+    if (mounted) chargerListes();
+  }
+
+  void _ouvrirGuide(String ville, List<RestaurantDuProfil> restaurants) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranListe.guide(
+          ville: ville,
+          restaurants: [
+            for (final r in restaurants)
+              if (r.restaurantId != null)
+                RestaurantDeListe(
+                  restaurantId: r.restaurantId!,
+                  nom: r.nom,
+                  ville: r.ville,
+                  latitude: r.latitude,
+                  longitude: r.longitude,
+                ),
+          ],
+          onOuvrirRestaurant: _ouvrirRestaurantDeListe,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _ouvrirRestaurantDeListe(
+    BuildContext contexte,
+    RestaurantDeListe r,
+  ) => ouvrirFeuilleRestaurant(
+    contexte,
+    nom: r.nom,
+    sousTitre: r.ville,
+    restaurantId: r.restaurantId,
+    latitude: r.latitude,
+    longitude: r.longitude,
+    souvenirService: souvenirService,
+    abonnementService: abonnementService,
+    tableService: tableService,
+  );
 }
 
-/// « Vos moments à deux » en tête du journal filtré, à toucher pour
+/// « Vos moments à deux » en tête des souvenirs filtrés, à toucher pour
 /// revoir tous les moments.
 class _FiltreADeux extends StatelessWidget {
   const _FiltreADeux({required this.onRetirer});
@@ -357,9 +764,9 @@ class _FiltreADeux extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
+        TablTokens.margeEcran,
         TablTokens.espaceXs,
-        TablTokens.espaceL - 4,
+        TablTokens.margeEcran,
         TablTokens.espaceXs,
       ),
       child: Align(
@@ -385,16 +792,25 @@ class _MessageDiscret extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-        border: Border.all(color: c.bordure),
-      ),
+    return Padding(
+      padding: const EdgeInsets.all(TablTokens.espaceXl),
       child: Text(
         texte,
-        style: c.corps.copyWith(fontSize: 14, color: c.texteDoux),
+        textAlign: TextAlign.center,
+        style: c.corps.copyWith(color: c.texteDetail),
       ),
     );
   }
+}
+
+class _Chargement extends StatelessWidget {
+  const _Chargement();
+
+  @override
+  Widget build(BuildContext context) => const SliverToBoxAdapter(
+    child: Padding(
+      padding: EdgeInsets.all(TablTokens.espaceXl),
+      child: Center(child: CircularProgressIndicator()),
+    ),
+  );
 }

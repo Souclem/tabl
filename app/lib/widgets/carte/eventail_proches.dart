@@ -4,8 +4,7 @@ import '../../theme/tokens.dart';
 import '../avatar.dart';
 import '../boutons.dart';
 
-const _fondCarte = Color(0xFF121318);
-const _hauteurCarte = 156.0;
+const _hauteurCarte = 168.0;
 const _largeurMaxCarte = 168.0;
 const _recouvrement = 12.0;
 const _inclinaison = 0.05;
@@ -49,7 +48,7 @@ class AutresEventail {
   /// "+4", "+10".
   final String texte;
 
-  /// Plus de dix autres : la carte se dore.
+  /// Plus de dix autres : la carte se teinte d'accent.
   final bool nombreux;
 
   /// Ouvre la liste « Qui y est allé » ; `null` : pas touchable.
@@ -110,43 +109,35 @@ class TablEventail extends StatelessWidget {
   }
 }
 
+/// Le fond d'une carte de l'éventail : une carte pleine qui se détache à
+/// peine ; teintée d'accent quand elle est mise en avant.
 class _FondCarte extends StatelessWidget {
   const _FondCarte({
     required this.child,
-    this.doree = false,
+    this.enAvant = false,
     this.libelle,
     this.onPresse,
   });
 
   final Widget child;
-  final bool doree;
+  final bool enAvant;
   final String? libelle;
   final VoidCallback? onPresse;
 
   @override
   Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
     final carte = Container(
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: doree
-            ? Color.alphaBlend(
-                TablTokens.primaire.withValues(alpha: 0.14),
-                _fondCarte,
-              )
-            : _fondCarte,
+        color: enAvant
+            ? Color.alphaBlend(c.accentTexte.withValues(alpha: 0.08), c.plein)
+            : c.plein,
         borderRadius: BorderRadius.circular(TablTokens.arrondiM),
         border: Border.all(
-          color: doree
-              ? TablTokens.primaire.withValues(alpha: 0.55)
-              : TablTokens.texte.withValues(alpha: 0.1),
+          color: enAvant ? c.accentTexte.withValues(alpha: 0.45) : c.bord,
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x66000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
+        boxShadow: c.ombreCarte,
       ),
       child: child,
     );
@@ -168,6 +159,7 @@ class _CarteProche extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
     return _FondCarte(
       libelle: '${carte.pseudo}, ${carte.fois}, ${carte.derniereVisite}',
       onPresse: carte.onPresse,
@@ -189,11 +181,9 @@ class _CarteProche extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
-                      color: _fondCarte,
+                      color: c.plein,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: TablTokens.texte.withValues(alpha: 0.1),
-                      ),
+                      border: Border.all(color: c.bord),
                     ),
                     child: Text(
                       carte.ressenti!,
@@ -203,23 +193,22 @@ class _CarteProche extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: TablTokens.espaceS),
           Text(
             carte.pseudo,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: TablTokens.titreAffichage.copyWith(fontSize: 15),
+            style: c.nom,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: TablTokens.espaceXs),
           Text(
             carte.fois,
             maxLines: 1,
             textAlign: TextAlign.center,
-            style: TablTokens.legende.copyWith(
-              fontSize: 12,
+            style: c.petit.copyWith(
               fontWeight: FontWeight.w600,
-              color: TablTokens.primaire,
+              color: c.accentTexte,
             ),
           ),
           const SizedBox(height: 2),
@@ -228,7 +217,7 @@ class _CarteProche extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: TablTokens.legende.copyWith(fontSize: 11),
+            style: c.petit.copyWith(color: c.texteDetail),
           ),
         ],
       ),
@@ -243,8 +232,9 @@ class _CarteAutres extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
     return _FondCarte(
-      doree: autres.nombreux,
+      enAvant: autres.nombreux,
       libelle: '${autres.texte}, qui y est allé',
       onPresse: autres.onPresse,
       child: Column(
@@ -253,27 +243,22 @@ class _CarteAutres extends StatelessWidget {
           Text(
             autres.texte,
             maxLines: 1,
-            style: TablTokens.titreAffichage.copyWith(
-              fontSize: 30,
+            style: c.titreAccueil.copyWith(
               height: 1,
-              color: autres.nombreux ? TablTokens.primaire : TablTokens.texte,
+              color: autres.nombreux ? c.accentTexte : c.texte,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: TablTokens.espaceS),
           Text(
             'Qui y est allé',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: TablTokens.legende.copyWith(fontSize: 11.5),
+            style: c.petit.copyWith(color: c.texteDetail),
           ),
           if (autres.onPresse != null) ...[
             const SizedBox(height: 6),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: TablTokens.texteDoux,
-            ),
+            Icon(Icons.chevron_right_rounded, size: 18, color: c.texteDetail),
           ],
         ],
       ),
@@ -303,29 +288,16 @@ class TablBarreOnYVa extends StatelessWidget {
             flex: 3,
             child: TablBouton(libelle: 'On y va ?', onPresse: onYVa),
           ),
-        if (onYVa != null && onItineraire != null) const SizedBox(width: 8),
+        if (onYVa != null && onItineraire != null)
+          const SizedBox(width: TablTokens.espaceS),
         if (onItineraire != null)
           Expanded(
             flex: 2,
-            child: SizedBox(
-              height: TablTokens.hauteurControle,
-              child: OutlinedButton.icon(
-                onPressed: onItineraire,
-                icon: const Icon(Icons.directions_rounded, size: 18),
-                label: const Text('Itinéraire'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: TablTokens.texte,
-                  side: BorderSide(
-                    color: TablTokens.primaire.withValues(alpha: 0.45),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      TablTokens.arrondiBouton,
-                    ),
-                  ),
-                  textStyle: TablTokens.libelleBouton,
-                ),
-              ),
+            child: TablBouton(
+              libelle: 'Itinéraire',
+              icone: Icons.directions_rounded,
+              secondaire: true,
+              onPresse: onItineraire,
             ),
           ),
       ],

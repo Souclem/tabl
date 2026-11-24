@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../boutons.dart';
 import '../bulles_personnes.dart';
+import '../image_reseau.dart';
 
 /// Une notification : la tête de qui l'a faite (deux têtes pour
 /// plusieurs j'aime), la phrase — les noms en gras —, quand, et à droite
 /// la vignette du moment concerné ou de quoi répondre à une demande.
-/// Une notification nouvelle a un petit point doré.
+/// Une notification nouvelle a un petit point d'accent.
 ///
 /// Composant pur : la phrase arrive en morceaux prêts, les gestes
 /// repartent par callbacks.
@@ -48,17 +49,13 @@ class TablLigneNotification extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final style = c.corps.copyWith(
-      fontSize: 14,
-      height: 1.35,
-      color: c.texte.withValues(alpha: 0.86),
-    );
+    final style = c.corps.copyWith(height: 1.35, color: c.texteDoux);
     return InkWell(
       onTap: onPresse,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: TablTokens.espaceL - 4,
-          vertical: 10,
+          horizontal: TablTokens.margeEcran,
+          vertical: 12,
         ),
         child: Row(
           children: [
@@ -98,14 +95,15 @@ class TablLigneNotification extends StatelessWidget {
                         text: m.texte,
                         style: m.gras
                             ? style.copyWith(
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: c.texte,
                               )
                             : null,
                       ),
                     TextSpan(
-                      text: '  $quand',
-                      style: style.copyWith(fontSize: 12.5, color: c.texteDoux),
+                      // La date ne se coupe jamais en deux lignes.
+                      text: '  ${quand.replaceAll(' ', '\u00A0')}',
+                      style: c.petit.copyWith(color: c.texteDetail),
                     ),
                   ],
                 ),
@@ -115,38 +113,36 @@ class TablLigneNotification extends StatelessWidget {
               ),
             ),
             if (nouvelle) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: TablTokens.espaceS),
               Container(
-                width: 7,
-                height: 7,
+                width: 8,
+                height: 8,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: c.primaire,
+                  color: c.accentTexte,
                 ),
               ),
             ],
             if (onAccepter != null) ...[
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               TablPetitBouton(
                 libelle: libelleAccepter,
                 plein: true,
                 onPresse: onAccepter,
               ),
               if (onRefuser != null) ...[
-                const SizedBox(width: 6),
+                const SizedBox(width: TablTokens.espaceS),
                 TablPetitBouton(libelle: 'Refuser', onPresse: onRefuser),
               ],
             ] else if (vignetteUrl != null) ...[
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(TablTokens.arrondiS),
-                child: Image.network(
+                child: TablImageReseau(
                   vignetteUrl!,
                   width: 46,
                   height: 46,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
-                      const SizedBox(width: 46, height: 46),
+                  erreur: const SizedBox(width: 46, height: 46),
                 ),
               ),
             ],

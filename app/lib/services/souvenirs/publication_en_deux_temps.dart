@@ -37,19 +37,21 @@ abstract interface class DepotPublication {
   );
 
   /// Retire d'un brouillon existant les photos supplémentaires, les amis
-  /// tagués et les associations de Tables : une relance les réécrit depuis
-  /// la demande, pour que le serveur ne garde rien de ce que l'auteur a
-  /// retiré entre-temps.
+  /// tagués, la recette et les associations de Tables : une relance les
+  /// réécrit depuis la demande, pour que le serveur ne garde rien de ce que
+  /// l'auteur a retiré entre-temps.
   Future<void> viderLiens(String momentId);
 
-  /// Écrit les lignes liées ; rejouable : ce qui existe déjà est gardé,
-  /// la liste des personnes de l'audience remplace l'ancienne.
+  /// Écrit les lignes liées (et la [recette], dans sa propre table) ;
+  /// rejouable : ce qui existe déjà est gardé, la liste des personnes de
+  /// l'audience remplace l'ancienne.
   Future<void> ecrireLiens(
     String momentId, {
     required List<String> cheminsAutresPhotos,
     required Set<String> empreintes,
     required Set<String> amisTaguesIds,
     required Set<String> personnesAudienceIds,
+    RecetteAEcrire? recette,
   });
 
   /// Associe le moment aux Tables ; retourne celles qui ont échoué.
@@ -80,6 +82,15 @@ const statutPublie = 'publie';
 /// même fichier au lieu d'en déposer un autre.
 String cheminPhotoMoment(String monId, String momentId, int rang) =>
     '$monId/$momentId-$rang.jpg';
+
+/// La recette jointe à un moment : son texte, le chemin de sa photo ; l'un
+/// des deux au moins.
+typedef RecetteAEcrire = ({String? texte, String? cheminPhoto});
+
+/// À côté des photos du moment : part avec elles (voir
+/// [DepotPublication.fichiersDuMoment]).
+String cheminPhotoRecette(String monId, String momentId) =>
+    '$monId/$momentId-recette.jpg';
 
 class PublicationEnDeuxTemps implements PublicationService {
   PublicationEnDeuxTemps(this._depot);
@@ -127,6 +138,15 @@ class PublicationEnDeuxTemps implements PublicationService {
             .then((_) => surProgression?.call(++envoyees, total))
             .then((_) => cheminPhotoMoment(monId, demande.id, rang)),
     ]);
+    final recettePhoto = demande.recettePhoto;
+    final cheminRecette = recettePhoto == null
+        ? null
+        : cheminPhotoRecette(monId, demande.id);
+    if (cheminRecette != null) {
+      await _depot.deposerPhoto(cheminRecette, sansMetadonnees(recettePhoto!));
+    }
+    final texteSaisi = demande.recetteTexte?.trim() ?? '';
+    final texteRecette = texteSaisi.isEmpty ? null : texteSaisi;
 
     final audience = demande.audience.normalisee();
     final colonnes = <String, Object?>{
@@ -155,6 +175,9 @@ class PublicationEnDeuxTemps implements PublicationService {
       empreintes: demande.empreintes.toSet(),
       amisTaguesIds: demande.amisTaguesIds,
       personnesAudienceIds: audience.personneIds,
+      recette: texteRecette == null && cheminRecette == null
+          ? null
+          : (texte: texteRecette, cheminPhoto: cheminRecette),
     );
     final tablesEnEchec = await _depot.associerTables(
       demande.id,

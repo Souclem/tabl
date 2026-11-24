@@ -1,10 +1,9 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/services/services.dart';
 
 import 'package:app/ecrans/ecran_table.dart';
+import '../services/services_simules.dart';
 
 class _FauxTableService implements TableService {
   @override
@@ -23,7 +22,8 @@ class _FauxTableService implements TableService {
   List<PropositionTable> _propositions;
   final List<DecouverteTable> _decouvertes;
 
-  final List<({String tableId, String nom, String ville})> propositionsCreees = [];
+  final List<({String tableId, String nom, String ville})> propositionsCreees =
+      [];
   final List<({String id, bool go})> reponses = [];
 
   @override
@@ -36,8 +36,10 @@ class _FauxTableService implements TableService {
       List<RecurrenceTable> laOuOnRevient,
     })
   >
-  histoire(String tableId) async =>
-      (experiences: const <ExperienceHistoireTable>[], laOuOnRevient: const <RecurrenceTable>[]);
+  histoire(String tableId) async => (
+    experiences: const <ExperienceHistoireTable>[],
+    laOuOnRevient: const <RecurrenceTable>[],
+  );
 
   @override
   Future<List<PropositionTable>> propositions(String tableId) async =>
@@ -49,7 +51,11 @@ class _FauxTableService implements TableService {
     required String nomRestaurant,
     required String ville,
   }) async {
-    propositionsCreees.add((tableId: tableId, nom: nomRestaurant, ville: ville));
+    propositionsCreees.add((
+      tableId: tableId,
+      nom: nomRestaurant,
+      ville: ville,
+    ));
     final nouvelle = PropositionTable(
       id: 'p-nouvelle',
       restaurantId: 'r-nouveau',
@@ -66,17 +72,22 @@ class _FauxTableService implements TableService {
   }
 
   @override
-  Future<void> repondreProposition(String propositionId, {required bool go}) async {
+  Future<void> repondreProposition(
+    String propositionId, {
+    required bool go,
+  }) async {
     reponses.add((id: propositionId, go: go));
   }
 
   @override
-  Future<List<DecouverteTable>> decouvertes(String tableId) async => List.of(_decouvertes);
+  Future<List<DecouverteTable>> decouvertes(String tableId) async =>
+      List.of(_decouvertes);
 
   @override
   Future<List<ResumeTable>> mesTables() async => throw UnimplementedError();
   @override
-  Future<List<ResumeTable>> mesInvitations() async => throw UnimplementedError();
+  Future<List<ResumeTable>> mesInvitations() async =>
+      throw UnimplementedError();
   @override
   Future<GroupeTable> creer({
     required String nom,
@@ -101,9 +112,15 @@ class _FauxTableService implements TableService {
   Future<DetailProposition> detailProposition(String propositionId) async =>
       throw UnimplementedError();
   @override
-  Future<void> definirDatesCandidates(String propositionId, List<DateTime> datesLocales) async {}
+  Future<void> definirDatesCandidates(
+    String propositionId,
+    List<DateTime> datesLocales,
+  ) async {}
   @override
-  Future<void> soumettreDisponibilites(String propositionId, List<String> dateCandidateIds) async {}
+  Future<void> soumettreDisponibilites(
+    String propositionId,
+    List<String> dateCandidateIds,
+  ) async {}
   @override
   Future<void> confirmerDate({
     required String propositionId,
@@ -117,9 +134,14 @@ class _FauxTableService implements TableService {
   @override
   Future<void> annulerProposition(String propositionId) async {}
   @override
-  Future<List<MessageOrganisation>> messagesOrganisation(String propositionId) async => [];
+  Future<List<MessageOrganisation>> messagesOrganisation(
+    String propositionId,
+  ) async => [];
   @override
-  Future<void> envoyerMessageOrganisation(String propositionId, String contenu) async {}
+  Future<void> envoyerMessageOrganisation(
+    String propositionId,
+    String contenu,
+  ) async {}
   @override
   Future<void> supprimerMessageOrganisation(String messageId) async {}
 }
@@ -150,53 +172,12 @@ class _FauxCarteService implements CarteService {
   }
 }
 
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<void> ecarterSuggestion(String profilId) async {}
-
-  @override
-  Future<CompteursProfil> compteurs(String profilId) =>
-      throw UnimplementedError();
-
-  @override
-  Future<String> definirPhotoProfil(Uint8List photo) =>
-      throw UnimplementedError();
-  @override
-  Future<ProfilVisite> profil(String id) => throw UnimplementedError();
-
-  @override
-  Future<({List<ProfilPublic> abonnes, List<ProfilPublic> abonnements})>
-  abonnesEtAbonnements() async => (abonnes: <ProfilPublic>[], abonnements: <ProfilPublic>[]);
-
-  @override
-  Future<Set<String>> mesAbonnesIds() async => {};
-
+class _FauxAbonnementService extends AbonnementServiceSimule {
   @override
   Future<bool> monProfilEstPrive() async => true;
-
-  @override
-  Future<void> definirProfilPrive(bool prive) async {}
-
-  @override
-  Future<List<ProfilPublic>> rechercher(String requete) async => [];
   @override
   Future<StatutAbonnement> suivre(String suiviId) async =>
       StatutAbonnement.demandeEnvoyee;
-  @override
-  Future<void> arreterDeSuivre(String suiviId) async {}
-  @override
-  Future<List<DemandeAbonnement>> demandesRecues() async => [];
-  @override
-  Future<void> accepterDemande(String suiveurId) async {}
-  @override
-  Future<void> refuserDemande(String suiveurId) async {}
-  @override
-  Future<int> nombreDemandesEnAttente() async => 0;
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => [];
 }
 
 const _tableVide = GroupeTable(
@@ -215,7 +196,9 @@ const _tableVide = GroupeTable(
 );
 
 void main() {
-  testWidgets('ouverture manuelle : Notre histoire par défaut, vide', (tester) async {
+  testWidgets('ouverture manuelle : Notre histoire par défaut, vide', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: EcranTable(
@@ -230,66 +213,74 @@ void main() {
     expect(find.text('Votre histoire commence ici.'), findsOneWidget);
   });
 
-  testWidgets('On y va ? vide : CTA "Proposer un restaurant" toujours visible', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: EcranTable(
-          tableId: 't1',
-          tableService: _FauxTableService(table: _tableVide),
-          abonnementService: _FauxAbonnementService(),
+  testWidgets(
+    'On y va ? vide : CTA "Proposer un restaurant" toujours visible',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EcranTable(
+            tableId: 't1',
+            tableService: _FauxTableService(table: _tableVide),
+            abonnementService: _FauxAbonnementService(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('On y va ?'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('On y va ?'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Une adresse en tête ?'), findsOneWidget);
-    expect(find.text('Proposer un restaurant'), findsOneWidget);
-  });
+      expect(find.text('Une adresse en tête ?'), findsOneWidget);
+      expect(find.text('Proposer un restaurant'), findsOneWidget);
+    },
+  );
 
-  testWidgets('proposer un restaurant : ouvre le dialogue et appelle le service', (
-    tester,
-  ) async {
-    final service = _FauxTableService(table: _tableVide);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: EcranTable(
-          tableId: 't1',
-          tableService: service,
-          abonnementService: _FauxAbonnementService(),
+  testWidgets(
+    'proposer un restaurant : ouvre le dialogue et appelle le service',
+    (tester) async {
+      final service = _FauxTableService(table: _tableVide);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EcranTable(
+            tableId: 't1',
+            tableService: service,
+            abonnementService: _FauxAbonnementService(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('On y va ?'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Proposer un restaurant'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('On y va ?'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Proposer un restaurant'));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsOneWidget, reason: 'dialogue ouvert');
-    expect(find.byType(TextField), findsNWidgets(2), reason: 'deux champs');
+      expect(
+        find.byType(AlertDialog),
+        findsOneWidget,
+        reason: 'dialogue ouvert',
+      );
+      expect(find.byType(TextField), findsNWidgets(2), reason: 'deux champs');
 
-    await tester.enterText(find.byType(TextField).first, 'Bibo');
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'Marbella');
-    await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Bibo');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Marbella');
+      await tester.pumpAndSettle();
 
-    final boutons = find.widgetWithText(FilledButton, 'Proposer');
-    expect(boutons, findsOneWidget, reason: 'bouton Proposer du dialogue');
-    final widget = tester.widget<FilledButton>(boutons);
-    expect(widget.onPressed, isNotNull, reason: 'bouton actif après saisie');
+      final boutons = find.widgetWithText(FilledButton, 'Proposer');
+      expect(boutons, findsOneWidget, reason: 'bouton Proposer du dialogue');
+      final widget = tester.widget<FilledButton>(boutons);
+      expect(widget.onPressed, isNotNull, reason: 'bouton actif après saisie');
 
-    await tester.tap(boutons);
-    await tester.pumpAndSettle();
+      await tester.tap(boutons);
+      await tester.pumpAndSettle();
 
-    expect(service.propositionsCreees, [(tableId: 't1', nom: 'Bibo', ville: 'Marbella')]);
-    expect(find.text('Bibo'), findsOneWidget);
-  });
+      expect(service.propositionsCreees, [
+        (tableId: 't1', nom: 'Bibo', ville: 'Marbella'),
+      ]);
+      expect(find.text('Bibo'), findsOneWidget);
+    },
+  );
 
   testWidgets('GO sur une proposition active appelle repondreProposition', (
     tester,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 import '../boutons.dart';
+import '../image_reseau.dart';
 
 /// Trois photos posées l'une sur l'autre, légèrement de biais : ses
 /// propres photos quand on en a, des cadres vides sinon.
@@ -65,8 +66,8 @@ class _Cadre extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color.lerp(c.surface, c.primaire, 0.08 + 0.06 * teinte)!,
-            c.surfaceBasse,
+            Color.lerp(c.plein, c.accent, 0.08 + 0.06 * teinte)!,
+            c.pleinBas,
           ],
         ),
       ),
@@ -76,10 +77,10 @@ class _Cadre extends StatelessWidget {
       height: hauteur,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(TablTokens.arrondiM - 2),
-        border: Border.all(color: c.texte.withValues(alpha: 0.16)),
+        border: Border.all(color: c.bordFort),
         boxShadow: const [
           BoxShadow(
-            color: Colors.black54,
+            color: TablSurPhoto.verreRond,
             blurRadius: 18,
             offset: Offset(0, 8),
           ),
@@ -87,13 +88,7 @@ class _Cadre extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(TablTokens.arrondiM - 3),
-        child: url == null
-            ? vide
-            : Image.network(
-                url!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => vide,
-              ),
+        child: url == null ? vide : TablImageReseau(url!, erreur: vide),
       ),
     );
   }
@@ -125,39 +120,36 @@ class TablCarteAjoutSouvenir extends StatelessWidget {
     final c = TablCouleurs.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         TablTokens.espaceL,
-        TablTokens.espaceL - 4,
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
+        TablTokens.margeFeuille,
       ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(TablTokens.arrondiL + 4),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color.lerp(c.surface, c.fond, 0.2)!, c.surfaceBasse],
+          colors: [Color.lerp(c.plein, c.fond, 0.2)!, c.pleinBas],
         ),
-        border: Border.all(color: c.texte.withValues(alpha: 0.1)),
+        border: Border.all(color: c.bord),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(child: TablPileDePhotos(urls: photosUrls)),
           const SizedBox(height: TablTokens.espaceL),
-          Text(
-            titre,
-            style: c.titreAffichage.copyWith(fontSize: 28, height: 1.15),
-          ),
+          Text(titre, style: c.titreEcran.copyWith(height: 1.15)),
           const SizedBox(height: TablTokens.espaceS),
           Text(
             texte,
             style: c.corps.copyWith(
               fontSize: 14,
               height: 1.45,
-              color: c.texte.withValues(alpha: 0.72),
+              color: c.texteDoux,
             ),
           ),
-          const SizedBox(height: TablTokens.espaceL - 4),
+          const SizedBox(height: TablTokens.margeFeuille),
           TablBouton(libelle: libelleBouton, onPresse: onChoisirPhotos),
         ],
       ),
@@ -198,7 +190,7 @@ class TablMethodeSouvenir extends StatelessWidget {
           padding: const EdgeInsets.all(TablTokens.espaceM),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-            border: Border.all(color: c.bordure),
+            border: Border.all(color: c.bord),
           ),
           child: Row(
             children: [
@@ -207,12 +199,12 @@ class TablMethodeSouvenir extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: c.surfaceBasse,
+                  color: c.pleinBas,
                 ),
                 child: Icon(
                   icone,
                   size: 19,
-                  color: active ? c.texte : c.texteDoux,
+                  color: active ? c.texte : c.texteDetail,
                 ),
               ),
               const SizedBox(width: TablTokens.espaceM - 4),
@@ -225,11 +217,11 @@ class TablMethodeSouvenir extends StatelessWidget {
                       style: c.corps.copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: active ? c.texte : c.texteDoux,
+                        color: active ? c.texte : c.texteDetail,
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(texte, style: c.legende.copyWith(fontSize: 13)),
+                    Text(texte, style: c.detail),
                   ],
                 ),
               ),
@@ -241,18 +233,15 @@ class TablMethodeSouvenir extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: c.surfaceBasse,
+                    color: c.pleinBas,
                     borderRadius: BorderRadius.circular(
                       TablTokens.arrondiBouton,
                     ),
                   ),
-                  child: Text(
-                    mention!,
-                    style: c.legende.copyWith(fontSize: 12),
-                  ),
+                  child: Text(mention!, style: c.petit),
                 )
               else
-                Icon(Icons.chevron_right_rounded, color: c.texteDoux),
+                Icon(Icons.chevron_right_rounded, color: c.texteDetail),
             ],
           ),
         ),
@@ -285,9 +274,9 @@ class TablPiluleAjoutSouvenir extends StatelessWidget {
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceM),
           decoration: BoxDecoration(
-            color: c.surfaceBasse,
+            color: c.pleinBas,
             borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
-            border: Border.all(color: c.bordure),
+            border: Border.all(color: c.bord),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -301,63 +290,6 @@ class TablPiluleAjoutSouvenir extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Un profil encore vide : une invitation à y ranger ses premiers
-/// souvenirs, plutôt qu'un message d'absence.
-class TablInvitationSouvenirs extends StatelessWidget {
-  const TablInvitationSouvenirs({
-    super.key,
-    required this.titre,
-    required this.texte,
-    required this.libelleBouton,
-    required this.onPresse,
-  });
-
-  final String titre;
-  final String texte;
-  final String libelleBouton;
-  final VoidCallback onPresse;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
-        TablTokens.espaceL,
-        TablTokens.espaceL - 4,
-        TablTokens.espaceL - 4,
-      ),
-      decoration: BoxDecoration(
-        color: c.surfaceBasse,
-        borderRadius: BorderRadius.circular(TablTokens.arrondiL + 4),
-        border: Border.all(color: c.texte.withValues(alpha: 0.1)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Center(child: TablPileDePhotos(hauteur: 96)),
-          const SizedBox(height: TablTokens.espaceL),
-          Text(
-            titre,
-            style: c.titreAffichage.copyWith(fontSize: 26, height: 1.2),
-          ),
-          const SizedBox(height: TablTokens.espaceS),
-          Text(
-            texte,
-            style: c.corps.copyWith(
-              fontSize: 14,
-              height: 1.45,
-              color: c.texte.withValues(alpha: 0.72),
-            ),
-          ),
-          const SizedBox(height: TablTokens.espaceL - 4),
-          TablBouton(libelle: libelleBouton, onPresse: onPresse),
-        ],
       ),
     );
   }

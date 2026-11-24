@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../boutons.dart';
 
 /// Un bouton sous la cloche.
 class ActionCloche {
@@ -15,13 +16,14 @@ class ActionCloche {
   /// `null` : le bouton est grisé (un geste est déjà en cours).
   final VoidCallback? onPresse;
 
-  /// Plein et doré ; sinon, un simple contour.
+  /// Plein, en accent ; sinon, un simple contour.
   final bool principale;
 }
 
-/// La cloche de publication : le mot « À table », un trait doré qui se
+/// La cloche de publication : le mot « À table », un trait d'accent qui se
 /// remplit avec l'envoi, le pourcentage, une phrase d'état et deux boutons
-/// au plus. Toujours sombre, quel que soit le réglage Apparence.
+/// au plus, l'un sous l'autre (leurs libellés sont longs). Sur le fond de
+/// la charte : il n'y a pas de photo derrière.
 ///
 /// Composant pur : tout arrive prêt à l'affichage, les gestes repartent
 /// par [ActionCloche.onPresse].
@@ -54,9 +56,15 @@ class TablClochePublication extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final or = TablTokens.primaire;
+    final c = TablCouleurs.of(context);
+    final accent = c.accent;
+    // Le geste principal d'abord, en haut.
+    final rangees = [
+      ...actions.where((a) => a.principale),
+      ...actions.where((a) => !a.principale),
+    ];
     return ColoredBox(
-      color: TablTokens.fond,
+      color: c.fond,
       child: SafeArea(
         child: Column(
           children: [
@@ -73,7 +81,10 @@ class TablClochePublication extends StatelessWidget {
                     child: CustomPaint(
                       painter: _PeintreCloche(
                         progression: progression.clamp(0.0, 1.0),
-                        or: or,
+                        accent: accent,
+                        clair: Color.lerp(accent, c.fondLueur, 0.45)!,
+                        fonce: c.accentPresse,
+                        plateau: c.bord,
                       ),
                     ),
                   ),
@@ -83,25 +94,21 @@ class TablClochePublication extends StatelessWidget {
                       children: [
                         TextSpan(
                           text: ' %',
-                          style: TablTokens.legende.copyWith(
-                            color: or.withValues(alpha: estompe ? 0.35 : 0.75),
+                          style: c.detail.copyWith(
+                            color: estompe ? c.texteEteint : c.accentTexte,
                             letterSpacing: 0.4,
                           ),
                         ),
                       ],
                     ),
-                    style: TablTokens.titreAffichage.copyWith(
-                      fontSize: 20,
+                    style: c.lieuPhoto.copyWith(
                       height: 1,
-                      color: or.withValues(alpha: estompe ? 0.45 : 1),
+                      color: estompe ? c.texteEteint : c.accentTexte,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(height: TablTokens.espaceM),
-                  Text(
-                    mot,
-                    style: TablTokens.titreAffichage.copyWith(fontSize: 34),
-                  ),
+                  Text(mot, style: c.titreAccueil),
                 ],
               ),
             ),
@@ -120,10 +127,9 @@ class TablClochePublication extends StatelessWidget {
                           child: Text(
                             note!,
                             textAlign: TextAlign.center,
-                            style: TablTokens.legende.copyWith(
-                              fontSize: 13,
+                            style: c.detail.copyWith(
                               height: 1.45,
-                              color: TablTokens.texte.withValues(alpha: 0.66),
+                              color: c.texteDetail,
                             ),
                           ),
                         ),
@@ -133,24 +139,31 @@ class TablClochePublication extends StatelessWidget {
             const SizedBox(height: TablTokens.espaceM),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceM,
+                TablTokens.margeFeuille,
                 0,
-                TablTokens.espaceM,
+                TablTokens.margeFeuille,
                 TablTokens.espaceL,
               ),
-              child: SizedBox(
-                height: TablTokens.hauteurControle,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: TablTokens.largeurMaxFormulaire,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 10),
-                      Flexible(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 190),
-                          child: _BoutonCloche(action: actions[i]),
-                        ),
+                    for (var i = 0; i < rangees.length; i++) ...[
+                      if (i > 0) const SizedBox(height: TablTokens.espaceS),
+                      TablBouton(
+                        libelle: rangees[i].libelle,
+                        secondaire: !rangees[i].principale,
+                        onPresse: rangees[i].onPresse,
                       ),
+                    ],
+                    // La place des boutons reste prise : rien ne saute
+                    // quand ils apparaissent.
+                    for (var i = rangees.length; i < 2; i++) ...[
+                      if (i > 0) const SizedBox(height: TablTokens.espaceS),
+                      const SizedBox(height: TablTokens.hauteurBouton),
                     ],
                   ],
                 ),
@@ -163,67 +176,38 @@ class TablClochePublication extends StatelessWidget {
   }
 }
 
-class _BoutonCloche extends StatelessWidget {
-  const _BoutonCloche({required this.action});
-
-  final ActionCloche action;
-
-  @override
-  Widget build(BuildContext context) {
-    final forme = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
-    );
-    final bouton = action.principale
-        ? FilledButton(
-            onPressed: action.onPresse,
-            style: FilledButton.styleFrom(
-              backgroundColor: TablTokens.primaire,
-              foregroundColor: TablTokens.texteSurPrimaire,
-              disabledBackgroundColor: TablTokens.primaire.withValues(
-                alpha: 0.4,
-              ),
-              disabledForegroundColor: TablTokens.texteSurPrimaire,
-              shape: forme,
-              textStyle: TablTokens.libelleBouton,
-            ),
-            child: Text(action.libelle, textAlign: TextAlign.center),
-          )
-        : OutlinedButton(
-            onPressed: action.onPresse,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: TablTokens.texte,
-              disabledForegroundColor: TablTokens.texte.withValues(alpha: 0.4),
-              backgroundColor: TablTokens.texte.withValues(alpha: 0.07),
-              side: BorderSide(color: TablTokens.texte.withValues(alpha: 0.22)),
-              shape: forme,
-              textStyle: TablTokens.libelleBouton,
-            ),
-            child: Text(action.libelle, textAlign: TextAlign.center),
-          );
-    return SizedBox.expand(child: bouton);
-  }
-}
-
-/// Le dôme de la cloche posé sur son plateau : le trait doré du plateau
+/// Le dôme de la cloche posé sur son plateau : le trait d'accent du plateau
 /// se remplit de gauche à droite. Dessiné dans un carré de 200, comme la
 /// maquette.
 class _PeintreCloche extends CustomPainter {
-  const _PeintreCloche({required this.progression, required this.or});
+  const _PeintreCloche({
+    required this.progression,
+    required this.accent,
+    required this.clair,
+    required this.fonce,
+    required this.plateau,
+  });
 
   final double progression;
-  final Color or;
+  final Color accent;
+
+  /// Le haut du dégradé du trait, et la tête lumineuse de la progression.
+  final Color clair;
+  final Color fonce;
+
+  /// Le plateau vide, sous le trait qui se remplit.
+  final Color plateau;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 200, size.height / 200);
 
-    final clair = Color.lerp(or, TablTokens.texte, 0.5)!;
     final degrade = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [clair, or, TablTokens.primaireFoncee],
+      colors: [clair, accent, fonce],
     );
-    final doree = Paint()
+    final trait = Paint()
       ..shader = degrade.createShader(const Rect.fromLTWH(44, 67, 112, 66))
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2
@@ -235,36 +219,36 @@ class _PeintreCloche extends CustomPainter {
       ..cubicTo(58, 92, 77, 74, 100, 74)
       ..cubicTo(123, 74, 142, 92, 142, 118)
       ..close();
-    canvas.drawPath(dome, Paint()..color = or.withValues(alpha: 0.07));
-    canvas.drawPath(dome, doree);
+    canvas.drawPath(dome, Paint()..color = accent.withValues(alpha: 0.07));
+    canvas.drawPath(dome, trait);
 
     final poignee = Path()
       ..moveTo(94, 74)
       ..cubicTo(94, 69, 97, 67, 100, 67)
       ..cubicTo(103, 67, 106, 69, 106, 74);
-    canvas.drawPath(poignee, doree);
+    canvas.drawPath(poignee, trait);
 
-    const plateau = Rect.fromLTWH(44, 128, 112, 5);
+    const zone = Rect.fromLTWH(44, 128, 112, 5);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(plateau, const Radius.circular(2.5)),
-      Paint()..color = TablTokens.texte.withValues(alpha: 0.13),
+      RRect.fromRectAndRadius(zone, const Radius.circular(2.5)),
+      Paint()..color = plateau,
     );
-    final largeur = plateau.width * progression;
+    final largeur = zone.width * progression;
     if (largeur > 0) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(plateau.left, plateau.top, largeur, plateau.height),
+          Rect.fromLTWH(zone.left, zone.top, largeur, zone.height),
           const Radius.circular(2.5),
         ),
-        Paint()..shader = degrade.createShader(plateau),
+        Paint()..shader = degrade.createShader(zone),
       );
     }
-    final tete = Offset(plateau.left + largeur, 130.5);
+    final tete = Offset(zone.left + largeur, 130.5);
     canvas.drawCircle(
       tete,
       7,
       Paint()
-        ..color = or.withValues(alpha: 0.55)
+        ..color = accent.withValues(alpha: 0.55)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
     );
     canvas.drawCircle(tete, 3, Paint()..color = clair);
@@ -272,5 +256,7 @@ class _PeintreCloche extends CustomPainter {
 
   @override
   bool shouldRepaint(_PeintreCloche ancien) =>
-      ancien.progression != progression || ancien.or != or;
+      ancien.progression != progression ||
+      ancien.accent != accent ||
+      ancien.plateau != plateau;
 }

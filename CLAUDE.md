@@ -43,6 +43,7 @@ dans `services/`. Cette séparation n'est plus imposée par le compilateur
 | Apparence d'un composant | `app/lib/widgets/` |
 | Modèle de données, règle métier | `app/lib/services/` |
 | Accès aux données | `app/lib/services/` |
+| Brancher un service sur Supabase | `app/lib/services/services_tabl.dart` (`ServicesSupabase`, posé par `main.dart`) |
 | Écran, navigation, câblage | `app/lib/ecrans/`, `app/lib/navigation/` |
 | Qui a le droit de voir quoi | policies RLS, dans `supabase/migrations/` |
 | Envoi vers un service extérieur (Google Sheet…) | `supabase/functions/` |

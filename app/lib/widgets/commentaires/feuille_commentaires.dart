@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../feuille_menu.dart';
 import 'fil_commentaire.dart';
 
 /// Les commentaires d'un moment dans une feuille qui monte par-dessus
@@ -49,9 +50,7 @@ class TablFeuilleCommentaires extends StatelessWidget {
               if (fils == null)
                 SliverFillRemaining(
                   hasScrollBody: false,
-                  child: Center(
-                    child: CircularProgressIndicator(color: c.primaire),
-                  ),
+                  child: Center(child: CircularProgressIndicator()),
                 )
               else if (fils.isEmpty)
                 SliverFillRemaining(
@@ -64,11 +63,11 @@ class TablFeuilleCommentaires extends StatelessWidget {
                         children: [
                           Text(
                             'Aucun commentaire pour l\'instant.',
-                            style: c.titreAffichage.copyWith(fontSize: 20),
+                            style: c.lieuPhoto,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: TablTokens.espaceS),
-                          Text('Lancez la conversation.', style: c.legende),
+                          Text('Lancez la conversation.', style: c.detail),
                         ],
                       ),
                     ),
@@ -77,7 +76,7 @@ class TablFeuilleCommentaires extends StatelessWidget {
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(
-                    TablTokens.espaceL - 4,
+                    TablTokens.margeFeuille,
                     TablTokens.espaceS,
                     TablTokens.espaceS,
                     TablTokens.espaceM,
@@ -90,7 +89,7 @@ class TablFeuilleCommentaires extends StatelessWidget {
             ],
           ),
         ),
-        Divider(height: 1, color: c.bordure),
+        Divider(height: 1, color: c.bordFin),
         SafeArea(
           top: false,
           child: Padding(
@@ -128,22 +127,15 @@ class _EnTete extends SliverPersistentHeaderDelegate {
   Widget build(BuildContext context, double decalage, bool recouvre) {
     final c = TablCouleurs.of(context);
     return ColoredBox(
-      color: c.surface,
+      color: c.plein,
       child: Column(
         children: [
           const SizedBox(height: 10),
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: c.texteDoux.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const TablPoigneeFeuille(),
           const SizedBox(height: 12),
-          Text(titre, style: c.corps.copyWith(fontWeight: FontWeight.w600)),
+          Text(titre, style: c.nom),
           const Spacer(),
-          if (recouvre || decalage > 0) Divider(height: 1, color: c.bordure),
+          if (recouvre || decalage > 0) Divider(height: 1, color: c.bordFin),
         ],
       ),
     );

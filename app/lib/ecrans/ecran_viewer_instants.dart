@@ -151,29 +151,21 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
   }
 
   Future<void> _supprimer(String instantId) async {
-    final c = TablCouleurs.of(context);
-    final confirme = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: c.surface,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(Icons.delete_outline, color: c.erreur),
-              title: Text(
-                'Supprimer cet Instant',
-                style: TextStyle(color: c.erreur),
-              ),
-              onTap: () => Navigator.of(context).pop(true),
-            ),
-            ListTile(
-              title: Text('Annuler', style: c.corps),
-              onTap: () => Navigator.of(context).pop(false),
-            ),
-          ],
+    final confirme = await TablFeuilleMenu.ouvrir<bool>(
+      context,
+      options: const [
+        OptionFeuilleMenu(
+          valeur: true,
+          icone: Icons.delete_outline_rounded,
+          libelle: 'Supprimer cet Instant',
+          destructive: true,
         ),
-      ),
+        OptionFeuilleMenu(
+          valeur: false,
+          icone: Icons.close_rounded,
+          libelle: 'Annuler',
+        ),
+      ],
     );
     if (confirme != true) return;
 
@@ -213,25 +205,26 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: switch (_mode) {
-        _Mode.chargement => Center(
-          child: CircularProgressIndicator(color: c.primaire),
-        ),
-        _Mode.indisponible => _Indisponible(
-          onFermer: () => Navigator.of(context).pop(),
-        ),
-        _Mode.ensuite => TablTransitionEnsuite(
-          auteurPseudo: widget.contextes[_indexContexte + 1].auteurPseudo,
-          restaurantNom: widget.contextes[_indexContexte + 1].restaurantNom,
-          nombreInstants: 1,
-          onContinuer: _continuerEnsuite,
-          onFermer: () => Navigator.of(context).pop(),
-        ),
-        _Mode.media => _vueMedia(),
-      },
+    // Une visionneuse : la nuit, sur fond noir.
+    return TablNuit(
+      ecranEntier: true,
+      child: Scaffold(
+        backgroundColor: TablSurPhoto.fondVisionneuse,
+        body: switch (_mode) {
+          _Mode.chargement => Center(child: CircularProgressIndicator()),
+          _Mode.indisponible => _Indisponible(
+            onFermer: () => Navigator.of(context).pop(),
+          ),
+          _Mode.ensuite => TablTransitionEnsuite(
+            auteurPseudo: widget.contextes[_indexContexte + 1].auteurPseudo,
+            restaurantNom: widget.contextes[_indexContexte + 1].restaurantNom,
+            nombreInstants: 1,
+            onContinuer: _continuerEnsuite,
+            onFermer: () => Navigator.of(context).pop(),
+          ),
+          _Mode.media => _vueMedia(),
+        },
+      ),
     );
   }
 
@@ -247,9 +240,9 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              ColoredBox(color: TablCouleurs.sombre.surface),
+              const ColoredBox(color: TablSurPhoto.fondVisionneuse),
               if (instant.type == TypeMediaInstant.photo)
-                Image.network(instant.mediaUrl, fit: BoxFit.cover)
+                TablImageReseau(instant.mediaUrl)
               else if (_controleurVideo?.value.isInitialized ?? false)
                 FittedBox(
                   fit: BoxFit.cover,
@@ -292,7 +285,7 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
                       onPressed: () => _supprimer(instant.id),
                       icon: const Icon(
                         Icons.more_horiz_rounded,
-                        color: Colors.white,
+                        color: TablSurPhoto.ivoire,
                       ),
                     ),
                   ),
@@ -312,18 +305,19 @@ class _Indisponible extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
+          Text(
             "Cette expérience n'est plus disponible.",
-            style: TextStyle(color: Colors.white70),
+            style: c.corps.copyWith(color: c.texteDoux),
           ),
           const SizedBox(height: TablTokens.espaceM),
           TextButton(
             onPressed: onFermer,
-            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            style: TextButton.styleFrom(foregroundColor: c.texte),
             child: const Text('Fermer'),
           ),
         ],

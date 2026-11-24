@@ -185,7 +185,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
     final suivant = rang < _repas.length - 1 ? _repas[rang + 1] : null;
     final choix = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: TablCouleurs.of(context).surface,
+      backgroundColor: TablCouleurs.of(context).plein,
       showDragHandle: true,
       builder: (contexte) => SafeArea(
         child: Column(
@@ -315,7 +315,6 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
       final quitter = await showDialog<bool>(
         context: context,
         builder: (contexte) => AlertDialog(
-          backgroundColor: TablCouleurs.of(contexte).surface,
           title: const Text('Quitter l\'importation ?'),
           content: const Text(
             'Vos souvenirs ajoutés sont conservés ; les autres repas seront '
@@ -387,7 +386,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
                     const Spacer(),
                     if (_etape == _Etape.revue)
                       // « repas » ne prend pas de s.
-                      Text('${_repas.length} repas', style: c.legende),
+                      Text('${_repas.length} repas', style: c.detail),
                   ],
                 ),
               ),
@@ -414,13 +413,10 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
       children: [
         TablSurtitreSouvenir(texte: surtitre),
         const SizedBox(height: TablTokens.espaceS),
-        Text(
-          titre,
-          style: c.titreAffichage.copyWith(fontSize: 30, height: 1.15),
-        ),
+        Text(titre, style: c.titreAccueil.copyWith(height: 1.15)),
         if (texte != null) ...[
           const SizedBox(height: TablTokens.espaceS),
-          Text(texte, style: c.legende.copyWith(fontSize: 14)),
+          Text(texte, style: c.detail),
         ],
       ],
     );
@@ -430,9 +426,9 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
     final c = TablCouleurs.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         TablTokens.espaceL,
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         TablTokens.espaceM,
       ),
       child: Column(
@@ -474,11 +470,11 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.lock_outline_rounded, size: 13, color: c.texteDoux),
+              Icon(Icons.lock_outline_rounded, size: 13, color: c.texteDetail),
               const SizedBox(width: 6),
               Text(
                 'Les photos déjà importées seront ignorées.',
-                style: c.legende.copyWith(fontSize: 12),
+                style: c.petit,
               ),
             ],
           ),
@@ -490,7 +486,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
   Widget _lecture() {
     final c = TablCouleurs.of(context);
     return Padding(
-      padding: const EdgeInsets.all(TablTokens.espaceL - 4),
+      padding: const EdgeInsets.all(TablTokens.margeFeuille),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -498,7 +494,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
           Text(
             'Lecture de vos photos',
             textAlign: TextAlign.center,
-            style: c.titreAffichage.copyWith(fontSize: 28),
+            style: c.titreEcran,
           ),
           const SizedBox(height: TablTokens.espaceL),
           ClipRRect(
@@ -507,7 +503,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
               minHeight: 3,
               value: _total == 0 ? null : _lues / _total,
               color: c.texte,
-              backgroundColor: c.surface,
+              backgroundColor: c.plein,
             ),
           ),
           const SizedBox(height: TablTokens.espaceM),
@@ -516,7 +512,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
                 ? 'Préparation de vos photos…'
                 : '$_lues photos lues sur $_total',
             textAlign: TextAlign.center,
-            style: c.legende,
+            style: c.detail,
           ),
         ],
       ),
@@ -542,9 +538,9 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
-              TablTokens.espaceL - 4,
+              TablTokens.margeFeuille,
               TablTokens.espaceM,
-              TablTokens.espaceL - 4,
+              TablTokens.margeFeuille,
               TablTokens.espaceL,
             ),
             children: [
@@ -586,20 +582,16 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
               for (final m in mentions)
                 Padding(
                   padding: const EdgeInsets.only(top: TablTokens.espaceXs),
-                  child: Text(
-                    m,
-                    textAlign: TextAlign.center,
-                    style: c.legende.copyWith(fontSize: 12),
-                  ),
+                  child: Text(m, textAlign: TextAlign.center, style: c.petit),
                 ),
             ],
           ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            TablTokens.espaceL - 4,
+            TablTokens.margeFeuille,
             TablTokens.espaceS,
-            TablTokens.espaceL - 4,
+            TablTokens.margeFeuille,
             TablTokens.espaceM,
           ),
           child: TablBouton(
@@ -626,7 +618,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
   Widget _rien() {
     final c = TablCouleurs.of(context);
     return Padding(
-      padding: const EdgeInsets.all(TablTokens.espaceL - 4),
+      padding: const EdgeInsets.all(TablTokens.margeFeuille),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -636,7 +628,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
           Text(
             'Aucun repas retrouvé',
             textAlign: TextAlign.center,
-            style: c.titreAffichage.copyWith(fontSize: 28),
+            style: c.titreEcran,
           ),
           const SizedBox(height: TablTokens.espaceS),
           Text(
@@ -645,7 +637,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
                 : 'Ces photos n\'ont ni date ni position utilisables. Elles '
                       'restent sur votre téléphone, rien n\'a été ajouté.',
             textAlign: TextAlign.center,
-            style: c.legende.copyWith(fontSize: 14),
+            style: c.detail,
           ),
           const Spacer(),
           TablBouton(
@@ -661,9 +653,9 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
     final bilan = bilanImport(_ajoutes);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         TablTokens.espaceL,
-        TablTokens.espaceL - 4,
+        TablTokens.margeFeuille,
         TablTokens.espaceM,
       ),
       child: Column(

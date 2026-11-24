@@ -9,8 +9,8 @@ Widget _enveloppe(ThemeData theme, Widget enfant) => MaterialApp(
 
 void main() {
   for (final (nom, theme) in [
-    ('clair', TablTheme.clair()),
-    ('sombre', TablTheme.sombre()),
+    ('clair', TablTheme.charte()),
+    ('sombre', TablTheme.nuit()),
   ]) {
     testWidgets('les composants du groupe 2 s\'affichent en $nom', (
       tester,

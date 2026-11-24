@@ -43,11 +43,11 @@ class TablEnteteFinalisation extends StatelessWidget {
   final VoidCallback onPresseLieu;
   final VoidCallback onPresseLegende;
 
-  static const _ombre = [Shadow(blurRadius: 10, color: Color(0x7307111F))];
+  static const _ombre = TablSurPhoto.ombreTexte;
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final lieu = this.lieu;
     final legende = this.legende;
     final hote = hotePseudo;
@@ -75,7 +75,7 @@ class TablEnteteFinalisation extends StatelessWidget {
           Icon(
             lieuPrive ? Icons.home_outlined : Icons.place_outlined,
             size: 15,
-            color: c.primaire,
+            color: c.accentTexte,
             shadows: _ombre,
           ),
         const SizedBox(width: 6),
@@ -92,7 +92,7 @@ class TablEnteteFinalisation extends StatelessWidget {
           Icon(
             Icons.chevron_right_rounded,
             size: 18,
-            color: c.texte.withValues(alpha: 0.7),
+            color: c.texteDetail,
             shadows: _ombre,
           ),
         ],
@@ -114,13 +114,11 @@ class TablEnteteFinalisation extends StatelessWidget {
                 child: lieu != null
                     ? ligne
                     : CustomPaint(
-                        painter: _Pointilles(
-                          couleur: c.texte.withValues(alpha: 0.55),
-                        ),
+                        painter: _Pointilles(couleur: c.texteIndication),
                         child: Container(
                           padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
                           decoration: BoxDecoration(
-                            color: const Color(0x5907111F),
+                            color: TablSurPhoto.verre,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: ligne,
@@ -136,7 +134,7 @@ class TablEnteteFinalisation extends StatelessWidget {
               style: TablTokens.policeCreation.copyWith(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
-                color: c.texte.withValues(alpha: 0.74),
+                color: c.texteDoux,
                 shadows: _ombre,
               ),
             ),
@@ -165,7 +163,7 @@ class TablEnteteFinalisation extends StatelessWidget {
 }
 
 /// Grossit un peu puis revient, deux fois, quand [actif] passe à `true`
-/// (ou un contour doré si l'on a réduit les animations).
+/// (ou un contour d'accent si l'on a réduit les animations).
 class _Respire extends StatefulWidget {
   const _Respire({required this.actif, required this.child});
 
@@ -211,7 +209,7 @@ class _RespireState extends State<_Respire>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
           border: widget.actif
-              ? Border.all(color: TablCouleurs.sombre.primaire, width: 2)
+              ? Border.all(color: TablCouleurs.nuit.accent, width: 2)
               : null,
         ),
         child: widget.child,

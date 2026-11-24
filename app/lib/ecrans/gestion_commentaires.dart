@@ -154,7 +154,7 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.surface,
+        backgroundColor: c.plein,
         title: const Text('Supprimer ce commentaire ?'),
         content: const Text('Ses réponses partiront avec lui.'),
         actions: [

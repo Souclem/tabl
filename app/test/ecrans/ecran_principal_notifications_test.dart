@@ -6,6 +6,8 @@ import 'package:app/services/services.dart';
 
 import 'package:app/ecrans/ecran_notifications.dart';
 import 'package:app/ecrans/ecran_principal.dart';
+import 'package:app/navigation/fournisseur_services.dart';
+import '../services/services_simules.dart';
 
 class _FauxNotificationsSysteme implements NotificationsSysteme {
   int activations = 0;
@@ -38,68 +40,28 @@ class _FauxNotificationService implements NotificationService {
   Future<void> marquerVues(DateTime moment) async {}
 }
 
-class _FauxAvisService implements AvisService {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
+const _moi = Utilisateur(id: 'moi', email: 'moi@exemple.com', pseudo: 'moi');
 
-class _FauxAuthService implements AuthService {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<void> ecarterSuggestion(String profilId) async {}
-
-  @override
-  Future<int> nombreDemandesEnAttente() async => 0;
-
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
-  @override
-  Future<List<SouvenirFeed>> feed() async => [];
-
-  @override
-  Future<List<SouvenirFeed>> souvenirsDe(String auteurId) async => [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
+/// L'écran principal, ses notifications du téléphone simulées par
+/// [systeme].
+Widget _app(
+  _FauxNotificationsSysteme systeme, {
+  Future<ResultatCloche?> Function(BuildContext)? ouvrirParcours,
+}) => FournisseurServices(
+  services: ServicesSimules(
+    notifications: _FauxNotificationService(),
+    notificationsSysteme: systeme,
+  ),
+  child: MaterialApp(
+    home: EcranPrincipal(utilisateur: _moi, ouvrirParcours: ouvrirParcours),
+  ),
+);
 
 void main() {
   testWidgets('les notifications du téléphone : activées une fois connecté, '
       'et une notification touchée ouvre la cloche', (tester) async {
     final systeme = _FauxNotificationsSysteme();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: EcranPrincipal(
-          authService: _FauxAuthService(),
-          abonnementService: _FauxAbonnementService(),
-          souvenirService: _FauxSouvenirService(),
-          utilisateur: const Utilisateur(
-            id: 'moi',
-            email: 'moi@exemple.com',
-            pseudo: 'moi',
-          ),
-          notificationService: _FauxNotificationService(),
-          notificationsSysteme: systeme,
-          avisService: _FauxAvisService(),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_app(systeme));
     await tester.pumpAndSettle();
     expect(systeme.activations, 1);
     expect(find.byType(EcranNotifications), findsNothing);
@@ -116,24 +78,12 @@ void main() {
     final systeme = _FauxNotificationsSysteme();
     var parcoursOuverts = 0;
     await tester.pumpWidget(
-      MaterialApp(
-        home: EcranPrincipal(
-          authService: _FauxAuthService(),
-          abonnementService: _FauxAbonnementService(),
-          souvenirService: _FauxSouvenirService(),
-          utilisateur: const Utilisateur(
-            id: 'moi',
-            email: 'moi@exemple.com',
-            pseudo: 'moi',
-          ),
-          notificationService: _FauxNotificationService(),
-          notificationsSysteme: systeme,
-          avisService: _FauxAvisService(),
-          ouvrirParcours: (_) async {
-            parcoursOuverts++;
-            return null;
-          },
-        ),
+      _app(
+        systeme,
+        ouvrirParcours: (_) async {
+          parcoursOuverts++;
+          return null;
+        },
       ),
     );
     await tester.pumpAndSettle();

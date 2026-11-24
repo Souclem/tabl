@@ -34,7 +34,8 @@ class TablIndicateurPage extends StatelessWidget {
               : TablTokens.tailleIndicateurPage,
           height: TablTokens.tailleIndicateurPage,
           decoration: BoxDecoration(
-            color: actif ? c.primaire : c.bordure,
+            // La page en cours, de la couleur du texte (le choisi).
+            color: actif ? c.texte : c.texteEteint,
             borderRadius: BorderRadius.circular(
               TablTokens.tailleIndicateurPage,
             ),

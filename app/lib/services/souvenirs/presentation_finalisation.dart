@@ -12,6 +12,14 @@ const seuilCompteurMot = 250;
 String? compteurMot(int longueur) =>
     longueur >= seuilCompteurMot ? '$longueur / $longueurMaxMot' : null;
 
+/// « La recette » : 4 000 caractères au plus (comme la base).
+const longueurMaxRecette = 4000;
+
+/// « 3 850 / 4 000 » à partir de 3 800 caractères ; `null` avant.
+String? compteurRecette(int longueur) => longueur >= longueurMaxRecette - 200
+    ? '$longueur / $longueurMaxRecette'
+    : null;
+
 /// Une catégorie d'étoiles facultatives (« Ce qui ressort »).
 class CategorieEtoiles {
   const CategorieEtoiles(this.cle, this.libelle);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import 'image_reseau.dart';
 
 /// La photo de profil d'une personne, ronde ; l'initiale de son pseudo
 /// si elle n'en a pas (ou si la photo ne charge pas).
@@ -22,24 +23,23 @@ class TablAvatar extends StatelessWidget {
     final initiale = pseudo.isEmpty ? '?' : pseudo[0].toUpperCase();
     final repli = Text(
       initiale,
-      style: c.legende.copyWith(
+      style: c.detail.copyWith(
         fontSize: rayon * 0.9,
-        color: c.texteSurPrimaire,
-        fontWeight: FontWeight.w700,
+        color: c.surAccent,
+        fontWeight: FontWeight.w600,
       ),
     );
     return CircleAvatar(
       radius: rayon,
-      backgroundColor: c.primaire.withValues(alpha: 0.85),
+      backgroundColor: c.accent,
       child: photoUrl == null
           ? repli
           : ClipOval(
-              child: Image.network(
+              child: TablImageReseau(
                 photoUrl!,
                 width: rayon * 2,
                 height: rayon * 2,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Center(child: repli),
+                erreur: Center(child: repli),
               ),
             ),
     );

@@ -126,7 +126,7 @@ class _EcranCreerInstantState extends State<EcranCreerInstant> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: TablSurPhoto.fondVisionneuse,
       body: SafeArea(
         child: _etape == _Etape.camera
             ? _VueCamera(
@@ -170,7 +170,7 @@ class _VueCamera extends StatelessWidget {
               'Un instant de votre expérience — quelques secondes, puis '
               "c'est gardé.",
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 15),
+              style: TextStyle(color: TablSurPhoto.ivoire80, fontSize: 15),
             ),
           ),
         ),
@@ -181,7 +181,7 @@ class _VueCamera extends StatelessWidget {
             label: 'Fermer',
             child: IconButton(
               onPressed: onFermer,
-              icon: const Icon(Icons.close_rounded, color: Colors.white),
+              icon: const Icon(Icons.close_rounded, color: TablSurPhoto.ivoire),
             ),
           ),
         ),
@@ -203,8 +203,8 @@ class _VueCamera extends StatelessWidget {
                     height: 76,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white,
-                      border: Border.all(color: c.primaire, width: 4),
+                      color: TablSurPhoto.ivoire,
+                      border: Border.all(color: c.accent, width: 4),
                     ),
                   ),
                 ),
@@ -212,7 +212,7 @@ class _VueCamera extends StatelessWidget {
               const SizedBox(height: TablTokens.espaceS),
               const Text(
                 'Maintenir pour une vidéo',
-                style: TextStyle(color: Colors.white54, fontSize: 12),
+                style: TextStyle(color: TablSurPhoto.ivoire50, fontSize: 12),
               ),
             ],
           ),
@@ -257,7 +257,7 @@ class _VuePrevisualisation extends StatelessWidget {
             ),
           )
         else
-          const ColoredBox(color: Colors.black),
+          const ColoredBox(color: TablSurPhoto.fondVisionneuse),
         Positioned(
           bottom: TablTokens.espaceXl,
           left: TablTokens.espaceL,
@@ -268,8 +268,8 @@ class _VuePrevisualisation extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: enCours ? null : onReprendre,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white54),
+                    foregroundColor: TablSurPhoto.ivoire,
+                    side: const BorderSide(color: TablSurPhoto.ivoire50),
                   ),
                   child: const Text('Reprendre'),
                 ),

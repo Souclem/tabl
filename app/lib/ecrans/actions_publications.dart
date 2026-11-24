@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import 'ecran_finalisation.dart';
 import 'ecran_profil_autre.dart';
 import 'feuille_audience.dart';
@@ -20,8 +21,8 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   /// pas de menu « ⋯ ».
   AbonnementService? get abonnementService => null;
 
-  /// Pour « Qui peut voir » et « Modifier » ; `null` (par défaut) :
-  /// construits à la demande.
+  /// Pour « Qui peut voir » et « Modifier » ; `null` (par défaut) : ceux
+  /// des services de l'app ([FournisseurServices]).
   TableService? get tableService => null;
   RechercheLieuService? get rechercheLieuService => null;
   PositionService? get positionService => null;
@@ -38,42 +39,48 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   /// page (restaurant, profil) où ce qui est visible a pu changer.
   void recharger();
 
-  Future<void> basculerReaction(SouvenirFeed souvenir) async {
-    final nouvelEtat = !souvenir.jaiReagi;
-    // Optimiste : l'animation et le compteur réagissent tout de suite,
-    // sans attendre le réseau — on ne fait pas patienter pour un geste
-    // aussi léger.
-    remplacer(
-      souvenir.copierAvec(
-        jaiReagi: nouvelEtat,
-        nombreReactions: souvenir.nombreReactions + (nouvelEtat ? 1 : -1),
-      ),
-    );
+  /// « J'aime » posé ou retiré. Optimiste : l'animation et le compteur
+  /// réagissent tout de suite, sans attendre le réseau — on ne fait pas
+  /// patienter pour un geste aussi léger. Rend `false` si le réseau a
+  /// refusé : la liste est alors revenue à l'état d'avant, et la page
+  /// d'un moment agrandi doit en faire autant.
+  Future<bool> basculerReaction(SouvenirFeed souvenir) async {
+    final apres = souvenir.reactionBasculee();
+    remplacer(apres);
     try {
-      await souvenirService.basculerReaction(souvenir.id, reagir: nouvelEtat);
+      await souvenirService.basculerReaction(
+        souvenir.id,
+        reagir: apres.jaiReagi,
+      );
+      return true;
     } catch (_) {
       // Échec réseau : on revient à l'état d'avant plutôt que de laisser
       // affiché quelque chose qui n'a pas vraiment été enregistré.
-      if (!mounted) return;
-      remplacer(souvenir);
-      afficherMessage(context, messageErreurGenerique);
+      if (mounted) {
+        remplacer(souvenir);
+        afficherMessage(context, messageErreurGenerique);
+      }
+      return false;
     }
   }
 
   /// "Enregistrer" : ajoute le restaurant à mes envies (ou l'en retire).
-  /// Optimiste, comme la réaction ; tous les posts du même restaurant
-  /// changent ensemble, puisque l'envie porte sur le lieu.
-  Future<void> basculerEnvie(SouvenirFeed souvenir) async {
+  /// Optimiste, comme la réaction, et même retour ; tous les posts du
+  /// même restaurant changent ensemble, puisque l'envie porte sur le lieu.
+  Future<bool> basculerEnvie(SouvenirFeed souvenir) async {
     final restaurantId = souvenir.restaurantId;
-    if (restaurantId == null) return;
+    if (restaurantId == null) return false;
     final envie = !souvenir.estEnvie;
     _marquerEnvie(restaurantId, envie);
     try {
       await souvenirService.basculerEnvie(restaurantId, envie: envie);
+      return true;
     } catch (_) {
-      if (!mounted) return;
-      _marquerEnvie(restaurantId, !envie);
-      afficherMessage(context, messageErreurGenerique);
+      if (mounted) {
+        _marquerEnvie(restaurantId, !envie);
+        afficherMessage(context, messageErreurGenerique);
+      }
+      return false;
     }
   }
 
@@ -201,56 +208,45 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   /// Le menu « ⋯ » d'une publication : l'une des miennes (la modifier,
   /// choisir qui la voit, la supprimer), ou un moment publié chez moi (en
   /// retirer mon nom).
-  void optionsPublication(SouvenirFeed souvenir) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: TablCouleurs.of(context).surface,
-      builder: (contexteFeuille) {
-        final erreur = TablCouleurs.of(contexteFeuille).erreur;
-        void choisir(Future<void> Function(SouvenirFeed) action) {
-          Navigator.of(contexteFeuille).pop();
-          action(souvenir);
-        }
-
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (souvenir.jeSuisLHote)
-                ListTile(
-                  leading: const Icon(Icons.home_outlined),
-                  title: const Text('Retirer mon nom de ce lieu'),
-                  onTap: () => choisir(retirerMonNom),
+  Future<void> optionsPublication(SouvenirFeed souvenir) async {
+    final action =
+        await TablFeuilleMenu.ouvrir<Future<void> Function(SouvenirFeed)>(
+          context,
+          options: [
+            if (souvenir.jeSuisLHote)
+              OptionFeuilleMenu(
+                valeur: retirerMonNom,
+                icone: Icons.home_outlined,
+                libelle: 'Retirer mon nom de ce lieu',
+              ),
+            if (souvenir.estAMoi) ...[
+              // Un souvenir se range par sa date : il a son propre
+              // écran, pas encore modifiable.
+              if (!souvenir.estSouvenir)
+                OptionFeuilleMenu(
+                  valeur: modifierPublication,
+                  icone: Icons.edit_outlined,
+                  libelle: 'Modifier',
                 ),
-              if (souvenir.estAMoi) ...[
-                // Un souvenir se range par sa date : il a son propre
-                // écran, pas encore modifiable.
-                if (!souvenir.estSouvenir)
-                  ListTile(
-                    leading: const Icon(Icons.edit_outlined),
-                    title: const Text('Modifier'),
-                    onTap: () => choisir(modifierPublication),
-                  ),
-                ListTile(
-                  leading: const Icon(Icons.visibility_outlined),
-                  title: const Text('Qui peut voir'),
-                  onTap: () => choisir(modifierAudience),
-                ),
-                ListTile(
-                  leading: Icon(Icons.delete_outline_rounded, color: erreur),
-                  title: Text('Supprimer', style: TextStyle(color: erreur)),
-                  onTap: () => choisir(supprimerPublication),
-                ),
-              ],
+              OptionFeuilleMenu(
+                valeur: modifierAudience,
+                icone: Icons.visibility_outlined,
+                libelle: 'Qui peut voir',
+              ),
+              OptionFeuilleMenu(
+                valeur: supprimerPublication,
+                icone: Icons.delete_outline_rounded,
+                libelle: 'Supprimer',
+                destructive: true,
+              ),
             ],
-          ),
+          ],
         );
-      },
-    );
+    if (action != null && mounted) await action(souvenir);
   }
 
   TableService get _tables =>
-      tableService ?? TableServiceSupabase(TablBackend.client);
+      tableService ?? FournisseurServices.of(context).tables;
 
   /// Le moment s'ouvre dans la finalisation, en mode édition : prérempli,
   /// sans cloche.
@@ -265,8 +261,9 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
           tableService: _tables,
           rechercheLieuService:
               rechercheLieuService ??
-              RechercheLieuServiceSupabase(TablBackend.client),
-          positionService: positionService ?? PositionServiceGeolocator(),
+              FournisseurServices.of(context).rechercheLieu,
+          positionService:
+              positionService ?? FournisseurServices.of(context).position,
           aModifier: souvenir,
         ),
       ),
@@ -326,7 +323,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.surface,
+        backgroundColor: c.plein,
         title: const Text('Retirer votre nom ?'),
         content: Text(
           'Le lieu ne dira plus « Chez ${souvenir.hotePseudo ?? 'vous'} » '
@@ -366,7 +363,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.surface,
+        backgroundColor: c.plein,
         title: Text('Supprimer $quoi ?'),
         content: const Text(
           'Il disparaîtra de votre profil, avec ses photos, ses réactions '
@@ -451,6 +448,12 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       jaiReagi: souvenir.jaiReagi,
       libelleReactions: libelleReactionsSouvenir(souvenir),
       bullesReactions: bullesQuiOntAime(souvenir),
+      presents: [
+        for (final p in souvenir.presents)
+          BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),
+      ],
+      libellePresents: libellePresents(souvenir),
+      libelleCommentaires: libelleVoirCommentaires(souvenir.nombreCommentaires),
       enregistre: souvenir.estEnvie,
       audienceRestreinte: souvenir.audienceRestreinte,
       onReagir: () => basculerReaction(souvenir),
@@ -465,8 +468,17 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       instantsNonVus: signal?.nonVus ?? 0,
       onOuvrirInstants: onOuvrirInstants,
       onAjouterInstant: onAjouterInstant,
+      onVoirRecette: souvenir.aUneRecette ? () => voirRecette(souvenir) : null,
     );
   }
+
+  /// La recette d'un repas fait chez soi ou chez quelqu'un.
+  Future<void> voirRecette(SouvenirFeed souvenir) => TablRecette.ouvrir(
+    context,
+    lieu: souvenir.restaurantNom,
+    photoUrl: souvenir.recettePhotoUrl,
+    texte: souvenir.recetteTexte,
+  );
 }
 
 /// Les têtes de ceux qui ont aimé [souvenir], à côté de « a aimé » —

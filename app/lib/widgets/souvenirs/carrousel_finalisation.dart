@@ -43,12 +43,12 @@ class _TablCarrouselFinalisationState extends State<TablCarrouselFinalisation> {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final images = widget.images;
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: TablTokens.fond),
+        ColoredBox(color: c.fond),
         if (images.isNotEmpty)
           PageView.builder(
             controller: _controleur,
@@ -58,7 +58,7 @@ class _TablCarrouselFinalisationState extends State<TablCarrouselFinalisation> {
               image: images[i],
               fit: BoxFit.cover,
               errorBuilder: (context, erreur, pile) =>
-                  const ColoredBox(color: TablTokens.surface),
+                  ColoredBox(color: c.plein),
             ),
           ),
         IgnorePointer(

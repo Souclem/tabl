@@ -20,7 +20,7 @@ Future<void> ouvrirFeuilleCommentaires(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: c.surface,
+    backgroundColor: c.plein,
     clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),

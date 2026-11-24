@@ -98,18 +98,16 @@ class _LigneBrouillon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final vide = ColoredBox(
-      color: c.texte.withValues(alpha: 0.08),
-      child: Icon(Icons.photo_outlined, color: c.texteDoux, size: 20),
+      color: c.bordFin,
+      child: Icon(Icons.photo_outlined, color: c.texteDetail, size: 20),
     );
     return InkWell(
       onTap: onReprendre,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: c.texte.withValues(alpha: 0.07)),
-          ),
+          border: Border(bottom: BorderSide(color: c.bordFin)),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -118,12 +116,7 @@ class _LigneBrouillon extends StatelessWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(7),
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.texte.withValues(alpha: 0.6),
-                      spreadRadius: 1,
-                    ),
-                  ],
+                  boxShadow: [BoxShadow(color: c.texteDetail, spreadRadius: 1)],
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(7),
@@ -158,7 +151,7 @@ class _LigneBrouillon extends StatelessWidget {
                       style: TablTokens.policeCreation.copyWith(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w400,
-                        color: c.texte.withValues(alpha: 0.62),
+                        color: c.texteDetail,
                       ),
                     ),
                   ],
@@ -168,7 +161,7 @@ class _LigneBrouillon extends StatelessWidget {
                 onPressed: onSupprimer,
                 tooltip: libelleSupprimer,
                 icon: const Icon(Icons.delete_outline_rounded, size: 21),
-                color: c.texte.withValues(alpha: 0.62),
+                color: c.texteDetail,
               ),
             ],
           ),
@@ -201,7 +194,7 @@ class _LigneNouveauState extends State<_LigneNouveau> {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final limite = widget.limite;
     final libelleNouveau = widget.libelle;
     return Semantics(
@@ -223,17 +216,13 @@ class _LigneNouveauState extends State<_LigneNouveau> {
                   height: TablListeBrouillons.hauteurMiniature,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: limite == null
-                          ? c.primaire
-                          : c.texte.withValues(alpha: 0.08),
+                      color: limite == null ? c.accent : c.bordFin,
                       borderRadius: BorderRadius.circular(7),
                     ),
                     child: Icon(
                       Icons.add_rounded,
                       size: 24,
-                      color: limite == null
-                          ? c.texteSurPrimaire
-                          : c.texte.withValues(alpha: 0.45),
+                      color: limite == null ? c.surAccent : c.texteIndication,
                     ),
                   ),
                 ),
@@ -247,9 +236,7 @@ class _LigneNouveauState extends State<_LigneNouveau> {
                         libelleNouveau,
                         style: TablTokens.policeCreation.copyWith(
                           fontSize: 15,
-                          color: limite == null
-                              ? c.texte
-                              : c.texte.withValues(alpha: 0.45),
+                          color: limite == null ? c.texte : c.texteIndication,
                         ),
                       ),
                       if (limite != null) ...[
@@ -259,7 +246,7 @@ class _LigneNouveauState extends State<_LigneNouveau> {
                           style: TablTokens.policeCreation.copyWith(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w400,
-                            color: c.texte.withValues(alpha: 0.62),
+                            color: c.texteDetail,
                           ),
                         ),
                       ],

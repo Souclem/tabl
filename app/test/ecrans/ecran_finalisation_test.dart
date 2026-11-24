@@ -8,46 +8,17 @@ import 'package:app/ecrans/ecran_cloche.dart';
 import 'package:app/ecrans/ecran_finalisation.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
+import '../services/services_simules.dart';
 
 final _octets = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY'
   '42YAAAAASUVORK5CYII=',
 );
 
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   final List<Map<String, Object?>> appelsPublier = [];
   final List<({String id, MomentModifiable moment})> appelsModifier = [];
   MomentModifiable? momentAModifier;
-
-  @override
-  Future<List<String>> publier({
-    required LieuRestaurant lieu,
-    required List<Uint8List> photos,
-    required Emotion emotion,
-    String? legende,
-    List<String> amisTaguesIds = const [],
-    List<String> impressions = const [],
-    String? boissonTexte,
-    Uint8List? boissonPhoto,
-    Map<String, int> notes = const {},
-    AudienceSouvenir audience = AudienceSouvenir.toutLeMonde,
-    List<String> empreintes = const [],
-  }) async {
-    appelsPublier.add({
-      'lieu': lieu,
-      'photos': photos,
-      'emotion': emotion,
-      'legende': legende,
-      'amisTaguesIds': amisTaguesIds,
-      'impressions': impressions,
-      'notes': notes,
-      'audience': audience,
-    });
-    return const [];
-  }
 
   @override
   Future<MomentModifiable> momentModifiable(String souvenirId) async =>
@@ -61,12 +32,9 @@ class _FauxSouvenirService implements SouvenirService {
     appelsModifier.add((id: souvenirId, moment: moment));
     return const [];
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FauxAbonnementService implements AbonnementService {
+class _FauxAbonnementService extends AbonnementServiceSimule {
   _FauxAbonnementService({this.suivis = const []});
 
   /// Ceux que je suis : chez qui l'on peut avoir mangé.
@@ -76,18 +44,6 @@ class _FauxAbonnementService implements AbonnementService {
   Future<({List<ProfilPublic> abonnes, List<ProfilPublic> abonnements})>
   abonnesEtAbonnements() async =>
       (abonnes: const <ProfilPublic>[], abonnements: suivis);
-
-  @override
-  Future<bool> monProfilEstPrive() async => false;
-
-  @override
-  Future<Set<String>> mesAbonnesIds() async => {};
-
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 /// Des brouillons en mémoire : pas de fichier, mais les mêmes appels.
@@ -116,6 +72,12 @@ class _FauxBrouillons implements BrouillonsLocaux {
 
   @override
   Future<void> supprimerBrouillon(String id) async => supprimes.add(id);
+
+  @override
+  Future<Brouillon?> photoRecette(String id, Uint8List? octets) async =>
+      brouillon = brouillon.copieAvec(
+        recettePhotoId: () => octets == null ? null : 'recette-1',
+      );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -560,6 +522,59 @@ void main() {
       expect(lieu.longitude, isNull);
     },
   );
+
+  group('La recette', () {
+    const chezMoi = LieuRestaurant(
+      nom: 'Chez moi',
+      ville: '',
+      genre: GenreLieu.domicile,
+    );
+
+    testWidgets('au restaurant, pas de recette', (tester) async {
+      await _ouvrir(
+        tester,
+        brouillons: _FauxBrouillons(_brouillon(lieu: _comptoir)),
+      );
+      expect(find.text('La recette'), findsNothing);
+    });
+
+    testWidgets('chez soi : elle s\'écrit au brouillon', (tester) async {
+      final brouillons = _FauxBrouillons(_brouillon(lieu: chezMoi));
+      await _ouvrir(tester, brouillons: brouillons);
+
+      await tester.tap(find.text('La recette').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Appareil photo'), findsOneWidget);
+      expect(find.text('Photothèque'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Pâte, tomates');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(brouillons.brouillon.recetteTexte, 'Pâte, tomates');
+    });
+
+    testWidgets('chez quelqu\'un : sa photo se retire', (tester) async {
+      final brouillons = _FauxBrouillons(
+        _brouillon(
+          lieu: const LieuRestaurant(
+            nom: 'Chez Mamie',
+            ville: '',
+            genre: GenreLieu.chez,
+          ),
+        ).copieAvec(recettePhotoId: () => 'recette-0'),
+      );
+      await _ouvrir(tester, brouillons: brouillons);
+
+      await tester.tap(find.text('La recette').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Appareil photo'), findsNothing);
+      await tester.tap(find.bySemanticsLabel('Retirer la photo'));
+      await tester.pumpAndSettle();
+
+      expect(brouillons.brouillon.recettePhotoId, isNull);
+      expect(find.text('Appareil photo'), findsOneWidget);
+    });
+  });
 
   group('Ajouter un mot', () {
     testWidgets('s\'écrit au brouillon et s\'affiche entre « »', (

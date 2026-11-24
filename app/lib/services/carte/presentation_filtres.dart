@@ -1,6 +1,7 @@
 import '../restaurants/categories_lieu.dart';
 import '../social/profil_public.dart';
 import '../souvenirs/presentation_souvenir.dart';
+import '../tables/resume_table.dart';
 import 'filtres_carte.dart';
 
 /// "Aucune adresse", "1 adresse", "12 adresses".
@@ -9,6 +10,53 @@ String nombreAdresses(int nombre) => switch (nombre) {
   1 => '1 adresse',
   _ => '$nombre adresses',
 };
+
+/// Les filtres actifs, chacun avec son libellé et de quoi le retirer —
+/// les pastilles sous le titre de l'Explorer. [personnes] et [tables]
+/// donnent le nom de la personne ou de la Table choisie.
+List<({String libelle, FiltresCarte sans})> filtresActifs(
+  FiltresCarte f, {
+  List<ProfilPublic> personnes = const [],
+  List<ResumeTable> tables = const [],
+}) {
+  final pseudo = personnes
+      .where((p) => p.id == f.personneId)
+      .firstOrNull
+      ?.pseudo;
+  final table = tables.where((t) => t.id == f.tableId).firstOrNull?.nom;
+  return [
+    if (f.moment != null)
+      (
+        libelle: libelleMomentRepas(f.moment!) ?? f.moment!,
+        sans: f.copierAvec(moment: () => null),
+      ),
+    if (f.periode != PeriodeCarte.tout)
+      (
+        libelle: f.periode.libelle,
+        sans: f.copierAvec(periode: PeriodeCarte.tout),
+      ),
+    if (f.personneId != null)
+      (
+        libelle: pseudo ?? 'Une personne',
+        sans: f.copierAvec(personneId: () => null),
+      ),
+    if (f.tableId != null)
+      (libelle: table ?? 'Une Table', sans: f.copierAvec(tableId: () => null)),
+    for (final famille in f.familles)
+      (
+        libelle: famille,
+        sans: f.copierAvec(familles: {...f.familles}..remove(famille)),
+      ),
+    if (f.jamaisEssaye)
+      (libelle: 'Jamais essayé', sans: f.copierAvec(jamaisEssaye: false)),
+    if (f.coupsDeCoeur)
+      (libelle: 'Coups de cœur', sans: f.copierAvec(coupsDeCoeur: false)),
+    if (f.laOuOnRevient)
+      (libelle: 'Là où on revient', sans: f.copierAvec(laOuOnRevient: false)),
+    if (f.mesEnvies)
+      (libelle: 'Mes envies', sans: f.copierAvec(mesEnvies: false)),
+  ];
+}
 
 // Ce qu'une ligne de la feuille des filtres affiche à droite : la valeur
 // choisie, ou ce que vaut l'absence de choix.

@@ -56,19 +56,19 @@ class TablLigneTable extends StatelessWidget {
                   children: [
                     Text(
                       emoji == null ? nom : '$nom $emoji',
-                      style: c.sousTitre,
+                      style: c.titreFeuille,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       sousTitre,
-                      style: c.legende.copyWith(color: c.texteDoux),
+                      style: c.detail.copyWith(color: c.texteDetail),
                     ),
                     Text(
                       etatTexte,
-                      style: c.legende.copyWith(
-                        color: actionRequise ? c.primaire : c.texteDoux,
+                      style: c.detail.copyWith(
+                        color: actionRequise ? c.accentTexte : c.texteDetail,
                         fontWeight: actionRequise
                             ? FontWeight.w700
                             : FontWeight.w400,

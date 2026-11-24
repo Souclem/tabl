@@ -5,6 +5,38 @@ ProfilPublic _proche(String pseudo) =>
     ProfilPublic(id: pseudo, pseudo: pseudo, statut: StatutAbonnement.abonne);
 
 void main() {
+  test('les pastilles des filtres actifs : le nom de la personne et de la '
+      'Table, et chacune se retire seule', () {
+    const filtres = FiltresCarte(
+      personneId: 'emma',
+      tableId: 't1',
+      coupsDeCoeur: true,
+    );
+    final actifs = filtresActifs(
+      filtres,
+      personnes: [_proche('emma')],
+      tables: const [
+        ResumeTable(
+          id: 't1',
+          nom: 'Les mardis',
+          nombreMembres: 4,
+          etatTexte: '',
+          actionRequise: false,
+        ),
+      ],
+    );
+    expect(actifs.map((a) => a.libelle), [
+      'emma',
+      'Les mardis',
+      'Coups de cœur',
+    ]);
+    final sansEmma = actifs.first.sans;
+    expect(sansEmma.personneId, isNull);
+    expect(sansEmma.tableId, 't1');
+    expect(sansEmma.coupsDeCoeur, isTrue);
+    expect(filtresActifs(const FiltresCarte()), isEmpty);
+  });
+
   test('le nombre d’adresses, en toutes lettres quand il n’y en a pas', () {
     expect(nombreAdresses(0), 'Aucune adresse');
     expect(nombreAdresses(1), '1 adresse');

@@ -50,7 +50,7 @@ class TablSaisieCommentaire extends StatelessWidget {
                   child: Text(
                     'En réponse à $destinataire',
                     overflow: TextOverflow.ellipsis,
-                    style: c.legende.copyWith(fontSize: 13),
+                    style: c.detail,
                   ),
                 ),
                 if (onAnnulerReponse != null)
@@ -58,7 +58,7 @@ class TablSaisieCommentaire extends StatelessWidget {
                     tooltip: 'Ne plus répondre',
                     onPressed: onAnnulerReponse,
                     icon: const Icon(Icons.close_rounded, size: 18),
-                    color: c.texteDoux,
+                    color: c.texteDetail,
                     visualDensity: VisualDensity.compact,
                   ),
               ],
@@ -74,22 +74,27 @@ class TablSaisieCommentaire extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.send,
           onSubmitted: (_) => onEnvoyer(),
-          style: c.corps,
-          cursorColor: c.primaire,
+          style: c.saisie,
+          cursorColor: c.accentTexte,
           decoration: InputDecoration(
             hintText: destinataire == null
                 ? 'Ajouter un commentaire…'
                 : 'Votre réponse…',
-            hintStyle: c.corps.copyWith(color: c.texteDoux),
+            hintStyle: c.saisieIndication,
             // La limite est là pour la base ; le compteur, lui, ne
             // ferait que du bruit.
             counterText: '',
             filled: true,
-            fillColor: c.surfaceBasse,
-            contentPadding: const EdgeInsets.fromLTRB(20, 14, 4, 14),
-            enabledBorder: _bord(c.bordure),
-            disabledBorder: _bord(c.bordure),
-            focusedBorder: _bord(c.primaire.withValues(alpha: 0.6)),
+            fillColor: c.pleinBas,
+            contentPadding: const EdgeInsets.fromLTRB(
+              TablTokens.espaceM,
+              14,
+              TablTokens.espaceXs,
+              14,
+            ),
+            enabledBorder: _bord(c.trait),
+            disabledBorder: _bord(c.trait),
+            focusedBorder: _bord(c.accentTexte, epaisseur: 1.5),
             suffixIcon: Padding(
               padding: const EdgeInsets.only(right: 4),
               child: enCours
@@ -97,16 +102,24 @@ class TablSaisieCommentaire extends StatelessWidget {
                       padding: const EdgeInsets.all(14),
                       child: SizedBox.square(
                         dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: c.primaire,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                     )
-                  : IconButton(
-                      tooltip: 'Publier le commentaire',
-                      onPressed: onEnvoyer,
-                      icon: Icon(Icons.arrow_upward_rounded, color: c.primaire),
+                  // Rien d'écrit : la flèche s'éteint, il n'y a rien à
+                  // publier.
+                  : ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: controleur,
+                      builder: (context, valeur, _) {
+                        final vide = valeur.text.trim().isEmpty;
+                        return IconButton(
+                          tooltip: 'Publier le commentaire',
+                          onPressed: vide ? null : onEnvoyer,
+                          icon: Icon(
+                            Icons.arrow_upward_rounded,
+                            color: vide ? c.texteEteint : c.accentTexte,
+                          ),
+                        );
+                      },
                     ),
             ),
           ),
@@ -115,8 +128,9 @@ class TablSaisieCommentaire extends StatelessWidget {
     );
   }
 
-  OutlineInputBorder _bord(Color couleur) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-    borderSide: BorderSide(color: couleur),
-  );
+  OutlineInputBorder _bord(Color couleur, {double epaisseur = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
+        borderSide: BorderSide(color: couleur, width: epaisseur),
+      );
 }

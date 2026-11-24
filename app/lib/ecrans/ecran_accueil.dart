@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import '../navigation/connexion_oauth.dart';
 import '../navigation/transitions.dart';
 import 'ecran_choix_pseudo.dart';
@@ -13,33 +14,12 @@ import 'ecran_principal.dart';
 /// unique vers la création de compte (Apple, Google ou e-mail) ou vers la
 /// connexion, pour qui a déjà un compte.
 class EcranAccueil extends StatefulWidget {
-  const EcranAccueil({
-    super.key,
-    required this.authService,
-    required this.abonnementService,
-    required this.souvenirService,
-  });
+  const EcranAccueil({super.key});
 
-  final AuthService authService;
-  final AbonnementService abonnementService;
-  final SouvenirService souvenirService;
-
-  /// Route standard vers l'accueil. Centralisé ici pour que tous les
-  /// écrans qui y reviennent (voir [revenirVersAccueilOuSecours]) créent
-  /// la même route, avec le même wiring.
-  static Route<void> route(
-    AuthService authService,
-    AbonnementService abonnementService,
-    SouvenirService souvenirService,
-  ) {
-    return MaterialPageRoute<void>(
-      builder: (_) => EcranAccueil(
-        authService: authService,
-        abonnementService: abonnementService,
-        souvenirService: souvenirService,
-      ),
-    );
-  }
+  /// Route standard vers l'accueil, la même pour tous les écrans qui y
+  /// reviennent (voir [revenirVersAccueilOuSecours]).
+  static Route<void> route() =>
+      MaterialPageRoute<void>(builder: (_) => const EcranAccueil());
 
   @override
   State<EcranAccueil> createState() => _EcranAccueilState();
@@ -48,22 +28,17 @@ class EcranAccueil extends StatefulWidget {
 /// Bouton retour défensif standard des écrans atteints depuis l'accueil :
 /// dépile s'il y a quelque chose en dessous (l'accueil, normalement),
 /// sinon y retourne en le recréant (voir [revenirOuSecours]).
-void revenirVersAccueilOuSecours(
-  BuildContext context,
-  AuthService authService,
-  AbonnementService abonnementService,
-  SouvenirService souvenirService,
-) {
+void revenirVersAccueilOuSecours(BuildContext context) {
   revenirOuSecours(
     context,
-    () => Navigator.of(context).pushReplacement(
-      EcranAccueil.route(authService, abonnementService, souvenirService),
-    ),
+    () => Navigator.of(context).pushReplacement(EcranAccueil.route()),
   );
 }
 
 class _EcranAccueilState extends State<EcranAccueil>
     with SingleTickerProviderStateMixin {
+  AuthService get _auth => FournisseurServices.of(context).auth;
+
   late final AnimationController _entree = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
@@ -77,11 +52,9 @@ class _EcranAccueilState extends State<EcranAccueil>
     super.dispose();
   }
 
-  Future<void> _connexionApple() =>
-      _connexionOAuth(widget.authService.connexionApple);
+  Future<void> _connexionApple() => _connexionOAuth(_auth.connexionApple);
 
-  Future<void> _connexionGoogle() =>
-      _connexionOAuth(widget.authService.connexionGoogle);
+  Future<void> _connexionGoogle() => _connexionOAuth(_auth.connexionGoogle);
 
   Future<void> _connexionOAuth(
     Future<ResultatConnexionOAuth?> Function() connexion,
@@ -93,51 +66,24 @@ class _EcranAccueilState extends State<EcranAccueil>
 
     switch (resultat) {
       case ConnexionOAuthReussie(:final utilisateur):
-        Navigator.of(context).pushReplacement(
-          EcranPrincipal.route(
-            authService: widget.authService,
-            abonnementService: widget.abonnementService,
-            souvenirService: widget.souvenirService,
-            utilisateur: utilisateur,
-          ),
-        );
+        Navigator.of(
+          context,
+        ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
       case ProfilAConfigurer(:final id, :final email):
         Navigator.of(context).pushReplacement(
           MaterialPageRoute<void>(
-            builder: (_) => EcranChoixPseudo(
-              authService: widget.authService,
-              abonnementService: widget.abonnementService,
-              souvenirService: widget.souvenirService,
-              id: id,
-              email: email,
-            ),
+            builder: (_) => EcranChoixPseudo(id: id, email: email),
           ),
         );
     }
   }
 
   void _allerVersInscription() {
-    Navigator.of(context).push(
-      ouvrirFormulaire(
-        EcranInscription(
-          authService: widget.authService,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-        ),
-      ),
-    );
+    Navigator.of(context).push(ouvrirFormulaire(EcranInscription()));
   }
 
   void _allerVersConnexion() {
-    Navigator.of(context).push(
-      ouvrirFormulaire(
-        EcranConnexion(
-          authService: widget.authService,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-        ),
-      ),
-    );
+    Navigator.of(context).push(ouvrirFormulaire(EcranConnexion()));
   }
 
   @override
@@ -150,7 +96,7 @@ class _EcranAccueilState extends State<EcranAccueil>
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: TablTokens.espaceL,
+                  horizontal: TablTokens.margeFeuille,
                 ),
                 child: Column(
                   children: [
@@ -164,7 +110,7 @@ class _EcranAccueilState extends State<EcranAccueil>
                         children: [
                           TablLogo(grand: true),
                           SizedBox(height: TablTokens.espaceM),
-                          SizedBox(width: 40, child: Divider(color: c.bordure)),
+                          SizedBox(width: 40, child: Divider(color: c.bordFin)),
                         ],
                       ),
                     ),
@@ -183,7 +129,7 @@ class _EcranAccueilState extends State<EcranAccueil>
                             ),
                             TextSpan(
                               text: 'les personnes qui comptent vraiment.',
-                              style: TextStyle(color: c.primaire),
+                              style: TextStyle(color: c.accentTexte),
                             ),
                           ],
                         ),
@@ -200,7 +146,6 @@ class _EcranAccueilState extends State<EcranAccueil>
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           TablBoutonsAuthTierce(
-                            pilule: true,
                             styleApple: TablBoutonSocialStyle.clair,
                             styleGoogle: TablBoutonSocialStyle.sombre,
                             avecApple: connexionAppleProposee,
@@ -212,7 +157,6 @@ class _EcranAccueilState extends State<EcranAccueil>
                             libelle: 'Créer un compte avec un e-mail',
                             icone: Icons.mail_outline_rounded,
                             style: TablBoutonSocialStyle.contourAccent,
-                            pilule: true,
                             onPresse: _enCours ? null : _allerVersInscription,
                           ),
                         ],
@@ -239,7 +183,7 @@ class _EcranAccueilState extends State<EcranAccueil>
                             "En continuant, vous acceptez nos Conditions "
                             "d'utilisation et notre Politique de confidentialité.",
                             textAlign: TextAlign.center,
-                            style: c.legende,
+                            style: c.detail,
                           ),
                         ],
                       ),
@@ -254,9 +198,11 @@ class _EcranAccueilState extends State<EcranAccueil>
               // sortie. On ne l'affiche que s'il y a réellement quelque
               // chose en dessous.
               if (Navigator.of(context).canPop())
+                // Au même endroit que dans les formulaires : centré dans une
+                // barre de la hauteur d'un en-tête.
                 Positioned(
-                  top: TablTokens.espaceS,
-                  left: TablTokens.espaceM,
+                  top: (TablTokens.hauteurEntete - TablTokens.tailleRond) / 2,
+                  left: TablTokens.margeFeuille,
                   child: TablBoutonRetour(
                     onPresse: () => Navigator.of(context).pop(),
                   ),
