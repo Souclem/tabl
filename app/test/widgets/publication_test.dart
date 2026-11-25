@@ -231,16 +231,11 @@ void main() {
         ),
       );
       expect(find.bySemanticsLabel('Note 4, Découverte'), findsOneWidget);
-      // La couronne au-dessus, hors de la pilule : le sceau garde la
+      // La couronne autour, hors de la pilule : le sceau garde la
       // hauteur de la pilule de l'auteur.
-      expect(find.text('DÉCOUVERTE'), findsOneWidget);
       expect(
         tester.getSize(find.byType(TablSceauNote)).height,
         TablSceauNote.hauteur,
-      );
-      expect(
-        tester.getTopLeft(find.text('DÉCOUVERTE')).dy,
-        lessThan(tester.getTopLeft(find.byType(TablSceauNote)).dy),
       );
 
       double opaciteDetail() => tester
@@ -277,7 +272,6 @@ void main() {
         ),
       );
       expect(find.bySemanticsLabel('Note 4'), findsOneWidget);
-      expect(find.text('DÉCOUVERTE'), findsNothing);
     });
   });
 

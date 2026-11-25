@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
@@ -8,10 +10,11 @@ import 'souvenirs/verre_camera.dart';
 typedef LigneNoteAffichee = ({String libelle, int etoiles, String note});
 
 /// La note d'un moment, posée en haut à droite de sa photo : « 4 ★ »
-/// dans une pilule de verre, toujours de la même taille. Au-dessus, à
-/// cheval sur son bord comme une couronne, une bande ivoire dit la
-/// combientième fois l'auteur y mange (« Découverte », « 2ᵉ fois ») ;
-/// hors restaurant, pas de bande. La flèche dit qu'on peut le toucher : il
+/// dans une pilule de verre, toujours de la même taille. Autour de son
+/// haut, comme une couronne, une bande ivoire arrondie qui en épouse le
+/// bord dit la combientième fois l'auteur y mange (« Découverte »,
+/// « 2ᵉ fois »), le texte suivant la courbe ; hors restaurant, pas de
+/// couronne. La flèche dit qu'on peut le toucher : il
 /// montre ou cache le détail ([TablDetailNote]) ; sans [onPresse], rien à
 /// détailler, pas de flèche.
 ///
@@ -29,9 +32,9 @@ class TablSceauNote extends StatelessWidget {
   /// couronne déborde au-dessus sans la changer.
   static const double hauteur = 36;
 
-  /// La bande de la couronne, et ce qui en dépasse au-dessus du sceau.
-  static const double _hauteurBande = 16;
-  static const double _depassementBande = 9;
+  /// La place laissée de chaque côté de la pilule pour la couronne, qui
+  /// descend sur ses flancs.
+  static const double _margeCouronne = 8;
 
   /// « 4 ».
   final String note;
@@ -92,60 +95,19 @@ class TablSceauNote extends StatelessWidget {
         onTap: onPresse,
         child: couronne == null
             ? pilule
-            // La bande peut être plus large que la pilule : le sceau prend
-            // la plus grande des deux, pour qu'elle reste entière sur la
-            // photo, et la pilule garde sa taille, centrée dessous.
-            : Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.topCenter,
-                children: [
-                  pilule,
-                  Transform.translate(
-                    offset: const Offset(0, -_depassementBande),
-                    child: _Bande(couronne),
+            : CustomPaint(
+                foregroundPainter: _PeintreCouronne(
+                  texte: couronne.toUpperCase(),
+                  style: c.couronne,
+                  marge: _margeCouronne,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _margeCouronne,
                   ),
-                ],
+                  child: pilule,
+                ),
               ),
-      ),
-    );
-  }
-}
-
-/// La couronne : « DÉCOUVERTE » en petites capitales d'encre sur une
-/// bande ivoire, hors de la pilule.
-class _Bande extends StatelessWidget {
-  const _Bande(this.texte);
-
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) {
-    const c = TablCouleurs.nuit;
-    return Container(
-      height: TablSceauNote._hauteurBande,
-      padding: const EdgeInsets.symmetric(horizontal: 7),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: TablSurPhoto.ivoire,
-        borderRadius: BorderRadius.circular(TablTokens.espaceXs),
-        boxShadow: [
-          BoxShadow(
-            color: TablSurPhoto.encre.withValues(alpha: 0.35),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Text(
-        texte.toUpperCase(),
-        maxLines: 1,
-        style: c.libelleOnglet.copyWith(
-          color: TablSurPhoto.encre,
-          fontSize: 9.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.9,
-          height: 1,
-        ),
       ),
     );
   }
@@ -220,4 +182,103 @@ class TablDetailNote extends StatelessWidget {
       ),
     );
   }
+}
+
+/// La couronne du sceau : une bande ivoire fine qui suit le bord du haut
+/// de la pilule, son dessus puis ses deux arrondis — toujours, même pour
+/// un texte court, sinon elle redevient une barre droite ; plus loin si le
+/// texte le demande. Les lettres d'encre la suivent une à une, centrées.
+class _PeintreCouronne extends CustomPainter {
+  _PeintreCouronne({
+    required this.texte,
+    required this.style,
+    required this.marge,
+  });
+
+  final String texte;
+  final TextStyle style;
+
+  /// La place laissée de chaque côté de la pilule.
+  final double marge;
+
+  static const _epaisseur = 11.0;
+
+  /// La bande mord un peu sur le bord de la pilule : posée dessus comme
+  /// une couronne, et elle reste dans la marge en haut de la photo.
+  static const _chevauchement = 2.5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final lettres = [
+      for (final lettre in texte.characters)
+        TextPainter(
+          text: TextSpan(text: lettre, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: TextScaler.noScaling,
+        )..layout(),
+    ];
+    if (lettres.isEmpty) return;
+    final rayon = size.height / 2;
+    final rho = rayon - _chevauchement + _epaisseur / 2;
+    final gauche = Offset(marge + rayon, rayon);
+    final droite = Offset(size.width - marge - rayon, rayon);
+    // Le milieu de la bande, à égale distance du bord de la pilule.
+    final mesure =
+        (Path()
+              ..addArc(
+                Rect.fromCircle(center: gauche, radius: rho),
+                math.pi,
+                math.pi / 2,
+              )
+              ..lineTo(droite.dx, rayon - rho)
+              ..arcTo(
+                Rect.fromCircle(center: droite, radius: rho),
+                -math.pi / 2,
+                math.pi / 2,
+                false,
+              ))
+            .computeMetrics()
+            .first;
+    final longueurTexte = lettres.fold<double>(0, (s, l) => s + l.width);
+    final milieu = mesure.length / 2;
+    // Au moins le dessus et les deux tiers de chaque arrondi.
+    final arrondie = (droite.dx - gauche.dx) / 2 + rho * math.pi / 3;
+    final demi = math.min(milieu, math.max(arrondie, longueurTexte / 2 + 1.5));
+    final bande = mesure.extractPath(milieu - demi, milieu + demi);
+    Paint trait(Color couleur) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _epaisseur
+      ..strokeCap = StrokeCap.round
+      ..color = couleur;
+    canvas
+      ..drawPath(
+        bande.shift(const Offset(0, 1)),
+        trait(TablSurPhoto.encre.withValues(alpha: 0.4))
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+      )
+      ..drawPath(bande, trait(TablSurPhoto.ivoire));
+    // Les capitales centrées dans la bande, un peu bas : l'accent du É
+    // reste dedans.
+    final ligne = lettres.first.computeLineMetrics().first;
+    final hautCapitales = style.fontSize! * 0.7;
+    final versLeCentre = ligne.baseline - hautCapitales / 2 + 0.6;
+    var position = milieu - longueurTexte / 2;
+    for (final lettre in lettres) {
+      final tangente = mesure.getTangentForOffset(position + lettre.width / 2);
+      if (tangente != null) {
+        canvas
+          ..save()
+          ..translate(tangente.position.dx, tangente.position.dy)
+          ..rotate(-tangente.angle);
+        lettre.paint(canvas, Offset(-lettre.width / 2, -versLeCentre));
+        canvas.restore();
+      }
+      position += lettre.width;
+      lettre.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PeintreCouronne avant) =>
+      avant.texte != texte || avant.style != style || avant.marge != marge;
 }

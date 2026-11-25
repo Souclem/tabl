@@ -435,6 +435,16 @@ abstract final class TablTokens {
     height: 1.2,
   );
 
+  /// La couronne de la note d'un moment (« DÉCOUVERTE »), en capitales
+  /// sur une bande fine qui suit le bord du sceau.
+  static const couronne = TextStyle(
+    fontFamily: police,
+    fontSize: 8.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.9,
+    height: 1,
+  );
+
   /// Une rubrique, toujours en capitales.
   static const rubrique = TextStyle(
     fontFamily: police,
@@ -655,6 +665,10 @@ class TablCouleurs extends ThemeExtension<TablCouleurs> {
   TextStyle get petit => TablTokens.petit.copyWith(color: texteDetail);
   TextStyle get libelleOnglet =>
       TablTokens.libelleOnglet.copyWith(color: texteDetail);
+
+  /// « DÉCOUVERTE » : l'encre sur la bande ivoire, posée sur une photo.
+  TextStyle get couronne =>
+      TablTokens.couronne.copyWith(color: TablSurPhoto.encre);
 
   /// Le texte tapé dans un champ : 16 px, sinon l'iPhone zoome.
   TextStyle get saisie => corps.copyWith(fontSize: 16);

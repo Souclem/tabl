@@ -363,9 +363,11 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   son émotion** (😞 1, 😕 2, 🙂 3, 😍 4, 🤩 5), jamais la moyenne de ses
   étoiles : « 4 ★ » dans une pilule de verre, **toujours de la même
   taille** (celle de la pilule de l'auteur). L'émotion étant
-  obligatoire, elle est toujours là. Au-dessus, **à cheval sur le bord
-  de la pilule, une bande ivoire** qui la couronne, hors de la pilule :
-  la combientième fois l'auteur mange là, **« DÉCOUVERTE »**, « 2ᵉ
+  obligatoire, elle est toujours là. Autour de son haut, **une bande
+  ivoire fine et arrondie qui épouse le bord de la pilule** (le dessus
+  et les deux arrondis, même pour un texte court), le texte d'encre
+  suivant la courbe — une couronne, hors de la pilule : la combientième
+  fois l'auteur mange là, **« DÉCOUVERTE »**, « 2ᵉ
   FOIS », « 10ᵉ FOIS » — compté parmi ses moments publiés que je peux
   voir (la RLS ne laisse rien deviner des autres), du plus ancien repas
   au plus récent. Pas de bande hors restaurant. Une petite flèche « ⌄ »
