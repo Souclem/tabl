@@ -52,16 +52,20 @@ Deno.serve(async () => {
     .is("transmis_le", null)
     .order("cree_le")
     .limit(PAR_APPEL);
-  if (error) return Response.json({ erreur: error.message }, { status: 500 });
+  if (error) {
+    console.error("retours en attente :", error.message);
+    return Response.json({ erreur: "lecture impossible" }, { status: 500 });
+  }
 
   let transmis = 0;
-  // Chaque échec est dit, dans les journaux et dans la réponse : un
-  // message qui ne part pas ne doit jamais passer inaperçu.
-  const erreurs: string[] = [];
+  // Chaque échec est dit dans les journaux, et compté dans la réponse :
+  // un message qui ne part pas ne doit jamais passer inaperçu, mais rien
+  // d'interne ne sort de la fonction.
+  let echecs = 0;
   const signaler = (id: string, e: unknown) => {
     const message = e instanceof Error ? e.message : JSON.stringify(e);
     console.error(`retour ${id} :`, message);
-    erreurs.push(`${id} : ${message}`);
+    echecs++;
   };
 
   for (const { id } of enAttente) {
@@ -92,8 +96,8 @@ Deno.serve(async () => {
     }
   }
   return Response.json(
-    { transmis, erreurs },
-    { status: erreurs.length > 0 ? 500 : 200 },
+    { transmis, echecs },
+    { status: echecs > 0 ? 500 : 200 },
   );
 });
 

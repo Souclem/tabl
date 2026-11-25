@@ -70,11 +70,18 @@ Deno.serve(async (requete) => {
     envois = await lire(admin, user.id, corps);
   } catch (e) {
     console.error(`notifier ${corps.evenement} :`, message(e));
-    return Response.json({ erreur: message(e) }, { status: 500 });
+    // Le détail reste dans les journaux : rien d'interne ne sort.
+    return Response.json({ erreur: "lecture impossible" }, { status: 500 });
   }
 
   let envoyees = 0;
-  const erreurs: string[] = [];
+  // Chaque échec est dit dans les journaux, et seulement compté dans la
+  // réponse.
+  let echecs = 0;
+  const echec = (cle: string, e: unknown) => {
+    console.error(`notifier ${cle} :`, message(e));
+    echecs++;
+  };
   for (const envoi of envois) {
     // Réservée avant l'envoi : deux appels simultanés n'envoient jamais
     // la même deux fois.
@@ -82,7 +89,7 @@ Deno.serve(async (requete) => {
       .from("notifications_envoyees")
       .insert({ cle: envoi.cle });
     if (deja) {
-      if (deja.code !== "23505") erreurs.push(`${envoi.cle} : ${deja.message}`);
+      if (deja.code !== "23505") echec(envoi.cle, deja);
       continue;
     }
     const { data: appareils, error } = await admin
@@ -91,21 +98,20 @@ Deno.serve(async (requete) => {
       .eq("profil_id", envoi.destinataire)
       .returns<Appareil[]>();
     if (error) {
-      erreurs.push(`${envoi.cle} : ${error.message}`);
+      echec(envoi.cle, error);
       continue;
     }
     for (const appareil of appareils) {
       try {
         if (await pousser(admin, appareil, envoi)) envoyees++;
       } catch (e) {
-        console.error(`notifier ${envoi.cle} :`, message(e));
-        erreurs.push(`${envoi.cle} : ${message(e)}`);
+        echec(envoi.cle, e);
       }
     }
   }
   return Response.json(
-    { envoyees, erreurs },
-    { status: erreurs.length > 0 ? 500 : 200 },
+    { envoyees, echecs },
+    { status: echecs > 0 ? 500 : 200 },
   );
 });
 

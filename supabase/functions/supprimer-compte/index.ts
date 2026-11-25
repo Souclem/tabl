@@ -42,7 +42,8 @@ Deno.serve(async (requete) => {
   } catch (e) {
     const texte = e instanceof Error ? e.message : JSON.stringify(e);
     console.error(`supprimer-compte ${user.id} :`, texte);
-    return Response.json({ erreur: texte }, { status: 500 });
+    // Le détail reste dans les journaux : rien d'interne ne sort.
+    return Response.json({ erreur: "suppression impossible" }, { status: 500 });
   }
   return Response.json({ supprime: true });
 });

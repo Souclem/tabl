@@ -75,8 +75,11 @@ interdite aussi.
   rôles. Si une fonction Edge la lit ou l'écrit : `grant … to service_role`
   dans la même migration (oubli réel : les notifications étaient muettes).
 - **Grants par colonne** sur certaines tables (`abonnements`,
-  `demandes_avis`, `membres_table`…) : une nouvelle colonne que l'app modifie
-  demande son `grant update (colonne)`, sinon « permission denied ».
+  `demandes_avis`, `membres_table`, `souvenirs`, `profils`, `tables`,
+  `listes`…) : une nouvelle colonne que l'app modifie demande son
+  `grant update (colonne)`, sinon « permission denied ». Jamais `id` ni
+  `cree_le` : les limites d'écriture comptent par `cree_le`
+  (`scripts/tester_hygiene_pglite.mjs` échoue sinon).
 - **Une policy ne relit jamais sa propre table**, même dans un `exists` :
   Postgres refuse alors toutes les requêtes de la table (42P17). Passer par
   une fonction `security definer` (`est_membre_table`,

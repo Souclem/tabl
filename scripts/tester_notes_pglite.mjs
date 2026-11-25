@@ -304,13 +304,15 @@ await test('aucune policy de souvenirs ne relit souvenirs directement', async ()
   const fautives = rows.filter((p) => /\b(from|join)\s+(public\.)?souvenirs\b/i.test(p.expr));
   assert.deepEqual(fautives, []);
 });
-await test('les droits de table de souvenirs n’ont pas bougé (pas de grant par colonne sur notes)', async () => {
+// Depuis 20261125060000_dates_de_creation.sql, `souvenirs` a des droits
+// par colonne : l'app doit toujours pouvoir écrire `notes`.
+await test('les droits de souvenirs laissent écrire `notes`', async () => {
   const { rows } = await db.query(
     `select privilege_type from information_schema.role_table_grants
      where table_schema = 'public' and table_name = 'souvenirs' and grantee = 'authenticated'
      order by privilege_type`,
   );
-  assert.deepEqual(rows.map((r) => r.privilege_type), ['DELETE', 'INSERT', 'SELECT', 'UPDATE']);
+  assert.deepEqual(rows.map((r) => r.privilege_type), ['DELETE', 'INSERT', 'SELECT']);
   const col = await db.query(
     `select 1 from information_schema.column_privileges
      where table_schema = 'public' and table_name = 'souvenirs' and column_name = 'notes'
