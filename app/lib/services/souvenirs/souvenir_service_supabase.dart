@@ -19,6 +19,7 @@ import '../stockage/liens_signes.dart';
 import '../stockage/sans_metadonnees.dart';
 import 'emotion.dart';
 import 'filtre_reseau.dart';
+import 'ligne_souvenir.dart';
 import 'memoire_moments.dart';
 import 'moment_modifiable.dart';
 import 'nouveau_souvenir.dart';
@@ -492,16 +493,6 @@ class SouvenirServiceSupabase implements SouvenirService {
     }
 
     final ids = lignes.map((l) => l['id'] as String).toList();
-    // Les photos après la principale, dans leur ordre.
-    final autresChemins = {
-      for (final l in lignes)
-        l['id'] as String: [
-          for (final p in [
-            ...?l['souvenirs_photos'] as List?,
-          ]..sort((a, b) => (a['rang'] as int).compareTo(b['rang'] as int)))
-            p['chemin'] as String,
-        ],
-    };
 
     // Indépendantes les unes des autres : envoyées ensemble, on n'attend
     // que la plus lente au lieu de la somme.
@@ -514,11 +505,7 @@ class SouvenirServiceSupabase implements SouvenirService {
       monVisage,
       rangs,
     ) = await (
-      liensSignes(_client, 'souvenirs', [
-        ...lignes.map((l) => l['photo_url'] as String?).whereType<String>(),
-        for (final chemins in autresChemins.values) ...chemins,
-        for (final l in lignes) ?_recette(l)?['photo_url'] as String?,
-      ]),
+      liensSignes(_client, 'souvenirs', cheminsASigner(lignes)),
       futurSuivis.then((suivis) => _reactionsParSouvenir(ids, suivis)),
       _commentairesParSouvenir(ids),
       _presentsParSouvenir(ids),
@@ -527,98 +514,26 @@ class SouvenirServiceSupabase implements SouvenirService {
       _rangsDeVisite(lignes),
     ).wait;
 
-    return lignes.map((l) {
-      final restaurant = l['restaurants'] as Map<String, dynamic>?;
-      final auteur = l['profils'] as Map<String, dynamic>?;
-      final hote = restaurant?['hote'] as Map<String, dynamic>?;
-      final hoteId = restaurant?['hote_id'] as String?;
-      final chemin = l['photo_url'] as String?;
-      final recette = _recette(l);
-      final cheminRecette = recette?['photo_url'] as String?;
-      final recetteTexte = (recette?['texte'] as String?)?.trim();
-      final id = l['id'] as String;
-      final donneesReactions =
-          reactions[id] ??
-          (nombre: 0, jaiReagi: false, nommees: const <PersonneQuiAime>[]);
-      final sesCommentaires = commentaires[id] ?? const <Commentaire>[];
-      return SouvenirFeed(
-        id: id,
-        photoUrl: chemin == null ? null : urlParChemin[chemin],
-        legende: l['legende'] as String?,
-        // « Chez vous », « Chez Léa », « Chez Emma », « Bibo ».
-        restaurantNom: libelleLieu(
-          genre: GenreLieu.depuisBase(
-            restaurant?['genre'] as String?,
-            prive: restaurant?['prive'] == true,
-          ),
-          nom: restaurant?['nom'] as String? ?? '',
-          hotePseudo: hote?['pseudo'] as String?,
-          hoteEstMoi: hoteId != null && hoteId == _monId,
-          auteurPseudo: auteur?['pseudo'] as String?,
-          auteurEstMoi: l['auteur_id'] == _monId,
+    final complements = ComplementsMoments(
+      urlParChemin: urlParChemin,
+      reactions: reactions,
+      commentaires: commentaires,
+      presents: presents,
+      envies: envies,
+      monVisage: monVisage,
+      rangs: rangs,
+    );
+    return [
+      for (final l in lignes)
+        souvenirDepuisLigne(
+          l,
+          monId: _monId,
+          complements: complements,
+          urlProfil: (chemin) =>
+              urlPhotoProfil(_client, chemin, miniature: true),
         ),
-        ville: restaurant?['ville'] as String? ?? '',
-        moment: l['moment'] as String? ?? '',
-        dateVisite: DateTime.parse(l['date_visite'] as String),
-        auteurPseudo: auteur?['pseudo'] as String? ?? '',
-        nombreReactions: donneesReactions.nombre,
-        jaiReagi: donneesReactions.jaiReagi,
-        nombreCommentaires: sesCommentaires.length,
-        dernierCommentaire: commentaireEnApercu(sesCommentaires),
-        notes: notesDepuisBase(l['notes']),
-        rangVisite: rangs[id],
-        emotion: Emotion.depuisEmoji(l['emotion'] as String?),
-        premieresReactions: donneesReactions.nommees,
-        monVisage: monVisage,
-        presents: presents[id] ?? const [],
-        categories:
-            (restaurant?['categories'] as List?)?.cast<String>() ?? const [],
-        impressions: (l['impressions'] as List?)?.cast<String>() ?? const [],
-        estAMoi: l['auteur_id'] == _monId,
-        audienceRestreinte:
-            l['auteur_id'] == _monId && l['visibilite'] != 'tout_le_monde',
-        restaurantId: l['restaurant_id'] as String?,
-        auteurId: l['auteur_id'] as String?,
-        auteurPhotoUrl: urlPhotoProfil(
-          _client,
-          auteur?['photo_url'] as String?,
-          miniature: true,
-        ),
-        estEnvie: envies.contains(l['restaurant_id']),
-        autresPhotosUrls: [
-          for (final c in autresChemins[id] ?? const <String>[])
-            ?urlParChemin[c],
-        ],
-        estSouvenir: l['est_souvenir'] as bool? ?? false,
-        jourConnu: l['jour_connu'] as bool? ?? true,
-        lieuPersonnel: restaurant?['prive'] as bool? ?? false,
-        hoteId: hoteId,
-        hotePseudo: hote?['pseudo'] as String?,
-        jeSuisLHote: hoteId != null && hoteId == _monId,
-        hotePhotoUrl: urlPhotoProfil(
-          _client,
-          hote?['photo_url'] as String?,
-          miniature: true,
-        ),
-        recetteTexte: recetteTexte == null || recetteTexte.isEmpty
-            ? null
-            : recetteTexte,
-        recettePhotoUrl: cheminRecette == null
-            ? null
-            : urlParChemin[cheminRecette],
-      );
-    }).toList();
+    ];
   }
-
-  /// La recette d'une ligne `souvenirs` lue avec `recettes(…)` : un objet
-  /// (une par moment), ou une liste selon ce que l'API déduit du lien.
-  static Map<String, dynamic>? _recette(Map<String, dynamic> ligne) =>
-      switch (ligne['recettes']) {
-        final Map<String, dynamic> r => r,
-        final List<dynamic> l when l.isNotEmpty =>
-          l.first as Map<String, dynamic>,
-        _ => null,
-      };
 
   @override
   Future<void> basculerEnvie(String restaurantId, {required bool envie}) async {
@@ -682,7 +597,7 @@ class SouvenirServiceSupabase implements SouvenirService {
     final photos = [
       ligne['photo_url'] as String?,
       ligne['boisson_photo_url'] as String?,
-      _recette(ligne)?['photo_url'] as String?,
+      recetteDeLigne(ligne)?['photo_url'] as String?,
       for (final p in (ligne['souvenirs_photos'] as List?) ?? const [])
         p['chemin'] as String?,
     ].where(aMoi).cast<String>().toList();

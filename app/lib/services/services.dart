@@ -76,6 +76,7 @@ export 'souvenirs/import_souvenirs.dart';
 export 'souvenirs/filtre_reseau.dart';
 export 'souvenirs/memoire_moments.dart';
 export 'souvenirs/journal_profil.dart';
+export 'souvenirs/ligne_souvenir.dart';
 export 'souvenirs/metadonnees_photo.dart';
 export 'souvenirs/moment_modifiable.dart';
 export 'souvenirs/note_moment.dart';
