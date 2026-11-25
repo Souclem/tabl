@@ -13,7 +13,7 @@ import 'parcours_simule.dart';
 import '../services/services_simules.dart';
 
 /// La file d'envoi, simulée : la publication réussit aussitôt.
-class _FauxEnvois implements EnvoiPublications {
+class _FauxEnvois extends EnvoiPublicationsSimule {
   _FauxEnvois(this.brouillons);
 
   @override
@@ -42,9 +42,6 @@ class _FauxEnvois implements EnvoiPublications {
         creeLe: DateTime(2026, 11, 8),
       ),
   ];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 void main() {

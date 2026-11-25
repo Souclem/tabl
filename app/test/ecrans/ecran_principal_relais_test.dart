@@ -42,21 +42,6 @@ SouvenirFeed _moment(String id, String restaurantNom) => SouvenirFeed(
   auteurId: 'martin-id',
 );
 
-/// La file d'envoi, sur de vrais brouillons du téléphone (dossier
-/// temporaire) ; rien n'attend d'être envoyé.
-class _Envois implements EnvoiPublications {
-  _Envois(this.brouillons);
-
-  @override
-  final BrouillonsLocaux brouillons;
-
-  @override
-  Future<List<EnvoiPublication>> enAttenteDEnvoi() async => const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
 void main() {
   late _FauxSouvenirService souvenirs;
   ResultatCloche? resultatDuParcours;
@@ -110,7 +95,7 @@ void main() {
         FournisseurServices(
           services: ServicesSimules(
             souvenirs: souvenirs,
-            envois: _Envois(brouillons),
+            envois: EnvoiPublicationsSimule(brouillons),
           ),
           child: MaterialApp(
             home: EcranPrincipal(

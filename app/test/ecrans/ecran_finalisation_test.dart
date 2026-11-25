@@ -86,7 +86,7 @@ class _FauxBrouillons implements BrouillonsLocaux {
 
 /// La file d'envoi, simulée : la publication réussit aussitôt et garde le
 /// brouillon tel que la cloche l'aurait lu.
-class _FauxEnvois implements EnvoiPublications {
+class _FauxEnvois extends EnvoiPublicationsSimule {
   _FauxEnvois(this._brouillons);
 
   final _FauxBrouillons _brouillons;
@@ -118,9 +118,6 @@ class _FauxEnvois implements EnvoiPublications {
 
   @override
   Future<bool> mettreEnAttente(String brouillonId) async => true;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 class _PositionFixe extends PositionServiceSimule {

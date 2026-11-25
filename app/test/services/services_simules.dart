@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:app/services/services.dart';
+import 'package:flutter/foundation.dart';
 
 // Les services simulés partagés par les tests d'écrans : une base en
 // mémoire, où les lectures rendent vide et les écritures ne font rien,
@@ -513,6 +512,60 @@ class RechercheLieuServiceSimule implements RechercheLieuService {
 
   @override
   Future<List<LieuRestaurant>> mesLieuxPersonnels() async => const [];
+}
+
+/// [EnvoiPublications] simulé : rien n'attend d'être envoyé, rien n'est
+/// à montrer. Envoyer, annuler ou relire un envoi : à redéfinir.
+class EnvoiPublicationsSimule implements EnvoiPublications {
+  EnvoiPublicationsSimule([this._brouillons]);
+
+  final BrouillonsLocaux? _brouillons;
+
+  @override
+  BrouillonsLocaux get brouillons => _brouillons ?? _aRedefinir('brouillons');
+
+  @override
+  bool get connecte => true;
+
+  @override
+  final aMontrer = ValueNotifier<List<ResultatReprise>>(const []);
+
+  @override
+  void acquitter(ResultatReprise resultat) {}
+
+  @override
+  Future<void> programmerRappels() async {}
+
+  @override
+  Future<void> retirerRappels() async {}
+
+  @override
+  Future<List<EnvoiPublication>> enAttenteDEnvoi() async => const [];
+
+  @override
+  Future<List<ResultatReprise>> reprendre({bool auLancement = false}) async =>
+      const [];
+
+  @override
+  Future<ResultatEnvoi> envoyer(
+    String brouillonId, {
+    void Function(int envoyees, int total)? surProgression,
+  }) async => _aRedefinir('envoyer');
+
+  @override
+  Future<void> detacher(String brouillonId) async {}
+
+  @override
+  Future<EtatReel> etatReel(String brouillonId) async =>
+      _aRedefinir('etatReel');
+
+  @override
+  Future<bool> mettreEnAttente(String brouillonId) async =>
+      _aRedefinir('mettreEnAttente');
+
+  @override
+  Future<bool> garderEnBrouillon(String brouillonId) async =>
+      _aRedefinir('garderEnBrouillon');
 }
 
 /// Tous les services de l'app pour un test ([ServicesTabl]), à poser

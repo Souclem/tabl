@@ -7,6 +7,8 @@ import 'package:app/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../services/services_simules.dart';
+
 /// Un essai d'envoi que le test pilote : la progression des photos, puis le
 /// résultat.
 class _Essai {
@@ -17,7 +19,7 @@ class _Essai {
 }
 
 /// Le service d'envoi, simulé : rien ne part, le test décide de ce qui arrive.
-class _FauxEnvois implements EnvoiPublications {
+class _FauxEnvois extends EnvoiPublicationsSimule {
   final essais = <_Essai>[];
   final appelsGarder = <String>[];
   final appelsAttente = <String>[];
@@ -71,9 +73,6 @@ class _FauxEnvois implements EnvoiPublications {
     appelsAttente.add(brouillonId);
     return true;
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
