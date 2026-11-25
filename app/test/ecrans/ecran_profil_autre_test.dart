@@ -148,20 +148,6 @@ class _FauxListeService extends ListeServiceSimule {
       enregistrees.add(listeId);
 }
 
-/// La carte, sans aucun lieu.
-class _CarteVide implements CarteService {
-  @override
-  Future<List<LieuCarte>> lieuxReseau(
-    ZoneCarte zone,
-    FiltresCarte filtres, {
-    ModeExplorer mode = ModeExplorer.cercle,
-    int limite = nombreMaxLieuxCarte,
-  }) async => const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
 Future<void> _ouvrir(
   WidgetTester tester, {
   required _FauxAbonnementService abonnements,
@@ -176,7 +162,10 @@ Future<void> _ouvrir(
   await mockNetworkImagesFor(() async {
     await tester.pumpWidget(
       FournisseurServices(
-        services: ServicesSimules(carte: _CarteVide(), retour: retour),
+        services: ServicesSimules(
+          carte: const CarteServiceSimule(),
+          retour: retour,
+        ),
         child: MaterialApp(
           theme: TablTheme.nuit(),
           home: EcranProfilAutre(

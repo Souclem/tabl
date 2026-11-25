@@ -8,6 +8,7 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_aide.dart';
+import '../services/services_simules.dart';
 
 // Un vrai PNG 1×1 : Image.memory décode réellement les vignettes.
 final _capture = base64Decode(
@@ -37,11 +38,10 @@ class _FauxImagePickerPlatform extends ImagePickerPlatform {
   }) async => [for (var i = 0; i < nombre; i++) _fichier];
 }
 
-class _FauxRetourService implements RetourService {
+class _FauxRetourService extends RetourServiceSimule {
   _FauxRetourService({this.erreur = false});
 
   final bool erreur;
-  final List<({TypeRetour type, String texte, int captures})> envoyes = [];
 
   @override
   Future<void> envoyer({
@@ -50,7 +50,7 @@ class _FauxRetourService implements RetourService {
     List<Uint8List> captures = const [],
   }) async {
     if (erreur) throw Exception('erreur réseau');
-    envoyes.add((type: type, texte: texte, captures: captures.length));
+    await super.envoyer(type: type, texte: texte, captures: captures);
   }
 }
 

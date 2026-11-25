@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:app/services/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'services_simules.dart';
 
 void main() {
   late Directory racine;
@@ -183,11 +184,10 @@ void main() {
       expect(libelleTropDePhotos(13), startsWith('10 photos au maximum : '));
       expect(libelleTropDePhotos(13), contains('retirez-en 3'));
     });
-
   });
 }
 
-class _PositionFixe implements PositionService {
+class _PositionFixe extends PositionServiceSimule {
   @override
   Future<Coordonnees?> positionActuelle() async =>
       (latitude: 50.63, longitude: 5.57);

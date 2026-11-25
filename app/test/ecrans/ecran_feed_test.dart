@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:network_image_mock/network_image_mock.dart';
@@ -227,7 +225,7 @@ SouvenirFeed _souvenirDeTest({
   );
 }
 
-class _FauxInstantService implements InstantService {
+class _FauxInstantService extends InstantServiceSimule {
   _FauxInstantService({this.signauxParId = const {}});
 
   final Map<String, SignalInstants> signauxParId;
@@ -241,22 +239,6 @@ class _FauxInstantService implements InstantService {
         id: signauxParId[id] ?? SignalInstants.aucun,
     };
   }
-
-  @override
-  Future<void> creer({
-    required String experienceId,
-    required TypeMediaInstant type,
-    required Uint8List media,
-  }) async {}
-
-  @override
-  Future<List<InstantAffichable>> instantsDe(String experienceId) async => [];
-
-  @override
-  Future<void> marquerVu(String instantId) async {}
-
-  @override
-  Future<void> supprimer(String instantId) async {}
 }
 
 /// Le Feed n'a plus de hauteur fixe par post (photo + texte + actions) :

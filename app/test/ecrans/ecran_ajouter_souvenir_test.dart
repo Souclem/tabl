@@ -26,7 +26,7 @@ class _FauxAbonnementService extends AbonnementServiceSimule {
   Future<bool> monProfilEstPrive() async => true;
 }
 
-class _FausseRechercheLieu implements RechercheLieuService {
+class _FausseRechercheLieu extends RechercheLieuServiceSimule {
   _FausseRechercheLieu({this.proches = const [], this.mesLieux = const []});
 
   final List<LieuRestaurant> proches;

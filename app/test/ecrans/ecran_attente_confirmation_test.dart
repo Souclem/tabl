@@ -10,7 +10,7 @@ import '../services/services_simules.dart';
 /// Faux [AuthService] : `connexion` refuse les N premiers appels (e-mail
 /// pas encore confirmé), puis réussit — simule la confirmation qui arrive
 /// pendant l'attente.
-class _FauxAuthService implements AuthService {
+class _FauxAuthService extends AuthServiceSimule {
   _FauxAuthService({required this.echecsAvantSucces});
 
   final int echecsAvantSucces;
@@ -31,37 +31,6 @@ class _FauxAuthService implements AuthService {
       pseudo: 'camille',
     );
   }
-
-  @override
-  Future<ResultatInscription> inscription({
-    required String email,
-    required String motDePasse,
-    required String pseudo,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<Utilisateur?> utilisateurConnecte() => throw UnimplementedError();
-
-  @override
-  Future<ResultatConnexionOAuth?> connexionApple() =>
-      throw UnimplementedError();
-
-  @override
-  Future<ResultatConnexionOAuth?> connexionGoogle() =>
-      throw UnimplementedError();
-
-  @override
-  Future<Utilisateur> completerProfil({
-    required String id,
-    required String email,
-    required String pseudo,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<void> deconnexion() => throw UnimplementedError();
-
-  @override
-  Future<void> supprimerCompte() => throw UnimplementedError();
 }
 
 class _FauxAbonnementService extends AbonnementServiceSimule {

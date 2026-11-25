@@ -9,47 +9,13 @@ import 'package:app/main.dart';
 import 'package:app/navigation/fournisseur_services.dart';
 import 'services/services_simules.dart';
 
-class _FauxAuthService implements AuthService {
+class _FauxAuthService extends AuthServiceSimule {
   _FauxAuthService({this._utilisateurConnecte});
 
   final Utilisateur? _utilisateurConnecte;
 
   @override
-  Future<Utilisateur> connexion({
-    required String email,
-    required String motDePasse,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<ResultatInscription> inscription({
-    required String email,
-    required String motDePasse,
-    required String pseudo,
-  }) => throw UnimplementedError();
-
-  @override
   Future<Utilisateur?> utilisateurConnecte() async => _utilisateurConnecte;
-
-  @override
-  Future<ResultatConnexionOAuth?> connexionApple() =>
-      throw UnimplementedError();
-
-  @override
-  Future<ResultatConnexionOAuth?> connexionGoogle() =>
-      throw UnimplementedError();
-
-  @override
-  Future<Utilisateur> completerProfil({
-    required String id,
-    required String email,
-    required String pseudo,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<void> deconnexion() => throw UnimplementedError();
-
-  @override
-  Future<void> supprimerCompte() => throw UnimplementedError();
 }
 
 /// Faux [AbonnementService] : aucune méthode n'est appelée dans ces

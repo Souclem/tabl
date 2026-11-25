@@ -37,7 +37,7 @@ class _FauxAbonnementService extends AbonnementServiceSimule {
       refusees.add(suiveurId);
 }
 
-class _FauxCarteService implements CarteService {
+class _FauxCarteService extends CarteServiceSimule {
   @override
   Future<LieuCarte?> lieuDuRestaurant(String restaurantId) async =>
       const LieuCarte(
@@ -49,12 +49,9 @@ class _FauxCarteService implements CarteService {
         latitude: 50.6,
         longitude: 5.5,
       );
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FausseTableService implements TableService {
+class _FausseTableService extends TableServiceSimule {
   @override
   Future<List<ResumeTable>> mesTables() async => const [
     ResumeTable(
@@ -65,9 +62,6 @@ class _FausseTableService implements TableService {
       actionRequise: false,
     ),
   ];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 /// Le réseau refuse tout j'aime : pour vérifier qu'on ne laisse pas

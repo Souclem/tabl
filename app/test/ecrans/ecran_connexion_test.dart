@@ -8,24 +8,8 @@ import 'package:app/ecrans/ecran_connexion.dart';
 import 'package:app/navigation/fournisseur_services.dart';
 import '../services/services_simules.dart';
 
-class _FauxAuthService implements AuthService {
+class _FauxAuthService extends AuthServiceSimule {
   int appelsApple = 0;
-
-  @override
-  Future<Utilisateur> connexion({
-    required String email,
-    required String motDePasse,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<ResultatInscription> inscription({
-    required String email,
-    required String motDePasse,
-    required String pseudo,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<Utilisateur?> utilisateurConnecte() => throw UnimplementedError();
 
   @override
   Future<ResultatConnexionOAuth?> connexionApple() async {
@@ -33,23 +17,6 @@ class _FauxAuthService implements AuthService {
     // Comme une connexion annulée : l'écran ne fait rien de plus.
     return null;
   }
-
-  @override
-  Future<ResultatConnexionOAuth?> connexionGoogle() =>
-      throw UnimplementedError();
-
-  @override
-  Future<Utilisateur> completerProfil({
-    required String id,
-    required String email,
-    required String pseudo,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<void> deconnexion() => throw UnimplementedError();
-
-  @override
-  Future<void> supprimerCompte() => throw UnimplementedError();
 }
 
 class _FauxAbonnementService extends AbonnementServiceSimule {

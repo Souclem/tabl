@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:app/services/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../services/services_simules.dart';
 
 final pngTest = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
@@ -17,7 +18,7 @@ const comptoirTest = LieuRestaurant(
   longitude: 5.5799,
 );
 
-class FausseRechercheLieu implements RechercheLieuService {
+class FausseRechercheLieu extends RechercheLieuServiceSimule {
   @override
   Future<List<LieuRestaurant>> lieuxProches({
     required double latitude,
@@ -25,12 +26,9 @@ class FausseRechercheLieu implements RechercheLieuService {
     double rayonM = 250,
     int limite = 8,
   }) async => [comptoirTest];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class PositionFixe implements PositionService {
+class PositionFixe extends PositionServiceSimule {
   @override
   Future<Coordonnees?> positionActuelle() async =>
       (latitude: 50.63, longitude: 5.57);

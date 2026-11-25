@@ -5,12 +5,7 @@ import 'package:app/services/services.dart';
 import 'package:app/ecrans/ecran_tables.dart';
 import '../services/services_simules.dart';
 
-class _FauxTableService implements TableService {
-  @override
-  Future<Map<String, Set<String>>> membresActifsParTable(
-    List<String> tableIds,
-  ) async => {for (final id in tableIds) id: <String>{}};
-
+class _FauxTableService extends TableServiceSimule {
   _FauxTableService({
     List<ResumeTable> tables = const [],
     List<ResumeTable> invitations = const [],
@@ -39,100 +34,6 @@ class _FauxTableService implements TableService {
     invitationsRefusees.add(tableId);
     _invitations = _invitations.where((t) => t.id != tableId).toList();
   }
-
-  @override
-  Future<GroupeTable> creer({
-    required String nom,
-    String? emoji,
-    List<String> membresInvitesIds = const [],
-  }) async {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<GroupeTable> table(String tableId) async => throw UnimplementedError();
-
-  @override
-  Future<void> inviter(String tableId, String profilId) async {}
-
-  @override
-  Future<void> quitter(String tableId) async {}
-
-  @override
-  Future<void> retirerMembre(String tableId, String profilId) async {}
-
-  @override
-  Future<void> renommer(String tableId, String nom) async {}
-
-  @override
-  Future<void> supprimer(String tableId) async {}
-
-  @override
-  Future<
-    ({
-      List<ExperienceHistoireTable> experiences,
-      List<RecurrenceTable> laOuOnRevient,
-    })
-  >
-  histoire(String tableId) async => (
-    experiences: const <ExperienceHistoireTable>[],
-    laOuOnRevient: const <RecurrenceTable>[],
-  );
-
-  @override
-  Future<List<PropositionTable>> propositions(String tableId) async => const [];
-
-  @override
-  Future<({PropositionTable proposition, bool dejaExistante})> proposer({
-    required String tableId,
-    required String nomRestaurant,
-    required String ville,
-  }) async => throw UnimplementedError();
-
-  @override
-  Future<void> repondreProposition(
-    String propositionId, {
-    required bool go,
-  }) async {}
-
-  @override
-  Future<List<DecouverteTable>> decouvertes(String tableId) async => const [];
-  @override
-  Future<DetailProposition> detailProposition(String propositionId) async =>
-      throw UnimplementedError();
-  @override
-  Future<void> definirDatesCandidates(
-    String propositionId,
-    List<DateTime> datesLocales,
-  ) async {}
-  @override
-  Future<void> soumettreDisponibilites(
-    String propositionId,
-    List<String> dateCandidateIds,
-  ) async {}
-  @override
-  Future<void> confirmerDate({
-    required String propositionId,
-    required String dateCandidateId,
-    required String fuseauHoraire,
-  }) async {}
-  @override
-  Future<void> ajouterHeure(String propositionId, String heure) async {}
-  @override
-  Future<void> replanifier(String propositionId) async {}
-  @override
-  Future<void> annulerProposition(String propositionId) async {}
-  @override
-  Future<List<MessageOrganisation>> messagesOrganisation(
-    String propositionId,
-  ) async => const [];
-  @override
-  Future<void> envoyerMessageOrganisation(
-    String propositionId,
-    String contenu,
-  ) async {}
-  @override
-  Future<void> supprimerMessageOrganisation(String messageId) async {}
 }
 
 class _FauxAbonnementService extends AbonnementServiceSimule {

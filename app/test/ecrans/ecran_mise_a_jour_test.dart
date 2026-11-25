@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../services/services_simules.dart';
 
-class _Version implements VersionAppService {
+class _Version extends VersionAppServiceSimule {
   _Version(this.exigenceRendue);
 
   ExigenceVersion? exigenceRendue;

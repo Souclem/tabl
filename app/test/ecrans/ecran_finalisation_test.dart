@@ -123,7 +123,7 @@ class _FauxEnvois implements EnvoiPublications {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _PositionFixe implements PositionService {
+class _PositionFixe extends PositionServiceSimule {
   const _PositionFixe(this.position);
 
   final Coordonnees position;

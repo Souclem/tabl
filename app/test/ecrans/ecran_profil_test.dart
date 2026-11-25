@@ -174,25 +174,14 @@ class _FauxListeService extends ListeServiceSimule {
   }
 }
 
-class _FauxTableService implements TableService {
-  @override
-  Future<List<ResumeTable>> mesTables() async => [];
-
+class _FauxTableService extends TableServiceSimule {
   @override
   Future<Map<String, Set<String>>> membresActifsParTable(
     List<String> tableIds,
   ) async => {};
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FauxRetourService implements RetourService {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
-class _FauxAuthService implements AuthService {
+class _FauxAuthService extends AuthServiceSimule {
   _FauxAuthService({this.suppressionEchoue = false});
 
   final bool suppressionEchoue;
@@ -203,9 +192,6 @@ class _FauxAuthService implements AuthService {
     suppressions++;
     if (suppressionEchoue) throw Exception('réseau');
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 const _moi = Utilisateur(id: 'moi', email: 'clem@tabl.app', pseudo: 'clem');
@@ -262,8 +248,8 @@ Future<_FauxSouvenirService> _ouvrirProfil(
             utilisateur: _moi,
             tableService: _FauxTableService(),
             retourService: retourService,
-            rechercheLieuService: _FausseRechercheLieu(),
-            positionService: _FaussePosition(),
+            rechercheLieuService: const RechercheLieuServiceSimule(),
+            positionService: const PositionServiceSimule(),
             listeService: listeService ?? _FauxListeService(),
             onMaCarte: onMaCarte,
           ),
@@ -273,31 +259,6 @@ Future<_FauxSouvenirService> _ouvrirProfil(
     await tester.pumpAndSettle();
   });
   return service;
-}
-
-class _FausseRechercheLieu implements RechercheLieuService {
-  @override
-  Future<List<LieuRestaurant>> rechercher(
-    String texte, {
-    double? latitude,
-    double? longitude,
-  }) async => const [];
-
-  @override
-  Future<List<LieuRestaurant>> lieuxProches({
-    required double latitude,
-    required double longitude,
-    double rayonM = 250,
-    int limite = 8,
-  }) async => const [];
-
-  @override
-  Future<List<LieuRestaurant>> mesLieuxPersonnels() async => const [];
-}
-
-class _FaussePosition implements PositionService {
-  @override
-  Future<Coordonnees?> positionActuelle() async => null;
 }
 
 /// Ouvre un onglet du profil.
@@ -577,7 +538,7 @@ void main() {
   testWidgets('Réglages → « Aide et contact » ouvre le formulaire', (
     tester,
   ) async {
-    await _ouvrirProfil(tester, [], retourService: _FauxRetourService());
+    await _ouvrirProfil(tester, [], retourService: RetourServiceSimule());
 
     await _menu(tester, 'Réglages');
     await tester.tap(find.text('Aide et contact'));

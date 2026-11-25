@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:app/services/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'services_simules.dart';
 
 /// Les lieux de l'Explorer, comme la base les rendrait ; chaque appel à
 /// [lieuxReseau] peut être retenu ([retenir]) pour simuler une réponse
 /// lente, ou refusé ([refuser]).
-class _Carte implements CarteService {
+class _Carte extends CarteServiceSimule {
   _Carte(this.lieux);
 
   List<LieuCarte> lieux;
@@ -51,9 +52,6 @@ class _Carte implements CarteService {
     if (refuserEnvie) throw Exception('réseau');
     envies.add((id: restaurantId, envie: envie));
   }
-
-  @override
-  Future<LieuCarte?> lieuDuRestaurant(String restaurantId) async => null;
 }
 
 /// Trois adresses à Liège, d'ouest en est, et une à Bruxelles.

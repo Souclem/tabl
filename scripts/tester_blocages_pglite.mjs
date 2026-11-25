@@ -1,6 +1,7 @@
-// Test PGlite du blocage (migration 20261125010000_bloquer.sql) : bloquer
-// coupe tout dans les deux sens (moments, photos, commentaires, j'aime,
-// demandes d'avis, suivre, taguer, suggestions), personne ne voit qui
+// Test PGlite du blocage (migrations 20261125010000_bloquer.sql et
+// 20261125080000_listes_bloquees.sql) : bloquer coupe tout dans les deux
+// sens (moments, photos, commentaires, j'aime, demandes d'avis, suivre,
+// taguer, suggestions, listes publiques), personne ne voit qui
 // l'a bloqué, et débloquer rend tout.
 //
 //   npm install --prefix /tmp/tabl-pglite @electric-sql/pglite
@@ -72,6 +73,21 @@ await db.query(
 );
 await db.query(`insert into public.souvenirs_amis_tagues (souvenir_id, profil_id) values ($1, $2)`, [sonMoment, MOI]);
 
+// Chacun a une liste publique, avec un restaurant.
+async function liste(auteur) {
+  const r = await db.query(
+    `insert into public.listes (auteur_id, nom, publique) values ($1, 'Mes adresses', true) returning id`,
+    [auteur],
+  );
+  await db.query(`insert into public.listes_restaurants (liste_id, restaurant_id, rang) values ($1, $2, 0)`, [
+    r.rows[0].id,
+    RESTO,
+  ]);
+  return r.rows[0].id;
+}
+const maListe = await liste(MOI);
+const saListe = await liste(LUI);
+
 // ------------------------------------------------------------
 //  Lectures
 // ------------------------------------------------------------
@@ -83,6 +99,9 @@ const auteursDesCommentaires = async (uid) =>
 const auteursDesJaime = async (uid) =>
   (await lu(uid, `select profil_id from public.reactions where souvenir_id = $1 order by profil_id`, [momentTiers]))
     .rows.map((l) => l.profil_id);
+const voitListe = async (uid, l) =>
+  (await lu(uid, `select id from public.listes where id = $1`, [l])).rows.length === 1 &&
+  (await lu(uid, `select id from public.listes_restaurants where liste_id = $1`, [l])).rows.length === 1;
 const suggeres = async (uid) =>
   (await lu(uid, `select profil_id from public.suggestions_amis()`)).rows.map((l) => l.profil_id);
 
@@ -96,6 +115,11 @@ await test('chacun voit les moments, commentaires et j’aime de l’autre', asy
   assert.ok(await voitMoment(LUI, monMoment));
   assert.deepEqual(await auteursDesCommentaires(MOI), [MOI, LUI]);
   assert.deepEqual(await auteursDesJaime(LUI), [MOI, LUI]);
+});
+
+await test('chacun voit la liste publique de l’autre', async () => {
+  assert.ok(await voitListe(MOI, saListe));
+  assert.ok(await voitListe(LUI, maListe));
 });
 
 await test('il m’est suggéré (il m’a tagué)', async () => {
@@ -130,6 +154,20 @@ await test('nos moments, même en se suivant encore', async () => {
   assert.equal(await voitMoment(MOI, sonMoment), false);
   assert.equal(await voitMoment(LUI, monMoment), false);
   assert.ok(await voitMoment(TIERS, sonMoment), 'le tiers voit toujours');
+});
+
+await test('nos listes publiques et leurs restaurants', async () => {
+  assert.equal(await voitListe(MOI, saListe), false);
+  assert.equal(await voitListe(LUI, maListe), false);
+  assert.ok(await voitListe(TIERS, saListe), 'le tiers voit toujours');
+  assert.ok(await voitListe(LUI, saListe), 'chacun voit toujours la sienne');
+});
+
+await test('il ne peut plus enregistrer ma liste', async () => {
+  refuse(
+    await lu(LUI, `insert into public.listes_enregistrees (profil_id, liste_id) values ($1, $2)`, [LUI, maListe]),
+    '42501',
+  );
 });
 
 await test('sa photo', async () => {
@@ -201,6 +239,7 @@ await test('je le débloque : ses moments reviennent', async () => {
   const r = await lu(MOI, `delete from public.blocages where bloque_id = $1 returning id`, [LUI]);
   assert.equal(r.rows.length, 1);
   assert.ok(await voitMoment(MOI, sonMoment));
+  assert.ok(await voitListe(MOI, saListe));
   assert.deepEqual(await auteursDesCommentaires(MOI), [MOI, LUI]);
   reussit(
     await lu(LUI, `insert into public.abonnements (suiveur_id, suivi_id, statut) values ($1, $2, 'accepte')`, [LUI, MOI]),

@@ -10,7 +10,7 @@ import '../services/services_simules.dart';
 
 /// Faux service : applique quelques filtres comme le ferait la base, et
 /// garde les recherches reçues pour vérifier que l'écran recharge.
-class _FauxCarteService implements CarteService {
+class _FauxCarteService extends CarteServiceSimule {
   _FauxCarteService(this.lieux);
 
   final List<LieuCarte> lieux;
@@ -42,9 +42,6 @@ class _FauxCarteService implements CarteService {
           l,
     ];
   }
-
-  @override
-  Future<Map<String, String>> photos(Iterable<String> chemins) async => {};
 
   @override
   Future<LieuCarte?> lieuDuRestaurant(String restaurantId) async =>

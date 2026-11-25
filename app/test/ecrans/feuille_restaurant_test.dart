@@ -28,7 +28,7 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
   }) async => envies.add((restaurantId, envie));
 }
 
-class _FausseTableService implements TableService {
+class _FausseTableService extends TableServiceSimule {
   _FausseTableService(this.tables);
 
   final List<ResumeTable> tables;
@@ -59,9 +59,6 @@ class _FausseTableService implements TableService {
       dejaExistante: false,
     );
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 const _tableDuMardi = ResumeTable(

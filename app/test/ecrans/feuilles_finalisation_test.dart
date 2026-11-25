@@ -3,6 +3,7 @@ import 'package:app/ecrans/feuille_ou_et_quand.dart';
 import 'package:app/services/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../services/services_simules.dart';
 
 Future<void> _poser(
   WidgetTester tester,
@@ -630,7 +631,7 @@ void main() {
   });
 }
 
-class _FausseRecherche implements RechercheLieuService {
+class _FausseRecherche extends RechercheLieuServiceSimule {
   _FausseRecherche(this.lieux);
 
   final List<LieuRestaurant> lieux;
@@ -647,15 +648,4 @@ class _FausseRecherche implements RechercheLieuService {
       ).contains(normaliserPourRecherche(texte)))
         l,
   ];
-
-  @override
-  Future<List<LieuRestaurant>> lieuxProches({
-    required double latitude,
-    required double longitude,
-    double rayonM = 250,
-    int limite = 8,
-  }) async => const [];
-
-  @override
-  Future<List<LieuRestaurant>> mesLieuxPersonnels() async => const [];
 }

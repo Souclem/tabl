@@ -105,14 +105,7 @@ class _FauxAbonnementService extends AbonnementServiceSimule {
   Future<bool> monProfilEstPrive() async => true;
 }
 
-class _FausseRechercheLieu implements RechercheLieuService {
-  @override
-  Future<List<LieuRestaurant>> rechercher(
-    String texte, {
-    double? latitude,
-    double? longitude,
-  }) async => const [];
-
+class _FausseRechercheLieu extends RechercheLieuServiceSimule {
   @override
   Future<List<LieuRestaurant>> lieuxProches({
     required double latitude,
@@ -120,9 +113,6 @@ class _FausseRechercheLieu implements RechercheLieuService {
     double rayonM = 250,
     int limite = 8,
   }) async => [if (latitude > 50.8) _laMaison else _comoEnCasa];
-
-  @override
-  Future<List<LieuRestaurant>> mesLieuxPersonnels() async => const [];
 }
 
 const _comoEnCasa = LieuRestaurant(

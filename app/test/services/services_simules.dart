@@ -188,14 +188,15 @@ class AbonnementServiceSimule implements AbonnementService {
 
 /// [RetourService] en mémoire : garde ce qui est envoyé à l'équipe.
 class RetourServiceSimule implements RetourService {
-  final List<({TypeRetour type, String texte})> envoyes = [];
+  final List<({TypeRetour type, String texte, int captures})> envoyes = [];
 
   @override
   Future<void> envoyer({
     required TypeRetour type,
     required String texte,
     List<Uint8List> captures = const [],
-  }) async => envoyes.add((type: type, texte: texte));
+  }) async =>
+      envoyes.add((type: type, texte: texte, captures: captures.length));
 }
 
 /// [InstantService] en mémoire, vide : aucun Instant.
@@ -295,6 +296,223 @@ class ListeServiceSimule implements ListeService {
 
   @override
   Future<void> enregistrer(String listeId, {required bool enregistrer}) async {}
+}
+
+/// Les Tables : aucune, et les actions ne font rien.
+class TableServiceSimule implements TableService {
+  const TableServiceSimule();
+
+  @override
+  Future<List<ResumeTable>> mesTables() async => const [];
+
+  @override
+  Future<List<ResumeTable>> mesInvitations() async => const [];
+
+  @override
+  Future<Map<String, Set<String>>> membresActifsParTable(
+    List<String> tableIds,
+  ) async => {for (final id in tableIds) id: <String>{}};
+
+  @override
+  Future<GroupeTable> creer({
+    required String nom,
+    String? emoji,
+    List<String> membresInvitesIds = const [],
+  }) async => _aRedefinir('creer');
+
+  @override
+  Future<GroupeTable> table(String tableId) async => _aRedefinir('table');
+
+  @override
+  Future<void> accepterInvitation(String tableId) async {}
+
+  @override
+  Future<void> refuserInvitation(String tableId) async {}
+
+  @override
+  Future<void> inviter(String tableId, String profilId) async {}
+
+  @override
+  Future<void> quitter(String tableId) async {}
+
+  @override
+  Future<void> retirerMembre(String tableId, String profilId) async {}
+
+  @override
+  Future<void> renommer(String tableId, String nom) async {}
+
+  @override
+  Future<void> supprimer(String tableId) async {}
+
+  @override
+  Future<
+    ({
+      List<ExperienceHistoireTable> experiences,
+      List<RecurrenceTable> laOuOnRevient,
+    })
+  >
+  histoire(String tableId) async => (
+    experiences: const <ExperienceHistoireTable>[],
+    laOuOnRevient: const <RecurrenceTable>[],
+  );
+
+  @override
+  Future<List<PropositionTable>> propositions(String tableId) async => const [];
+
+  @override
+  Future<({PropositionTable proposition, bool dejaExistante})> proposer({
+    required String tableId,
+    required String nomRestaurant,
+    required String ville,
+  }) async => _aRedefinir('proposer');
+
+  @override
+  Future<void> repondreProposition(
+    String propositionId, {
+    required bool go,
+  }) async {}
+
+  @override
+  Future<List<DecouverteTable>> decouvertes(String tableId) async => const [];
+
+  @override
+  Future<DetailProposition> detailProposition(String propositionId) async =>
+      _aRedefinir('detailProposition');
+
+  @override
+  Future<void> definirDatesCandidates(
+    String propositionId,
+    List<DateTime> datesLocales,
+  ) async {}
+
+  @override
+  Future<void> soumettreDisponibilites(
+    String propositionId,
+    List<String> dateCandidateIds,
+  ) async {}
+
+  @override
+  Future<void> confirmerDate({
+    required String propositionId,
+    required String dateCandidateId,
+    required String fuseauHoraire,
+  }) async {}
+
+  @override
+  Future<void> ajouterHeure(String propositionId, String heure) async {}
+
+  @override
+  Future<void> replanifier(String propositionId) async {}
+
+  @override
+  Future<void> annulerProposition(String propositionId) async {}
+
+  @override
+  Future<List<MessageOrganisation>> messagesOrganisation(
+    String propositionId,
+  ) async => const [];
+
+  @override
+  Future<void> envoyerMessageOrganisation(
+    String propositionId,
+    String contenu,
+  ) async {}
+
+  @override
+  Future<void> supprimerMessageOrganisation(String messageId) async {}
+}
+
+/// Personne n'est connecté ; se connecter ou s'inscrire est à redéfinir.
+class AuthServiceSimule implements AuthService {
+  const AuthServiceSimule();
+
+  @override
+  Future<Utilisateur> connexion({
+    required String email,
+    required String motDePasse,
+  }) async => _aRedefinir('connexion');
+
+  @override
+  Future<ResultatInscription> inscription({
+    required String email,
+    required String motDePasse,
+    required String pseudo,
+  }) async => _aRedefinir('inscription');
+
+  @override
+  Future<Utilisateur?> utilisateurConnecte() async => null;
+
+  @override
+  Future<ResultatConnexionOAuth?> connexionApple() async => null;
+
+  @override
+  Future<ResultatConnexionOAuth?> connexionGoogle() async => null;
+
+  @override
+  Future<Utilisateur> completerProfil({
+    required String id,
+    required String email,
+    required String pseudo,
+  }) async => _aRedefinir('completerProfil');
+
+  @override
+  Future<void> deconnexion() async {}
+
+  @override
+  Future<void> supprimerCompte() async {}
+}
+
+/// La carte : aucun lieu, aucune photo, et l'envie ne fait rien.
+class CarteServiceSimule implements CarteService {
+  const CarteServiceSimule();
+
+  @override
+  Future<List<LieuCarte>> lieuxReseau(
+    ZoneCarte zone,
+    FiltresCarte filtres, {
+    ModeExplorer mode = ModeExplorer.cercle,
+    int limite = nombreMaxLieuxCarte,
+  }) async => const [];
+
+  @override
+  Future<Map<String, String>> photos(Iterable<String> chemins) async =>
+      const {};
+
+  @override
+  Future<LieuCarte?> lieuDuRestaurant(String restaurantId) async => null;
+
+  @override
+  Future<String> idRestaurant(LieuCarte lieu) async =>
+      _aRedefinir('idRestaurant');
+
+  @override
+  Future<void> basculerEnvie(
+    String restaurantId, {
+    required bool envie,
+  }) async {}
+}
+
+/// La recherche de lieux : rien trouvé.
+class RechercheLieuServiceSimule implements RechercheLieuService {
+  const RechercheLieuServiceSimule();
+
+  @override
+  Future<List<LieuRestaurant>> rechercher(
+    String texte, {
+    double? latitude,
+    double? longitude,
+  }) async => const [];
+
+  @override
+  Future<List<LieuRestaurant>> lieuxProches({
+    required double latitude,
+    required double longitude,
+    double rayonM = 250,
+    int limite = 8,
+  }) async => const [];
+
+  @override
+  Future<List<LieuRestaurant>> mesLieuxPersonnels() async => const [];
 }
 
 /// Tous les services de l'app pour un test ([ServicesTabl]), à poser
