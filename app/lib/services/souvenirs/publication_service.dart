@@ -6,13 +6,18 @@ import 'emotion.dart';
 import 'presentation_finalisation.dart';
 
 /// `{"cuisine": 4, "plats": [{"nom": "Risotto", "note": 5}]}` pour
-/// `souvenirs.notes` ; `null` quand rien n'est noté. Les plats notés vont
+/// `souvenirs.notes` ; `null` quand rien n'est noté. Seules les
+/// [categories] du lieu comptent (au restaurant par défaut : une note de
+/// qualité-prix ne part pas d'un repas à la maison). Les plats notés vont
 /// sous "plats", dans l'ordre où on les a écrits, cinq au plus ; les autres
 /// clés et les notes hors de 1 à 5 (un plat pas encore noté) sont écartées.
-Map<String, Object>? notesPourBase(Map<String, int> etoiles) {
+Map<String, Object>? notesPourBase(
+  Map<String, int> etoiles, {
+  List<CategorieEtoiles> categories = categoriesEtoiles,
+}) {
   bool valide(int? note) => note != null && note >= 1 && note <= 5;
   final notes = <String, Object>{
-    for (final categorie in categoriesEtoiles)
+    for (final categorie in categories)
       if (etoiles[categorie.cle] case final note? when valide(note))
         categorie.cle: note,
   };
@@ -69,7 +74,7 @@ class DemandePublication {
   final DateTime priseLe;
   final String? legende;
 
-  /// Notes de 1 à 5 par catégorie de [categoriesEtoiles]. Les autres clés
+  /// Notes de 1 à 5 par catégorie de `categoriesEtoilesPour(lieu)`. Les autres clés
   /// et les notes hors de 1 à 5 sont ignorées ; une catégorie sans note est
   /// simplement absente.
   final Map<String, int> etoiles;

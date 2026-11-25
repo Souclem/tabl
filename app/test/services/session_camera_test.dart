@@ -172,19 +172,18 @@ void main() {
       expect(libelleCompteurPhotos(1), 'photo gardée');
       expect(libelleCompteurPhotos(4), 'photos gardées');
       expect(libelleCompteurPhotos(10), 'photos · le maximum publiable');
-      expect(libelleCompteurPhotos(13), 'photos · retirez-en 3 pour continuer');
+      expect(libelleCompteurPhotos(13), 'photos · retirez-en 3 pour publier');
     });
 
-    test('dix photos au plus pour continuer', () {
-      expect(peutContinuerCamera(0), isFalse);
-      expect(peutContinuerCamera(1), isTrue);
-      expect(peutContinuerCamera(10), isTrue);
-      expect(peutContinuerCamera(13), isFalse);
+    test('dix photos au plus pour publier', () {
+      expect(peutPublierPhotos(0), isFalse);
+      expect(peutPublierPhotos(1), isTrue);
+      expect(peutPublierPhotos(10), isTrue);
+      expect(peutPublierPhotos(13), isFalse);
       expect(libelleTropDePhotos(13), startsWith('10 photos au maximum : '));
       expect(libelleTropDePhotos(13), contains('retirez-en 3'));
     });
 
-    test('continuer', () => expect(libelleContinuer(3), 'Continuer · 3'));
   });
 }
 

@@ -76,6 +76,8 @@ export 'logo.dart';
 export 'messages.dart';
 export 'notifications/ligne_notification.dart';
 export 'option_audience.dart';
+export 'feuille_presents.dart';
+export 'note_publication.dart';
 export 'publication.dart';
 export 'recette.dart';
 export 'publication_depliable.dart';

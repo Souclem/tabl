@@ -6,6 +6,7 @@ import '../navigation/fournisseur_services.dart';
 import 'actions_publications.dart';
 import 'contenu_profil.dart';
 import 'ecran_carte.dart';
+import 'moderation.dart';
 
 /// Le profil d'une autre personne, présenté comme le sien : sa
 /// couverture (dans le style qu'elle a choisi), qui elle est (abonnés,
@@ -59,11 +60,23 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
   @override
   double get reserveGaucheCouverture => TablTokens.espaceM + 44 + 12;
 
-  /// « Sa carte », en haut à droite, quand ses moments me sont ouverts.
+  /// En haut à droite : « Sa carte » quand ses moments me sont ouverts,
+  /// et « ⋯ ».
   @override
-  double get reserveDroiteCouverture => (_profil?.publicationsVisibles ?? false)
-      ? 14 + TablBoutonsCouverture.largeurSeule + 12
-      : 0;
+  double get reserveDroiteCouverture => switch (_profil) {
+    null => 0,
+    final profil =>
+      14 +
+          (profil.publicationsVisibles
+              ? TablBoutonsCouverture.largeur
+              : TablBoutonsCouverture.largeurSeule) +
+          12,
+  };
+
+  /// Ses moments que je vois, dans les profils (ceux des autres se
+  /// signalent ; leur auteur se bloque).
+  @override
+  void Function(SouvenirFeed)? get optionsMoment => optionsPublication;
 
   /// L'Explorer, filtré sur cette personne : les restaurants où elle est
   /// allée (ceux de ses moments que je peux voir).
@@ -121,24 +134,24 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
       _erreur = false;
     });
     try {
-      final (profil, compteurs) = await (
+      // Tout part ensemble, l'en-tête comme les moments : on attend la
+      // plus lente des requêtes, pas leur somme. La base ne rend de
+      // toute façon que les moments qu'on a le droit de voir ; un profil
+      // privé qu'on ne suit pas n'en montre aucun.
+      final (profil, compteurs, sesMoments, mesMomentsAvecLui) = await (
         widget.abonnementService.profil(widget.profilId),
         _chargerCompteurs(),
+        widget.souvenirService.souvenirsDe(widget.profilId),
+        _mesMomentsAvecLui(),
       ).wait;
-      // Ses moments et les nôtres partent ensemble : on attend la plus
-      // lente des deux requêtes, pas leur somme.
-      final (publications, mesMomentsAvecLui) = profil.publicationsVisibles
-          ? await (
-              widget.souvenirService.souvenirsDe(widget.profilId),
-              _mesMomentsAvecLui(),
-            ).wait
-          : (const <SouvenirFeed>[], null);
-      final duo = mesMomentsAvecLui == null
-          ? null
-          : duoAvec(
+      final visibles = profil.publicationsVisibles;
+      final publications = visibles ? sesMoments : const <SouvenirFeed>[];
+      final duo = visibles
+          ? duoAvec(
               sesMoments: publications,
               mesMomentsAvecLui: mesMomentsAvecLui,
-            );
+            )
+          : null;
       if (!mounted) return;
       setState(() {
         _profil = profil;
@@ -293,12 +306,15 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                   hauteurCouverture: hauteur,
                   couvertureSombre: couvertureSombre,
                   avecRetour: true,
-                  boutons: profil == null || !profil.publicationsVisibles
+                  boutons: profil == null
                       ? null
                       : (surCouverture) => TablBoutonsCouverture(
                           palette: surCouverture ? paletteCouverture : null,
                           libelleCarte: 'Sa carte',
-                          onMaCarte: () => _voirSaCarte(profil),
+                          onMaCarte: profil.publicationsVisibles
+                              ? () => _voirSaCarte(profil)
+                              : null,
+                          onPlus: (ancre) => _ouvrirMenu(profil, ancre),
                         ),
                   abonnes: CompteurProfil(
                     nombre: _compteurs?.abonnes,
@@ -339,6 +355,8 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                 const SliverToBoxAdapter(
                   child: _Message(texte: messageErreurGenerique),
                 )
+              else if (profil.bloque)
+                const SliverToBoxAdapter(child: _CompteBloque())
               else if (!profil.publicationsVisibles)
                 SliverToBoxAdapter(child: _ProfilPrive(pseudo: profil.pseudo))
               else if (publications == null)
@@ -377,9 +395,69 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
     );
   }
 
+  /// « ⋯ » : signaler ce compte, le bloquer ou le débloquer.
+  Future<void> _ouvrirMenu(ProfilVisite profil, Rect ancre) async {
+    final choix = await ouvrirMenuAncre<VoidCallback>(
+      context,
+      ancre: ancre,
+      options: [
+        OptionFeuilleMenu(
+          valeur: () => signalerContenu(
+            context,
+            objet: ObjetSignale.compte,
+            id: profil.id,
+            pseudo: profil.pseudo,
+          ),
+          icone: Icons.flag_outlined,
+          libelle: 'Signaler',
+        ),
+        if (profil.bloque)
+          OptionFeuilleMenu(
+            valeur: () => _debloquer(profil),
+            icone: Icons.block_rounded,
+            libelle: 'Débloquer',
+          )
+        else
+          OptionFeuilleMenu(
+            valeur: () => _bloquer(profil),
+            icone: Icons.block_rounded,
+            libelle: 'Bloquer',
+            destructive: true,
+          ),
+      ],
+    );
+    if (choix != null && mounted) choix();
+  }
+
+  Future<void> _bloquer(ProfilVisite profil) async {
+    final bloque = await bloquerCompte(
+      context,
+      abonnements: widget.abonnementService,
+      profilId: profil.id,
+      pseudo: profil.pseudo,
+    );
+    if (bloque && mounted) recharger();
+  }
+
+  Future<void> _debloquer(ProfilVisite profil) async {
+    final debloque = await debloquerCompte(
+      context,
+      abonnements: widget.abonnementService,
+      profilId: profil.id,
+      pseudo: profil.pseudo,
+    );
+    if (debloque && mounted) recharger();
+  }
+
   Widget _boutonSuivi(ProfilVisite profil) {
     final enCours = _actionEnCours;
     final c = TablCouleurs.of(context);
+    if (profil.bloque) {
+      return OutlinedButton(
+        onPressed: enCours ? null : () => _debloquer(profil),
+        child: const Text('Débloquer'),
+      );
+    }
     switch (profil.statut) {
       case StatutAbonnement.aucun:
       case StatutAbonnement.demandeRecue:
@@ -416,6 +494,23 @@ class _ProfilPrive extends StatelessWidget {
         icone: Icons.lock_outline_rounded,
         titre: 'Ce profil est privé',
         texte: 'Suivez $pseudo pour voir ses moments.',
+      ),
+    );
+  }
+}
+
+/// À la place des publications d'un compte que j'ai bloqué.
+class _CompteBloque extends StatelessWidget {
+  const _CompteBloque();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.all(TablTokens.espaceXl),
+      child: TablEtatVide(
+        icone: Icons.block_rounded,
+        titre: 'Compte bloqué',
+        texte: 'Ses moments et ses commentaires vous sont cachés.',
       ),
     );
   }

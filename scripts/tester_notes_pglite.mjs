@@ -51,7 +51,8 @@ await db.exec(`
   );
   create table storage.objects (
     id uuid primary key default gen_random_uuid(),
-    bucket_id text, name text, owner uuid
+    bucket_id text, name text,
+    created_at timestamptz not null default now(), owner uuid
   );
   alter table storage.objects enable row level security;
   create function storage.foldername(name text) returns text[]

@@ -574,6 +574,45 @@ void main() {
       expect(find.text('RÉCEMMENT À TABLE AVEC VOUS'), findsOneWidget);
     });
 
+    testWidgets('au-delà de 20 personnes, rien ne se coche', (tester) async {
+      final foule = [
+        for (var i = 0; i < 21; i++)
+          ProfilPublic(
+            id: 'f$i',
+            pseudo: 'Convive $i',
+            statut: StatutAbonnement.abonne,
+          ),
+      ];
+      final recus = <Set<String>>[];
+      await _poser(tester, (context) {
+        ouvrirFeuilleAvecQui(
+          context,
+          personnes: foule,
+          selection: {for (var i = 0; i < 20; i++) 'f$i'},
+          onChange: recus.add,
+        );
+        return const SizedBox();
+      });
+      await _ouvrir(tester);
+      expect(find.text('20 au plus'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Convive 20'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Convive 20'));
+      await tester.pump();
+      expect(recus, isEmpty);
+
+      // En décocher une rend la place.
+      await tester.ensureVisible(find.text('Convive 19'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Convive 19'));
+      await tester.pump();
+      await tester.tap(find.text('Convive 20'));
+      await tester.pump();
+      expect(recus.last, contains('f20'));
+      expect(recus.last, hasLength(20));
+    });
+
     testWidgets('sans personne à taguer, un mot l\'explique', (tester) async {
       await _poser(tester, (context) {
         ouvrirFeuilleAvecQui(

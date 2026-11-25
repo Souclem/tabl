@@ -6,14 +6,14 @@ import 'gestion_commentaires.dart';
 
 /// Les commentaires d'un moment dans une feuille qui monte par-dessus
 /// l'écran, comme sur Instagram : on les lit, on répond, on aime, sans
-/// quitter le Feed. [onNombre] suit le nombre de commentaires à chaque
-/// changement.
+/// quitter le Feed. [onCommentaires] reçoit les commentaires à chaque
+/// changement (leur nombre et l'aperçu sous la publication en dépendent).
 Future<void> ouvrirFeuilleCommentaires(
   BuildContext context, {
   required SouvenirService souvenirService,
   required SouvenirFeed souvenir,
   void Function(String profilId, String pseudo)? onOuvrirProfil,
-  ValueChanged<int>? onNombre,
+  ValueChanged<List<Commentaire>>? onCommentaires,
 }) {
   final c = TablCouleurs.of(context);
   return showModalBottomSheet<void>(
@@ -29,7 +29,7 @@ Future<void> ouvrirFeuilleCommentaires(
       souvenirService: souvenirService,
       souvenir: souvenir,
       onOuvrirProfil: onOuvrirProfil,
-      onNombre: onNombre,
+      onCommentaires: onCommentaires,
     ),
   );
 }
@@ -39,13 +39,13 @@ class _FeuilleCommentaires extends StatefulWidget {
     required this.souvenirService,
     required this.souvenir,
     required this.onOuvrirProfil,
-    required this.onNombre,
+    required this.onCommentaires,
   });
 
   final SouvenirService souvenirService;
   final SouvenirFeed souvenir;
   final void Function(String profilId, String pseudo)? onOuvrirProfil;
-  final ValueChanged<int>? onNombre;
+  final ValueChanged<List<Commentaire>>? onCommentaires;
 
   @override
   State<_FeuilleCommentaires> createState() => _FeuilleCommentairesState();
@@ -70,7 +70,7 @@ class _FeuilleCommentairesState extends State<_FeuilleCommentaires>
 
   @override
   void commentairesCharges(List<Commentaire> commentaires) =>
-      widget.onNombre?.call(commentaires.length);
+      widget.onCommentaires?.call(commentaires);
 
   @override
   void initState() {

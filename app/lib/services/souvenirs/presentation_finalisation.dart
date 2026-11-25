@@ -1,3 +1,4 @@
+import '../restaurants/lieu_restaurant.dart';
 import 'presentation_souvenir.dart';
 import 'precompletion_souvenir.dart';
 import 'suivi_publication.dart';
@@ -31,12 +32,36 @@ class CategorieEtoiles {
 
 /// Sous les étoiles de « Ce qui ressort ».
 const noteEtoiles =
-    'Touchez ou glissez sur les étoiles. Tout est facultatif ; rien n\'est '
-    'jamais moyenné ni montré sur la fiche du restaurant.';
+    'Touchez ou glissez sur les étoiles. Tout est facultatif ; leur moyenne '
+    'fait la note du moment, jamais montrée sur la fiche du restaurant.';
 
-/// Les cinq catégories, dans l'ordre d'affichage.
+/// Au restaurant : les cinq catégories, dans l'ordre d'affichage.
 const categoriesEtoiles = [
   CategorieEtoiles('cuisine', 'La cuisine'),
+  CategorieEtoiles('ambiance', 'Ambiance'),
+  CategorieEtoiles('service', 'Service'),
+  CategorieEtoiles('lieu', 'Lieu'),
+  CategorieEtoiles('qualite_prix', 'Qualité-prix'),
+];
+
+/// À la maison (chez soi, chez quelqu'un) : ni service, ni lieu, ni
+/// qualité-prix, mais la présentation de l'assiette.
+const categoriesEtoilesMaison = [
+  CategorieEtoiles('cuisine', 'La cuisine'),
+  CategorieEtoiles('presentation', 'Présentation'),
+  CategorieEtoiles('ambiance', 'Ambiance'),
+];
+
+/// Les catégories proposées pour [lieu] (au restaurant tant qu'il n'est
+/// pas choisi).
+List<CategorieEtoiles> categoriesEtoilesPour(LieuRestaurant? lieu) =>
+    lieu?.aLaMaison ?? false ? categoriesEtoilesMaison : categoriesEtoiles;
+
+/// Toutes les catégories, pour lire une note déjà publiée : chaque
+/// ensemble garde son ordre (la présentation vient après la cuisine).
+const toutesCategoriesEtoiles = [
+  CategorieEtoiles('cuisine', 'La cuisine'),
+  CategorieEtoiles('presentation', 'Présentation'),
   CategorieEtoiles('ambiance', 'Ambiance'),
   CategorieEtoiles('service', 'Service'),
   CategorieEtoiles('lieu', 'Lieu'),
@@ -55,6 +80,13 @@ const nombreMaxPlats = 5;
 
 /// Le nom d'un plat : 40 caractères au plus.
 const longueurMaxPlat = 40;
+
+/// « Avec qui » : 20 personnes au plus (la base en accepte 30).
+const nombreMaxTagues = 20;
+
+/// À droite du titre « Avec qui », une fois la limite atteinte.
+String? noteAvecQui(int nombre) =>
+    nombre >= nombreMaxTagues ? '$nombreMaxTagues au plus' : null;
 
 const _prefixePlat = 'plat:';
 

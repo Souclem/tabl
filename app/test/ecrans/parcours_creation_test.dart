@@ -137,13 +137,11 @@ void main() {
     return faits;
   }
 
-  /// Une photo prise, puis « Continuer » (le restaurant est proposé d'après
-  /// la position).
-  Future<void> prendreUnePhotoEtContinuer(WidgetTester tester) async {
+  /// Une photo prise : elle rejoint la pile, le restaurant est proposé
+  /// d'après la position.
+  Future<void> prendreUnePhoto(WidgetTester tester) async {
     await tester.tap(find.byType(DeclencheurCamera));
-    await attendreAffichage(tester, find.text('Continuer · 1'));
-    await tester.tap(find.text('Continuer · 1'));
-    await attendreAffichage(tester, find.byType(EcranFinalisation));
+    await attendreAffichage(tester, find.byType(PilePhotosCamera));
     await attendreAffichage(tester, find.text('Le Comptoir'));
   }
 
@@ -166,6 +164,12 @@ void main() {
     return lu;
   }
 
+  /// Les brouillons du téléphone, relus par un autre accès : la file de
+  /// celui de l'écran peut attendre un tour de l'horloge simulée, que
+  /// `runAsync` ne donne jamais.
+  Future<List<Brouillon>?> relire(WidgetTester tester) =>
+      tester.runAsync(() => BrouillonsLocaux(racine).lister());
+
   /// Le parcours a rendu la main au Fil ; les transitions (en temps simulé)
   /// se terminent ensuite.
   Future<void> attendreRetourAuFil(WidgetTester tester) async {
@@ -178,28 +182,20 @@ void main() {
   }
 
   group('brouillon ouvert', () {
-    testWidgets('la caméra puis la finalisation le retiennent ; « Plus '
-        'tard » le ferme', (tester) async {
+    testWidgets('la première photo le retient ; « Plus tard » le ferme', (
+      tester,
+    ) async {
       await demarrer(tester);
-      await tester.tap(find.byType(DeclencheurCamera));
-      await attendreAffichage(tester, find.text('Continuer · 1'));
-      const camera = (brouillonId: 'id1', etape: EtapeCreation.camera);
-      expect(await ouvertApres(tester, camera), camera);
-
-      await tester.tap(find.text('Continuer · 1'));
-      await attendreAffichage(tester, find.byType(EcranFinalisation));
-      const finalisation = (
-        brouillonId: 'id1',
-        etape: EtapeCreation.finalisation,
-      );
-      expect(await ouvertApres(tester, finalisation), finalisation);
+      await prendreUnePhoto(tester);
+      const ouvert = (brouillonId: 'id1', etape: EtapeCreation.camera);
+      expect(await ouvertApres(tester, ouvert), ouvert);
 
       await tester.tap(find.text('Plus tard'));
       await attendreRetourAuFil(tester);
       expect(await ouvertApres(tester, null), isNull);
     });
 
-    testWidgets('reprendre à la finalisation l\'ouvre directement', (
+    testWidgets('reprendre l\'ouvre directement, avec ce qui était choisi', (
       tester,
     ) async {
       final b = (await brouillonsEnCours(tester, ['Le Comptoir'])).single;
@@ -230,34 +226,30 @@ void main() {
         ),
       );
       await tester.tap(find.text('Fil'));
-      await attendreAffichage(tester, find.byType(EcranFinalisation));
-      expect(find.byType(EcranCamera), findsNothing);
+      await attendreAffichage(tester, find.byType(PilePhotosCamera));
+      expect(find.byType(EcranFinalisation), findsOneWidget);
       expect(find.text('Le Comptoir'), findsWidgets);
     });
   });
 
-  testWidgets('« + » ouvre la caméra', (tester) async {
-    await demarrer(tester);
-
-    expect(find.byType(EcranCamera), findsOneWidget);
-    expect(find.byType(EcranFinalisation), findsNothing);
-  });
-
-  testWidgets('Continuer remplace la caméra par la finalisation', (
+  testWidgets('« + » ouvre la caméra, la finalisation posée dessus', (
     tester,
   ) async {
     await demarrer(tester);
-    await prendreUnePhotoEtContinuer(tester);
 
+    expect(find.byType(EcranCamera), findsOneWidget);
     expect(find.byType(EcranFinalisation), findsOneWidget);
-    expect(find.byType(EcranCamera), findsNothing);
-    expect(find.text('Le Comptoir'), findsOneWidget);
-    expect(termine, isFalse);
+    expect(find.text('Plus tard'), findsOneWidget);
+    expect(find.text('Tout le monde'), findsOneWidget);
+    expect(find.text('Publier'), findsOneWidget);
+    expect(find.text('Importer'), findsOneWidget);
   });
 
-  testWidgets('finalisation → cloche → résultat rendu au Fil', (tester) async {
+  testWidgets('photo, emoji, « Publier » → cloche → résultat rendu au Fil', (
+    tester,
+  ) async {
     await demarrer(tester);
-    await prendreUnePhotoEtContinuer(tester);
+    await prendreUnePhoto(tester);
 
     await tester.tap(find.text('🤩'));
     await attendre(tester, tours: 4);
@@ -273,9 +265,30 @@ void main() {
     expect(find.text('Fil'), findsOneWidget);
   });
 
+  testWidgets('l\'emoji choisi avant la photo est écrit au brouillon', (
+    tester,
+  ) async {
+    await demarrer(tester);
+    await tester.tap(find.text('🤩'));
+    await attendre(tester, tours: 4);
+
+    await prendreUnePhoto(tester);
+    await attendre(tester, tours: 10);
+
+    // La photo et l'émotion s'écrivent en tâche de fond : on relit jusqu'à
+    // les voir (le brouillon peut ne pas encore exister).
+    Brouillon? relu;
+    for (var i = 0; i < 80 && relu?.emotion == null; i++) {
+      await attendre(tester, tours: 1);
+      final liste = await relire(tester) ?? const <Brouillon>[];
+      relu = liste.isEmpty ? null : liste.single;
+    }
+    expect(relu?.emotion, Emotion.inoubliable);
+  });
+
   testWidgets('« Plus tard » revient au Fil, sans résultat', (tester) async {
     await demarrer(tester);
-    await prendreUnePhotoEtContinuer(tester);
+    await prendreUnePhoto(tester);
 
     await tester.tap(find.text('Plus tard'));
     await attendreRetourAuFil(tester);
@@ -285,41 +298,21 @@ void main() {
     expect(find.byType(EcranCamera), findsNothing);
     expect(find.text('Fil'), findsOneWidget);
     expect(envois.envoyes, isEmpty);
-    expect(await tester.runAsync(brouillons.lister), hasLength(1));
+    expect(await relire(tester), hasLength(1));
   });
 
-  testWidgets('fermer la caméra revient au Fil, sans résultat', (tester) async {
+  testWidgets('« Plus tard » sans photo : retour au Fil, aucun brouillon', (
+    tester,
+  ) async {
     await demarrer(tester);
 
-    await tester.tap(find.byTooltip('Fermer : le brouillon est gardé'));
+    await tester.tap(find.text('Plus tard'));
     await attendreRetourAuFil(tester);
 
     expect(termine, isTrue);
     expect(resultat, isNull);
     expect(find.text('Fil'), findsOneWidget);
-  });
-
-  testWidgets('l\'appareil photo de la finalisation rouvre la caméra, '
-      'puis « Continuer » y revient', (tester) async {
-    await demarrer(tester);
-    await prendreUnePhotoEtContinuer(tester);
-
-    await tester.tap(find.byTooltip('Reprendre des photos'));
-    await attendreJusque(
-      tester,
-      () => find.byType(EcranFinalisation).evaluate().isEmpty,
-      attendu: 'la caméra à la place de la finalisation',
-    );
-    await attendre(tester, tours: 10);
-
-    expect(find.byType(EcranCamera), findsOneWidget);
-    expect(find.byType(EcranFinalisation), findsNothing);
-    // Toujours le même brouillon : la photo y est encore.
-    expect(find.text('Continuer · 1'), findsOneWidget);
-
-    await tester.tap(find.text('Continuer · 1'));
-    await attendreAffichage(tester, find.byType(EcranFinalisation));
-    expect(find.text('Publier'), findsOneWidget);
+    expect(await relire(tester), isEmpty);
   });
 
   group('brouillons en cours', () {
@@ -339,18 +332,14 @@ void main() {
       expect(y('Le Comptoir'), lessThan(y('Nouveau moment')));
     });
 
-    testWidgets('reprendre un brouillon : la caméra s\'ouvre avec ses photos, '
-        'Continuer mène à ce brouillon', (tester) async {
+    testWidgets('reprendre un brouillon : la caméra s\'ouvre avec ses photos '
+        'et ce qui était choisi', (tester) async {
       await brouillonsEnCours(tester, ['Le Comptoir', 'Chez Paul']);
       await demarrer(tester, attendu: find.text('Brouillons'));
 
       await tester.tap(find.text('Le Comptoir'));
-      await attendreAffichage(tester, find.byType(EcranCamera));
-      await attendreAffichage(tester, find.text('Continuer · 1'));
+      await attendreAffichage(tester, find.byType(PilePhotosCamera));
       expect(find.text('Importer'), findsNothing);
-
-      await tester.tap(find.text('Continuer · 1'));
-      await attendreAffichage(tester, find.byType(EcranFinalisation));
       expect(find.text('Le Comptoir'), findsOneWidget);
       expect(find.text('Chez Paul'), findsNothing);
     });
@@ -363,12 +352,12 @@ void main() {
 
       await tester.tap(find.text('Nouveau moment'));
       await attendreAffichage(tester, find.byType(EcranCamera));
-      expect(find.textContaining('Continuer'), findsNothing);
+      expect(find.text('Importer'), findsOneWidget);
 
       await tester.tap(find.byType(DeclencheurCamera));
-      await attendreAffichage(tester, find.text('Continuer · 1'));
+      await attendreAffichage(tester, find.byType(PilePhotosCamera));
       await attendre(tester);
-      expect(await tester.runAsync(brouillons.lister), hasLength(2));
+      expect(await relire(tester), hasLength(2));
     });
 
     testWidgets('fermer la liste : rien ne s\'ouvre', (tester) async {

@@ -88,4 +88,12 @@ abstract interface class AbonnementService {
   /// Le « ✕ » d'une suggestion : elle ne revient plus. La personne n'en
   /// sait rien, et reste trouvable par la recherche.
   Future<void> ecarterSuggestion(String profilId);
+
+  /// Bloque [profilId] : plus rien ne passe entre nous, dans les deux sens
+  /// (moments, commentaires, j'aime, suivre, taguer — la base y veille),
+  /// et nos abonnements mutuels sont retirés. Personne n'en est prévenu.
+  Future<void> bloquer(String profilId);
+
+  /// Lève le blocage. Les abonnements retirés ne reviennent pas.
+  Future<void> debloquer(String profilId);
 }

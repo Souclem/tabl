@@ -360,12 +360,14 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
               ? TablRechercheCreation(
                   key: const ValueKey('personne'),
                   controleur: _recherchePersonne,
+                  longueurMax: null,
                   indication: 'Chercher une personne',
                   onChanged: (_) => setState(() {}),
                 )
               : TablRechercheCreation(
                   key: const ValueKey('restaurant'),
                   controleur: recherche,
+                  longueurMax: null,
                   indication: 'Chercher un restaurant',
                   onChanged: (texte) {
                     setState(() {});
@@ -479,6 +481,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
     TablRechercheCreation(
       controleur: _nom,
       indication: 'Nom du restaurant',
+      longueurMax: longueurMaxNomLieu,
       icone: Icons.storefront_outlined,
       autofocus: _nom.text.isEmpty,
       actionClavier: TextInputAction.next,
@@ -490,6 +493,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
     TablRechercheCreation(
       controleur: _ville,
       indication: 'Ville',
+      longueurMax: longueurMaxVille,
       icone: Icons.location_city_outlined,
       autofocus: _nom.text.isNotEmpty,
       actionClavier: TextInputAction.done,
@@ -658,6 +662,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
   Widget _champNom(String indication) => TablRechercheCreation(
     controleur: _nom,
     indication: indication,
+    longueurMax: longueurMaxNomLieu,
     icone: Icons.edit_outlined,
     autofocus: true,
     actionClavier: TextInputAction.done,

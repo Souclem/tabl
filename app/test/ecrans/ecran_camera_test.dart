@@ -23,13 +23,13 @@ void main() {
   late int compteur;
 
   late FausseCamera camera;
-  late List<Brouillon> continues;
+  late List<Brouillon> publies;
 
   setUp(() {
     racine = Directory.systemTemp.createTempSync('ecran_camera_test');
     maintenant = DateTime(2026, 11, 8, 12, 30);
     compteur = 0;
-    continues = [];
+    publies = [];
     brouillons = BrouillonsLocaux(
       racine,
       maintenant: () => maintenant,
@@ -56,7 +56,25 @@ void main() {
             brouillon: brouillon,
             maintenant: () => maintenant,
             choisirPhotos: choisirPhotos ?? (_) async => const [],
-            surContinuer: continues.add,
+            // Les pièces de la finalisation, réduites à l'essentiel :
+            // « Publier · n » rend le brouillon une fois les photos rangées.
+            pieces: (
+              enHautAGauche: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: const Text('Plus tard'),
+                ),
+              ),
+              enHautADroite: const SizedBox.shrink(),
+              dessus: const SizedBox.shrink(),
+              boutonPrincipal: (photos, terminer) => TextButton(
+                onPressed: () async {
+                  final b = await terminer();
+                  if (b != null) publies.add(b);
+                },
+                child: Text('Publier · $photos'),
+              ),
+            ),
           ),
         ),
       ),
@@ -82,7 +100,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }
 
-  testWidgets('sans brouillon : viseur, Importer, pas de Continuer', (
+  testWidgets('sans brouillon : viseur, Importer, Publier sans photo', (
     tester,
   ) async {
     await ouvrir(tester);
@@ -90,12 +108,12 @@ void main() {
     expect(camera.etat.value, EtatCamera.prete);
     expect(find.byKey(const Key('apercu_fausse_camera')), findsOneWidget);
     expect(find.text('Importer'), findsOneWidget);
-    expect(find.textContaining('Continuer'), findsNothing);
+    expect(find.text('Publier · 0'), findsOneWidget);
     expect(find.text('Sans photo'), findsNothing);
     await terminer(tester);
   });
 
-  testWidgets('une photo : gardée dans le brouillon, Continuer · 1', (
+  testWidgets('une photo : gardée dans le brouillon, Publier · 1', (
     tester,
   ) async {
     await ouvrir(tester);
@@ -107,7 +125,7 @@ void main() {
     final liste = await gardes(tester, photos: 1);
     expect(liste, hasLength(1));
     expect(liste.single.photos, hasLength(1));
-    expect(find.text('Continuer · 1'), findsOneWidget);
+    expect(find.text('Publier · 1'), findsOneWidget);
     expect(find.text('Importer'), findsNothing);
     await terminer(tester);
   });
@@ -122,47 +140,40 @@ void main() {
 
     expect(liste, hasLength(1));
     expect(liste.single.photos, hasLength(2));
-    expect(find.text('Continuer · 2'), findsOneWidget);
+    expect(find.text('Publier · 2'), findsOneWidget);
     await terminer(tester);
   });
 
-  testWidgets('Continuer rend le brouillon prêt à compléter', (tester) async {
+  testWidgets('Publier reçoit le brouillon, ses photos rangées', (
+    tester,
+  ) async {
     await ouvrir(tester);
     await tester.tap(find.byType(DeclencheurCamera));
     await attendre(tester);
 
-    await tester.tap(find.text('Continuer · 1'));
+    await tester.tap(find.text('Publier · 1'));
     await attendre(tester);
 
-    expect(continues, hasLength(1));
-    expect(continues.single.photos, hasLength(1));
+    expect(publies, hasLength(1));
+    expect(publies.single.photos, hasLength(1));
     await terminer(tester);
   });
 
-  testWidgets('au-delà de dix photos, « Continuer » refuse et dit pourquoi', (
+  testWidgets('au-delà de dix photos, le compteur dit combien en retirer', (
     tester,
   ) async {
     var repris = await deposer(tester);
-    for (var i = 1; i < 13; i++) {
+    for (var i = 1; i < 12; i++) {
       repris = await deposer(tester, dans: repris);
     }
     await ouvrir(tester, brouillon: repris);
 
-    final bouton = tester.widget<BoutonContinuerCamera>(
-      find.byType(BoutonContinuerCamera),
-    );
-    expect(bouton.grise, isTrue);
-    await tester.tap(find.text('Continuer · 13'));
-    await tester.pump();
+    await tester.tap(find.byType(DeclencheurCamera));
+    await gardes(tester, photos: 13);
+    await attendre(tester);
 
-    expect(continues, isEmpty);
-    expect(find.text(libelleTropDePhotos(13)), findsOneWidget);
-    expect(
-      tester
-          .widget<BoutonContinuerCamera>(find.byType(BoutonContinuerCamera))
-          .refus,
-      1,
-    );
+    expect(find.text('Publier · 13'), findsOneWidget);
+    expect(find.text('13 ${libelleCompteurPhotos(13)}'), findsOneWidget);
     await terminer(tester);
   });
 
@@ -172,7 +183,7 @@ void main() {
     maintenant = maintenant.add(const Duration(hours: 5));
     await ouvrir(tester, brouillon: repris);
 
-    expect(find.text('Continuer · 1'), findsOneWidget);
+    expect(find.text('Publier · 1'), findsOneWidget);
     expect(find.text('Importer'), findsNothing);
 
     await tester.tap(find.byType(DeclencheurCamera));
@@ -182,7 +193,7 @@ void main() {
     expect(liste, hasLength(1));
     expect(liste.single.id, repris.id);
     expect(liste.single.photos, hasLength(2));
-    expect(find.text('Continuer · 2'), findsOneWidget);
+    expect(find.text('Publier · 2'), findsOneWidget);
     await terminer(tester);
   });
 
@@ -221,7 +232,7 @@ void main() {
     final liste = await gardes(tester, photos: 2);
     expect(liste, hasLength(1));
     expect(liste.single.photos, hasLength(2));
-    expect(find.text('Continuer · 2'), findsOneWidget);
+    expect(find.text('Publier · 2'), findsOneWidget);
     await terminer(tester);
   });
 
@@ -242,7 +253,7 @@ void main() {
     await tester.tap(find.text('Importer'));
     await attendre(tester);
     await gardes(tester, photos: 3);
-    expect(find.text('Continuer · 3'), findsOneWidget);
+    expect(find.text('Publier · 3'), findsOneWidget);
 
     // Plus tard (une photo sans date prend l'heure de l'import) : avant,
     // la quatrième partait dans un autre brouillon et les trois premières
@@ -261,7 +272,7 @@ void main() {
     final liste = await gardes(tester, photos: 4);
     expect(liste, hasLength(1));
     expect(liste.single.photos, hasLength(4));
-    expect(find.text('Continuer · 4'), findsOneWidget);
+    expect(find.text('Publier · 4'), findsOneWidget);
     await terminer(tester);
   });
 
@@ -339,8 +350,18 @@ void main() {
     await geste.up();
     await attendre(tester);
 
-    final relu = await tester.runAsync(() => brouillons.charger(b.id));
-    expect([for (final p in relu!.photos) p.id], [ids[1], ids[2], ids[0]]);
+    // Relu sans attendre sur la file de l'écran : son écriture peut
+    // attendre un tour de l'horloge simulée, qu'un seul `runAsync` ne
+    // donne jamais (le test restait alors figé, hors de tout minuteur).
+    String ordre(List<Brouillon> lus) => [
+      for (final p
+          in lus.where((x) => x.id == b.id).firstOrNull?.photos ??
+              const <PhotoBrouillon>[])
+        p.id,
+    ].join(',');
+    final attendu = [ids[1], ids[2], ids[0]].join(',');
+    final relus = await gardes(tester, jusqua: (lus) => ordre(lus) == attendu);
+    expect(ordre(relus), attendu);
     await terminer(tester);
   });
 
@@ -349,7 +370,7 @@ void main() {
     await tester.tap(find.byType(DeclencheurCamera));
     await attendre(tester);
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.text('Plus tard'));
     await tester.pump(const Duration(milliseconds: 300));
 
     final liste = await gardes(tester, photos: 1);
@@ -359,9 +380,14 @@ void main() {
 }
 
 /// Le contenu du téléphone, relu jusqu'à ce qu'il contienne au moins
-/// [photos] photos (limite 10 s). Les écritures se font hors horloge
-/// simulée : on alterne attente réelle et rendu, sans jamais bloquer dessus.
-Future<List<Brouillon>> gardes(WidgetTester tester, {int photos = 0}) async {
+/// [photos] photos, ou que [jusqua] soit vrai (limite 10 s). Les écritures
+/// se font hors horloge simulée : on alterne attente réelle et rendu, sans
+/// jamais bloquer dessus.
+Future<List<Brouillon>> gardes(
+  WidgetTester tester, {
+  int photos = 0,
+  bool Function(List<Brouillon> lus)? jusqua,
+}) async {
   final fin = DateTime.now().add(const Duration(seconds: 10));
   var lus = <Brouillon>[];
   while (true) {
@@ -375,7 +401,8 @@ Future<List<Brouillon>> gardes(WidgetTester tester, {int photos = 0}) async {
     }
     lus = relus ?? lus;
     final total = lus.fold<int>(0, (somme, b) => somme + b.photos.length);
-    if (relus == null || total >= photos || DateTime.now().isAfter(fin)) break;
+    final pret = jusqua?.call(lus) ?? total >= photos;
+    if (relus == null || pret || DateTime.now().isAfter(fin)) break;
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 25)),
     );

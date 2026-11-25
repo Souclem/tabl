@@ -1,5 +1,11 @@
 import '../carte/lieu_carte.dart';
 
+/// Le nom d'une liste : 60 caractères au plus (la base en accepte 80).
+const longueurMaxNomListe = 60;
+
+/// Sa description (la base en accepte 300).
+const longueurMaxDescriptionListe = 250;
+
 /// Un restaurant d'une liste, dans l'ordre choisi par son auteur.
 class RestaurantDeListe {
   const RestaurantDeListe({

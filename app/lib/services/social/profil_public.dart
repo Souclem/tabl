@@ -57,12 +57,17 @@ class ProfilVisite {
     required this.statut,
     this.photoUrl,
     this.meSuit = false,
+    this.bloque = false,
   });
 
   final String id;
   final String pseudo;
   final String? photoUrl;
   final bool estPrive;
+
+  /// Je l'ai bloquée : ni ses moments ni « Suivre », seulement
+  /// « Débloquer ».
+  final bool bloque;
 
   /// Où j'en suis avec cette personne, dans mon sens : je ne la suis pas
   /// ([StatutAbonnement.aucun]), j'ai demandé, ou je la suis.
@@ -76,7 +81,7 @@ class ProfilVisite {
   /// publication par publication ("Qui peut voir ?") reste fait par la
   /// base (RLS).
   bool get publicationsVisibles =>
-      !estPrive || statut == StatutAbonnement.abonne;
+      !bloque && (!estPrive || statut == StatutAbonnement.abonne);
 
   ProfilVisite copierAvec({StatutAbonnement? statut}) => ProfilVisite(
     id: id,
@@ -85,6 +90,7 @@ class ProfilVisite {
     estPrive: estPrive,
     statut: statut ?? this.statut,
     meSuit: meSuit,
+    bloque: bloque,
   );
 }
 

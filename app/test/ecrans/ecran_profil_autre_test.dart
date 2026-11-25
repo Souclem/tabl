@@ -57,6 +57,11 @@ class _FauxAbonnementService extends AbonnementServiceSimule {
   final List<String> suivis = [];
   final List<String> arretes = [];
 
+  /// Je l'ai bloquée.
+  bool bloque = false;
+  final List<String> bloques = [];
+  final List<String> debloques = [];
+
   @override
   Future<ProfilVisite> profil(String id) async => ProfilVisite(
     id: id,
@@ -64,7 +69,21 @@ class _FauxAbonnementService extends AbonnementServiceSimule {
     estPrive: estPrive,
     statut: statut,
     meSuit: meSuit,
+    bloque: bloque,
   );
+
+  @override
+  Future<void> bloquer(String profilId) async {
+    bloques.add(profilId);
+    bloque = true;
+    statut = StatutAbonnement.aucun;
+  }
+
+  @override
+  Future<void> debloquer(String profilId) async {
+    debloques.add(profilId);
+    bloque = false;
+  }
 
   @override
   Future<CompteursProfil> compteurs(String profilId) async =>
@@ -148,6 +167,7 @@ Future<void> _ouvrir(
   required _FauxAbonnementService abonnements,
   required _FauxSouvenirService souvenirs,
   ListeService? listes,
+  RetourService? retour,
 }) async {
   tester.view.physicalSize = const Size(1000, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -156,7 +176,7 @@ Future<void> _ouvrir(
   await mockNetworkImagesFor(() async {
     await tester.pumpWidget(
       FournisseurServices(
-        services: ServicesSimules(carte: _CarteVide()),
+        services: ServicesSimules(carte: _CarteVide(), retour: retour),
         child: MaterialApp(
           theme: TablTheme.nuit(),
           home: EcranProfilAutre(
@@ -201,9 +221,11 @@ void main() {
     expect(find.text('40 abonnés', findRichText: true), findsOneWidget);
     expect(find.text('31 abonnements', findRichText: true), findsOneWidget);
     expect(find.text('Suivre'), findsOneWidget);
-    // Ce n'est pas mon profil : ni « Ma carte » ni « ⋯ ».
+    // Ce n'est pas mon profil : pas de « Ma carte », mais « Sa carte » et
+    // « ⋯ » (signaler, bloquer).
     expect(find.byTooltip('Ma carte'), findsNothing);
-    expect(find.byTooltip('Plus'), findsNothing);
+    expect(find.byTooltip('Sa carte'), findsOneWidget);
+    expect(find.byTooltip('Plus'), findsOneWidget);
 
     expect(find.byType(TablAlbumMoments), findsOneWidget);
     await mockNetworkImagesFor(() async {
@@ -212,8 +234,9 @@ void main() {
       await tester.pumpAndSettle();
     });
     expect(find.byType(TablVisionneuseMoment), findsOneWidget);
-    // Pas de « ⋯ » sur le moment de quelqu'un d'autre, mais Enregistrer.
-    expect(find.byTooltip('Options'), findsNothing);
+    // Le moment de quelqu'un d'autre : « ⋯ » pour le signaler, et
+    // Enregistrer.
+    expect(find.byTooltip('Options'), findsOneWidget);
     expect(find.byTooltip('Enregistrer'), findsOneWidget);
     semantique.dispose();
   });
@@ -335,8 +358,8 @@ void main() {
     expect(find.byTooltip('Sa carte'), findsNothing);
     // Son nombre d'expériences reste visible, comme sur Instagram.
     expect(find.text('5'), findsOneWidget);
-    // Ses publications ne sont même pas demandées.
-    expect(souvenirs.auteursDemandes, isEmpty);
+    // Ses publications, même si elles arrivaient, ne sont pas montrées.
+    expect(find.text('Bibo'), findsNothing);
 
     await tester.tap(find.text('Suivre'));
     await tester.pumpAndSettle();
@@ -370,5 +393,82 @@ void main() {
     expect(_tuile('Bibo'), findsNothing);
     expect(find.text('Suivre'), findsOneWidget);
     semantique.dispose();
+  });
+
+  testWidgets('« ⋯ » → Bloquer : après confirmation, plus rien d\'elle', (
+    tester,
+  ) async {
+    final semantique = tester.ensureSemantics();
+    final souvenirs = _FauxSouvenirService([_publication('1', 'Bibo')]);
+    final abonnements = _FauxAbonnementService(
+      estPrive: false,
+      statut: StatutAbonnement.abonne,
+    );
+    await _ouvrir(tester, abonnements: abonnements, souvenirs: souvenirs);
+    expect(_tuile('Bibo'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Plus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bloquer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bloquer emma ?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Bloquer'));
+    await tester.pumpAndSettle();
+
+    expect(abonnements.bloques, ['emma-id']);
+    expect(find.text('Compte bloqué'), findsOneWidget);
+    expect(_tuile('Bibo'), findsNothing);
+    expect(find.text('Suivre'), findsNothing);
+    expect(find.text('Débloquer'), findsOneWidget);
+    semantique.dispose();
+  });
+
+  testWidgets('compte bloqué : « Débloquer » rend ses moments', (tester) async {
+    final semantique = tester.ensureSemantics();
+    final souvenirs = _FauxSouvenirService([_publication('1', 'Bibo')]);
+    final abonnements = _FauxAbonnementService(
+      estPrive: false,
+      statut: StatutAbonnement.aucun,
+    )..bloque = true;
+    await _ouvrir(tester, abonnements: abonnements, souvenirs: souvenirs);
+    expect(find.text('Compte bloqué'), findsOneWidget);
+    expect(_tuile('Bibo'), findsNothing);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Débloquer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Débloquer emma ?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Débloquer'));
+    await tester.pumpAndSettle();
+
+    expect(abonnements.debloques, ['emma-id']);
+    expect(_tuile('Bibo'), findsOneWidget);
+    expect(find.text('Suivre'), findsOneWidget);
+    semantique.dispose();
+  });
+
+  testWidgets('« ⋯ » → Signaler : le motif part à l\'équipe', (tester) async {
+    final retour = RetourServiceSimule();
+    await _ouvrir(
+      tester,
+      abonnements: _FauxAbonnementService(
+        estPrive: true,
+        statut: StatutAbonnement.aucun,
+      ),
+      souvenirs: _FauxSouvenirService(const []),
+      retour: retour,
+    );
+
+    await tester.tap(find.byTooltip('Plus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Signaler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Signaler ce compte'), findsOneWidget);
+    await tester.tap(find.text('Spam ou arnaque'));
+    await tester.pumpAndSettle();
+
+    expect(retour.envoyes.single.type, TypeRetour.signalement);
+    expect(retour.envoyes.single.texte, contains('Compte emma (emma-id)'));
+    expect(retour.envoyes.single.texte, contains('Spam ou arnaque'));
+    expect(find.text('Merci, l’équipe va regarder.'), findsOneWidget);
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -11,6 +13,7 @@ import 'package:app/ecrans/ecran_creer_instant.dart';
 import 'package:app/ecrans/ecran_feed.dart';
 import 'package:app/ecrans/ecran_profil_autre.dart';
 import 'package:app/ecrans/ecran_viewer_instants.dart';
+import 'package:app/navigation/fournisseur_services.dart';
 import '../services/services_simules.dart';
 
 class _FauxSouvenirService extends SouvenirServiceSimule {
@@ -32,6 +35,11 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
   final bool erreurReaction;
 
   final List<(String, bool)> appelsReaction = [];
+  final List<String> tagsRetires = [];
+
+  @override
+  Future<void> retirerMonTag(String souvenirId) async =>
+      tagsRetires.add(souvenirId);
 
   @override
   Future<List<SouvenirFeed>> souvenirsDe(String auteurId) async =>
@@ -52,9 +60,42 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
   }
 }
 
+/// Le premier Feed tout de suite, le suivant quand le test le décide.
+class _FeedEnDeuxTemps extends _FauxSouvenirService {
+  _FeedEnDeuxTemps({required List<SouvenirFeed> premier, required this.suite})
+    : super(souvenirs: premier);
+
+  final Future<List<SouvenirFeed>> suite;
+  int lectures = 0;
+
+  @override
+  Future<List<SouvenirFeed>> feed() {
+    lectures++;
+    return lectures == 1 ? super.feed() : suite;
+  }
+}
+
+/// Un Feed déjà vu sur ce téléphone, et la relecture quand le test le
+/// décide.
+class _FeedDejaVu extends _FauxSouvenirService {
+  _FeedDejaVu({required this.connus, required this.suite});
+
+  final List<SouvenirFeed> connus;
+  final Future<List<SouvenirFeed>> suite;
+
+  @override
+  Future<List<SouvenirFeed>?> dejaVu(VueMoments vue) async =>
+      vue == VueMoments.feed ? connus : null;
+
+  @override
+  Future<List<SouvenirFeed>> feed() => suite;
+}
+
 /// Faux [NotificationService] : les notifications à montrer, et combien
 /// de fois on les a demandées.
-class _FauxNotificationService implements NotificationService {
+class _FauxNotificationService
+    with NouveautesParLaListe
+    implements NotificationService {
   final List<NotificationTabl> notifications = [];
   int appels = 0;
 
@@ -109,6 +150,26 @@ class _FauxAbonnementService extends AbonnementServiceSimule {
     suivis.add(suiviId);
     return StatutAbonnement.abonne;
   }
+
+  final List<String> bloques = [];
+
+  @override
+  Future<void> bloquer(String profilId) async => bloques.add(profilId);
+}
+
+/// Un Feed qui, comme la base, ne rend plus les moments des comptes
+/// bloqués.
+class _FeedSansBloques extends _FauxSouvenirService {
+  _FeedSansBloques(this.abonnements, List<SouvenirFeed> souvenirs)
+    : super(souvenirs: souvenirs);
+
+  final _FauxAbonnementService abonnements;
+
+  @override
+  Future<List<SouvenirFeed>> feed() async => [
+    for (final s in souvenirs)
+      if (!abonnements.bloques.contains(s.auteurId)) s,
+  ];
 }
 
 class _FausseMemoireSuggestions implements MemoireSuggestions {
@@ -143,6 +204,7 @@ SouvenirFeed _souvenirDeTest({
   String? restaurantId = 'resto-1',
   String auteurPseudo = 'martin',
   String restaurantNom = 'Le Comptoir',
+  List<PersonnePresente> presents = const [],
 }) {
   return SouvenirFeed(
     id: id,
@@ -161,6 +223,7 @@ SouvenirFeed _souvenirDeTest({
     estAMoi: estAMoi,
     restaurantId: restaurantId,
     auteurId: estAMoi ? 'moi-id' : '$auteurPseudo-id',
+    presents: presents,
   );
 }
 
@@ -229,8 +292,11 @@ void main() {
     expect(find.text('Ce profil est privé'), findsOneWidget);
   });
 
-  testWidgets('son propre nom n\'est pas touchable', (tester) async {
+  testWidgets('sa propre tête mène à l\'onglet Profil, pas à une page', (
+    tester,
+  ) async {
     _agrandirSurface(tester);
+    var monProfil = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: EcranFeed(
@@ -238,6 +304,7 @@ void main() {
             souvenirs: [_souvenirDeTest(estAMoi: true, auteurPseudo: 'moi')],
           ),
           abonnementService: _FauxAbonnementService(),
+          onMonProfil: () => monProfil++,
         ),
       ),
     );
@@ -247,6 +314,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(EcranProfilAutre), findsNothing);
+    expect(monProfil, 1);
   });
 
   testWidgets('feed vide : état vide avec bouton "Trouver des personnes"', (
@@ -343,25 +411,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Le Comptoir'), findsOneWidget);
-    expect(find.text('«\u00A0Onze petites assiettes.\u00A0»'), findsOneWidget);
+    // Le mot seul, sans pseudo devant ni guillemets.
+    expect(find.text('Onze petites assiettes.'), findsOneWidget);
     expect(find.textContaining('Paris'), findsOneWidget);
-    expect(find.textContaining('martin'), findsOneWidget);
-    // Pas de chiffre brut affiché pour les commentaires (conforme au
-    // prototype) : juste le libellé "Commenter".
+    expect(find.textContaining('martin'), findsWidgets);
+    // Comme la maquette : le nombre à côté de la cloche et de la bulle,
+    // plus de phrase « … ont aimé ».
     expect(find.byTooltip('Commenter'), findsOneWidget);
-    // Jamais un chiffre brut mis en avant pour les réactions : une phrase.
-    expect(find.text('Louise, Arthur et 1 autre ont aimé'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.textContaining('aimé'), findsNothing);
     expect(find.text('Bientôt ici, des'), findsNothing);
-    // Leurs têtes, à côté de la phrase.
-    final bulles = tester.widget<TablBullesPersonnes>(
-      find.byType(TablBullesPersonnes),
-    );
-    expect([for (final b in bulles.bulles) b.pseudo], ['Louise', 'Arthur']);
   });
 
-  testWidgets("ceux qui ont aimé : ma tête d'abord quand j'aime, 3 au plus", (
-    tester,
-  ) async {
+  testWidgets("j'aime : le nombre monte tout de suite", (tester) async {
     _agrandirSurface(tester);
     final souvenirs = [
       _souvenirDeTest(
@@ -384,20 +447,71 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    List<String> tetes() => [
-      for (final b
-          in tester
-              .widget<TablBullesPersonnes>(find.byType(TablBullesPersonnes))
-              .bulles)
-        b.pseudo,
-    ];
-    expect(tetes(), ['Louise', 'Arthur']);
-
-    // J'aime : ma tête arrive devant, tout de suite.
+    expect(find.text('3'), findsOneWidget);
     await tester.tap(find.byType(TablBoutonReaction));
     await tester.pumpAndSettle();
-    expect(find.text('Vous et 3 autres avez aimé'), findsOneWidget);
-    expect(tetes(), ['moi', 'Louise', 'Arthur']);
+    expect(find.text('4'), findsOneWidget);
+  });
+
+  testWidgets('tirer pour rafraîchir garde la liste jusqu\'à la nouvelle, '
+      'sans roue', (tester) async {
+    _agrandirSurface(tester);
+    final suite = Completer<List<SouvenirFeed>>();
+    final service = _FeedEnDeuxTemps(
+      premier: [_souvenirDeTest(restaurantNom: 'Le Comptoir')],
+      suite: suite.future,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EcranFeed(
+          souvenirService: service,
+          abonnementService: _FauxAbonnementService(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Le Comptoir'), findsOneWidget);
+
+    // Tirer d'un quart de l'écran au moins (la surface fait 2400 px).
+    await tester.fling(find.text('Le Comptoir'), const Offset(0, 1200), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(service.lectures, 2);
+    // Pendant la lecture : l'ancienne liste, pas de roue à sa place.
+    expect(find.text('Le Comptoir'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    suite.complete([_souvenirDeTest(restaurantNom: 'Bibo')]);
+    await tester.pumpAndSettle();
+    expect(find.text('Bibo'), findsOneWidget);
+    expect(find.text('Le Comptoir'), findsNothing);
+  });
+
+  testWidgets('au lancement, le Feed déjà vu s\'affiche tout de suite, '
+      'puis la relecture le remplace', (tester) async {
+    _agrandirSurface(tester);
+    final suite = Completer<List<SouvenirFeed>>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EcranFeed(
+          souvenirService: _FeedDejaVu(
+            connus: [_souvenirDeTest(restaurantNom: 'Le Comptoir')],
+            suite: suite.future,
+          ),
+          abonnementService: _FauxAbonnementService(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Le Comptoir'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    suite.complete([_souvenirDeTest(restaurantNom: 'Bibo')]);
+    await tester.pumpAndSettle();
+    expect(find.text('Bibo'), findsOneWidget);
+    expect(find.text('Le Comptoir'), findsNothing);
   });
 
   testWidgets('erreur de chargement → message générique affiché', (
@@ -416,7 +530,7 @@ void main() {
     expect(find.text(messageErreurGenerique), findsOneWidget);
   });
 
-  testWidgets('réagir met à jour le libellé et appelle le service', (
+  testWidgets('réagir fait apparaître le nombre et appelle le service', (
     tester,
   ) async {
     _agrandirSurface(tester);
@@ -440,11 +554,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 800));
 
     expect(find.byTooltip('Aimé'), findsOneWidget);
-    expect(find.text('Vous avez aimé'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
     expect(service.appelsReaction, [('1', true)]);
   });
 
-  testWidgets('retirer sa réaction revient à "Personne n\'a encore aimé"', (
+  testWidgets('retirer sa réaction : plus de nombre, la cloche seule', (
     tester,
   ) async {
     _agrandirSurface(tester);
@@ -462,12 +576,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Vous avez aimé'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
     await tester.tap(find.byType(TablBoutonReaction));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
 
-    expect(find.text("Personne n'a encore aimé"), findsOneWidget);
+    expect(find.text('1'), findsNothing);
+    expect(find.byTooltip("J'aime"), findsOneWidget);
     expect(service.appelsReaction, [('1', false)]);
   });
 
@@ -494,12 +609,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 800));
 
-      expect(find.text("Personne n'a encore aimé"), findsOneWidget);
+      expect(find.text('1'), findsNothing);
+      expect(find.byTooltip("J'aime"), findsOneWidget);
       expect(find.text(messageErreurGenerique), findsOneWidget);
     },
   );
 
-  testWidgets('ses propres moments ont un menu « ⋯ », pas ceux des autres', (
+  testWidgets('« ⋯ » : les miens se modifient, ceux des autres se signalent', (
     tester,
   ) async {
     _agrandirSurface(tester);
@@ -518,13 +634,125 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Options'), findsOneWidget);
-    await tester.tap(find.byTooltip('Options'));
+    expect(find.byTooltip('Options'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Options').first);
     await tester.pumpAndSettle();
-
     expect(find.text('Modifier'), findsOneWidget);
     expect(find.text('Qui peut voir'), findsOneWidget);
     expect(find.text('Supprimer'), findsOneWidget);
+    expect(find.text('Signaler'), findsNothing);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byTooltip('Options').last);
+    await tester.tap(find.byTooltip('Options').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Signaler'), findsOneWidget);
+    expect(find.text('Bloquer martin'), findsOneWidget);
+    expect(find.text('Modifier'), findsNothing);
+    expect(find.text('Retirer mon tag'), findsNothing);
+  });
+
+  testWidgets('tagué sur le moment d\'un autre : « Retirer mon tag »', (
+    tester,
+  ) async {
+    _agrandirSurface(tester);
+    final service = _FauxSouvenirService(
+      souvenirs: [
+        _souvenirDeTest(
+          id: 'avec-moi',
+          presents: const [
+            PersonnePresente(id: 'moi-id', pseudo: 'moi', estMoi: true),
+            PersonnePresente(id: 'zoe-id', pseudo: 'zoe'),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EcranFeed(
+          souvenirService: service,
+          abonnementService: _FauxAbonnementService(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Retirer mon tag'));
+    await tester.pumpAndSettle();
+
+    expect(service.tagsRetires, ['avec-moi']);
+    expect(find.text('Votre tag est retiré.'), findsOneWidget);
+  });
+
+  testWidgets('bloquer l\'auteur : après confirmation, ses moments partent', (
+    tester,
+  ) async {
+    _agrandirSurface(tester);
+    final abonnements = _FauxAbonnementService();
+    final souvenirs = _FeedSansBloques(abonnements, [
+      _souvenirDeTest(id: 'a-moi', estAMoi: true, restaurantNom: 'Bibo'),
+      _souvenirDeTest(id: 'a-martin', restaurantNom: 'Le Comptoir'),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EcranFeed(
+          souvenirService: souvenirs,
+          abonnementService: abonnements,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Le Comptoir'), findsWidgets);
+
+    await tester.ensureVisible(find.byTooltip('Options').last);
+    await tester.tap(find.byTooltip('Options').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bloquer martin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bloquer martin ?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Bloquer'));
+    await tester.pumpAndSettle();
+
+    expect(abonnements.bloques, ['martin-id']);
+    expect(find.text('Le Comptoir'), findsNothing);
+    expect(find.text('Bibo'), findsWidgets);
+    expect(find.text('Compte bloqué.'), findsOneWidget);
+  });
+
+  testWidgets('signaler un moment : le motif part à l\'équipe', (tester) async {
+    _agrandirSurface(tester);
+    final retour = RetourServiceSimule();
+    await tester.pumpWidget(
+      FournisseurServices(
+        services: ServicesSimules(retour: retour),
+        child: MaterialApp(
+          home: EcranFeed(
+            souvenirService: _FauxSouvenirService(
+              souvenirs: [_souvenirDeTest(id: 'a-martin')],
+            ),
+            abonnementService: _FauxAbonnementService(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Signaler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Signaler ce moment'), findsOneWidget);
+    await tester.tap(find.text('Harcèlement ou propos haineux'));
+    await tester.pumpAndSettle();
+
+    final envoi = retour.envoyes.single;
+    expect(envoi.type, TypeRetour.signalement);
+    expect(envoi.texte, contains('Moment de martin (a-martin)'));
+    expect(envoi.texte, contains('« Onze petites assiettes. »'));
   });
 
   testWidgets('"Commenter" ouvre les commentaires par-dessus le Feed', (

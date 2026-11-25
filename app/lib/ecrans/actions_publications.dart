@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
@@ -8,6 +10,7 @@ import 'ecran_profil_autre.dart';
 import 'feuille_audience.dart';
 import 'feuille_commentaires.dart';
 import 'feuille_restaurant.dart';
+import 'moderation.dart';
 
 /// Ce que partagent tous les écrans qui affichent une liste de
 /// publications (Feed, profils) : la liste chargée, la réaction
@@ -27,6 +30,11 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   RechercheLieuService? get rechercheLieuService => null;
   PositionService? get positionService => null;
 
+  /// Son propre profil (l'onglet Profil), quand on touche sa tête sur sa
+  /// publication ou dans « Qui était là » ; `null` : sa tête n'est pas
+  /// touchable.
+  VoidCallback? get ouvrirMonProfil => null;
+
   /// La publication dépliée sur place (une seule à la fois), voir
   /// [publicationDepliable].
   String? publicationOuverte;
@@ -34,6 +42,57 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   /// `null` tant que le premier chargement n'est pas terminé. Mutable :
   /// une réaction met à jour la liste en place, sans tout recharger.
   List<SouvenirFeed>? souvenirs;
+
+  /// La dernière lecture ratée ; ne compte que tant que rien n'est
+  /// affiché ([souvenirs] `null`).
+  Object? erreurMoments;
+
+  int _lectureMoments = 0;
+
+  /// Lit la liste avec [lecture] sans jamais vider celle qui est affichée :
+  /// elle reste à l'écran, à sa position de défilement, jusqu'à ce que la
+  /// nouvelle arrive (pas de roue, pas de retour en haut). Rien encore
+  /// d'affiché : la dernière liste connue de [vue] apparaît tout de suite,
+  /// le temps de relire. Une réponse dépassée par une lecture plus récente
+  /// est ignorée ; un échec garde la liste affichée. Rend `true` quand une
+  /// liste fraîche a été posée.
+  Future<bool> chargerMoments(
+    Future<List<SouvenirFeed>> Function() lecture, {
+    VueMoments? vue,
+  }) async {
+    final numero = ++_lectureMoments;
+    final enCours = lecture();
+    if (vue != null && souvenirs == null) {
+      // Son échec éventuel est traité plus bas, pas ici.
+      unawaited(enCours.then<void>((_) {}, onError: (Object _) {}));
+      List<SouvenirFeed>? connus;
+      try {
+        connus = await souvenirService.dejaVu(vue);
+      } catch (e) {
+        debugPrint('${widget.runtimeType} : déjà vu : $e');
+      }
+      if (connus != null &&
+          mounted &&
+          numero == _lectureMoments &&
+          souvenirs == null) {
+        setState(() => souvenirs = connus);
+      }
+    }
+    try {
+      final frais = await enCours;
+      if (!mounted || numero != _lectureMoments) return false;
+      setState(() {
+        souvenirs = frais;
+        erreurMoments = null;
+      });
+      return true;
+    } catch (e, pile) {
+      if (!mounted || numero != _lectureMoments) return false;
+      debugPrint('${widget.runtimeType} : $e\n$pile');
+      setState(() => erreurMoments = e);
+      return false;
+    }
+  }
 
   /// Relance le chargement complet de la liste — appelé au retour d'une
   /// page (restaurant, profil) où ce qui est visible a pu changer.
@@ -103,10 +162,10 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       souvenirService: souvenirService,
       souvenir: souvenir,
       onOuvrirProfil: abonnementService == null ? null : ouvrirProfilDe,
-      onNombre: (nombre) {
+      onCommentaires: (commentaires) {
         final actuel = souvenirs?.where((s) => s.id == souvenir.id).firstOrNull;
-        if (actuel == null || actuel.nombreCommentaires == nombre) return;
-        remplacer(actuel.copierAvec(nombreCommentaires: nombre));
+        if (actuel == null) return;
+        remplacer(actuel.avecCommentaires(commentaires));
       },
     );
   }
@@ -183,10 +242,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
         titre: titreAuteur ? souvenir.auteurPseudo : souvenir.restaurantNom,
         avatarPseudo: titreAuteur ? souvenir.auteurPseudo : null,
         avatarPhotoUrl: titreAuteur ? souvenir.auteurPhotoUrl : null,
-        dateLisible: dateLisibleSouvenir(
-          souvenir.dateVisite,
-          jourConnu: souvenir.jourConnu,
-        ),
+        dateLisible: moisLisibleSouvenir(souvenir.dateVisite),
         photoUrl: souvenir.photoUrl,
         emoji: souvenir.emotion?.emoji,
         legende: legendeAffichee(souvenir.legende),
@@ -206,8 +262,9 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   }
 
   /// Le menu « ⋯ » d'une publication : l'une des miennes (la modifier,
-  /// choisir qui la voit, la supprimer), ou un moment publié chez moi (en
-  /// retirer mon nom).
+  /// choisir qui la voit, la supprimer), un moment publié chez moi (en
+  /// retirer mon nom), un moment où je suis tagué (m'en retirer), celle
+  /// d'un autre (la signaler, bloquer son auteur).
   Future<void> optionsPublication(SouvenirFeed souvenir) async {
     final action =
         await TablFeuilleMenu.ouvrir<Future<void> Function(SouvenirFeed)>(
@@ -218,6 +275,12 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
                 valeur: retirerMonNom,
                 icone: Icons.home_outlined,
                 libelle: 'Retirer mon nom de ce lieu',
+              ),
+            if (souvenir.jeSuisTague)
+              OptionFeuilleMenu(
+                valeur: retirerMonTag,
+                icone: Icons.person_remove_outlined,
+                libelle: 'Retirer mon tag',
               ),
             if (souvenir.estAMoi) ...[
               // Un souvenir se range par sa date : il a son propre
@@ -240,9 +303,53 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
                 destructive: true,
               ),
             ],
+            if (!souvenir.estAMoi) ...[
+              OptionFeuilleMenu(
+                valeur: signalerPublication,
+                icone: Icons.flag_outlined,
+                libelle: 'Signaler',
+              ),
+              if (abonnementService != null && souvenir.auteurId != null)
+                OptionFeuilleMenu(
+                  valeur: bloquerAuteur,
+                  icone: Icons.block_rounded,
+                  libelle: 'Bloquer ${souvenir.auteurPseudo}',
+                  destructive: true,
+                ),
+            ],
           ],
         );
     if (action != null && mounted) await action(souvenir);
+  }
+
+  Future<void> signalerPublication(SouvenirFeed souvenir) => signalerContenu(
+    context,
+    objet: ObjetSignale.moment,
+    id: souvenir.id,
+    pseudo: souvenir.auteurPseudo,
+    extrait: souvenir.legende,
+  );
+
+  /// Ses moments quittent la liste tout de suite ; la relecture suit.
+  Future<void> bloquerAuteur(SouvenirFeed souvenir) async {
+    final abonnements = abonnementService;
+    final auteurId = souvenir.auteurId;
+    if (abonnements == null || auteurId == null) return;
+    final bloque = await bloquerCompte(
+      context,
+      abonnements: abonnements,
+      profilId: auteurId,
+      pseudo: souvenir.auteurPseudo,
+    );
+    if (!bloque || !mounted) return;
+    setState(() {
+      souvenirs = [
+        for (final s in souvenirs ?? const <SouvenirFeed>[])
+          if (s.auteurId != auteurId) s,
+      ];
+    });
+    _revenirIci();
+    recharger();
   }
 
   TableService get _tables =>
@@ -356,6 +463,21 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     afficherMessage(context, 'Votre nom est retiré de ce lieu.');
   }
 
+  /// Je ne figure plus parmi les présents ; le moment reste à son auteur.
+  Future<void> retirerMonTag(SouvenirFeed souvenir) async {
+    try {
+      await souvenirService.retirerMonTag(souvenir.id);
+    } catch (e) {
+      debugPrint('ActionsPublications: retirer mon tag : $e');
+      if (mounted) afficherMessage(context, messageErreurGenerique);
+      return;
+    }
+    if (!mounted) return;
+    _revenirIci();
+    recharger();
+    afficherMessage(context, 'Votre tag est retiré.');
+  }
+
   /// Après confirmation : c'est définitif.
   Future<void> supprimerPublication(SouvenirFeed souvenir) async {
     final quoi = souvenir.estSouvenir ? 'ce souvenir' : 'ce moment';
@@ -431,10 +553,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       contexte: contexte,
       auteurPseudo: souvenir.auteurPseudo,
       auteurPhotoUrl: souvenir.auteurPhotoUrl,
-      dateLisible: dateLisibleSouvenir(
-        souvenir.dateVisite,
-        jourConnu: souvenir.jourConnu,
-      ),
+      dateLisible: moisLisibleSouvenir(souvenir.dateVisite),
       photoUrl: souvenir.photoUrl,
       autresPhotosUrls: souvenir.autresPhotosUrls,
       restaurantNom: souvenir.restaurantNom,
@@ -443,17 +562,42 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       hotePseudo: souvenir.hotePseudo,
       hotePhotoUrl: souvenir.hotePhotoUrl,
       emojiEmotion: souvenir.emotion?.emoji,
-      legende: legendeAffichee(souvenir.legende),
-      impressions: souvenir.impressions,
+      legende: texteLegende(souvenir.legende),
       jaiReagi: souvenir.jaiReagi,
-      libelleReactions: libelleReactionsSouvenir(souvenir),
-      bullesReactions: bullesQuiOntAime(souvenir),
+      compteJaime: compteLisible(souvenir.nombreReactions),
+      compteCommentaires: compteLisible(souvenir.nombreCommentaires),
+      onVoirPresents: () => voirPresents(souvenir),
       presents: [
         for (final p in souvenir.presents)
           BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),
       ],
       libellePresents: libellePresents(souvenir),
-      libelleCommentaires: libelleVoirCommentaires(souvenir.nombreCommentaires),
+      libelleCommentaires: libelleVoirTousLesCommentaires(souvenir),
+      commentaire: switch (souvenir.dernierCommentaire) {
+        final c? => (
+          pseudo: c.auteurPseudo,
+          photoUrl: c.auteurPhotoUrl,
+          texte: c.texte,
+        ),
+        null => null,
+      },
+      note: switch (noteDuMoment(souvenir.notes)) {
+        final note? => libelleNote(note),
+        null => null,
+      },
+      couronne: switch (souvenir.rangVisite) {
+        final rang? when !souvenir.lieuPersonnel => libelleCouronne(rang),
+        _ => null,
+      },
+      titreNotes: titreNotes(souvenir.auteurPseudo, estAMoi: souvenir.estAMoi),
+      lignesNote: [
+        for (final l in lignesNote(souvenir.notes))
+          (
+            libelle: l.libelle,
+            etoiles: l.note,
+            note: libelleNote(l.note.toDouble()),
+          ),
+      ],
       enregistre: souvenir.estEnvie,
       audienceRestreinte: souvenir.audienceRestreinte,
       onReagir: () => basculerReaction(souvenir),
@@ -461,7 +605,9 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       onOuvrirLieu: onOuvrirLieu,
       onEnregistrer: () => basculerEnvie(souvenir),
       onOptions: onOptions,
-      onTapAuteur: abonnementService == null || souvenir.estAMoi
+      onTapAuteur: souvenir.estAMoi
+          ? ouvrirMonProfil
+          : abonnementService == null
           ? null
           : () => ouvrirProfil(souvenir),
       instantsTotal: signal?.total ?? 0,
@@ -472,6 +618,32 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     );
   }
 
+  /// Qui était là : la liste, ouverte depuis les têtes en bas de la photo.
+  /// Chacun ouvre son profil ; soi, l'onglet Profil.
+  Future<void> voirPresents(SouvenirFeed souvenir) =>
+      TablFeuillePresents.ouvrir(
+        context,
+        personnes: [
+          for (final p in souvenir.presents)
+            (
+              pseudo: p.estMoi ? 'Vous' : p.pseudo,
+              photoUrl: p.photoUrl,
+              onPresse: switch ((p.estMoi, ouvrirMonProfil)) {
+                (true, final monProfil?) => () {
+                  Navigator.of(context).pop();
+                  monProfil();
+                },
+                (true, null) => null,
+                _ when abonnementService == null => null,
+                _ => () {
+                  Navigator.of(context).pop();
+                  ouvrirProfilDe(p.id, p.pseudo);
+                },
+              },
+            ),
+        ],
+      );
+
   /// La recette d'un repas fait chez soi ou chez quelqu'un.
   Future<void> voirRecette(SouvenirFeed souvenir) => TablRecette.ouvrir(
     context,
@@ -481,8 +653,8 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   );
 }
 
-/// Les têtes de ceux qui ont aimé [souvenir], à côté de « a aimé » —
-/// sur une publication comme sur un moment agrandi.
+/// Les têtes de ceux qui ont aimé [souvenir], à côté de « a aimé », sur
+/// un moment agrandi.
 List<BullePersonne> bullesQuiOntAime(SouvenirFeed souvenir) => [
   for (final p in visagesQuiOntAime(souvenir))
     BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),

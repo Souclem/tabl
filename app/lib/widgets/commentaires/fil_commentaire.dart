@@ -16,6 +16,7 @@ class CommentaireAffiche {
     this.jaiAime = false,
     this.libelleJaime,
     this.onSupprimer,
+    this.onSignaler,
     this.onTapAuteur,
   });
 
@@ -36,6 +37,9 @@ class CommentaireAffiche {
 
   /// `null` : pas le sien, rien à supprimer.
   final VoidCallback? onSupprimer;
+
+  /// `null` : le sien, rien à signaler.
+  final VoidCallback? onSignaler;
 
   /// Ouvre le profil de l'auteur ; `null` : pas touchable.
   final VoidCallback? onTapAuteur;
@@ -188,6 +192,10 @@ class _LigneCommentaire extends StatelessWidget {
                         texte: 'Supprimer',
                         onPresse: c.onSupprimer!,
                       ),
+                    ],
+                    if (c.onSignaler case final signaler?) ...[
+                      const SizedBox(width: TablTokens.espaceM),
+                      _LienDiscret(texte: 'Signaler', onPresse: signaler),
                     ],
                   ],
                 ),

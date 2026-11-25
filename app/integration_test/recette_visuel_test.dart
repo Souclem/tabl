@@ -65,7 +65,7 @@ void main() {
                   emojiEmotion: '😍',
                   legende: '« Les pâtes de ma grand-mère »',
                   jaiReagi: false,
-                  libelleReactions: 'Hugo a aimé',
+                  compteJaime: '1',
                   onReagir: () {},
                   onCommenter: () {},
                   onOuvrirLieu: () {},

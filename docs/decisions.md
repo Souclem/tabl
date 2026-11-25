@@ -47,23 +47,66 @@ sont dans `docs/regles.md`.
   de l'écran Abonnés. Pas de repli « profils actifs » pour un nouvel inscrit
   sans liens.
 
+## Version minimale (2026-11-25)
+
+- Une version trop ancienne se bloque sur « Mettez Tabl à jour », avec un
+  bouton « Mettre à jour » quand un lien est connu. Vérifié au lancement
+  et à chaque retour au premier plan, même déconnecté. Sans réseau, rien
+  ne change : une app ouverte le reste, une app bloquée aussi.
+- Seul compte le numéro de build (le `+N` de `version:` dans le pubspec),
+  le même sur iOS et Android.
+- Le réglage : la ligne unique de `version_app` (`build_minimal`,
+  `lien_ios`, `lien_android`), relevée à la main par le propriétaire.
+- Les builds d'avant cette version ne lisent pas cette ligne : pour eux,
+  expirer le build dans TestFlight.
+
+## Signaler et bloquer (2026-11-25)
+
+Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
+
+- **Signaler** : « ⋯ » sur la publication d'un autre, « Signaler » sous son
+  commentaire, « ⋯ » sur son profil. Un motif (cinq choix), puis c'est un
+  message d'« Aide et contact » de type `signalement` : même table
+  `retours`, même feuille de l'équipe, avec l'objet signalé, son id et un
+  extrait (`texteSignalement`). Pas de table à part.
+- **Bloquer** : « Bloquer … » dans le « ⋯ » d'une publication, ou
+  « Bloquer » dans celui du profil, après confirmation. Coupe tout dans les
+  deux sens : moments et photos, commentaires et j'aime (même sous les
+  moments des autres), demandes d'avis, suivre, taguer, suggestions. Les
+  abonnements mutuels sont retirés, personne n'est averti. Son profil dit
+  « Compte bloqué », avec « Débloquer » ; débloquer ne rend pas les
+  abonnements.
+- Pas encore : la liste des comptes bloqués dans les Réglages (on débloque
+  depuis le profil, trouvé par la recherche) ; les Tables et les listes
+  publiques ne tiennent pas compte du blocage.
+
 ## Publier un moment
 
 - **Un brouillon local, plusieurs photos** : chaque photo prise ou importée
   s'ajoute, à la suite, au brouillon ouvert dans la caméra, quelle que soit
   sa date (pas de regroupement automatique par heure : un deuxième import
   ne remplace jamais les photos déjà là). On en retire une avec le ×.
-  « Continuer » mène à la finalisation, puis la publication passe par la
-  cloche. Parcours : caméra → finalisation → cloche (`ParcoursCreation`).
-  **Caméra et finalisation, un seul écran (2026-11-24, `EcranCreation`)** :
-  « Continuer » fait monter la finalisation par-dessus la caméra, sans
-  changer de page ; l'appareil photo en haut à droite de la finalisation
-  (« Reprendre des photos »), ou sa poignée tirée vers le bas, la fait
-  redescendre vers la caméra, sur le même brouillon. La caméra s'éteint
-  quand la finalisation la recouvre entièrement.
+  La publication passe ensuite par la cloche. Parcours : création → cloche
+  (`ParcoursCreation`).
+  **La création tient sur un seul écran, posée sur le viseur (2026-11-24,
+  `EcranFinalisation.camera`)** : plus de « Continuer » ni de page qui
+  monte, rien ne glisse par-dessus la caméra. En haut, « Plus tard » à
+  gauche ; à droite, le flash puis « Qui peut voir » (« Tout le monde »).
+  Sous « Plus tard », le lieu proposé (dès l'ouverture, d'après la position
+  du téléphone ; d'après la photo quand la première est importée), la date
+  et le mot. Le rail à droite (Ajouter un mot, Ce qui ressort, Avec qui, La
+  recette chez soi). Les emojis en petit au-dessus du déclencheur, sans
+  « Comment c'était ? » : ils grossissent sous le doigt comme le Dock d'un
+  Mac et disent leur nom, relâcher choisit. La rangée du déclencheur comme
+  avant : Importer à gauche (puis la pile, qui ouvre l'éventail), le
+  déclencheur au centre, **« Publier » à droite**, à la place de
+  « Continuer ». L'éventail ouvert (ou une photo agrandie), le lieu, le
+  rail et les emojis s'effacent le temps du tri. Le brouillon naît à la
+  première photo : ce qui est choisi avant y est écrit à ce moment-là. « Modifier » un moment publié garde sa
+  page sur les photos.
   Plus de feuille « Photos du moment » ni d'étape « Choisir les photos » :
-  le tri se fait dans la caméra (× sur une photo), qui ne laisse continuer
-  qu'avec une à dix photos ; toutes les photos du brouillon sont publiées.
+  le tri se fait dans l'éventail (× sur une photo), et « Publier » demande
+  une à dix photos ; toutes les photos du brouillon sont publiées.
 - **« + » et les brouillons** : sans brouillon en cours, « + » ouvre
   directement la caméra. Sinon, la feuille « Brouillons » les liste (le
   plus récent d'abord ; la corbeille d'une ligne le supprime après
@@ -78,22 +121,22 @@ sont dans `docs/regles.md`.
   proposé. S'il en reste davantage sur le téléphone (d'avant la limite), les
   plus anciens sont effacés à l'ouverture de « + ».
 - **Dix photos au plus par moment** : la caméra laisse en prendre
-  davantage, mais « Continuer » est grisé au-delà de 10 ; le toucher fait
-  trembler le bouton (avec vibration) et dit combien en retirer. Le
-  compteur le dit aussi (« 13 photos · retirez-en 3 pour continuer »).
+  davantage, mais « Publier » est grisé au-delà de 10 ; le toucher vibre et
+  dit combien en retirer. Le compteur, au-dessus des emojis, le dit aussi
+  (« 13 photos · retirez-en 3 pour publier »).
 - **Éventail de la caméra** : les photos dans l'ordre de publication (la
   première en haut de l'arc ; au-delà de six, les six dernières). Toucher
   une photo l'agrandit, le × la supprime ; la glisser (tout de suite, ou
   après un appui long) la soulève : on la pose à une autre place (les
   autres s'écartent) ou dans la corbeille.
-- **Finalisation** : photos en grand, restaurant proposé d'après les photos
+- **Finalisation** : sur le viseur, restaurant proposé d'après les photos
   localisées sinon la position du téléphone (« à 40 m de vous »), **émotion
   à 5 visages obligatoire**, options en lignes (Avec qui ?, Où et quand,
   Ajouter un mot), « Qui peut voir ». **Les étoiles sont facultatives** et ne
   sont jamais agrégées (pas de moyenne, pas de note globale). **« Publier »
   ne fait que publier** (2026-11-14) : il reste grisé tant qu'il manque le
-  lieu ou l'émotion, et le toucher fait respirer ce qui manque (la ligne du
-  lieu, la rangée d'émotions). Il n'ouvre jamais « Où et quand » : le lieu
+  lieu, l'émotion ou une photo, et le toucher fait respirer ce qui manque
+  (la ligne du lieu, la rangée d'émotions ; sans photo, un message). Il n'ouvre jamais « Où et quand » : le lieu
   se choisit en touchant son nom, en haut à gauche.
 - **Où l'on a mangé** (2026-11-14, « la maison discrète ») — décision née
   d'une fuite : un « chez moi » saisi comme restaurant recevait la position
@@ -157,6 +200,11 @@ sont dans `docs/regles.md`.
   toucher ouvre « + ». Sans paquet : notifications locales iOS par le canal
   natif `tabl/notifications` (`AppDelegate.swift`) — iPhone seulement,
   comme les notifications push.
+- **À la maison, d'autres étoiles (2026-11-24)** : chez soi ou chez
+  quelqu'un, « Ce qui ressort » propose **La cuisine, Présentation,
+  Ambiance** (ni service, ni lieu, ni qualité-prix) ; au restaurant (et
+  « ailleurs »), les cinq habituelles. Seules celles du lieu choisi sont
+  envoyées (`categoriesEtoilesPour`).
 - **Plats notés** (« Ce qui ressort ») : en plus des cinq catégories, on
   écrit le nom d'un plat (ou d'un vin…) et on le note, **cinq au plus** par
   moment, 40 caractères chacun. Un plat écrit sans toucher « Ajouter » est
@@ -240,6 +288,10 @@ sont dans `docs/regles.md`.
   (personnes). Une Table choisie inclut ses futurs membres. Taguer quelqu'un
   n'élargit jamais l'audience (avertissement « X était avec vous mais ne
   verra pas ce moment ») ; une personne exclue n'est jamais notifiée du tag.
+- **Avec qui** (2026-11-25) : 20 personnes au plus (« 20 au plus » à côté
+  du titre, toucher une 21ᵉ vibre ; la base en accepte 30). La personne
+  taguée peut s'en retirer : « Retirer mon tag » dans le « ⋯ » du moment,
+  sans confirmation (seul l'auteur peut la retaguer).
 
 ## Souvenirs (repas passés)
 
@@ -275,11 +327,41 @@ sont dans `docs/regles.md`.
 - **Plusieurs photos** : compteur « 1/3 » en haut à droite + points sous la
   photo (sur la photo, ils étaient invisibles).
 - **Une publication (2026-11-24)** : la photo en haut, sans rien dessus que
-  l'auteur, le compteur et le « ⋯ » ; tout le reste dans **une bulle
-  blanche qui mord sur le bas de la photo** : le lieu, la légende,
-  ce qui ressort, qui était là (photos + « avec Léa, Hugo et 8 autres »),
-  puis les visages « a aimé », la cloche, les commentaires et
-  « Voir les N commentaires ».
+  l'auteur et **le mois** (« novembre », jamais le jour), la note et le
+  « ⋯ » ; **plus de compteur « 1/3 »** (les points suffisent). **Qui était
+  là, discret** : leurs têtes en petit en bas à gauche de la photo (3 au
+  plus, puis « +7 »), qu'on touche pour la feuille « Qui était là » ;
+  chacun y ouvre son profil. **Toucher la tête de l'auteur ouvre son
+  profil** ; sur sa propre publication (ou soi dans « Qui était là »),
+  l'onglet Profil. **Ce qui ressort n'est plus en pastilles sous le
+  texte** (« Service · Exceptionnel ») : seulement dans les étoiles, sous
+  la note.
+  Tout le reste dans **une bulle blanche qui mord sur le bas de la
+  photo**, rangée comme la maquette « Fil Note en tête v5 » : le lieu,
+  puis **les gestes avec leur nombre** — la cloche et « 12 », la bulle
+  et « 6 » (rien à zéro), le signet à droite —, puis **le mot, seul**
+  (ni pseudo devant, ni guillemets), puis les commentaires. Plus de
+  phrase « Vous et 1 autre avez aimé » sous une publication (retours du
+  2026-11-24 au soir) ; elle reste sur un moment agrandi.
+- **La note en haut à droite de la photo (2026-11-24, maquette « Fil Note
+  en tête v5 »)** : la note du moment = **la moyenne de toutes ses
+  étoiles** (catégories et plats), une décimale (« 4,5 ★ »), dans un
+  sceau de verre. Au-dessus, en arc de cercle comme une couronne : la
+  combientième fois l'auteur mange là, **« Découverte »**, « 2ᵉ fois »,
+  « 10ᵉ fois » — compté parmi ses moments publiés que je peux voir (la
+  RLS ne laisse rien deviner des autres), du plus ancien repas au plus
+  récent. Pas de couronne hors restaurant ; rien de noté = pas de sceau.
+  Une petite flèche « ⌄ » à côté de la note dit qu'on peut la toucher.
+  Toucher le sceau déplie le détail sous lui, sur la photo (« Notes de
+  Léa » : chaque catégorie puis chaque plat, ses étoiles) ; le toucher
+  encore le replie. Elle n'est jamais moyennée entre personnes ni
+  montrée sur la fiche du restaurant.
+- **Les commentaires sous une publication (2026-11-24)** : aucun = rien.
+  Sinon **le dernier** (de ceux qui répondent au moment, pas une réponse)
+  avec la tête et le pseudo de son auteur, précédé de « Voir les N
+  commentaires » quand il y en a plusieurs ; le toucher ouvre la feuille
+  des commentaires, qui les montre tous. L'icône Commenter est la bulle de
+  la maquette (ronde, pointe en bas à gauche).
 
 - **Les encarts (2026-11-24)** : de temps en temps, entre deux
   publications, un encart blanc comme la bulle d'une publication. **Tous

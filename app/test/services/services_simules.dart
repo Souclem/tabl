@@ -23,6 +23,9 @@ class SouvenirServiceSimule implements SouvenirService {
   const SouvenirServiceSimule();
 
   @override
+  Future<List<SouvenirFeed>?> dejaVu(VueMoments vue) async => null;
+
+  @override
   Future<List<String>> ajouterSouvenir(NouveauSouvenir souvenir) async =>
       const [];
 
@@ -79,6 +82,8 @@ class SouvenirServiceSimule implements SouvenirService {
 
   @override
   Future<void> retirerMonNomDuLieu(String restaurantId) async {}
+  @override
+  Future<void> retirerMonTag(String souvenirId) async {}
 
   @override
   Future<void> basculerReaction(
@@ -173,6 +178,24 @@ class AbonnementServiceSimule implements AbonnementService {
 
   @override
   Future<void> ecarterSuggestion(String profilId) async {}
+
+  @override
+  Future<void> bloquer(String profilId) async {}
+
+  @override
+  Future<void> debloquer(String profilId) async {}
+}
+
+/// [RetourService] en mémoire : garde ce qui est envoyé à l'équipe.
+class RetourServiceSimule implements RetourService {
+  final List<({TypeRetour type, String texte})> envoyes = [];
+
+  @override
+  Future<void> envoyer({
+    required TypeRetour type,
+    required String texte,
+    List<Uint8List> captures = const [],
+  }) async => envoyes.add((type: type, texte: texte));
 }
 
 /// [InstantService] en mémoire, vide : aucun Instant.
@@ -202,8 +225,22 @@ class InstantServiceSimule implements InstantService {
   ) async => const {};
 }
 
+/// [VersionAppService] sans exigence : l'app n'est jamais bloquée.
+class VersionAppServiceSimule implements VersionAppService {
+  const VersionAppServiceSimule();
+
+  @override
+  Future<ExigenceVersion?> exigence() async => null;
+  @override
+  Future<int?> buildInstalle() async => 1;
+  @override
+  Future<void> ouvrir(Uri lien) async {}
+}
+
 /// [NotificationService] en mémoire, vide : rien de neuf.
-class NotificationServiceSimule implements NotificationService {
+class NotificationServiceSimule
+    with NouveautesParLaListe
+    implements NotificationService {
   const NotificationServiceSimule();
 
   @override
@@ -262,7 +299,7 @@ class ListeServiceSimule implements ListeService {
 
 /// Tous les services de l'app pour un test ([ServicesTabl]), à poser
 /// avec `FournisseurServices`. Souvenirs, abonnements, Instants,
-/// notifications et position sont simulés et vides ; les autres, un test
+/// notifications, position et version sont simulés et vides ; les autres, un test
 /// les donne s'il s'en sert — sinon, s'en servir dit lequel manque.
 class ServicesSimules implements ServicesTabl {
   ServicesSimules({
@@ -279,6 +316,7 @@ class ServicesSimules implements ServicesTabl {
     RechercheLieuService? rechercheLieu,
     this.position = const PositionServiceSimule(),
     RetourService? retour,
+    this.version = const VersionAppServiceSimule(),
     EnvoiPublications? envois,
     this._camera,
   }) : auth = auth ?? _AuthNonFourni(),
@@ -315,6 +353,8 @@ class ServicesSimules implements ServicesTabl {
   final PositionService position;
   @override
   final RetourService retour;
+  @override
+  final VersionAppService version;
   @override
   final EnvoiPublications envois;
 

@@ -39,6 +39,9 @@ prépare, puis on signale ce qu'il faut lancer :
   `donnees_demo.py`, `photos_demo.py`, `importer_annuaire.py`,
   `nettoyer_photos.*` (tous passent par `supabase_cli.py`).
 - Push sur `main`.
+- Relever `version_app.build_minimal` : ça bloque toutes les versions
+  plus anciennes. Seulement une fois le build qui l'atteint disponible
+  pour tout le monde.
 
 Pour les agents automatiques (Paperclip…), ces gestes sont bloqués par
 `.claude/hooks/garde_fou_agents.py`. Le propriétaire coche ou décoche chaque
@@ -64,7 +67,10 @@ interdite aussi.
 
 - **Pas de logique métier en trigger ni en PL/pgSQL** (voir `CLAUDE.md`).
   Les fonctions SQL `security definer` qui servent la RLS ou une lecture
-  sont permises.
+  sont permises. Elles ne s'exécutent jamais sans compte :
+  `revoke execute … from public, anon`, puis `grant … to authenticated`
+  (`scripts/tester_hygiene_pglite.mjs` échoue sinon, comme si une table
+  rendait `truncate` à anon ou authenticated).
 - **Une nouvelle table n'est pas exposée d'office** : `grant` explicite aux
   rôles. Si une fonction Edge la lit ou l'écrit : `grant … to service_role`
   dans la même migration (oubli réel : les notifications étaient muettes).
@@ -97,13 +103,39 @@ interdite aussi.
   par `profils!restaurants_hote_id_fkey` (deux liens vers `profils`).
 - **Vers l'extérieur** (Google Sheet, notifications…) : fonction Edge
   TypeScript appelée par l'app, jamais un webhook ni un trigger.
+- **Pas d'écriture sans fin** : une table où l'app écrit au nom d'un
+  utilisateur et qui coûte (stockage, notifications envoyées à d'autres)
+  a sa limite, une policy restrictive « pas d'écriture sans fin » qui
+  appelle `ecriture_permise('<table>')` (un cas de plus dans la fonction,
+  partir de sa dernière version), et un index (auteur, `cree_le`). Les
+  fichiers déposés sont comptés par le stockage (`'fichiers'`). Un bucket
+  public limite sa taille et ses types.
+- **Tout texte écrit par l'app a sa longueur maximale, dans l'app et en
+  base**, liste ou JSON compris. En base : `check (char_length(col) <= N)`,
+  nommée `<table>_<colonne>_longueur` ; `scripts/tester_longueurs_pglite.mjs`
+  échoue si une colonne de texte que l'app peut écrire n'en a pas. Dans
+  l'app : `longueurMax` est obligatoire sur `TablChampTexte` et
+  `TablRechercheCreation` (`null` seulement pour une recherche, l'e-mail
+  ou le mot de passe), limites dans `services/` ; un `TextField` nu a
+  `maxLength`/`inputFormatters` ou un commentaire « Longueur : » qui dit
+  où elle est vérifiée (`test/architecture/longueurs_saisie_test.dart`).
+  Il n'y a pas d'autre serveur : l'API de Supabase écrit droit dans la
+  base, et les fonctions Edge n'écrivent aucun texte saisi. La base garde
+  de la marge sur l'app : une version installée n'est jamais refusée.
+- **Bloquer ferme tout, dans les deux sens** : `peut_voir_souvenir` tient
+  compte de `bloque_avec(auteur)`, et toute nouvelle façon d'atteindre
+  quelqu'un (suivre, taguer, inviter…) ou de voir ce qu'il écrit hors d'un
+  moment reçoit la policy restrictive « rien entre comptes bloques »
+  (`bloque_avec`). Exemple : `scripts/tester_blocages_pglite.mjs`.
 - **Tester toute policy sur PGlite avant de la donner à pousser.**
   `flutter test` ne voit jamais la RLS ni les grants (services simulés), et
   il n'y a pas de Docker local. Rejouer toutes les migrations sur PGlite
   (`@electric-sql/pglite`) avec de faux éléments Supabase : rôles
   `authenticated`/`service_role`, `auth.uid()` lisant
   `request.jwt.claim.sub`, `storage.objects` + `storage.foldername`,
-  `unaccent` remplacé. Puis tester les accès permis et refusés.
+  `unaccent` remplacé. Puis tester les accès permis et refusés. Le faux
+  Supabase est dans `scripts/faux_supabase_pglite.mjs` (`bancSupabase()`),
+  à reprendre plutôt que recopier (exemple : `tester_limites_pglite.mjs`).
 
 ## Photos
 
@@ -133,18 +165,21 @@ interdite aussi.
   de création (sa propre échelle, `policeCreation`), le ciel de la
   Constellation ou la couverture du profil (hors charte, tout dans
   `theme/couverture.dart`). Marges et espaces : `TablTokens`. Sur une photo, toujours la nuit
-  (`TablNuit`). Instrument Sans ; Playfair seulement pour « Tabl. » et les
-  « ».
+  (`TablNuit`). Instrument Sans ; Playfair seulement pour « Tabl. » et le
+  mot d'un moment.
 
 - **Vouvoiement** partout, sauf l'onglet Bilan du profil (« tu »).
 - **Vocabulaire Instagram** : abonnés, abonnements, « Tout le monde ». Jamais
   « cercle », « amis », « connexion » dans l'interface (seuls les textes
   d'accueil, d'inscription et de connexion peuvent dire « entre amis »).
 - **Le modèle social est un suivi asymétrique**, jamais une amitié mutuelle.
-- **Légende d'un moment toujours entre « »** via `legendeAffichee()` ; les
-  widgets reçoivent le texte déjà formaté.
+- **Légende d'un moment** : dans une publication, seule, sans pseudo
+  devant ni guillemets (`texteLegende()`, décision du 2026-11-24) ;
+  ailleurs entre « » via `legendeAffichee()`. Les widgets reçoivent le
+  texte déjà formaté.
 - **Date d'un repas passé** via `dateLisibleSouvenir(jourConnu:)` (« mars
-  2023 » quand le jour est inconnu).
+  2023 » quand le jour est inconnu) ; sous l'auteur d'une publication, le
+  mois seulement (`moisLisibleSouvenir()`).
 - **Les personnes s'affichent avec leur photo**, pas seulement leur pseudo.
 - **Actions d'un moment : icônes sans libellé.**
 - **Toute UI de visibilité passe par la feuille « Qui peut voir ? ».**
@@ -167,6 +202,21 @@ interdite aussi.
   jamais `…Supabase(TablBackend.client)` dans `ecrans/` (la cloche du Feed
   en était devenue intestable). Un écran ne prend pas un service
   seulement pour le passer à l'écran suivant.
+- **Chaque aller-retour vers Supabase coûte ~250 ms**, quelle que soit la
+  requête (mesuré le 2026-11-24 ; la base, elle, est rapide). On les
+  envoie ensemble (`(…).wait`), jamais l'un après l'autre sans raison, et
+  on ne relit pas ce qu'on a déjà (la liste de mes suivis est gardée pour
+  la session, `mesSuivis`).
+- **Une liste de moments se charge par `chargerMoments`** (mixin
+  `ActionsPublications`) : jamais `souvenirs = null` pour recharger (ça
+  remettait une roue et le Feed en haut à chaque retour d'un profil). La
+  dernière liste connue (`SouvenirService.dejaVu`, `MemoireMoments`)
+  s'affiche pendant la relecture ; le Feed et son propre profil restent
+  sur le disque 3 jours au plus (les liens signés), par compte. À la
+  déconnexion, tout part : les listes (service des souvenirs) et les
+  photos (`ImageEnCache.toutEffacer`).
+- **Ce qui se vérifie en boucle reste léger** : la cloche demande
+  `aDesNouveautes()` (la dernière notification), jamais la liste entière.
 
 ## Tests
 

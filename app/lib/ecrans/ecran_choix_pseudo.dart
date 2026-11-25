@@ -68,6 +68,7 @@ class _EcranChoixPseudoState extends State<EcranChoixPseudo> {
         TablChampTexte(
           libelle: 'Nom d\'utilisateur',
           controleur: _pseudo,
+          longueurMax: Validation.longueurMaxPseudo,
           indication: 'camille',
           erreur: _erreurPseudo,
           actionClavier: TextInputAction.done,

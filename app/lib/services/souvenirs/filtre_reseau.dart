@@ -1,7 +1,37 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Les personnes que je suis (demande acceptée).
-Future<Set<String>> mesSuivis(SupabaseClient client, String monId) async {
+/// Les personnes que je suis (demande acceptée). Gardées pour la
+/// session : le Feed et la fiche d'un restaurant en ont besoin avant leur
+/// requête principale, et elles changent rarement. Déjà connues, elles
+/// sont rendues tout de suite et relues en arrière-plan (une demande
+/// acceptée entre-temps compte au chargement suivant) ; la première fois,
+/// ou pour un autre compte, on attend la lecture.
+Future<Set<String>> mesSuivis(SupabaseClient client, String monId) {
+  final lecture = _lireSuivis(client, monId).then((suivis) {
+    _suivis = (de: monId, ids: suivis);
+    return suivis;
+  });
+  final connus = _suivis;
+  if (connus == null || connus.de != monId) return lecture;
+  unawaited(
+    lecture.then<void>(
+      (_) {},
+      onError: (Object e) => debugPrint('mesSuivis : $e'),
+    ),
+  );
+  return Future.value(connus.ids);
+}
+
+/// À appeler quand je suis ou ne suis plus quelqu'un : la lecture
+/// suivante attend la liste à jour.
+void oublierMesSuivis() => _suivis = null;
+
+({String de, Set<String> ids})? _suivis;
+
+Future<Set<String>> _lireSuivis(SupabaseClient client, String monId) async {
   final lignes = await client
       .from('abonnements')
       .select('suivi_id')

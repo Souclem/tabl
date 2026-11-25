@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
@@ -6,7 +7,8 @@ import 'package:app/widgets/widgets.dart';
 /// été [recentsIds] récemment en tête, puis les [personnes] suivies ou qui
 /// suivent, une par ligne, avec leur photo et une case ronde. Chaque
 /// personne touchée est cochée ou décochée aussitôt : [onChange] reçoit la
-/// sélection entière à chaque geste, « OK » ne fait que fermer.
+/// sélection entière à chaque geste, « OK » ne fait que fermer. Au-delà de
+/// [nombreMaxTagues], toucher une personne de plus vibre sans la cocher.
 Future<void> ouvrirFeuilleAvecQui(
   BuildContext context, {
   required List<ProfilPublic> personnes,
@@ -55,6 +57,11 @@ class _FeuilleAvecQuiState extends State<_FeuilleAvecQui> {
   }
 
   void _basculer(String id) {
+    final selection = widget.selection;
+    if (!selection.contains(id) && selection.length >= nombreMaxTagues) {
+      HapticFeedback.mediumImpact();
+      return;
+    }
     setState(() {
       if (!widget.selection.remove(id)) widget.selection.add(id);
     });
@@ -84,6 +91,7 @@ class _FeuilleAvecQuiState extends State<_FeuilleAvecQui> {
 
     return TablCadreFeuilleCreation(
       titre: 'Avec qui',
+      note: noteAvecQui(widget.selection.length),
       libelleAction: 'OK',
       onAction: () => Navigator.of(context).pop(),
       contenu: personnes.isEmpty
@@ -100,6 +108,7 @@ class _FeuilleAvecQuiState extends State<_FeuilleAvecQui> {
               children: [
                 TablRechercheCreation(
                   controleur: _recherche,
+                  longueurMax: null,
                   indication: 'Chercher une personne',
                   onChanged: (_) => setState(() {}),
                 ),

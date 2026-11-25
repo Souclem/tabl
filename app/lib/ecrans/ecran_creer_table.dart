@@ -107,6 +107,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                   TablChampTexte(
                     libelle: 'Nom',
                     controleur: _nom,
+                    longueurMax: longueurMaxNomTable,
                     indication: 'Marbella, Les gars, Famille…',
                     onChanged: (_) => setState(() {}),
                   ),
@@ -114,6 +115,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                   TablChampTexte(
                     libelle: 'Emoji (optionnel)',
                     controleur: _emoji,
+                    longueurMax: longueurMaxEmojiTable,
                     indication: '☀️',
                   ),
                   const SizedBox(height: TablTokens.espaceL),
@@ -128,9 +130,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                         child: SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         ),
                       ),
                     )

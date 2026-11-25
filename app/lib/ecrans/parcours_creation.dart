@@ -5,14 +5,13 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'ecran_camera.dart';
-import 'ecran_creation.dart';
 import 'ecran_finalisation.dart';
 import 'feuille_brouillons.dart';
 
 /// Le parcours de création d'un moment : la caméra et la finalisation, en
-/// un seul écran ([EcranCreation] : la finalisation monte par-dessus la
-/// caméra et redescend vers elle, sur le même brouillon), puis la cloche
-/// (ouverte par la finalisation).
+/// un seul écran (la finalisation posée sur la caméra, voir
+/// [EcranFinalisation.camera]), puis la cloche (ouverte par la
+/// finalisation).
 ///
 /// Sans brouillon en cours, « + » ouvre directement la caméra. Sinon, il
 /// propose d'abord « Brouillons » : en reprendre un (la caméra s'ouvre
@@ -80,8 +79,9 @@ class ParcoursCreation {
     return parcours._fin.future;
   }
 
-  /// Rouvre [brouillon] directement à [etape], sans passer par la liste des
-  /// brouillons : l'app avait été fermée en plein parcours.
+  /// Rouvre [brouillon] directement, sans passer par la liste des
+  /// brouillons : l'app avait été fermée en plein parcours. La création
+  /// tenant sur un seul écran, [etape] ne change plus où elle rouvre.
   static Future<ResultatCloche?> reprendre(
     BuildContext context, {
     required Brouillon brouillon,
@@ -106,10 +106,7 @@ class ParcoursCreation {
       positionService: positionService,
       maintenant: maintenant,
     );
-    parcours._ouvrir(
-      brouillon: brouillon,
-      finalisation: etape == EtapeCreation.finalisation,
-    );
+    parcours._ouvrir(brouillon: brouillon);
     return parcours._fin.future;
   }
 
@@ -187,54 +184,35 @@ class ParcoursCreation {
   );
 
   /// La caméra et la finalisation, en un seul écran. [brouillon] : celui
-  /// que les photos rejoignent ; `null`, un nouveau moment. [finalisation] :
-  /// l'app avait été fermée pendant la finalisation, elle s'ouvre là.
-  void _ouvrir({Brouillon? brouillon, bool finalisation = false}) {
-    if (brouillon != null) {
-      _marquer(
-        brouillon,
-        finalisation ? EtapeCreation.finalisation : EtapeCreation.camera,
-      );
-    }
+  /// que les photos rejoignent ; `null`, un nouveau moment.
+  void _ouvrir({Brouillon? brouillon}) {
+    if (brouillon != null) _marquer(brouillon, EtapeCreation.camera);
     navigateur
         .push<ResultatCloche>(
           MaterialPageRoute<ResultatCloche>(
             fullscreenDialog: true,
-            builder: (_) => EcranCreation(
+            builder: (_) => EcranFinalisation(
+              souvenirService: souvenirService,
+              abonnementService: abonnementService,
               brouillons: _brouillons,
               brouillon: brouillon,
-              commencerParFinalisation: finalisation,
-              surEtape: _marquer,
-              camera:
-                  ({
-                    Brouillon? brouillon,
-                    required ValueChanged<Brouillon> surBrouillon,
-                    required ValueChanged<Brouillon> surContinuer,
-                  }) => EcranCamera(
-                    camera: camera,
-                    brouillons: _brouillons,
-                    brouillon: brouillon,
-                    surBrouillon: surBrouillon,
-                    positionService: positionService,
-                    maintenant: maintenant,
-                    surContinuer: surContinuer,
-                  ),
-              finalisation:
-                  ({
-                    required Brouillon brouillon,
-                    required VoidCallback reprendrePhotos,
-                  }) => EcranFinalisation(
-                    souvenirService: souvenirService,
-                    abonnementService: abonnementService,
-                    brouillons: _brouillons,
-                    brouillon: brouillon,
-                    envois: envois,
-                    tableService: tableService,
-                    rechercheLieuService: rechercheLieuService,
-                    positionService: positionService,
-                    maintenant: maintenant ?? DateTime.now,
-                    reprendrePhotos: reprendrePhotos,
-                  ),
+              envois: envois,
+              tableService: tableService,
+              rechercheLieuService: rechercheLieuService,
+              positionService: positionService,
+              maintenant: maintenant ?? DateTime.now,
+              camera: (pieces, surBrouillon) => EcranCamera(
+                camera: camera,
+                brouillons: _brouillons,
+                brouillon: brouillon,
+                pieces: pieces,
+                surBrouillon: (b) {
+                  surBrouillon(b);
+                  _marquer(b, EtapeCreation.camera);
+                },
+                positionService: positionService,
+                maintenant: maintenant,
+              ),
             ),
           ),
         )

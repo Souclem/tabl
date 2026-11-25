@@ -262,7 +262,11 @@ class _EcranListeState extends State<EcranListe> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (_modification)
-                      TablChampTexte(libelle: 'Nom', controleur: _nom)
+                      TablChampTexte(
+                        libelle: 'Nom',
+                        controleur: _nom,
+                        longueurMax: longueurMaxNomListe,
+                      )
                     else
                       Text(liste?.nom ?? widget.ville!, style: c.titreAccueil),
                     const SizedBox(height: TablTokens.espaceXs),

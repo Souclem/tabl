@@ -27,6 +27,8 @@ import 'souvenirs/souvenir_service.dart';
 import 'souvenirs/souvenir_service_supabase.dart';
 import 'tables/table_service.dart';
 import 'tables/table_service_supabase.dart';
+import 'version_app.dart';
+import 'version_app_supabase.dart';
 
 /// Tous les services de l'app, rangés au même endroit.
 ///
@@ -51,6 +53,9 @@ abstract interface class ServicesTabl {
   RechercheLieuService get rechercheLieu;
   PositionService get position;
   RetourService get retour;
+
+  /// La version minimale que la base exige de l'app installée.
+  VersionAppService get version;
 
   /// La file d'envoi des publications : une seule pour toute l'app, la
   /// cloche et la reprise partagent ses verrous.
@@ -102,6 +107,8 @@ class ServicesSupabase implements ServicesTabl {
   late final PositionService position = PositionServiceGeolocator();
   @override
   late final RetourService retour = RetourServiceSupabase(_client);
+  @override
+  late final VersionAppService version = VersionAppServiceSupabase(_client);
 
   @override
   CameraService nouvelleCamera() => CameraServiceAppareil();

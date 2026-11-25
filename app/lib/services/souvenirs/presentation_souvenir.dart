@@ -87,6 +87,14 @@ String dateLisibleSouvenir(
   return date.year == annee ? jour : '$jour ${date.year}';
 }
 
+/// Sous l'auteur d'une publication, le mois seulement : « novembre »,
+/// « novembre 2025 » une autre année.
+String moisLisibleSouvenir(DateTime date, {DateTime? maintenant}) {
+  final mois = _moisAnnee[date.month - 1];
+  final annee = (maintenant ?? DateTime.now()).year;
+  return date.year == annee ? mois : '$mois ${date.year}';
+}
+
 /// Quand un commentaire a été écrit : "à l’instant", "5 min", "3 h",
 /// "hier", "4 j", puis la date ("12 mars") passé une semaine.
 String dateLisibleCommentaire(DateTime creeLe, {DateTime? maintenant}) {
@@ -124,6 +132,14 @@ String? libelleVoirCommentaires(int nombre) => switch (nombre) {
   _ => 'Voir les $nombre commentaires',
 };
 
+/// Au-dessus du commentaire montré sous une publication : « Voir les 23
+/// commentaires » ; `null` quand il n'y en a aucun, ou qu'il n'y en a
+/// qu'un, déjà montré.
+String? libelleVoirTousLesCommentaires(SouvenirFeed s) =>
+    s.dernierCommentaire != null && s.nombreCommentaires <= 1
+    ? null
+    : libelleVoirCommentaires(s.nombreCommentaires);
+
 /// Qui était là : "avec Léa", "avec vous et Hugo", "avec Léa, Hugo et
 /// 8 autres" ; `null` si personne n'est tagué.
 String? libellePresents(SouvenirFeed s) {
@@ -131,12 +147,19 @@ String? libellePresents(SouvenirFeed s) {
   return 'avec ${listeDeNoms([for (final p in s.presents) p.estMoi ? 'vous' : p.pseudo])}';
 }
 
+/// Le mot d'un moment sans les guillemets que l'auteur aurait tapés :
+/// une publication le montre seul, sous les gestes. `null` si vide.
+String? texteLegende(String? legende) {
+  final texte = legende?.trim().replaceAll(RegExp(r'^["«“\s]+|["»”\s]+$'), '');
+  return texte == null || texte.isEmpty ? null : texte;
+}
+
 /// La légende d'un moment telle qu'affichée partout dans l'app : entre
 /// guillemets « », c'est la voix de son auteur. Les guillemets que
 /// l'auteur aurait tapés lui-même ne sont pas doublés. `null` si vide.
 String? legendeAffichee(String? legende) {
-  final texte = legende?.trim().replaceAll(RegExp(r'^["«“\s]+|["»”\s]+$'), '');
-  if (texte == null || texte.isEmpty) return null;
+  final texte = texteLegende(legende);
+  if (texte == null) return null;
   // Espaces insécables : les guillemets ne se retrouvent jamais seuls en
   // bout de ligne.
   return '«\u00A0$texte\u00A0»';
@@ -167,6 +190,15 @@ String libelleReactionsSouvenir(SouvenirFeed s) {
   return reste > 0
       ? '$tete et $reste autre${reste > 1 ? 's' : ''} $verbe'
       : '$tete $verbe';
+}
+
+/// Un nombre à côté d'un geste d'une publication (j'aime, commentaires) :
+/// « 12 », « 1,2 k » ; `null` à zéro, l'icône seule suffit.
+String? compteLisible(int nombre) {
+  if (nombre <= 0) return null;
+  if (nombre < 1000) return '$nombre';
+  final milliers = (nombre / 1000).toStringAsFixed(1).replaceAll('.', ',');
+  return '${milliers.endsWith(',0') ? milliers.substring(0, milliers.length - 2) : milliers} k';
 }
 
 /// Les têtes à côté de « a aimé » : la mienne d'abord si j'ai aimé

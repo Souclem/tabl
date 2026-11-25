@@ -2,6 +2,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../notifications/notifications_systeme.dart';
 
+/// Le message d'une demande d'avis (la base en accepte 300).
+const longueurMaxMessageAvis = 250;
+
+/// Le mot joint à une réponse (la base en accepte 200).
+const longueurMaxMotAvis = 150;
+
 /// La réponse d'un proche à « Tu me conseilles d'y aller ? », en un
 /// toucher.
 enum ReponseAvis {

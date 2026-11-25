@@ -104,3 +104,15 @@ List<Commentaire> apresJaimeCommentaire(
     else
       c,
 ];
+
+/// Le commentaire montré sous une publication, avant qu'on les ouvre
+/// tous : le plus récent de ceux qui répondent au moment lui-même (une
+/// réponse seule, sans son fil, ne se comprendrait pas). `null` : aucun.
+Commentaire? commentaireEnApercu(Iterable<Commentaire> commentaires) {
+  Commentaire? apercu;
+  for (final c in commentaires) {
+    if (c.parentId != null) continue;
+    if (apercu == null || !c.creeLe.isBefore(apercu.creeLe)) apercu = c;
+  }
+  return apercu;
+}

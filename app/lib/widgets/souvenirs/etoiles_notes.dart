@@ -143,6 +143,7 @@ class _ChampAjout extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
+              // Longueur : validationPlat refuse l'ajout (erreur affichée).
               controller: controleur,
               style: style,
               cursorColor: c.accent,

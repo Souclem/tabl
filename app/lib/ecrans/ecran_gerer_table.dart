@@ -188,6 +188,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
                   TablChampTexte(
                     libelle: 'Nom',
                     controleur: _nom,
+                    longueurMax: longueurMaxNomTable,
                     indication: _table.nom,
                     actif: estAdmin,
                     onChanged: (_) => setState(() {}),

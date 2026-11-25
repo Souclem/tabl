@@ -160,6 +160,7 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
                             child: TablChampTexte(
                               libelle: 'Ajouter un mot ?',
                               controleur: _mot,
+                              longueurMax: longueurMaxMotAvis,
                               indication: reponse == ReponseAvis.depend
                                   ? 'Une phrase suffit à expliquer le « ça dépend »'
                                   : 'Facultatif',

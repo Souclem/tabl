@@ -285,6 +285,7 @@ class _FeuilleAudienceState extends State<_FeuilleAudience> {
       children: [
         if (relations.length > 6) ...[
           TextField(
+            // Longueur : une recherche, rien n'est enregistré.
             controller: _recherche,
             onChanged: (_) => setState(() {}),
             style: c.corps,

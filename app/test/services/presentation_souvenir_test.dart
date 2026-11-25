@@ -97,4 +97,109 @@ void main() {
       'avec A, B et 8 autres',
     );
   });
+
+  group('le commentaire montré sous une publication', () {
+    Commentaire c(String id, {int minute = 0}) => Commentaire(
+      id: id,
+      texte: id,
+      creeLe: DateTime(2026, 11, 20, 12, minute),
+      auteurPseudo: 'tom',
+      estLeMien: false,
+    );
+    final sans = SouvenirFeed(
+      id: 's',
+      photoUrl: null,
+      legende: null,
+      restaurantNom: 'Bibo',
+      ville: 'Liège',
+      moment: 'soir',
+      dateVisite: DateTime(2026, 11, 20),
+      auteurPseudo: 'lea',
+      nombreReactions: 0,
+      jaiReagi: false,
+      nombreCommentaires: 0,
+    );
+
+    test('aucun : ni aperçu ni lien', () {
+      expect(sans.dernierCommentaire, isNull);
+      expect(libelleVoirTousLesCommentaires(sans), isNull);
+    });
+
+    test('un seul : montré, sans lien pour les voir tous', () {
+      final un = sans.avecCommentaires([c('seul')]);
+      expect(un.nombreCommentaires, 1);
+      expect(un.dernierCommentaire?.id, 'seul');
+      expect(libelleVoirTousLesCommentaires(un), isNull);
+    });
+
+    test('plusieurs : le dernier, et le lien vers tous', () {
+      final trois = sans.avecCommentaires([
+        c('a', minute: 1),
+        c('c', minute: 3),
+        c('b', minute: 2),
+      ]);
+      expect(trois.dernierCommentaire?.id, 'c');
+      expect(libelleVoirTousLesCommentaires(trois), 'Voir les 3 commentaires');
+      // Une autre mise à jour (un j'aime) garde l'aperçu.
+      expect(trois.reactionBasculee().dernierCommentaire?.id, 'c');
+    });
+  });
+
+  test(
+    'moisLisibleSouvenir : le mois, l\'année seulement si ce n\'est pas celle-ci',
+    () {
+      final maintenant = DateTime(2026, 11, 24);
+      expect(
+        moisLisibleSouvenir(DateTime(2026, 11, 12), maintenant: maintenant),
+        'novembre',
+      );
+      expect(
+        moisLisibleSouvenir(DateTime(2025, 3, 2), maintenant: maintenant),
+        'mars 2025',
+      );
+    },
+  );
+
+  test('texteLegende : sans les guillemets tapés par l\'auteur', () {
+    expect(texteLegende('  « Trop bon »  '), 'Trop bon');
+    expect(texteLegende('"Top"'), 'Top');
+    expect(texteLegende('   '), isNull);
+    expect(texteLegende(null), isNull);
+  });
+
+  test("visagesQuiOntAime : ma tête d'abord quand j'aime, 3 au plus", () {
+    SouvenirFeed aime({required bool moi}) => SouvenirFeed(
+      id: 's',
+      photoUrl: null,
+      legende: null,
+      restaurantNom: 'Bibo',
+      ville: 'Liège',
+      moment: 'soir',
+      dateVisite: DateTime(2026, 11, 20),
+      auteurPseudo: 'lea',
+      nombreReactions: moi ? 4 : 3,
+      jaiReagi: moi,
+      nombreCommentaires: 0,
+      premieresReactions: const [
+        PersonneQuiAime(pseudo: 'Louise'),
+        PersonneQuiAime(pseudo: 'Arthur'),
+        PersonneQuiAime(pseudo: 'Hugo'),
+      ],
+      monVisage: const PersonneQuiAime(pseudo: 'moi'),
+    );
+    List<String> tetes(SouvenirFeed s) => [
+      for (final p in visagesQuiOntAime(s)) p.pseudo,
+    ];
+    expect(tetes(aime(moi: false)), ['Louise', 'Arthur', 'Hugo']);
+    expect(tetes(aime(moi: true)), ['moi', 'Louise', 'Arthur']);
+  });
+
+  test('compteLisible : rien à zéro, « 1,2 k » au-delà de mille', () {
+    expect(compteLisible(0), isNull);
+    expect(compteLisible(1), '1');
+    expect(compteLisible(999), '999');
+    expect(compteLisible(1000), '1 k');
+    expect(compteLisible(1240), '1,2 k');
+    expect(compteLisible(12500), '12,5 k');
+  });
 }

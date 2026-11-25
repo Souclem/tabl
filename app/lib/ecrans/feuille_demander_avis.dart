@@ -176,6 +176,7 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
               TablChampTexte(
                 libelle: 'Votre message',
                 controleur: _message,
+                longueurMax: longueurMaxMessageAvis,
                 lignes: 2,
                 onChanged: (_) => setState(() {}),
               ),

@@ -309,6 +309,7 @@ class _EcranPrincipalState extends State<EcranPrincipal>
                   rechercheLieuService: services.rechercheLieu,
                   positionService: services.position,
                   onMaCarte: _ouvrirMaCarte,
+                  onMonProfil: () => _selectionnerOnglet(TablOnglet.profil),
                 ),
                 !_ongletsConstruits.contains(TablOnglet.tables)
                     ? const SizedBox.shrink()

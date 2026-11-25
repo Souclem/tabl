@@ -216,6 +216,7 @@ class TablChampLegende extends StatelessWidget {
       height: 1.4,
     );
     return TextField(
+      // Longueur : ValidationSouvenir.legende refuse l'envoi (erreur affichée).
       controller: controleur,
       minLines: 1,
       maxLines: 4,

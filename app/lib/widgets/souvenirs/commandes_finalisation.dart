@@ -45,47 +45,6 @@ class TablBoutonTexteVerre extends StatelessWidget {
   }
 }
 
-/// Un bouton rond en verre qui porte une icône (l'appareil photo qui
-/// ramène à la caméra), à la hauteur de « Plus tard ».
-class TablBoutonIconeVerre extends StatelessWidget {
-  const TablBoutonIconeVerre({
-    super.key,
-    required this.icone,
-    required this.libelle,
-    required this.onPresse,
-  });
-
-  final IconData icone;
-
-  /// Lu par les lecteurs d'écran, montré à l'appui long.
-  final String libelle;
-  final VoidCallback onPresse;
-
-  @override
-  Widget build(BuildContext context) {
-    const c = TablCouleurs.nuit;
-    return Tooltip(
-      message: libelle,
-      child: Semantics(
-        button: true,
-        label: libelle,
-        excludeSemantics: true,
-        child: GestureDetector(
-          onTap: onPresse,
-          child: VerreCamera(
-            arrondi: _hauteurPilule / 2,
-            padding: EdgeInsets.zero,
-            child: SizedBox.square(
-              dimension: _hauteurPilule,
-              child: Icon(icone, size: 19, color: c.texte),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// La pilule d'audience de la finalisation : qui verra ce moment, un tap
 /// ouvre la feuille « Qui peut voir ? ». En verre, posée sur la photo.
 class TablPiluleAudience extends StatelessWidget {

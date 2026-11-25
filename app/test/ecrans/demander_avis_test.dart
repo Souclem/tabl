@@ -44,7 +44,9 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
       moments;
 }
 
-class _FauxNotificationService implements NotificationService {
+class _FauxNotificationService
+    with NouveautesParLaListe
+    implements NotificationService {
   _FauxNotificationService(this.notifications);
 
   final List<NotificationTabl> notifications;

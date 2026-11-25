@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
 
@@ -24,6 +25,7 @@ class TablChampTexte extends StatelessWidget {
     this.onSoumis,
     this.actif = true,
     this.lignes = 1,
+    required this.longueurMax,
   });
 
   /// Libellé affiché au-dessus du champ.
@@ -56,6 +58,12 @@ class TablChampTexte extends StatelessWidget {
   /// une zone de texte multiligne (ex. une légende).
   final int lignes;
 
+  /// Au-delà, la saisie s'arrête (sans compteur). Obligatoire : chaque
+  /// champ décide. `null` seulement pour ce qui n'est jamais enregistré
+  /// par l'app (une recherche ; l'e-mail et le mot de passe, que Supabase
+  /// Auth borne lui-même).
+  final int? longueurMax;
+
   @override
   Widget build(BuildContext context) {
     final enErreur = erreur != null;
@@ -87,6 +95,9 @@ class TablChampTexte extends StatelessWidget {
           onChanged: onChanged,
           onSubmitted: onSoumis,
           maxLines: lignes,
+          inputFormatters: [
+            if (longueurMax case final n?) LengthLimitingTextInputFormatter(n),
+          ],
           decoration: InputDecoration(
             hintText: indication,
             hintStyle: c.saisieIndication,

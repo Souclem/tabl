@@ -52,7 +52,8 @@ await db.exec(`
   );
   create table storage.objects (
     id uuid primary key default gen_random_uuid(),
-    bucket_id text, name text, owner uuid default auth.uid()
+    bucket_id text, name text,
+    created_at timestamptz not null default now(), owner uuid default auth.uid()
   );
   alter table storage.objects enable row level security;
   grant select, insert, update, delete on storage.objects to authenticated;

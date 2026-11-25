@@ -149,6 +149,7 @@ class _EcranInscriptionState extends State<EcranInscription> {
         TablChampTexte(
           libelle: "Nom d'utilisateur",
           controleur: _pseudo,
+          longueurMax: Validation.longueurMaxPseudo,
           indication: 'camille',
           erreur: _erreurPseudo,
           actionClavier: TextInputAction.next,
@@ -162,6 +163,7 @@ class _EcranInscriptionState extends State<EcranInscription> {
         TablChampTexte(
           libelle: 'E-mail',
           controleur: _email,
+          longueurMax: null,
           indication: 'toi@exemple.com',
           erreur: _erreurEmail,
           typeClavier: TextInputType.emailAddress,

@@ -123,6 +123,7 @@ class _EcranConnexionState extends State<EcranConnexion> {
         TablChampTexte(
           libelle: 'E-mail',
           controleur: _email,
+          longueurMax: null,
           indication: 'toi@exemple.com',
           erreur: _erreurEmail,
           typeClavier: TextInputType.emailAddress,

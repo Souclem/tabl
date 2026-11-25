@@ -306,6 +306,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
         TablChampTexte(
           libelle: 'Restaurant',
           controleur: _nom,
+          longueurMax: longueurMaxNomLieu,
           indication: 'Le Comptoir',
           erreur: _erreurNom,
         ),
@@ -313,6 +314,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
         TablChampTexte(
           libelle: 'Ville',
           controleur: _ville,
+          longueurMax: longueurMaxVille,
           indication: 'Paris',
           erreur: _erreurVille,
           actionClavier: TextInputAction.done,
@@ -382,6 +384,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
         TablChampTexte(
           libelle: 'Nom du lieu',
           controleur: _nomLieuPersonnel,
+          longueurMax: longueurMaxNomLieu,
           indication: 'Chez mes parents',
           erreur: _erreurLieuPersonnel,
           actionClavier: TextInputAction.done,
@@ -425,6 +428,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
           libelle: '',
           controleur: recherche,
           indication: 'Chercher un restaurant',
+          longueurMax: null,
           iconePrefixe: Icons.search_rounded,
           onChanged: (texte) {
             setState(() {});

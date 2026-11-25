@@ -31,6 +31,7 @@ class EcranFeed extends StatefulWidget {
     this.memoireSuggestions,
     this.memoireEncarts,
     this.onMaCarte,
+    this.onMonProfil,
     super.key,
   });
 
@@ -66,6 +67,9 @@ class EcranFeed extends StatefulWidget {
   /// l'astuce n'a pas de bouton.
   final VoidCallback? onMaCarte;
 
+  /// L'onglet Profil : sa tête touchée sur sa propre publication.
+  final VoidCallback? onMonProfil;
+
   @override
   State<EcranFeed> createState() => _EcranFeedState();
 }
@@ -75,13 +79,6 @@ class _EcranFeedState extends State<EcranFeed>
         ActionsPublications<EcranFeed>,
         GestionSuggestions<EcranFeed>,
         WidgetsBindingObserver {
-  // Calculé une seule fois : cet écran vit dans l'IndexedStack de
-  // EcranPrincipal, un changement d'onglet ne doit pas relancer la
-  // requête (même raisonnement que le badge de EcranProfil). Mutable
-  // (pas `late final`) : une réaction met à jour la liste en place,
-  // sans tout recharger.
-  late Future<List<SouvenirFeed>> _futurFeed = widget.souvenirService.feed();
-
   @override
   SouvenirService get souvenirService => widget.souvenirService;
 
@@ -98,17 +95,33 @@ class _EcranFeedState extends State<EcranFeed>
   PositionService? get positionService => widget.positionService;
 
   @override
-  void recharger() {
-    setState(() {
-      _futurFeed = widget.souvenirService.feed();
-      souvenirs = null;
-      _signauxCharges = false;
-    });
+  VoidCallback? get ouvrirMonProfil => widget.onMonProfil;
+
+  // Chargé une fois au départ : cet écran vit dans l'IndexedStack de
+  // EcranPrincipal, un changement d'onglet ne relance rien.
+  Future<void> _chargerFeed() async {
+    if (await chargerMoments(
+          widget.souvenirService.feed,
+          vue: VueMoments.feed,
+        ) &&
+        mounted) {
+      // Les Instants se relisent pour la liste fraîche.
+      setState(() => _signauxCharges = false);
+    }
+  }
+
+  /// Tirer vers le bas, ou revenir d'une page où ce qui est visible a pu
+  /// changer : la liste affichée reste jusqu'à ce que la nouvelle arrive.
+  Future<void> _rafraichir() {
     _verifierNotifications();
     // La carte reste où elle est ; ses boutons, eux, se remettent à
     // jour (on a pu suivre quelqu'un depuis son profil).
     if (_suggestionsDansLeFeed) chargerSuggestions();
+    return _chargerFeed();
   }
+
+  @override
+  void recharger() => _rafraichir();
 
   @override
   Future<void> ouvrirProfilSuggere(String profilId, String pseudo) =>
@@ -163,6 +176,7 @@ class _EcranFeedState extends State<EcranFeed>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _chargerFeed();
     _verifierNotifications();
     _veiller();
     _memoireEncarts.fermes().then((fermes) {
@@ -246,14 +260,10 @@ class _EcranFeedState extends State<EcranFeed>
     final service = widget.notificationService;
     if (service == null) return;
     try {
-      final (:notifications, :vuesLe) = await service.mesNotifications();
-      if (!mounted) return;
-      setState(
-        () => _notificationsNouvelles = aDesNouvelles(
-          notifications,
-          vuesLe: vuesLe,
-        ),
-      );
+      final nouvelles = await service.aDesNouveautes();
+      // Rien ne change : pas de reconstruction du Feed chaque minute.
+      if (!mounted || nouvelles == _notificationsNouvelles) return;
+      setState(() => _notificationsNouvelles = nouvelles);
     } catch (e) {
       debugPrint('EcranFeed: notifications : $e');
     }
@@ -462,18 +472,25 @@ class _EcranFeedState extends State<EcranFeed>
       }
     }
     elements.add(() => const _PiedDeFeed());
-    return ListView.builder(
-      // Le haut défile sous la barre de verre ; la barre de navigation
-      // flotte par-dessus le bas (voir EcranPrincipal) : une marge basse
-      // généreuse évite qu'elle ne masque le dernier post.
-      padding: EdgeInsets.fromLTRB(
-        0,
-        TablEcranVerre.haut(context) + TablTokens.espaceS,
-        0,
-        TablTokens.espaceXxl + TablTokens.espaceL,
+    return RefreshIndicator(
+      color: TablCouleurs.of(context).accent,
+      edgeOffset: TablEcranVerre.haut(context),
+      onRefresh: _rafraichir,
+      child: ListView.builder(
+        // Même un Feed court se tire vers le bas.
+        physics: const AlwaysScrollableScrollPhysics(),
+        // Le haut défile sous la barre de verre ; la barre de navigation
+        // flotte par-dessus le bas (voir EcranPrincipal) : une marge basse
+        // généreuse évite qu'elle ne masque le dernier post.
+        padding: EdgeInsets.fromLTRB(
+          0,
+          TablEcranVerre.haut(context) + TablTokens.espaceS,
+          0,
+          TablTokens.espaceXxl + TablTokens.espaceL,
+        ),
+        itemCount: elements.length,
+        itemBuilder: (context, index) => elements[index](),
       ),
-      itemCount: elements.length,
-      itemBuilder: (context, index) => elements[index](),
     );
   }
 
@@ -486,9 +503,7 @@ class _EcranFeedState extends State<EcranFeed>
       // Ses propres moments : les modifier, choisir qui les voit,
       // les supprimer, depuis le Feed aussi. Un moment chez moi : en
       // retirer mon nom.
-      onOptions: souvenir.estAMoi || souvenir.jeSuisLHote
-          ? () => optionsPublication(souvenir)
-          : null,
+      onOptions: () => optionsPublication(souvenir),
       signal: signal,
       onOuvrirInstants: (signal?.aDesInstants ?? false)
           ? () => _ouvrirInstants(souvenir.id)
@@ -513,36 +528,25 @@ class _EcranFeedState extends State<EcranFeed>
         onNotifications: _ouvrirNotifications,
         onPeriode: _bientotDisponible,
       ),
-      corps: FutureBuilder<List<SouvenirFeed>>(
-        future: _futurFeed,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return Padding(
-              padding: EdgeInsets.only(top: TablEcranVerre.haut(context)),
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          if (snapshot.hasError) {
-            // Le message affiché reste générique côté UI, mais
-            // l'erreur réelle part dans les logs — sans ça, un
-            // échec silencieux ne laisse rien pour diagnostiquer.
-            debugPrint('EcranFeed: ${snapshot.error}\n${snapshot.stackTrace}');
+      corps: Builder(
+        builder: (context) {
+          final souvenirs = this.souvenirs;
+          if (souvenirs == null) {
+            // Rien encore d'affiché : la roue, ou le message si la lecture
+            // a échoué (l'erreur réelle est déjà dans les logs).
             return Padding(
               padding: EdgeInsets.only(top: TablEcranVerre.haut(context)),
               child: Center(
-                child: Text(
-                  messageErreurGenerique,
-                  style: c.corps.copyWith(color: c.texteDetail),
-                ),
+                child: erreurMoments == null
+                    ? const CircularProgressIndicator()
+                    : Text(
+                        messageErreurGenerique,
+                        style: c.corps.copyWith(color: c.texteDetail),
+                      ),
               ),
             );
           }
 
-          // `??=` : on ne réinitialise pas la liste mutable à
-          // chaque rebuild déclenché par une réaction, seulement
-          // au premier chargement (ou après un rechargement
-          // volontaire).
-          final souvenirs = this.souvenirs ??= snapshot.data!;
           _deciderSuggestions(souvenirs);
           if (souvenirs.isEmpty) {
             return Padding(

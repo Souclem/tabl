@@ -43,6 +43,7 @@ class TablChampMotDePasse extends StatelessWidget {
     return TablChampTexte(
       libelle: libelle,
       controleur: controleur,
+      longueurMax: null,
       indication: indication,
       erreur: erreur,
       masque: !visible,

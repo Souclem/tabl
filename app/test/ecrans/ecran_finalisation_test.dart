@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:app/ecrans/ecran_camera.dart';
 import 'package:app/ecrans/ecran_cloche.dart';
 import 'package:app/ecrans/ecran_finalisation.dart';
 import 'package:app/services/services.dart';
@@ -172,6 +173,78 @@ final _publie = SouvenirFeed(
   estAMoi: true,
 );
 
+/// La caméra, réduite à ce que la finalisation y pose : « Plus tard » et
+/// qui peut voir en haut, le reste sur l'écran, « Publier » en bas avec les
+/// photos du brouillon. « photo » joue la première photo d'un nouveau
+/// moment : le brouillon du téléphone naît et la finalisation l'apprend.
+class _CameraDeTest extends StatefulWidget {
+  const _CameraDeTest({
+    required this.pieces,
+    required this.surBrouillon,
+    required this.brouillons,
+    required this.repris,
+  });
+
+  final PiecesCamera pieces;
+  final ValueChanged<Brouillon> surBrouillon;
+  final _FauxBrouillons brouillons;
+  final Brouillon? repris;
+
+  @override
+  State<_CameraDeTest> createState() => _CameraDeTestState();
+}
+
+class _CameraDeTestState extends State<_CameraDeTest> {
+  late Brouillon? _actif = widget.repris;
+
+  @override
+  Widget build(BuildContext context) {
+    final pieces = widget.pieces;
+    final actif = _actif;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Positioned.fill(child: pieces.dessus),
+          Positioned(
+            left: 14,
+            right: 14,
+            top: 4,
+            height: 44,
+            child: Row(
+              children: [
+                pieces.enHautAGauche,
+                const Spacer(),
+                pieces.enHautADroite,
+              ],
+            ),
+          ),
+          Positioned(
+            left: 14,
+            bottom: 10,
+            child: TextButton(
+              onPressed: () {
+                final b = widget.brouillons.brouillon;
+                setState(() => _actif = b);
+                widget.surBrouillon(b);
+              },
+              child: const Text('photo'),
+            ),
+          ),
+          Positioned(
+            right: 14,
+            bottom: 2,
+            child: pieces.boutonPrincipal(
+              actif == null ? 0 : widget.brouillons.brouillon.photos.length,
+              () async => _actif == null ? null : widget.brouillons.brouillon,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Ce que l'écran a rendu en se fermant, et la file d'envoi qu'il a vue.
 class _Ouverture {
   _Ouverture(this.service, this.envois);
@@ -188,7 +261,7 @@ Future<_Ouverture> _ouvrir(
   _FauxBrouillons? brouillons,
   SouvenirFeed? aModifier,
   MomentModifiable? moment,
-  VoidCallback? reprendrePhotos,
+  bool nouveau = false,
   List<ProfilPublic> suivis = const [],
   PositionService? positionService,
 }) async {
@@ -213,10 +286,19 @@ Future<_Ouverture> _ouvrir(
                   abonnementService: _FauxAbonnementService(suivis: suivis),
                   positionService: positionService,
                   brouillons: aModifier == null ? brouillons : null,
-                  brouillon: aModifier == null ? brouillons?.brouillon : null,
+                  brouillon: aModifier == null && !nouveau
+                      ? brouillons?.brouillon
+                      : null,
                   envois: envois,
                   aModifier: aModifier,
-                  reprendrePhotos: reprendrePhotos,
+                  camera: aModifier == null
+                      ? (pieces, surBrouillon) => _CameraDeTest(
+                          pieces: pieces,
+                          surBrouillon: surBrouillon,
+                          brouillons: brouillons!,
+                          repris: nouveau ? null : brouillons.brouillon,
+                        )
+                      : null,
                   maintenant: () => DateTime(2026, 8, 20, 14),
                 ),
               ),
@@ -271,33 +353,86 @@ void main() {
   });
 
   group('bouton principal', () {
-    testWidgets('l\'appareil photo, en haut, ramène à la caméra', (
+    testWidgets('sur la caméra : qui peut voir en haut, pas de titre', (
       tester,
     ) async {
-      var reprises = 0;
       await _ouvrir(
         tester,
         brouillons: _FauxBrouillons(_brouillon(lieu: _comptoir)),
-        reprendrePhotos: () => reprises++,
       );
 
-      expect(find.text('Choisir les photos'), findsNothing);
-      await tester.tap(find.byTooltip('Reprendre des photos'));
-      await tester.pump();
-      expect(reprises, 1);
+      expect(find.text('Tout le monde'), findsOneWidget);
+      expect(find.text('Comment c\'était ?'), findsNothing);
+      expect(
+        tester
+            .widget<TablSelecteurEmotion>(find.byType(TablSelecteurEmotion))
+            .enLoupe,
+        isTrue,
+      );
     });
 
-    testWidgets('en modification, pas d\'appareil photo', (tester) async {
-      await _ouvrir(
+    testWidgets('sans photo, « Publier » le dit et ne publie pas', (
+      tester,
+    ) async {
+      final ouverture = await _ouvrir(
         tester,
-        aModifier: _publie,
-        moment: const MomentModifiable(
-          lieu: _comptoir,
-          emotion: Emotion.satisfait,
+        brouillons: _FauxBrouillons(_brouillon(lieu: _comptoir)),
+        nouveau: true,
+      );
+      await tester.tap(find.text('🙂'));
+      await tester.pumpAndSettle();
+
+      expect(_principal(tester).grise, isTrue);
+      await tester.tap(find.text('Publier'));
+      await tester.pump();
+
+      expect(find.text('Prenez au moins une photo.'), findsOneWidget);
+      expect(ouverture.envois!.envoyes, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('au-delà de dix photos, « Publier » dit combien en retirer', (
+      tester,
+    ) async {
+      final b = _brouillon(lieu: _comptoir, emotion: Emotion.satisfait);
+      final ouverture = await _ouvrir(
+        tester,
+        brouillons: _FauxBrouillons(
+          b.copieAvec(
+            photos: [
+              for (var i = 0; i < 13; i++)
+                PhotoBrouillon(id: 'p$i', priseLe: b.priseLe),
+            ],
+          ),
         ),
       );
 
-      expect(find.byTooltip('Reprendre des photos'), findsNothing);
+      expect(_principal(tester).grise, isTrue);
+      await tester.tap(find.text('Publier'));
+      await tester.pump();
+
+      expect(find.text(libelleTropDePhotos(13)), findsOneWidget);
+      expect(ouverture.envois!.envoyes, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('ce qui est choisi avant la première photo rejoint le '
+        'brouillon', (tester) async {
+      final brouillons = _FauxBrouillons(_brouillon());
+      final ouverture = await _ouvrir(
+        tester,
+        brouillons: brouillons,
+        nouveau: true,
+      );
+      await tester.tap(find.text('🤩'));
+      await tester.pumpAndSettle();
+      // Pas encore de brouillon : rien n'est écrit.
+      expect(brouillons.brouillon.emotion, isNull);
+
+      await tester.tap(find.text('photo'));
+      await tester.pumpAndSettle();
+      expect(brouillons.brouillon.emotion, Emotion.inoubliable);
+      expect(ouverture.envois!.envoyes, isEmpty);
     });
 
     testWidgets('sans lieu : « Où étiez-vous ? », et « Publier » reste grisé', (
@@ -341,9 +476,13 @@ void main() {
       await tester.pump();
 
       expect(ouverture.envois!.envoyes, isEmpty);
-      // La rangée d'émotions rappelle ce qui manque : tous les noms.
-      expect(find.text('Déçu'), findsOneWidget);
-      expect(find.text('Exceptionnel'), findsOneWidget);
+      // La rangée d'émotions rappelle ce qui manque : elle grossit.
+      expect(
+        tester
+            .widget<TablSelecteurEmotion>(find.byType(TablSelecteurEmotion))
+            .montrerNoms,
+        isTrue,
+      );
       await tester.pump(const Duration(seconds: 2));
     });
 

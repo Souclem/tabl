@@ -29,6 +29,13 @@ enum GenreLieu {
   }
 }
 
+/// Un nom de lieu tapé à la main : 80 caractères au plus (la base en
+/// accepte 200, pour les noms de l'annuaire).
+const longueurMaxNomLieu = 80;
+
+/// Une ville tapée à la main.
+const longueurMaxVille = 60;
+
 /// Le nom enregistré de « Chez moi » : chacun le lit à sa façon (voir
 /// [libelleLieu]).
 const nomDomicile = 'Chez moi';
@@ -244,10 +251,12 @@ class LieuRestaurant {
   /// Hors restaurant : jamais localisé.
   bool get personnel => genre != GenreLieu.restaurant;
 
-  /// Un repas fait chez soi ou chez quelqu'un : on peut y joindre la
-  /// recette.
-  bool get accueilleUneRecette =>
-      genre == GenreLieu.domicile || genre == GenreLieu.chez;
+  /// Un repas fait chez soi ou chez quelqu'un : on y note autre chose
+  /// qu'au restaurant (voir `categoriesEtoilesPour`).
+  bool get aLaMaison => genre == GenreLieu.domicile || genre == GenreLieu.chez;
+
+  /// À la maison, on peut joindre la recette.
+  bool get accueilleUneRecette => aLaMaison;
 
   /// Tel que je le lis, moi qui publie : « Chez vous », « Chez Emma »,
   /// « Bibo ».

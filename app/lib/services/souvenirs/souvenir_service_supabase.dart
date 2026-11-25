@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../notifications/notifications_systeme.dart';
@@ -7,6 +11,7 @@ import '../restaurants/envies_restaurants.dart';
 import '../restaurants/registre_restaurants.dart';
 import 'audience_souvenir.dart';
 import 'commentaire.dart';
+import 'compteur_visites.dart';
 import 'couverture_profil.dart';
 import 'depot_publication_supabase.dart';
 import '../social/photo_profil.dart';
@@ -14,10 +19,12 @@ import '../stockage/liens_signes.dart';
 import '../stockage/sans_metadonnees.dart';
 import 'emotion.dart';
 import 'filtre_reseau.dart';
+import 'memoire_moments.dart';
 import 'moment_modifiable.dart';
 import 'nouveau_souvenir.dart';
 import 'personne_presente.dart';
 import 'personne_qui_aime.dart';
+import 'presentation_finalisation.dart';
 import 'publication_service.dart';
 import 'souvenir_feed.dart';
 import 'souvenir_service.dart';
@@ -38,9 +45,42 @@ const colonnesLieu =
 
 class SouvenirServiceSupabase implements SouvenirService {
   SouvenirServiceSupabase(this._client)
-    : _restaurants = RegistreRestaurants(_client);
+    : _restaurants = RegistreRestaurants(_client) {
+    // Déconnexion (ou compte supprimé) : rien ne reste sur le téléphone.
+    _client.auth.onAuthStateChange.listen((etat) {
+      if (etat.event == AuthChangeEvent.signedOut) {
+        unawaited(_memoire.oublierTout());
+      }
+    });
+  }
 
   final SupabaseClient _client;
+
+  /// Les dernières listes lues, remontrées pendant qu'on les relit.
+  late final _memoire = MemoireMoments(
+    moi: () => _client.auth.currentUser?.id,
+    dossier: () async {
+      try {
+        final cache = await getApplicationCacheDirectory();
+        return Directory('${cache.path}/tabl_memoire');
+      } catch (_) {
+        return null;
+      }
+    },
+  );
+
+  @override
+  Future<List<SouvenirFeed>?> dejaVu(VueMoments vue) => _memoire.dejaVu(vue);
+
+  Future<List<SouvenirFeed>> _retenir(
+    VueMoments vue,
+    Future<List<SouvenirFeed>> lecture,
+  ) async {
+    final moments = await lecture;
+    _memoire.retenir(vue, moments);
+    return moments;
+  }
+
   final RegistreRestaurants _restaurants;
 
   String get _monId => _client.auth.currentSession!.user.id;
@@ -237,7 +277,11 @@ class SouvenirServiceSupabase implements SouvenirService {
           'legende': moment.legende,
           'impressions': moment.impressions,
           'boisson_texte': moment.boissonTexte,
-          if (moment.notes case final notes?) 'notes': notesPourBase(notes),
+          if (moment.notes case final notes?)
+            'notes': notesPourBase(
+              notes,
+              categories: categoriesEtoilesPour(moment.lieu),
+            ),
         })
         .eq('id', souvenirId);
 
@@ -282,6 +326,8 @@ class SouvenirServiceSupabase implements SouvenirService {
         .from('souvenirs')
         .update({'visibilite': cible.mode.valeur})
         .eq('id', souvenirId);
+    // Modifié, ou montré à d'autres : chaque liste qui l'a se relira.
+    _memoire.oublierSi((m) => m.id == souvenirId);
     await _ecrirePersonnesAudience(souvenirId, cible.personneIds);
 
     final actuelles = await _client
@@ -318,7 +364,8 @@ class SouvenirServiceSupabase implements SouvenirService {
   ) => associerTablesAuMoment(_client, souvenirId, tableIds);
 
   @override
-  Future<List<SouvenirFeed>> feed() => _souvenirsPublies(sansSouvenirs: true);
+  Future<List<SouvenirFeed>> feed() =>
+      _retenir(VueMoments.feed, _souvenirsPublies(sansSouvenirs: true));
 
   @override
   Future<SouvenirFeed?> souvenir(String souvenirId) async =>
@@ -326,7 +373,7 @@ class SouvenirServiceSupabase implements SouvenirService {
 
   @override
   Future<List<SouvenirFeed>> souvenirsDe(String auteurId) =>
-      _souvenirsPublies(auteurId: auteurId);
+      _retenir(VueMoments.de(auteurId), _souvenirsPublies(auteurId: auteurId));
 
   /// Au-delà, la couverture ne compte que les plus récents.
   static const _maxVisites = 2000;
@@ -365,7 +412,10 @@ class SouvenirServiceSupabase implements SouvenirService {
 
   @override
   Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId) =>
-      _souvenirsPublies(restaurantId: restaurantId);
+      _retenir(
+        VueMoments.restaurant(restaurantId),
+        _souvenirsPublies(restaurantId: restaurantId),
+      );
 
   /// Requête commune au Feed et aux pages de profil : seule la
   /// restriction des auteurs change, tout le reste (réactions,
@@ -388,7 +438,8 @@ class SouvenirServiceSupabase implements SouvenirService {
         .from('souvenirs')
         .select(
           'id, auteur_id, photo_url, legende, emotion, moment, date_visite, '
-          'impressions, visibilite, restaurant_id, est_souvenir, jour_connu, '
+          'cree_le, impressions, notes, visibilite, restaurant_id, '
+          'est_souvenir, jour_connu, '
           'restaurants($colonnesLieu), '
           'recettes(texte, photo_url), '
           'souvenirs_photos(rang, chemin), '
@@ -435,14 +486,15 @@ class SouvenirServiceSupabase implements SouvenirService {
     };
 
     // Indépendantes les unes des autres : envoyées ensemble, on n'attend
-    // que la plus lente au lieu de la somme des cinq.
+    // que la plus lente au lieu de la somme.
     final (
       urlParChemin,
       reactions,
-      nombreCommentaires,
+      commentaires,
       presents,
       envies,
       monVisage,
+      rangs,
     ) = await (
       liensSignes(_client, 'souvenirs', [
         ...lignes.map((l) => l['photo_url'] as String?).whereType<String>(),
@@ -450,10 +502,11 @@ class SouvenirServiceSupabase implements SouvenirService {
         for (final l in lignes) ?_recette(l)?['photo_url'] as String?,
       ]),
       futurSuivis.then((suivis) => _reactionsParSouvenir(ids, suivis)),
-      _nombreCommentairesParSouvenir(ids),
+      _commentairesParSouvenir(ids),
       _presentsParSouvenir(ids),
       EnviesRestaurants(_client).mesEnviesIds(),
       _monVisage(),
+      _rangsDeVisite(lignes),
     ).wait;
 
     return lignes.map((l) {
@@ -469,6 +522,7 @@ class SouvenirServiceSupabase implements SouvenirService {
       final donneesReactions =
           reactions[id] ??
           (nombre: 0, jaiReagi: false, nommees: const <PersonneQuiAime>[]);
+      final sesCommentaires = commentaires[id] ?? const <Commentaire>[];
       return SouvenirFeed(
         id: id,
         photoUrl: chemin == null ? null : urlParChemin[chemin],
@@ -491,7 +545,10 @@ class SouvenirServiceSupabase implements SouvenirService {
         auteurPseudo: auteur?['pseudo'] as String? ?? '',
         nombreReactions: donneesReactions.nombre,
         jaiReagi: donneesReactions.jaiReagi,
-        nombreCommentaires: nombreCommentaires[id] ?? 0,
+        nombreCommentaires: sesCommentaires.length,
+        dernierCommentaire: commentaireEnApercu(sesCommentaires),
+        notes: notesDepuisBase(l['notes']),
+        rangVisite: rangs[id],
         emotion: Emotion.depuisEmoji(l['emotion'] as String?),
         premieresReactions: donneesReactions.nommees,
         monVisage: monVisage,
@@ -546,8 +603,14 @@ class SouvenirServiceSupabase implements SouvenirService {
       };
 
   @override
-  Future<void> basculerEnvie(String restaurantId, {required bool envie}) =>
-      EnviesRestaurants(_client).basculer(restaurantId, envie: envie);
+  Future<void> basculerEnvie(String restaurantId, {required bool envie}) async {
+    await EnviesRestaurants(_client).basculer(restaurantId, envie: envie);
+    _memoire.retoucher(
+      (m) => m.restaurantId == restaurantId && m.estEnvie != envie
+          ? m.copierAvec(estEnvie: envie)
+          : m,
+    );
+  }
 
   @override
   Future<void> retirerMonNomDuLieu(String restaurantId) async {
@@ -556,6 +619,17 @@ class SouvenirServiceSupabase implements SouvenirService {
         .update({'hote_id': null})
         .eq('id', restaurantId)
         .eq('hote_id', _monId);
+    _memoire.oublierSi((m) => m.restaurantId == restaurantId);
+  }
+
+  @override
+  Future<void> retirerMonTag(String souvenirId) async {
+    await _client
+        .from('souvenirs_amis_tagues')
+        .delete()
+        .eq('souvenir_id', souvenirId)
+        .eq('profil_id', _monId);
+    _memoire.oublierSi((m) => m.id == souvenirId);
   }
 
   @override
@@ -580,6 +654,7 @@ class SouvenirServiceSupabase implements SouvenirService {
 
     // Les lignes liées (réactions, commentaires, Instants…) suivent.
     await _client.from('souvenirs').delete().eq('id', souvenirId);
+    _memoire.retoucher((m) => m.id == souvenirId ? null : m);
 
     // Seuls ses propres fichiers (son dossier) : les photos de
     // démonstration ou les Instants des autres ne sont pas à lui. Un
@@ -634,6 +709,10 @@ class SouvenirServiceSupabase implements SouvenirService {
           .eq('souvenir_id', souvenirId)
           .eq('profil_id', _monId);
     }
+    _memoire.retoucher(
+      (m) =>
+          m.id == souvenirId && m.jaiReagi != reagir ? m.reactionBasculee() : m,
+    );
   }
 
   @override
@@ -642,37 +721,48 @@ class SouvenirServiceSupabase implements SouvenirService {
     // commentaire en a d'autres.
     final lignes = await _client
         .from('commentaires')
-        .select(
-          'id, texte, cree_le, auteur_id, parent_id, '
-          'profils!commentaires_auteur_id_fkey(pseudo, photo_url), '
-          'commentaires_reactions(profil_id)',
-        )
+        .select('$_colonnesCommentaire, commentaires_reactions(profil_id)')
         .eq('souvenir_id', souvenirId)
         .order('cree_le');
 
-    return lignes.map((l) {
-      final auteur = l['profils'] as Map<String, dynamic>?;
-      final jaime = [
-        for (final r in (l['commentaires_reactions'] as List?) ?? const [])
-          r['profil_id'] as String,
-      ];
-      return Commentaire(
-        id: l['id'] as String,
-        texte: l['texte'] as String,
-        creeLe: DateTime.parse(l['cree_le'] as String),
-        auteurId: l['auteur_id'] as String?,
-        auteurPseudo: auteur?['pseudo'] as String? ?? '',
-        auteurPhotoUrl: urlPhotoProfil(
-          _client,
-          auteur?['photo_url'] as String?,
-          miniature: true,
-        ),
-        estLeMien: l['auteur_id'] == _monId,
-        parentId: l['parent_id'] as String?,
-        nombreJaime: jaime.length,
-        jaiAime: jaime.contains(_monId),
-      );
-    }).toList();
+    final commentaires = lignes.map(_commentaire).toList();
+    // Leur nombre et l'aperçu, à jour dans les listes gardées.
+    _memoire.retoucher(
+      (m) => m.id == souvenirId ? m.avecCommentaires(commentaires) : m,
+    );
+    return commentaires;
+  }
+
+  /// Les colonnes d'un commentaire, sans ses j'aime ; les profils par le
+  /// lien de l'auteur (par les j'aime, un commentaire en a d'autres).
+  static const _colonnesCommentaire =
+      'id, souvenir_id, texte, cree_le, auteur_id, parent_id, '
+      'profils!commentaires_auteur_id_fkey(pseudo, photo_url)';
+
+  /// Une ligne `commentaires` lue avec [_colonnesCommentaire], et ses
+  /// `commentaires_reactions(profil_id)` quand elles sont demandées.
+  Commentaire _commentaire(Map<String, dynamic> l) {
+    final auteur = l['profils'] as Map<String, dynamic>?;
+    final jaime = [
+      for (final r in (l['commentaires_reactions'] as List?) ?? const [])
+        r['profil_id'] as String,
+    ];
+    return Commentaire(
+      id: l['id'] as String,
+      texte: l['texte'] as String,
+      creeLe: DateTime.parse(l['cree_le'] as String),
+      auteurId: l['auteur_id'] as String?,
+      auteurPseudo: auteur?['pseudo'] as String? ?? '',
+      auteurPhotoUrl: urlPhotoProfil(
+        _client,
+        auteur?['photo_url'] as String?,
+        miniature: true,
+      ),
+      estLeMien: l['auteur_id'] == _monId,
+      parentId: l['parent_id'] as String?,
+      nombreJaime: jaime.length,
+      jaiAime: jaime.contains(_monId),
+    );
   }
 
   @override
@@ -802,24 +892,72 @@ class SouvenirServiceSupabase implements SouvenirService {
     );
   }
 
-  /// Même principe que [_reactionsParSouvenir], pour le nombre de
-  /// commentaires — pas besoin du contenu ici, juste le total.
-  Future<Map<String, int>> _nombreCommentairesParSouvenir(
+  /// Même principe que [_reactionsParSouvenir], pour les commentaires :
+  /// leur nombre, et celui montré sous la publication. Sans leurs j'aime,
+  /// qu'on ne lit qu'en ouvrant les commentaires.
+  Future<Map<String, List<Commentaire>>> _commentairesParSouvenir(
     List<String> souvenirIds,
   ) async {
     if (souvenirIds.isEmpty) return {};
 
     final lignes = await _client
         .from('commentaires')
-        .select('souvenir_id')
+        .select(_colonnesCommentaire)
         .inFilter('souvenir_id', souvenirIds);
 
-    final comptes = <String, int>{};
+    final parSouvenir = <String, List<Commentaire>>{};
     for (final l in lignes) {
-      final id = l['souvenir_id'] as String;
-      comptes[id] = (comptes[id] ?? 0) + 1;
+      parSouvenir
+          .putIfAbsent(l['souvenir_id'] as String, () => [])
+          .add(_commentaire(l));
     }
-    return comptes;
+    return parSouvenir;
+  }
+
+  /// Au-delà, les visites les plus anciennes ne sont pas comptées.
+  static const _maxVisitesComptees = 2000;
+
+  /// La combientième visite de son auteur chaque moment de [lignes] est
+  /// dans son restaurant, parmi ses moments publiés que je peux voir (la
+  /// RLS ne laisse rien deviner des autres). Rien pour un lieu personnel.
+  Future<Map<String, int>> _rangsDeVisite(
+    List<Map<String, dynamic>> lignes,
+  ) async {
+    final auteurs = <String>{};
+    final restaurants = <String>{};
+    for (final l in lignes) {
+      final restaurant = l['restaurants'] as Map<String, dynamic>?;
+      final restaurantId = l['restaurant_id'] as String?;
+      final auteurId = l['auteur_id'] as String?;
+      if (restaurantId == null || auteurId == null) continue;
+      if (restaurant == null || restaurant['prive'] == true) continue;
+      auteurs.add(auteurId);
+      restaurants.add(restaurantId);
+    }
+    if (restaurants.isEmpty) return {};
+    final visites = await _client
+        .from('souvenirs')
+        .select('id, auteur_id, restaurant_id, date_visite, cree_le')
+        .eq('statut', 'publie')
+        .inFilter('auteur_id', auteurs.toList())
+        .inFilter('restaurant_id', restaurants.toList())
+        .order('date_visite', ascending: false)
+        .limit(_maxVisitesComptees);
+    final ids = {for (final l in lignes) l['id'] as String};
+    final rangs = rangsDeVisite([
+      for (final v in visites)
+        (
+          id: v['id'] as String,
+          auteurId: v['auteur_id'] as String,
+          restaurantId: v['restaurant_id'] as String,
+          dateVisite: DateTime.parse(v['date_visite'] as String),
+          creeLe: DateTime.parse(v['cree_le'] as String),
+        ),
+    ]);
+    return {
+      for (final e in rangs.entries)
+        if (ids.contains(e.key)) e.key: e.value,
+    };
   }
 
   /// Les personnes taguées comme présentes, regroupées par souvenir.

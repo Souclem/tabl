@@ -63,4 +63,21 @@ void main() {
     expect(libelleVoirReponses(1), 'Voir la réponse');
     expect(libelleVoirReponses(3), 'Voir les 3 réponses');
   });
+
+  group('commentaireEnApercu', () {
+    test('le plus récent de ceux qui répondent au moment', () {
+      expect(
+        commentaireEnApercu([
+          _c('ancien', minute: 1),
+          _c('recent', minute: 5),
+          _c('reponse', parentId: 'ancien', minute: 9),
+        ])?.id,
+        'recent',
+      );
+    });
+
+    test('aucun commentaire : rien', () {
+      expect(commentaireEnApercu(const []), isNull);
+    });
+  });
 }

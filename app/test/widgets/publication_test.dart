@@ -7,6 +7,11 @@ Widget _publication(
   VoidCallback? onOptions,
   VoidCallback? onEnregistrer,
   VoidCallback? onVoirRecette,
+  String? note,
+  String? couronne,
+  List<LigneNoteAffichee> lignesNote = const [],
+  ApercuCommentaire? commentaire,
+  String? libelleCommentaires,
 }) {
   return MaterialApp(
     home: Scaffold(
@@ -19,13 +24,18 @@ Widget _publication(
           restaurantNom: 'Le Comptoir',
           ville: 'Paris',
           jaiReagi: false,
-          libelleReactions: "Personne n'a encore aimé",
           onReagir: () {},
           onCommenter: () {},
           onOuvrirLieu: () {},
           onEnregistrer: onEnregistrer ?? () {},
           onOptions: onOptions,
           onVoirRecette: onVoirRecette,
+          note: note,
+          couronne: couronne,
+          titreNotes: 'Notes de martin',
+          lignesNote: lignesNote,
+          commentaire: commentaire,
+          libelleCommentaires: libelleCommentaires,
         ),
       ),
     ),
@@ -154,7 +164,6 @@ void main() {
                 restaurantNom: 'Le Comptoir',
                 ville: 'Paris',
                 jaiReagi: false,
-                libelleReactions: "Personne n'a encore aimé",
                 onReagir: () {},
                 onCommenter: () {},
                 onOuvrirLieu: () {},
@@ -169,8 +178,8 @@ void main() {
         .widget<TablIndicateurPage>(find.byType(TablIndicateurPage))
         .index;
     expect(page(), 0);
-    // On voit qu'il y en a plusieurs.
-    expect(find.text('1/3'), findsOneWidget);
+    // Les points disent qu'il y en a plusieurs ; plus de compteur « 1/3 ».
+    expect(find.text('1/3'), findsNothing);
 
     // Le dégradé posé sur la photo ne doit pas retenir le doigt.
     final photo = find.byType(PageView);
@@ -181,6 +190,231 @@ void main() {
     await tester.fling(photo, const Offset(-300, 0), 1200);
     await tester.pumpAndSettle();
     expect(page(), 2);
-    expect(find.text('3/3'), findsOneWidget);
+  });
+
+  group('la note', () {
+    testWidgets('rien de noté : pas de sceau', (tester) async {
+      await tester.pumpWidget(_publication(ContextePublication.feed));
+      expect(find.byType(TablSceauNote), findsNothing);
+    });
+
+    testWidgets('la note et sa couronne ; le toucher montre le détail', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _publication(
+          ContextePublication.feed,
+          note: '4,5',
+          couronne: 'Découverte',
+          lignesNote: const [
+            (libelle: 'La cuisine', etoiles: 5, note: '5,0'),
+            (libelle: 'Service', etoiles: 4, note: '4,0'),
+          ],
+        ),
+      );
+      expect(find.text('4,5'), findsOneWidget);
+      expect(find.bySemanticsLabel('Note 4,5, Découverte'), findsOneWidget);
+
+      double opaciteDetail() => tester
+          .widget<AnimatedOpacity>(
+            find.ancestor(
+              of: find.byType(TablDetailNote),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .opacity;
+      expect(opaciteDetail(), 0);
+
+      await tester.tap(find.byType(TablSceauNote));
+      await tester.pumpAndSettle();
+      expect(opaciteDetail(), 1);
+      expect(find.text('Notes de martin'), findsOneWidget);
+      expect(find.text('La cuisine'), findsOneWidget);
+      expect(find.text('4,0'), findsOneWidget);
+
+      // Le toucher encore le referme.
+      await tester.tap(find.byType(TablSceauNote));
+      await tester.pumpAndSettle();
+      expect(opaciteDetail(), 0);
+    });
+
+    testWidgets('hors restaurant : la note seule, sans couronne', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _publication(
+          ContextePublication.feed,
+          note: '4,0',
+          lignesNote: const [(libelle: 'Ambiance', etoiles: 4, note: '4,0')],
+        ),
+      );
+      expect(find.bySemanticsLabel('Note 4,0'), findsOneWidget);
+    });
+  });
+
+  group('les commentaires', () {
+    testWidgets('aucun : rien sous les gestes', (tester) async {
+      await tester.pumpWidget(_publication(ContextePublication.feed));
+      expect(find.textContaining('commentaire'), findsNothing);
+    });
+
+    testWidgets('le dernier est montré ; le toucher les ouvre tous', (
+      tester,
+    ) async {
+      var ouverts = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TablPublication(
+                contexte: ContextePublication.feed,
+                auteurPseudo: 'martin',
+                dateLisible: '20 août',
+                photoUrl: null,
+                restaurantNom: 'Le Comptoir',
+                ville: 'Paris',
+                jaiReagi: false,
+                onReagir: () {},
+                onCommenter: () => ouverts++,
+                onOuvrirLieu: () {},
+                onEnregistrer: () {},
+                libelleCommentaires: 'Voir les 6 commentaires',
+                commentaire: (
+                  pseudo: 'Tom',
+                  photoUrl: null,
+                  texte: 'On cale une date en décembre ?',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Voir les 6 commentaires'), findsOneWidget);
+      final apercu = find.textContaining(
+        'On cale une date',
+        findRichText: true,
+      );
+      expect(apercu, findsOneWidget);
+
+      await tester.ensureVisible(apercu);
+      await tester.tap(apercu);
+      await tester.tap(find.text('Voir les 6 commentaires'));
+      expect(ouverts, 2);
+    });
+  });
+
+  testWidgets('les personnes taguées : leurs têtes en bas de la photo', (
+    tester,
+  ) async {
+    var ouvertes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TablPublication(
+              contexte: ContextePublication.feed,
+              auteurPseudo: 'martin',
+              dateLisible: 'novembre',
+              photoUrl: null,
+              restaurantNom: 'Le Comptoir',
+              ville: 'Paris',
+              jaiReagi: false,
+              presents: [
+                for (final n in ['Léa', 'Hugo', 'Sarah', 'Tom', 'Inès'])
+                  BullePersonne(pseudo: n),
+              ],
+              libellePresents: 'avec Léa, Hugo et 3 autres',
+              onVoirPresents: () => ouvertes++,
+              onReagir: () {},
+              onCommenter: () {},
+              onOuvrirLieu: () {},
+              onEnregistrer: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    // Discrètes : pas de phrase dans la bulle, les têtes et « +2 ».
+    expect(find.text('avec Léa, Hugo et 3 autres'), findsNothing);
+    expect(find.text('+2'), findsOneWidget);
+    expect(find.bySemanticsLabel('avec Léa, Hugo et 3 autres'), findsOneWidget);
+    await tester.ensureVisible(find.text('+2'));
+    await tester.tap(find.text('+2'));
+    expect(ouvertes, 1);
+  });
+
+  testWidgets('les nombres de j\'aime et de commentaires suivent leurs '
+      'icônes ; sans nombre, l\'icône seule', (tester) async {
+    var commentaires = 0;
+    Widget publication({String? jaime, String? commentes}) => MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: TablPublication(
+            contexte: ContextePublication.feed,
+            auteurPseudo: 'martin',
+            dateLisible: 'novembre',
+            photoUrl: null,
+            restaurantNom: 'Le Comptoir',
+            ville: 'Paris',
+            jaiReagi: false,
+            compteJaime: jaime,
+            compteCommentaires: commentes,
+            onReagir: () {},
+            onCommenter: () => commentaires++,
+            onOuvrirLieu: () {},
+            onEnregistrer: () {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(publication(jaime: '12', commentes: '6'));
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+    // Plus de phrase « Vous et 1 autre avez aimé ».
+    expect(find.byType(TablLigneReactions), findsNothing);
+    // Le nombre se touche avec la bulle : il ouvre les commentaires.
+    await tester.ensureVisible(find.text('6'));
+    await tester.tap(find.text('6'));
+    expect(commentaires, 1);
+    expect(
+      tester.getCenter(find.text('12')).dx,
+      lessThan(tester.getCenter(find.text('6')).dx),
+    );
+
+    await tester.pumpWidget(publication());
+    expect(find.text('12'), findsNothing);
+    expect(find.text('0'), findsNothing);
+    expect(find.byTooltip('Commenter'), findsOneWidget);
+  });
+
+  testWidgets('le mot est seul : ni pseudo devant, ni guillemets', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TablPublication(
+              contexte: ContextePublication.feed,
+              auteurPseudo: 'martin',
+              dateLisible: 'novembre',
+              photoUrl: null,
+              restaurantNom: 'Le Comptoir',
+              ville: 'Paris',
+              legende: 'Onze petites assiettes.',
+              jaiReagi: false,
+              onReagir: () {},
+              onCommenter: () {},
+              onOuvrirLieu: () {},
+              onEnregistrer: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Onze petites assiettes.'), findsOneWidget);
+    expect(find.textContaining('martin  '), findsNothing);
+    expect(find.textContaining('«'), findsNothing);
   });
 }

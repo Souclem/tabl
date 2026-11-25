@@ -526,6 +526,7 @@ class TablRechercheProche extends StatelessWidget {
               const SizedBox(width: 9),
               Expanded(
                 child: TextField(
+                  // Longueur : une recherche, rien n'est enregistré.
                   controller: controleur,
                   onChanged: onChanged,
                   autocorrect: false,

@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
+import 'pieces_camera_vides.dart';
+
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
   '60e6kgAAAABJRU5ErkJggg==',
@@ -39,7 +41,7 @@ void main() {
             brouillon: brouillon,
             maintenant: () => maintenant,
             choisirPhotos: (_) async => const [],
-            surContinuer: (_) {},
+            pieces: piecesCameraVides,
           ),
         ),
       );

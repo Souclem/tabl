@@ -51,6 +51,9 @@ class TableServiceSupabase implements TableService {
 
   @override
   Future<List<ResumeTable>> mesTables() async {
+    // Trois allers-retours en tout (~250 ms chacun) : ce qui ne dépend
+    // que des Tables part ensemble, puis ce qui dépend des propositions
+    // et des photos.
     final mesMembership = await _client
         .from('membres_table')
         .select('table_id')
@@ -59,36 +62,52 @@ class TableServiceSupabase implements TableService {
     final tableIds = mesMembership.map((l) => l['table_id'] as String).toList();
     if (tableIds.isEmpty) return [];
 
-    final tablesRows = await _client
-        .from('tables')
-        .select('id, nom, emoji, couverture_photo_url')
-        .inFilter('id', tableIds);
-
-    final membresActifs = await _client
-        .from('membres_table')
-        .select('table_id')
-        .inFilter('table_id', tableIds)
-        .eq('statut', 'active');
+    final (tablesRows, membresActifs, propositionsActives, photosChemins) =
+        await (
+          _client
+              .from('tables')
+              .select('id, nom, emoji, couverture_photo_url')
+              .inFilter('id', tableIds),
+          _client
+              .from('membres_table')
+              .select('table_id')
+              .inFilter('table_id', tableIds)
+              .eq('statut', 'active'),
+          _client
+              .from('table_propositions')
+              .select('id, table_id')
+              .inFilter('table_id', tableIds)
+              .eq('etat', 'active'),
+          // Mosaïque : une expérience récente par Table suffit pour la row
+          // compacte de la home (règle 84 : ne charger que le nécessaire,
+          // pas toute l'histoire).
+          Future.wait(
+            tableIds.map((id) => _cheminsPhotosRecents(id, limite: 6)),
+          ),
+        ).wait;
     final nombreMembresParTable = <String, int>{};
     for (final l in membresActifs) {
       final id = l['table_id'] as String;
       nombreMembresParTable[id] = (nombreMembresParTable[id] ?? 0) + 1;
     }
-
-    final propositionsActives = await _client
-        .from('table_propositions')
-        .select('id, table_id')
-        .inFilter('table_id', tableIds)
-        .eq('etat', 'active');
     final propIds = propositionsActives.map((l) => l['id'] as String).toList();
+    final photosChaminsParTable = Map.fromIterables(tableIds, photosChemins);
+    final tousChemins = <String>{
+      for (final l in tablesRows)
+        if (l['couverture_photo_url'] != null) l['couverture_photo_url'] as String,
+      for (final chemins in photosChemins) ...chemins,
+    }.toList();
 
-    final mesInterets = propIds.isEmpty
-        ? <Map<String, dynamic>>[]
-        : await _client
-              .from('interets_proposition')
-              .select('proposition_id')
-              .eq('profil_id', _monId)
-              .inFilter('proposition_id', propIds);
+    final (mesInterets, urlParChemin) = await (
+      propIds.isEmpty
+          ? Future.value(const <Map<String, dynamic>>[])
+          : _client
+                .from('interets_proposition')
+                .select('proposition_id')
+                .eq('profil_id', _monId)
+                .inFilter('proposition_id', propIds),
+      liensSignes(_client, 'souvenirs', tousChemins),
+    ).wait;
     final propositionsRepondues = mesInterets
         .map((l) => l['proposition_id'] as String)
         .toSet();
@@ -98,21 +117,6 @@ class TableServiceSupabase implements TableService {
       final tableId = l['table_id'] as String;
       propositionsActivesParTable.putIfAbsent(tableId, () => []).add(l['id'] as String);
     }
-
-    // Mosaïque : une expérience récente par Table suffit pour la row
-    // compacte de la home (règle 84 : ne charger que le nécessaire, pas
-    // toute l'histoire).
-    final photosChemins = await Future.wait(
-      tableIds.map((id) => _cheminsPhotosRecents(id, limite: 6)),
-    );
-    final photosChaminsParTable = Map.fromIterables(tableIds, photosChemins);
-
-    final tousChemins = <String>{
-      for (final l in tablesRows)
-        if (l['couverture_photo_url'] != null) l['couverture_photo_url'] as String,
-      for (final chemins in photosChemins) ...chemins,
-    }.toList();
-    final urlParChemin = await liensSignes(_client, 'souvenirs', tousChemins);
 
     final resultats = tablesRows.map((l) {
       final id = l['id'] as String;

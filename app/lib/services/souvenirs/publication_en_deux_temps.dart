@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../restaurants/lieu_restaurant.dart';
 import '../stockage/sans_metadonnees.dart';
 import 'precompletion_souvenir.dart';
+import 'presentation_finalisation.dart';
 import 'publication_service.dart';
 
 /// Ce que la publication demande au serveur, geste par geste. La logique
@@ -157,7 +158,10 @@ class PublicationEnDeuxTemps implements PublicationService {
       'emotion': demande.emotion.emoji,
       'moment': momentDuJour(demande.priseLe),
       'date_visite': _dateIso(demande.priseLe),
-      'notes': notesPourBase(demande.etoiles),
+      'notes': notesPourBase(
+        demande.etoiles,
+        categories: categoriesEtoilesPour(demande.lieu),
+      ),
     };
     if (statut == null) {
       await _depot.creerBrouillon(demande.id, {

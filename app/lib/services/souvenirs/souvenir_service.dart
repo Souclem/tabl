@@ -4,6 +4,7 @@ import 'couverture_profil.dart';
 import 'moment_modifiable.dart';
 import 'nouveau_souvenir.dart';
 import 'souvenir_feed.dart';
+import 'memoire_moments.dart';
 
 /// Les moments et les souvenirs : les lire (Feed, profil, lieu), les
 /// ajouter (un repas passé), les modifier, y réagir et les commenter.
@@ -54,6 +55,11 @@ abstract interface class SouvenirService {
   /// Sans les repas passés ajoutés après coup ([ajouterSouvenir]).
   Future<List<SouvenirFeed>> feed();
 
+  /// La liste de [vue] telle qu'on l'a lue la dernière fois sur ce
+  /// téléphone, à montrer tout de suite pendant qu'on la relit ; `null` si
+  /// rien de récent n'est connu (voir `MemoireMoments`).
+  Future<List<SouvenirFeed>?> dejaVu(VueMoments vue);
+
   /// Un seul souvenir, s'il est visible (une notification y mène) ;
   /// `null` sinon.
   Future<SouvenirFeed?> souvenir(String souvenirId);
@@ -90,6 +96,10 @@ abstract interface class SouvenirService {
   /// retire mon nom de ce lieu, qui devient « Chez quelqu'un » sur tous
   /// les moments qui y sont. Réservé à l'hôte (RLS).
   Future<void> retirerMonNomDuLieu(String restaurantId);
+
+  /// Je suis tagué sur ce moment ([SouvenirFeed.jeSuisTague]) : je m'en
+  /// retire. Le moment reste à son auteur ; je n'y figure plus.
+  Future<void> retirerMonTag(String souvenirId);
 
   /// Ajoute sa réaction ("j'aime") si [reagir] est vrai, la retire sinon.
   Future<void> basculerReaction(String souvenirId, {required bool reagir});

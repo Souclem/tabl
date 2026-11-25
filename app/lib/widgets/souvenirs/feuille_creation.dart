@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
@@ -189,6 +190,7 @@ class TablRechercheCreation extends StatelessWidget {
     this.autofocus = false,
     this.actionClavier = TextInputAction.search,
     this.erreur,
+    required this.longueurMax,
   });
 
   final TextEditingController controleur;
@@ -201,6 +203,12 @@ class TablRechercheCreation extends StatelessWidget {
 
   /// Sous le champ, en rouge (un nom qui ne va pas).
   final String? erreur;
+
+  /// Au-delà, la saisie s'arrête (sans compteur). Obligatoire : chaque
+  /// champ décide. `null` seulement pour ce qui n'est jamais enregistré
+  /// par l'app (une recherche ; l'e-mail et le mot de passe, que Supabase
+  /// Auth borne lui-même).
+  final int? longueurMax;
 
   @override
   Widget build(BuildContext context) {
@@ -255,6 +263,10 @@ class TablRechercheCreation extends StatelessWidget {
                   ? TextCapitalization.none
                   : TextCapitalization.sentences,
               textInputAction: actionClavier,
+              inputFormatters: [
+                if (longueurMax case final n?)
+                  LengthLimitingTextInputFormatter(n),
+              ],
               decoration: TablTheme.champNu(
                 indication: indication,
                 styleIndication: style.copyWith(color: _c.texteIndication),
@@ -696,6 +708,7 @@ class TablBarreMot extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         child: TextField(
+                          // Longueur : le compteur, puis ValidationSouvenir.mot refuse l'envoi.
                           controller: controleur,
                           autofocus: true,
                           minLines: 1,

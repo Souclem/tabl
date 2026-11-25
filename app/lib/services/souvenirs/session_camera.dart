@@ -139,9 +139,6 @@ class SessionCamera {
   }
 }
 
-/// « Continuer · 3 ».
-String libelleContinuer(int nombrePhotos) => 'Continuer · $nombrePhotos';
-
 /// Ce que dit le compteur après une photo : « photo gardée » jusqu'à 9,
 /// « le maximum publiable » à 10 ; au-delà, combien en retirer pour
 /// continuer.
@@ -153,14 +150,14 @@ String libelleCompteurPhotos(int nombrePhotos) {
     return 'photos · le maximum publiable';
   }
   return 'photos · retirez-en ${nombrePhotos - nombreMaxPhotosSouvenir} '
-      'pour continuer';
+      'pour publier';
 }
 
-/// « Continuer » ne mène à la suite qu'avec dix photos au plus.
-bool peutContinuerCamera(int nombrePhotos) =>
+/// « Publier » demande une photo au moins, dix au plus.
+bool peutPublierPhotos(int nombrePhotos) =>
     nombrePhotos >= 1 && nombrePhotos <= nombreMaxPhotosSouvenir;
 
-/// Le message d'un « Continuer » refusé : « 10 photos au maximum :
+/// Le message d'un « Publier » refusé : « 10 photos au maximum :
 /// retirez-en 3. » ([nombrePhotos] au-delà de 10).
 String libelleTropDePhotos(int nombrePhotos) {
   final enTrop = nombrePhotos - nombreMaxPhotosSouvenir;

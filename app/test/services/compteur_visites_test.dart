@@ -52,4 +52,52 @@ void main() {
       expect(await CompteurVisites(source).libelle('resto-1'), isNull);
     });
   });
+
+  test('libelleCouronne : la découverte, puis la combientième fois', () {
+    expect(libelleCouronne(1), 'Découverte');
+    expect(libelleCouronne(2), '2ᵉ fois');
+    expect(libelleCouronne(10), '10ᵉ fois');
+  });
+
+  group('rangsDeVisite', () {
+    VisiteComptee v(
+      String id, {
+      String auteur = 'lea',
+      String resto = 'r1',
+      int jour = 1,
+      int heure = 12,
+    }) => (
+      id: id,
+      auteurId: auteur,
+      restaurantId: resto,
+      dateVisite: DateTime(2026, 11, jour),
+      creeLe: DateTime(2026, 11, 20, heure),
+    );
+
+    test('du plus ancien repas au plus récent, quel que soit l\'ordre', () {
+      expect(
+        rangsDeVisite([v('c', jour: 9), v('a', jour: 2), v('b', jour: 5)]),
+        {'a': 1, 'b': 2, 'c': 3},
+      );
+    });
+
+    test('à date égale, le premier publié d\'abord', () {
+      expect(rangsDeVisite([v('tard', heure: 20), v('tot', heure: 8)]), {
+        'tot': 1,
+        'tard': 2,
+      });
+    });
+
+    test('compté par auteur et par restaurant', () {
+      expect(
+        rangsDeVisite([
+          v('lea1', jour: 1),
+          v('lea2', jour: 3),
+          v('hugo1', auteur: 'hugo', jour: 2),
+          v('ailleurs', resto: 'r2', jour: 4),
+        ]),
+        {'lea1': 1, 'lea2': 2, 'hugo1': 1, 'ailleurs': 1},
+      );
+    });
+  });
 }

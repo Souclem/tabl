@@ -132,9 +132,7 @@ void main() {
 
     await tester.tap(find.byType(DeclencheurCamera));
     await _attendre(tester);
-    await tester.tap(find.text('Continuer · 1'));
-    await _attendre(tester);
-    await _pause(tester, 'parcours_2_finalisation');
+    await _pause(tester, 'parcours_2_une_photo');
 
     await tester.tap(find.text('🤩'));
     await _attendre(tester, tours: 4);

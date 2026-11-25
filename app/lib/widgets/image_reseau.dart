@@ -152,29 +152,56 @@ class ImageEnCache extends ImageProvider<ImageEnCache> {
     return decode(await ui.ImmutableBuffer.fromUint8List(octets));
   }
 
-  Future<Uint8List> _telecharger() async {
-    final client = HttpClient()..autoUncompress = false;
-    try {
-      final requete = await client.getUrl(Uri.parse(url));
-      final reponse = await requete.close();
-      if (reponse.statusCode != HttpStatus.ok) {
-        await reponse.drain<void>();
-        throw HttpException(
-          'Photo indisponible (${reponse.statusCode})',
-          uri: Uri.parse(url),
-        );
-      }
-      final octets = await consolidateHttpClientResponseBytes(reponse);
-      if (octets.isEmpty) {
-        throw HttpException('Photo vide', uri: Uri.parse(url));
-      }
-      return octets;
-    } finally {
-      client.close();
+  // Un seul client pour toutes les photos, comme NetworkImage : la
+  // connexion au serveur se réutilise au lieu de refaire la poignée de
+  // main TCP + TLS à chaque photo. Recréé seulement si les surcharges
+  // HTTP changent (les tests en posent une par zone).
+  static HttpClient? _client;
+  static HttpOverrides? _clientPour;
+
+  static HttpClient get _clientPartage {
+    final surcharge = HttpOverrides.current;
+    if (_client == null || !identical(surcharge, _clientPour)) {
+      _client = HttpClient()..autoUncompress = false;
+      _clientPour = surcharge;
     }
+    return _client!;
+  }
+
+  Future<Uint8List> _telecharger() async {
+    final requete = await _clientPartage.getUrl(Uri.parse(url));
+    final reponse = await requete.close();
+    if (reponse.statusCode != HttpStatus.ok) {
+      await reponse.drain<void>();
+      throw HttpException(
+        'Photo indisponible (${reponse.statusCode})',
+        uri: Uri.parse(url),
+      );
+    }
+    final octets = await consolidateHttpClientResponseBytes(reponse);
+    if (octets.isEmpty) {
+      throw HttpException('Photo vide', uri: Uri.parse(url));
+    }
+    return octets;
   }
 
   static Future<Directory?>? _dossier;
+
+  /// Efface les photos gardées sur le téléphone, et celles décodées en
+  /// mémoire : à la déconnexion, rien ne reste pour le compte suivant.
+  static Future<void> toutEffacer() async {
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
+    try {
+      final dossier = await (_dossier ??= _dossierCache());
+      if (dossier != null && await dossier.exists()) {
+        await dossier.delete(recursive: true);
+      }
+    } catch (e) {
+      debugPrint('ImageEnCache : effacer : $e');
+    }
+  }
 
   /// Le fichier de cette photo dans le cache de l'app (que le système
   /// peut vider s'il manque de place) ; `null` sans dossier (les tests).

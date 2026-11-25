@@ -36,6 +36,7 @@ class TablBarreRecherche extends StatelessWidget {
           const SizedBox(width: TablTokens.espaceS),
           Expanded(
             child: TextField(
+              // Longueur : une recherche, rien n'est enregistré.
               controller: controleur,
               onChanged: onChanged,
               textInputAction: TextInputAction.search,

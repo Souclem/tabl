@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import 'moderation.dart';
+
 /// Ce que partagent la feuille des commentaires (Feed, profils) et le
 /// moment agrandi : les commentaires d'un moment rangés en fils, en
 /// écrire un ou répondre, en aimer, retirer les siens. Chaque geste se
@@ -200,6 +202,15 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
         onAimer: () => basculerJaimeCommentaire(c),
         onRepondre: () => repondreA(c),
         onSupprimer: c.estLeMien ? () => supprimerCommentaire(c) : null,
+        onSignaler: c.estLeMien
+            ? null
+            : () => signalerContenu(
+                context,
+                objet: ObjetSignale.commentaire,
+                id: c.id,
+                pseudo: c.auteurPseudo,
+                extrait: c.texte,
+              ),
         onTapAuteur: c.estLeMien || auteurId == null || ouvrirProfil == null
             ? null
             : () => ouvrirProfil(auteurId, c.auteurPseudo),

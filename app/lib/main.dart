@@ -7,6 +7,7 @@ import 'package:app/widgets/widgets.dart';
 import 'config_mapbox.dart';
 import 'config_supabase.dart';
 import 'ecrans/ecran_connexion.dart';
+import 'ecrans/ecran_mise_a_jour.dart';
 import 'ecrans/ecran_onboarding.dart';
 import 'ecrans/ecran_principal.dart';
 import 'navigation/fournisseur_services.dart';
@@ -77,10 +78,11 @@ class TablApp extends StatelessWidget {
         // L'heure et la batterie suivent la charte, sauf sur un écran qui
         // dit le contraire (une couverture, la caméra, la nuit). Sans
         // cette valeur par défaut, un écran garderait celle du précédent
-        // (blanc sur papier en revenant d'un profil).
+        // (blanc sur papier en revenant d'un profil). Par-dessus tout,
+        // l'écran de mise à jour quand la version est trop ancienne.
         final corps = AnnotatedRegion<SystemUiOverlayStyle>(
           value: TablCouleurs.of(context).barreEtat,
-          child: ecran ?? const SizedBox(),
+          child: GardeVersion(child: ecran ?? const SizedBox()),
         );
         if (reglage == null) return corps;
         return TablApparence(reglage: reglage, child: corps);

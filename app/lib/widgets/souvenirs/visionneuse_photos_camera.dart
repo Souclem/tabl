@@ -205,7 +205,7 @@ class _VisionneusePhotosCameraState extends State<VisionneusePhotosCamera> {
           bottom: marges.bottom + 12,
           child: Align(
             alignment: Alignment.centerRight,
-            child: BoutonContinuerCamera(
+            child: BoutonClairCamera(
               libelle: textes.ok,
               onPresse: widget.onFermer,
             ),

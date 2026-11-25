@@ -19,12 +19,16 @@ import 'creation_moment.dart';
 /// la corbeille), ou la déplacer (appui long, puis la glisser à sa nouvelle
 /// place). Une photo retirée reste 30 jours dans la corbeille du téléphone ;
 /// « Annuler » la remet aussitôt.
+///
+/// La création tient sur ce seul écran : la finalisation y pose ses
+/// [pieces] (« Plus tard », qui peut voir, le lieu, le rail, les emojis et
+/// « Publier »), sur le viseur. Voir [EcranFinalisation.camera].
 class EcranCamera extends StatefulWidget {
   const EcranCamera({
     super.key,
     required this.camera,
     required this.brouillons,
-    required this.surContinuer,
+    required this.pieces,
     this.brouillon,
     this.surBrouillon,
     this.positionService,
@@ -44,8 +48,8 @@ class EcranCamera extends StatefulWidget {
   /// moment) : le parcours le retient comme ouvert.
   final ValueChanged<Brouillon>? surBrouillon;
 
-  /// « Continuer » : le brouillon est prêt à être complété.
-  final void Function(Brouillon brouillon) surContinuer;
+  /// Ce que la finalisation pose sur la caméra.
+  final PiecesCamera pieces;
 
   /// Pour dater et situer les photos prises ; sans lui, elles n'ont pas de
   /// position.
@@ -60,6 +64,32 @@ class EcranCamera extends StatefulWidget {
   @override
   State<EcranCamera> createState() => _EcranCameraState();
 }
+
+/// Ce que la finalisation pose sur la caméra, quand les deux ne font qu'un
+/// écran.
+typedef PiecesCamera = ({
+  /// En haut à gauche : « Plus tard ».
+  Widget enHautAGauche,
+
+  /// En haut à droite, après le flash : qui peut voir (un `Flexible`, pour
+  /// se réduire si la place manque).
+  Widget enHautADroite,
+
+  /// Sur le viseur, sous les commandes de la caméra : le lieu, le rail, les
+  /// emojis. Posé sur tout l'écran ; ses vides laissent passer le doigt.
+  Widget dessus,
+
+  /// À droite du déclencheur : « Publier ». [photos] : combien le moment en
+  /// a ; [terminer] attend que les photos en cours soient rangées et rend
+  /// le brouillon.
+  Widget Function(int photos, Future<Brouillon?> Function() terminer)
+  boutonPrincipal,
+});
+
+/// La hauteur du centre de la rangée du déclencheur, depuis le bas de
+/// l'écran : ce qui est posé sur la caméra se range au-dessus.
+double centreBasCamera(EdgeInsets marges) =>
+    marges.bottom + (marges.bottom > 0 ? 62.0 : 50.0);
 
 /// Une photo prise : visible dans la pile dès qu'elle a atterri, « mouillée »
 /// tant qu'elle n'est pas enregistrée.
@@ -280,29 +310,6 @@ class _EcranCameraState extends State<EcranCamera>
     if (mounted) _message('Flash ${_libelleFlash(suivant)}');
   }
 
-  /// « Continuer » refusé : le bouton tremble.
-  var _refusContinuer = 0;
-
-  Future<void> _continuer(int total) async {
-    if (!peutContinuerCamera(total)) {
-      setState(() => _refusContinuer++);
-      _message(libelleTropDePhotos(total));
-      return;
-    }
-    final brouillon = await _session.terminer();
-    if (brouillon == null || !mounted) return;
-    widget.surContinuer(brouillon);
-  }
-
-  void _fermer() {
-    final garde =
-        (_session.actif?.photos.isNotEmpty ?? false) || _enAttente.isNotEmpty;
-    if (garde) {
-      afficherMessage(context, 'Brouillon gardé · retrouvez-le avec « + »');
-    }
-    Navigator.of(context).maybePop();
-  }
-
   void _message(String texte, {SnackBarAction? action}) {
     final messager = ScaffoldMessenger.of(context);
     final bas = MediaQuery.paddingOf(context).bottom + 140;
@@ -322,7 +329,7 @@ class _EcranCameraState extends State<EcranCamera>
   @override
   Widget build(BuildContext context) {
     final marges = MediaQuery.paddingOf(context);
-    final centreBas = marges.bottom + (marges.bottom > 0 ? 62.0 : 50.0);
+    final centreBas = centreBasCamera(marges);
     final actif = _session.actif;
     final enregistrees = actif?.photos ?? const <PhotoBrouillon>[];
     final enVol = {
@@ -417,35 +424,60 @@ class _EcranCameraState extends State<EcranCamera>
                       ),
                     ),
                   ),
+                  // L'éventail ou une photo agrandie prend la place : ce que
+                  // la finalisation pose sur la caméra s'efface le temps du
+                  // tri.
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      ignoring: _eventailOuvert || _visionneuse != null,
+                      child: AnimatedOpacity(
+                        opacity: _eventailOuvert || _visionneuse != null
+                            ? 0
+                            : 1,
+                        duration: const Duration(milliseconds: 180),
+                        child: widget.pieces.dessus,
+                      ),
+                    ),
+                  ),
                   Positioned(
                     left: 14,
                     right: 14,
                     top: marges.top + 4,
                     height: 44,
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        TablBoutonVerre(
-                          icone: Icons.close_rounded,
-                          libelle: 'Fermer : le brouillon est gardé',
-                          onPresse: _fermer,
-                        ),
-                        TablBoutonVerre(
-                          icone: switch (_flash) {
-                            ModeFlash.auto => Icons.flash_auto_rounded,
-                            ModeFlash.active => Icons.flash_on_rounded,
-                            ModeFlash.desactive => Icons.flash_off_rounded,
-                          },
-                          libelle: 'Flash : ${_libelleFlash(_flash)}',
-                          enAccent: _flash == ModeFlash.active,
-                          onPresse: _changerFlash,
+                        widget.pieces.enHautAGauche,
+                        const SizedBox(width: 12),
+                        // Le flash puis qui peut voir, serrés à droite ; la
+                        // pilule se réduit si la place manque.
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TablBoutonVerre(
+                                icone: switch (_flash) {
+                                  ModeFlash.auto => Icons.flash_auto_rounded,
+                                  ModeFlash.active => Icons.flash_on_rounded,
+                                  ModeFlash.desactive =>
+                                    Icons.flash_off_rounded,
+                                },
+                                libelle: 'Flash : ${_libelleFlash(_flash)}',
+                                enAccent: _flash == ModeFlash.active,
+                                onPresse: _changerFlash,
+                              ),
+                              const SizedBox(width: 8),
+                              widget.pieces.enHautADroite,
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
+                  // Au-dessus des emojis que la finalisation pose sur la
+                  // caméra (36 px, à 46 px du centre du déclencheur).
                   Positioned(
                     left: 16,
-                    bottom: centreBas + 52,
+                    bottom: centreBas + 94,
                     child: CompteurPhotosCamera(
                       nombre: vignettes.length,
                       libelle: libelleCompteurPhotos(vignettes.length),
@@ -496,14 +528,10 @@ class _EcranCameraState extends State<EcranCamera>
                           top: 0,
                           bottom: 0,
                           child: Center(
-                            child: total == 0
-                                ? const SizedBox.shrink()
-                                : BoutonContinuerCamera(
-                                    libelle: libelleContinuer(total),
-                                    grise: !peutContinuerCamera(total),
-                                    refus: _refusContinuer,
-                                    onPresse: () => _continuer(total),
-                                  ),
+                            child: widget.pieces.boutonPrincipal(
+                              total,
+                              _session.terminer,
+                            ),
                           ),
                         ),
                       ],

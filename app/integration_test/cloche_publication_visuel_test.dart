@@ -43,7 +43,9 @@ class _FauxTables implements TableService {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FauxNotifications implements NotificationService {
+class _FauxNotifications
+    with NouveautesParLaListe
+    implements NotificationService {
   @override
   Future<({List<NotificationTabl> notifications, DateTime? vuesLe})>
   mesNotifications() async =>
@@ -236,8 +238,7 @@ Future<_FauxEnvois> _jusquaLaCloche(WidgetTester t, List<_Essai> essais) async {
   );
   await _avancer(t);
   await _tapper(t, find.bySemanticsLabel('Publier un moment'), ms: 1500);
-  await _tapper(t, find.byType(DeclencheurCamera));
-  await _tapper(t, find.text('Continuer · 1'), ms: 1500);
+  await _tapper(t, find.byType(DeclencheurCamera), ms: 1500);
   await _tapper(t, find.text('🤩'), ms: 300);
   await _tapper(t, find.text('Publier'), ms: 300);
   return envois;

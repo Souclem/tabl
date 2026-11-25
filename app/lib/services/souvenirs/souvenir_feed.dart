@@ -1,3 +1,4 @@
+import 'commentaire.dart';
 import 'emotion.dart';
 import 'personne_presente.dart';
 import 'personne_qui_aime.dart';
@@ -40,6 +41,9 @@ class SouvenirFeed {
     this.jeSuisLHote = false,
     this.recetteTexte,
     this.recettePhotoUrl,
+    this.notes = const {},
+    this.rangVisite,
+    this.dernierCommentaire,
   });
 
   final String id;
@@ -140,7 +144,30 @@ class SouvenirFeed {
   final String? recetteTexte;
   final String? recettePhotoUrl;
 
+  /// Je suis tagué sur le moment d'un autre : je peux m'en retirer.
+  bool get jeSuisTague => !estAMoi && presents.any((p) => p.estMoi);
+
   bool get aUneRecette => recetteTexte != null || recettePhotoUrl != null;
+
+  /// Les étoiles de l'auteur (`souvenirs.notes`) : les catégories, puis
+  /// les plats sous leur clé `plat:<nom>`. Vide : rien de noté.
+  final Map<String, int> notes;
+
+  /// La combientième fois l'auteur mange dans ce restaurant (1 : la
+  /// découverte), parmi ses moments que je peux voir ; `null` hors
+  /// restaurant ou quand on ne le sait pas.
+  final int? rangVisite;
+
+  /// Le commentaire montré sous la publication (voir
+  /// [commentaireEnApercu]) ; `null` : aucun commentaire.
+  final Commentaire? dernierCommentaire;
+
+  /// Le même moment, avec ses commentaires tels qu'on vient de les lire :
+  /// leur nombre et celui montré en aperçu changent ensemble.
+  SouvenirFeed avecCommentaires(List<Commentaire> commentaires) => copierAvec(
+    nombreCommentaires: commentaires.length,
+    dernierCommentaire: () => commentaireEnApercu(commentaires),
+  );
 
   /// Le même moment, « j'aime » posé ou retiré : la réaction et son
   /// compteur changent ensemble. La seule règle d'un j'aime affiché avant
@@ -159,6 +186,7 @@ class SouvenirFeed {
     int? nombreCommentaires,
     List<PersonneQuiAime>? premieresReactions,
     bool? estEnvie,
+    Commentaire? Function()? dernierCommentaire,
   }) {
     return SouvenirFeed(
       id: id,
@@ -194,6 +222,11 @@ class SouvenirFeed {
       jeSuisLHote: jeSuisLHote,
       recetteTexte: recetteTexte,
       recettePhotoUrl: recettePhotoUrl,
+      notes: notes,
+      rangVisite: rangVisite,
+      dernierCommentaire: dernierCommentaire == null
+          ? this.dernierCommentaire
+          : dernierCommentaire(),
     );
   }
 }

@@ -540,6 +540,7 @@ class _DialogueProposerRestaurantState
         children: [
           TablChampTexte(
             libelle: 'Restaurant',
+            longueurMax: longueurMaxNomLieu,
             controleur: _nom,
             indication: 'Bibo',
             onChanged: (_) => setState(() {}),
@@ -547,6 +548,7 @@ class _DialogueProposerRestaurantState
           const SizedBox(height: TablTokens.espaceS),
           TablChampTexte(
             libelle: 'Ville',
+            longueurMax: longueurMaxVille,
             controleur: _ville,
             indication: 'Marbella',
             onChanged: (_) => setState(() {}),

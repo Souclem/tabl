@@ -116,6 +116,10 @@ class _FauxAbonnementService extends AbonnementServiceSimule {
   );
 
   @override
+  Future<CompteursProfil> compteurs(String profilId) async =>
+      (moments: 3, abonnes: 12, abonnements: 7);
+
+  @override
   Future<bool> monProfilEstPrive() async => true;
 
   StyleCouverture style = StyleCouverture.parDefaut;

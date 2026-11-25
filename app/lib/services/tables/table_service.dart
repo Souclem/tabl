@@ -6,6 +6,12 @@ import 'message_organisation.dart';
 import 'proposition_table.dart';
 import 'resume_table.dart';
 
+/// Le nom d'une Table : 60 caractères au plus (la base en accepte 120).
+const longueurMaxNomTable = 60;
+
+/// L'emoji d'une Table : un seul.
+const longueurMaxEmojiTable = 1;
+
 /// Contrat des Tables (megaprompt Bloc 3) : un espace privé orienté
 /// restaurants, jamais un chat — voir "définition produit absolue",
 /// règle 1. Réutilise le graphe social (`AbonnementService`) et les
@@ -94,13 +100,19 @@ abstract interface class TableService {
   /// l'ensemble des dates candidates par [datesLocales] (max 7 côté
   /// écran, règle 7). Les dates retirées perdent leurs disponibilités
   /// liées (règle 31, "les disponibilités liées sont supprimées").
-  Future<void> definirDatesCandidates(String propositionId, List<DateTime> datesLocales);
+  Future<void> definirDatesCandidates(
+    String propositionId,
+    List<DateTime> datesLocales,
+  );
 
   /// Participant GO uniquement (règle 4), tant que non confirmé (règle
   /// 13) : remplace entièrement ma sélection précédente — 0, 1 ou
   /// plusieurs [dateCandidateIds] (règle 11, "aucune de ces dates" est
   /// une réponse valide, représentée par une liste vide).
-  Future<void> soumettreDisponibilites(String propositionId, List<String> dateCandidateIds);
+  Future<void> soumettreDisponibilites(
+    String propositionId,
+    List<String> dateCandidateIds,
+  );
 
   /// Creator uniquement (règle 29-30) : clôture humainement le sondage.
   /// [fuseauHoraire] est stocké explicitement (règle 63), jamais

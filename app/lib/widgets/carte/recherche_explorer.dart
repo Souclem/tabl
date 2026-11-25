@@ -168,6 +168,7 @@ class TablChampRechercheExplorer extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return TextField(
+      // Longueur : une recherche, rien n'est enregistré.
       controller: controleur,
       autofocus: true,
       autocorrect: false,

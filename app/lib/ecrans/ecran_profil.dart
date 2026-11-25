@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:app/services/services.dart';
@@ -143,42 +144,37 @@ class _EcranProfilState extends State<EcranProfil>
 
   late Future<CompteursProfil> _compteurs = _chargerCompteurs();
 
-  /// Ses propres abonnés et abonnements se lisent directement (la base
-  /// laisse chacun voir ses relations) : pas besoin de la fonction qui
-  /// compte ceux des autres.
-  Future<CompteursProfil> _chargerCompteurs() async {
-    final (:abonnes, :abonnements) = await widget.abonnementService
-        .abonnesEtAbonnements();
-    return (
-      moments: 0,
-      abonnes: abonnes.length,
-      abonnements: abonnements.length,
-    );
-  }
+  /// Trois nombres comptés par la base, en un aller-retour : les listes
+  /// elles-mêmes (et les profils de chacun) ne se lisent qu'à l'ouverture
+  /// des abonnés.
+  Future<CompteursProfil> _chargerCompteurs() =>
+      widget.abonnementService.compteurs(widget.utilisateur.id);
 
   @override
   AbonnementService get abonnementService => widget.abonnementService;
 
   // Même principe que le Feed : chargé une fois (l'écran vit dans
   // l'IndexedStack de EcranPrincipal), rechargé seulement sur demande
-  // (tirer vers le bas, retour des commentaires ou du partage).
-  late Future<List<SouvenirFeed>> _futurSouvenirs = _chargerSouvenirs();
-
-  Future<List<SouvenirFeed>> _chargerSouvenirs() =>
-      widget.souvenirService.souvenirsDe(widget.utilisateur.id);
+  // (tirer vers le bas, retour des commentaires ou du partage), sans
+  // jamais vider la grille affichée.
+  Future<bool> _chargerSouvenirs() => chargerMoments(
+    () => widget.souvenirService.souvenirsDe(widget.utilisateur.id),
+    vue: VueMoments.de(widget.utilisateur.id),
+  );
 
   @override
   SouvenirService get souvenirService => widget.souvenirService;
 
-  @override
-  void recharger() {
+  Future<void> _rafraichir() {
     setState(() {
-      _futurSouvenirs = _chargerSouvenirs();
       _compteurs = _chargerCompteurs();
-      souvenirs = null;
     });
     chargerContenuProfil();
+    return _chargerSouvenirs();
   }
+
+  @override
+  void recharger() => _rafraichir();
 
   // `null` tant que le réglage n'est pas chargé : l'interrupteur reste
   // masqué plutôt que d'afficher une valeur fausse.
@@ -187,6 +183,7 @@ class _EcranProfilState extends State<EcranProfil>
   @override
   void initState() {
     super.initState();
+    _chargerSouvenirs();
     _chargerConfidentialite();
     chargerContenuProfil();
   }
@@ -495,7 +492,11 @@ class _EcranProfilState extends State<EcranProfil>
     _revenirALAccueil();
   }
 
+  /// Après la déconnexion ou la suppression du compte : les photos
+  /// gardées sur le téléphone partent aussi (les listes, elles, sont
+  /// effacées par le service des souvenirs).
   void _revenirALAccueil() {
+    unawaited(ImageEnCache.toutEffacer());
     Navigator.of(
       context,
     ).pushAndRemoveUntil(EcranAccueil.route(), (route) => false);
@@ -507,18 +508,10 @@ class _EcranProfilState extends State<EcranProfil>
     final onMaCarte = widget.onMaCarte;
     return Scaffold(
       backgroundColor: c.fond,
-      body: FutureBuilder<List<SouvenirFeed>>(
-        future: _futurSouvenirs,
-        builder: (context, snapshot) {
-          final termine = snapshot.connectionState == ConnectionState.done;
-          if (termine && snapshot.hasError) {
-            debugPrint(
-              'EcranProfil: ${snapshot.error}\n${snapshot.stackTrace}',
-            );
-          }
-          final mesSouvenirs = termine && !snapshot.hasError
-              ? (souvenirs ??= snapshot.data!)
-              : null;
+      body: Builder(
+        builder: (context) {
+          final mesSouvenirs = souvenirs;
+          final termine = mesSouvenirs != null || erreurMoments != null;
           final hauteur = hauteurCouverture(context);
           // Son profil encore vide : une bulle montre le « + » de la barre.
           final bulle =
@@ -530,10 +523,7 @@ class _EcranProfilState extends State<EcranProfil>
           final page = RefreshIndicator(
             color: c.accent,
             edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
-            onRefresh: () async {
-              recharger();
-              await _futurSouvenirs;
-            },
+            onRefresh: _rafraichir,
             child: CustomScrollView(
               controller: defilementProfil,
               slivers: [

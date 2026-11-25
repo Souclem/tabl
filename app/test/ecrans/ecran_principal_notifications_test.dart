@@ -22,7 +22,9 @@ class _FauxNotificationsSysteme implements NotificationsSysteme {
   Stream<String> get touchees => _touchees.stream;
 }
 
-class _FauxNotificationService implements NotificationService {
+class _FauxNotificationService
+    with NouveautesParLaListe
+    implements NotificationService {
   @override
   Future<({List<NotificationTabl> notifications, DateTime? vuesLe})>
   mesNotifications() async => (

@@ -4,6 +4,7 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/feuille_commentaires.dart';
+import 'package:app/navigation/fournisseur_services.dart';
 import '../services/services_simules.dart';
 
 /// Faux [SouvenirService] à état contrôlable : écrire, supprimer ou
@@ -106,24 +107,28 @@ final _souvenir = SouvenirFeed(
 /// Ouvre la feuille par-dessus un écran, comme le Feed.
 Future<List<int>> _ouvrir(
   WidgetTester tester,
-  _FauxSouvenirService service,
-) async {
+  _FauxSouvenirService service, {
+  RetourService? retour,
+}) async {
   tester.view.physicalSize = const Size(800, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final nombres = <int>[];
   await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => ouvrirFeuilleCommentaires(
-              context,
-              souvenirService: service,
-              souvenir: _souvenir,
-              onNombre: nombres.add,
+    FournisseurServices(
+      services: ServicesSimules(retour: retour),
+      child: MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => ouvrirFeuilleCommentaires(
+                context,
+                souvenirService: service,
+                souvenir: _souvenir,
+                onCommentaires: (c) => nombres.add(c.length),
+              ),
+              child: const Text('Ouvrir'),
             ),
-            child: const Text('Ouvrir'),
           ),
         ),
       ),
@@ -169,6 +174,31 @@ void main() {
     expect(find.textContaining('camille'), findsOneWidget);
     expect(find.text('Superbe endroit !'), findsOneWidget);
     expect(find.text('Supprimer'), findsOneWidget);
+    // Signaler : ceux des autres seulement.
+    expect(find.text('Signaler'), findsOneWidget);
+  });
+
+  testWidgets('signaler le commentaire d\'un autre : le motif part à '
+      'l\'équipe', (tester) async {
+    final retour = RetourServiceSimule();
+    await _ouvrir(
+      tester,
+      _FauxSouvenirService(
+        commentaires: [_commentaire('c1', texte: 'Gagnez un iPhone')],
+      ),
+      retour: retour,
+    );
+
+    await tester.tap(find.text('Signaler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Signaler ce commentaire'), findsOneWidget);
+    await tester.tap(find.text('Spam ou arnaque'));
+    await tester.pumpAndSettle();
+
+    final envoi = retour.envoyes.single;
+    expect(envoi.type, TypeRetour.signalement);
+    expect(envoi.texte, contains('Commentaire de camille (c1)'));
+    expect(envoi.texte, contains('« Gagnez un iPhone »'));
   });
 
   testWidgets("écrire un commentaire l'ajoute et vide le champ", (

@@ -7,7 +7,9 @@ import 'package:app/widgets/widgets.dart';
 import 'package:app/ecrans/ecran_notifications.dart';
 import '../services/services_simules.dart';
 
-class _FauxNotificationService implements NotificationService {
+class _FauxNotificationService
+    with NouveautesParLaListe
+    implements NotificationService {
   _FauxNotificationService(this.notifications, {this.vuesLe});
 
   List<NotificationTabl> notifications;

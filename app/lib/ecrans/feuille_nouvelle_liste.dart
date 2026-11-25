@@ -198,6 +198,7 @@ class _FeuilleNouvelleListeState extends State<_FeuilleNouvelleListe> {
               TablChampTexte(
                 libelle: 'Nom',
                 controleur: _nom,
+                longueurMax: longueurMaxNomListe,
                 indication: 'Mes adresses à Liège',
                 onChanged: (_) => setState(() {}),
               ),
@@ -205,6 +206,7 @@ class _FeuilleNouvelleListeState extends State<_FeuilleNouvelleListe> {
               TablChampTexte(
                 libelle: 'Description',
                 controleur: _description,
+                longueurMax: longueurMaxDescriptionListe,
                 lignes: 2,
               ),
               const SizedBox(height: TablTokens.espaceXs),

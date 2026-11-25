@@ -648,6 +648,10 @@ class TablCouleurs extends ThemeExtension<TablCouleurs> {
   TextStyle get corps => TablTokens.corps.copyWith(color: texte);
   TextStyle get pastille => TablTokens.pastille.copyWith(color: texte);
   TextStyle get detail => TablTokens.detail.copyWith(color: texteDetail);
+
+  /// Un nombre à côté d'un geste (« 12 » j'aime, « 6 » commentaires).
+  TextStyle get compteur =>
+      TablTokens.detail.copyWith(fontSize: 14, color: texteDoux);
   TextStyle get petit => TablTokens.petit.copyWith(color: texteDetail);
   TextStyle get libelleOnglet =>
       TablTokens.libelleOnglet.copyWith(color: texteDetail);
