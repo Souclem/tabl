@@ -410,11 +410,10 @@ class _EcranCarteState extends State<EcranCarte> {
   Future<void> _basculerEnvie(LieuCarte lieu) async {
     final envie = await _explo.basculerEnvie(lieu);
     if (!mounted) return;
-    afficherMessage(context, switch (envie) {
-      true => 'Ajouté à vos envies.',
-      false => 'Retiré de vos envies.',
-      null => messageErreurGenerique,
-    });
+    afficherMessage(
+      context,
+      envie == null ? messageErreurGenerique : messageEnvie(envie: envie),
+    );
   }
 
   /// Sur la carte, de près, ce lieu en avant dans la liste entrouverte.

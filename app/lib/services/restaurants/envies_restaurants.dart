@@ -38,3 +38,8 @@ class EnviesRestaurants {
     }
   }
 }
+
+/// Ce qu'on dit quand un lieu entre dans mes envies ou en sort : la même
+/// phrase partout (fiche d'un restaurant, carte).
+String messageEnvie({required bool envie}) =>
+    envie ? 'Ajouté à vos envies.' : 'Retiré de vos envies.';

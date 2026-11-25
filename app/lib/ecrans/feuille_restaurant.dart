@@ -190,10 +190,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
         _restaurantId = id;
         _estEnvie = envie;
       });
-      afficherMessage(
-        context,
-        envie ? 'Gardée dans vos envies.' : 'Retirée de vos envies.',
-      );
+      afficherMessage(context, messageEnvie(envie: envie));
     } catch (e) {
       debugPrint('FicheRestaurant: envie : $e');
       if (mounted) afficherMessage(context, messageErreurGenerique);
