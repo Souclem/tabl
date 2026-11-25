@@ -96,7 +96,12 @@ interdite aussi.
 - **Stockage** : une policy de lecture qui suit un chemin stocké en base exige
   `(storage.foldername(name))[1]` = l'auteur de la ligne (exception `demo/`).
 - **`peut_voir_souvenir()` est la source unique** de la visibilité d'un
-  moment.
+  moment. Une fonction qui lit beaucoup de moments (`fil_du_reseau`,
+  `lieux_carte`) choisit d'abord ses candidats dans un CTE `materialized`
+  (mon réseau, ce qui m'est adressé), puis appelle `peut_voir_souvenir`
+  sur eux seuls : le planificateur la croit bon marché et l'appelait sur
+  toute la table (3,6 s au lieu de 30 ms). Mesurer avec `explain analyze`
+  avant de pousser.
 - **Seul un lieu ouvert au public a une position.** Chez moi, chez
   quelqu'un, ailleurs = lieu personnel (`restaurants.prive` + `genre`,
   contrainte `lieu_personnel_sans_adresse`). Jamais la position du

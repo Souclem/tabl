@@ -44,9 +44,10 @@ Future<Set<String>> _lireSuivis(SupabaseClient client, String monId) async {
 /// réseau » : les miens, ceux des personnes que je suis ([suivis]), et
 /// ceux qui m'ont été adressés nommément ou via une Table
 /// ("Seulement…"). La RLS laisse aussi lire les posts de tous les profils
-/// publics : sans ce filtre, ceux d'inconnus apparaîtraient. Partagée
-/// par le Feed et la carte, pour qu'ils montrent exactement le même
-/// réseau.
+/// publics : sans ce filtre, ceux d'inconnus apparaîtraient. Sert aux
+/// moments d'un restaurant et aux moments partagés avec quelqu'un ; le
+/// Feed, lui, est choisi par la base (`fil_du_reseau`), qui applique la
+/// même règle sans examiner les « Seulement… » des autres.
 String conditionSouvenirsDuReseau(String monId, Set<String> suivis) {
   final auteurs = [monId, ...suivis];
   return 'auteur_id.in.(${auteurs.join(',')}),visibilite.eq.seulement';

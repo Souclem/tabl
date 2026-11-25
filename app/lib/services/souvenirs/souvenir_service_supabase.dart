@@ -434,34 +434,15 @@ class SouvenirServiceSupabase implements SouvenirService {
     final presentsFiltres = avecPresent == null
         ? ''
         : ', souvenirs_amis_tagues!inner(profil_id)';
-    var requete = _client
-        .from('souvenirs')
-        .select(
-          'id, auteur_id, photo_url, legende, emotion, moment, date_visite, '
-          'cree_le, impressions, notes, visibilite, restaurant_id, '
-          'est_souvenir, jour_connu, '
-          'restaurants($colonnesLieu), '
-          'recettes(texte, photo_url), '
-          'souvenirs_photos(rang, chemin), '
-          'profils!souvenirs_auteur_id_fkey(pseudo, photo_url)'
-          '$presentsFiltres',
-        )
-        .eq('statut', 'publie');
-    if (sansSouvenirs) requete = requete.eq('est_souvenir', false);
-    if (id != null) requete = requete.eq('id', id);
-    if (restaurantId != null) {
-      requete = requete.eq('restaurant_id', restaurantId);
-    }
-    if (avecPresent != null) {
-      requete = requete.eq('souvenirs_amis_tagues.profil_id', avecPresent);
-    }
-    if (auteurId != null) {
-      requete = requete.eq('auteur_id', auteurId);
-    } else if (id == null) {
-      requete = requete.or(
-        conditionSouvenirsDuReseau(_monId, await futurSuivis),
-      );
-    }
+    final colonnes =
+        'id, auteur_id, photo_url, legende, emotion, moment, date_visite, '
+        'cree_le, impressions, notes, visibilite, restaurant_id, '
+        'est_souvenir, jour_connu, '
+        'restaurants($colonnesLieu), '
+        'recettes(texte, photo_url), '
+        'souvenirs_photos(rang, chemin), '
+        'profils!souvenirs_auteur_id_fkey(pseudo, photo_url)'
+        '$presentsFiltres';
     // Les derniers publiés seulement : au-delà, les requêtes groupées qui
     // suivent (réactions, commentaires...) dépasseraient la longueur
     // d'adresse acceptée par l'API. Le chargement au fil du défilement
@@ -469,9 +450,46 @@ class SouvenirServiceSupabase implements SouvenirService {
     // repas : un moment qui vient d'être publié est toujours chargé (en
     // haut du Fil), même fait de photos anciennes ; le profil le range
     // ensuite au mois du repas.
-    final lignes = await requete
-        .order('cree_le', ascending: false)
-        .limit(nombreMaxSouvenirsCharges);
+    final List<Map<String, dynamic>> lignes;
+    if (sansSouvenirs &&
+        auteurId == null &&
+        id == null &&
+        restaurantId == null &&
+        avecPresent == null) {
+      // Le Feed : mon réseau, choisi par la base (`fil_du_reseau`), qui
+      // n'examine que les moments qui peuvent m'être destinés, et sans
+      // attendre la liste de mes suivis.
+      lignes = await _client
+          .rpc<List<dynamic>>(
+            'fil_du_reseau',
+            params: {'p_limite': nombreMaxSouvenirsCharges},
+          )
+          .select(colonnes)
+          .order('cree_le', ascending: false);
+    } else {
+      var requete = _client
+          .from('souvenirs')
+          .select(colonnes)
+          .eq('statut', 'publie');
+      if (sansSouvenirs) requete = requete.eq('est_souvenir', false);
+      if (id != null) requete = requete.eq('id', id);
+      if (restaurantId != null) {
+        requete = requete.eq('restaurant_id', restaurantId);
+      }
+      if (avecPresent != null) {
+        requete = requete.eq('souvenirs_amis_tagues.profil_id', avecPresent);
+      }
+      if (auteurId != null) {
+        requete = requete.eq('auteur_id', auteurId);
+      } else if (id == null) {
+        requete = requete.or(
+          conditionSouvenirsDuReseau(_monId, await futurSuivis),
+        );
+      }
+      lignes = await requete
+          .order('cree_le', ascending: false)
+          .limit(nombreMaxSouvenirsCharges);
+    }
 
     final ids = lignes.map((l) => l['id'] as String).toList();
     // Les photos après la principale, dans leur ordre.
