@@ -85,11 +85,13 @@
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
+	<!-- Portrait seulement sur iPhone : l'app n'est dessinée qu'en
+	     portrait. En paysage, tout s'étirait, et l'aperçu du sélecteur
+	     d'apps (pris en paysage) restait écrasé. L'iPad garde les quatre :
+	     le multitâche les exige. -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
