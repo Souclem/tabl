@@ -85,7 +85,7 @@ class _EcranAideState extends State<EcranAide> {
       debugPrint('EcranAide: $e');
       if (!mounted) return;
       setState(() => _envoi = false);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 

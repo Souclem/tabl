@@ -207,7 +207,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       debugPrint('ContenuProfil: style de couverture : $e');
       if (!mounted) return;
       setState(() => styleCouverture = avant);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 

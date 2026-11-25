@@ -50,10 +50,10 @@ class _EcranChoixPseudoState extends State<EcranChoixPseudo> {
       ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
     } on ErreurAuth catch (e) {
       if (!mounted) return;
-      afficherMessage(context, e.message);
+      afficherErreur(context, e.message);
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _enCours = false);
     }

@@ -18,10 +18,10 @@ Future<ResultatConnexionOAuth?> tenterConnexionOAuth(
   try {
     return await connexion();
   } on ErreurAuth catch (e) {
-    if (context.mounted) afficherMessage(context, e.message);
+    if (context.mounted) afficherErreur(context, e.message);
     return null;
   } catch (_) {
-    if (context.mounted) afficherMessage(context, messageErreurGenerique);
+    if (context.mounted) afficherErreur(context);
     return null;
   }
 }

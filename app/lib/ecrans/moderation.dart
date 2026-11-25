@@ -40,7 +40,7 @@ Future<void> signalerContenu(
     );
   } catch (e) {
     debugPrint('Signaler : $e');
-    if (context.mounted) afficherMessage(context, messageErreurGenerique);
+    if (context.mounted) afficherErreur(context);
     return;
   }
   if (context.mounted) afficherMessage(context, 'Merci, l’équipe va regarder.');
@@ -68,7 +68,7 @@ Future<bool> bloquerCompte(
     await abonnements.bloquer(profilId);
   } catch (e) {
     debugPrint('Bloquer : $e');
-    if (context.mounted) afficherMessage(context, messageErreurGenerique);
+    if (context.mounted) afficherErreur(context);
     return false;
   }
   if (context.mounted) afficherMessage(context, 'Compte bloqué.');
@@ -95,7 +95,7 @@ Future<bool> debloquerCompte(
     await abonnements.debloquer(profilId);
   } catch (e) {
     debugPrint('Débloquer : $e');
-    if (context.mounted) afficherMessage(context, messageErreurGenerique);
+    if (context.mounted) afficherErreur(context);
     return false;
   }
   if (context.mounted) afficherMessage(context, 'Compte débloqué.');

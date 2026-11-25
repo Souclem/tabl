@@ -204,26 +204,14 @@ class _EcranProfilState extends State<EcranProfil>
     VoidCallback? rafraichir,
   }) async {
     if (!prive) {
-      final confirme = await showDialog<bool>(
-        context: context,
-        builder: (contexteDialogue) => AlertDialog(
-          title: const Text('Rendre votre profil public ?'),
-          content: const Text(
+      final confirme = await demanderConfirmation(
+        context,
+        titre: 'Rendre votre profil public ?',
+        texte:
             'Tous les utilisateurs de Tabl pourront voir vos moments '
             'partagés avec "Tout le monde" et vous suivre sans demande. '
             'Les demandes en attente seront acceptées.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(contexteDialogue).pop(false),
-              child: const Text('Annuler'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(contexteDialogue).pop(true),
-              child: const Text('Rendre public'),
-            ),
-          ],
-        ),
+        action: 'Rendre public',
       );
       if (confirme != true || !mounted) return;
     }
@@ -241,7 +229,7 @@ class _EcranProfilState extends State<EcranProfil>
       if (!mounted) return;
       setState(() => _profilPrive = avant);
       rafraichir?.call();
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -454,7 +442,7 @@ class _EcranProfilState extends State<EcranProfil>
     } catch (e) {
       debugPrint('EcranProfil: photo : $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -466,7 +454,7 @@ class _EcranProfilState extends State<EcranProfil>
       _revenirALAccueil();
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       setState(() => _enCours = false);
     }
   }
@@ -474,16 +462,16 @@ class _EcranProfilState extends State<EcranProfil>
   /// Après confirmation : c'est définitif. La fenêtre reste ouverte le
   /// temps de la suppression, puis on revient à l'accueil.
   Future<void> _supprimerCompte() async {
-    final supprime = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
+    final supprime = await ouvrirDialogue<bool>(
+      context,
+      fermable: false,
       builder: (_) => _ConfirmationSuppressionCompte(
         supprimer: widget.authService.supprimerCompte,
       ),
     );
     if (supprime == null || !mounted) return;
     if (!supprime) {
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       return;
     }
     // Le message suit sur l'accueil : il appartient à l'app, pas à cet
@@ -726,39 +714,25 @@ class _ConfirmationSuppressionCompteState
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return AlertDialog(
-      backgroundColor: c.plein,
-      title: const Text('Supprimer votre compte ?'),
-      content: const Text(
-        'Vos souvenirs, vos moments et leurs photos, vos abonnés, vos '
-        'abonnements, vos commentaires et vos réactions disparaîtront '
-        'avec lui. C\'est définitif.',
-      ),
-      actions: _enCours
-          ? [
-              Padding(
-                padding: const EdgeInsets.all(TablTokens.espaceS),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: c.erreur,
-                  ),
-                ),
-              ),
-            ]
-          : [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Annuler'),
-              ),
-              TextButton(
-                onPressed: _supprimer,
-                child: Text('Supprimer', style: TextStyle(color: c.erreur)),
-              ),
-            ],
+    return TablDialogue(
+      titre: 'Supprimer votre compte ?',
+      texte:
+          'Vos souvenirs, vos moments et leurs photos, vos abonnés, vos '
+          'abonnements, vos commentaires et vos réactions disparaîtront '
+          'avec lui. C\'est définitif.',
+      enCours: _enCours,
+      actions: [
+        (
+          libelle: 'Supprimer',
+          onPresse: _supprimer,
+          style: StyleAction.destructive,
+        ),
+        (
+          libelle: 'Annuler',
+          onPresse: () => Navigator.of(context).pop(),
+          style: StyleAction.refus,
+        ),
+      ],
     );
   }
 }

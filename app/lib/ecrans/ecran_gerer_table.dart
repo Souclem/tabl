@@ -46,7 +46,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
       await _rafraichir();
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _renommageEnCours = false);
     }
@@ -69,7 +69,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
       await _rafraichir();
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -85,7 +85,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
       await _rafraichir();
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -104,7 +104,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -123,7 +123,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -132,26 +132,14 @@ class _EcranGererTableState extends State<EcranGererTable> {
     required String message,
     required String libelleAction,
   }) async {
-    final c = TablCouleurs.of(context);
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: c.plein,
-        title: Text(titre, style: c.titreFeuille),
-        content: Text(message, style: c.corps),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(libelleAction, style: TextStyle(color: c.erreur)),
-          ),
-        ],
-      ),
+    final confirme = await demanderConfirmation(
+      context,
+      titre: titre,
+      texte: message,
+      action: libelleAction,
+      destructive: true,
     );
-    return confirme ?? false;
+    return confirme;
   }
 
   @override

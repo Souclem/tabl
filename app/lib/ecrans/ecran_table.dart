@@ -115,8 +115,8 @@ class _EcranTableState extends State<EcranTable> {
   }
 
   Future<void> _proposer() async {
-    final saisie = await showDialog<({String nom, String ville})>(
-      context: context,
+    final saisie = await ouvrirDialogue<({String nom, String ville})>(
+      context,
       builder: (_) => const _DialogueProposerRestaurant(),
     );
     if (saisie == null) return;
@@ -531,11 +531,9 @@ class _DialogueProposerRestaurantState
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return AlertDialog(
-      backgroundColor: c.plein,
-      title: Text('Proposer un restaurant', style: c.titreFeuille),
-      content: Column(
+    return TablDialogue(
+      titre: 'Proposer un restaurant',
+      contenu: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TablChampTexte(
@@ -556,21 +554,19 @@ class _DialogueProposerRestaurantState
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          onPressed: _peutValider
+        (
+          libelle: 'Proposer',
+          onPresse: _peutValider
               ? () => Navigator.of(
                   context,
                 ).pop((nom: _nom.text.trim(), ville: _ville.text.trim()))
               : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: c.accent,
-            foregroundColor: c.surAccent,
-          ),
-          child: const Text('Proposer'),
+          style: StyleAction.principale,
+        ),
+        (
+          libelle: 'Annuler',
+          onPresse: () => Navigator.of(context).pop(),
+          style: StyleAction.refus,
         ),
       ],
     );

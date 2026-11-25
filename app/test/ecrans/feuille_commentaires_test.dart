@@ -348,7 +348,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ses réponses partiront avec lui.'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Supprimer'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TablDialogue),
+        matching: find.text('Supprimer'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('À moi'), findsNothing);

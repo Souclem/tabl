@@ -125,7 +125,7 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
       await ajouterPhotos(await widget.choisirPhotos(placesRestantes));
     } catch (e) {
       debugPrint('EcranAjouterSouvenir: photos : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     }
   }
 
@@ -171,7 +171,7 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
     final legende = _legende.text.trim();
     final erreurLegende = ValidationSouvenir.legende(legende);
     if (erreurLegende != null) {
-      afficherMessage(context, erreurLegende);
+      afficherErreur(context, erreurLegende);
       return;
     }
 
@@ -203,7 +203,7 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
     } catch (e) {
       debugPrint('EcranAjouterSouvenir: $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _enCours = false);
     }

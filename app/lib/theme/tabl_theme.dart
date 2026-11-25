@@ -291,20 +291,6 @@ abstract final class TablTheme {
         ),
         textStyle: c.corps,
       ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: c.texte,
-        contentTextStyle: c.corps.copyWith(color: c.surTexte),
-        actionTextColor: c.estSombre ? c.accent : c.teinte.nuitTexte,
-        elevation: 0,
-        insetPadding: const EdgeInsets.fromLTRB(
-          TablTokens.espaceM,
-          0,
-          TablTokens.espaceM,
-          TablTokens.espaceM,
-        ),
-        shape: RoundedRectangleBorder(borderRadius: arrondiM),
-      ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: c.texte,

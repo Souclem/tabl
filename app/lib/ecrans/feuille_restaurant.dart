@@ -193,7 +193,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
       afficherMessage(context, messageEnvie(envie: envie));
     } catch (e) {
       debugPrint('FicheRestaurant: envie : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     } finally {
       if (mounted) setState(() => _envieEnCours = false);
     }
@@ -276,7 +276,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
       );
     } catch (e) {
       debugPrint('FicheRestaurant: proposer : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     }
   }
 

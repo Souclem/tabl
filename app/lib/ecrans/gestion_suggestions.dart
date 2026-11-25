@@ -52,7 +52,7 @@ mixin GestionSuggestions<T extends StatefulWidget> on State<T> {
     } catch (e) {
       debugPrint('Suggestions: suivi : $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _suggestionsEnCours.remove(s.id));
     }
@@ -86,7 +86,7 @@ mixin GestionSuggestions<T extends StatefulWidget> on State<T> {
       debugPrint('Suggestions: écarter : $e');
       if (!mounted) return;
       setState(() => suggestions = avant);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 

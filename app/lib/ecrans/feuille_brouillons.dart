@@ -58,31 +58,19 @@ class _FeuilleBrouillonsState extends State<_FeuilleBrouillons> {
 
   Future<void> _supprimer(String id) async {
     final brouillon = _liste.firstWhere((b) => b.id == id);
-    final c = TablCouleurs.of(context);
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.plein,
-        title: const Text('Supprimer ce brouillon ?'),
-        content: Text(detailSuppressionBrouillon(brouillon)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(true),
-            child: Text('Supprimer', style: TextStyle(color: c.erreur)),
-          ),
-        ],
-      ),
+    final confirme = await demanderConfirmation(
+      context,
+      titre: 'Supprimer ce brouillon ?',
+      texte: detailSuppressionBrouillon(brouillon),
+      action: 'Supprimer',
+      destructive: true,
     );
     if (confirme != true || !mounted) return;
     try {
       await widget.brouillons.supprimerBrouillon(id);
     } catch (e) {
       debugPrint('FeuilleBrouillons: suppression : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
       return;
     }
     if (mounted) setState(() => _liste.removeWhere((b) => b.id == id));

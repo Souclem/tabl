@@ -144,7 +144,11 @@ Avant d'en écrire une, regarder `app/lib/widgets/` :
 - `TablFeuilleMenu.ouvrir(…)` (une feuille d'options, rend la valeur
   choisie), `TablLigneFeuille` (une ligne : rond, libellé, détail, et à
   droite un chevron ou un interrupteur), `TablPoigneeFeuille` ;
-- `TablEtatVide` (rien à montrer : une phrase, un geste).
+- `TablEtatVide` (rien à montrer : une phrase, un geste) ;
+- `afficherMessage` / `afficherErreur` (une capsule d'encre en haut de
+  l'écran, ivoire la nuit), `demanderConfirmation` et `TablDialogue` (une
+  carte pleine, les actions l'une sous l'autre, l'action détruisante en
+  `erreur`, le refus en dernier) : tout dans `widgets/messages.dart`.
 
 ## 7. Icônes, photos, mouvement
 

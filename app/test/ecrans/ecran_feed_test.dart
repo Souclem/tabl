@@ -696,7 +696,12 @@ void main() {
     await tester.tap(find.text('Bloquer martin'));
     await tester.pumpAndSettle();
     expect(find.text('Bloquer martin ?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Bloquer'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TablDialogue),
+        matching: find.text('Bloquer'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(abonnements.bloques, ['martin-id']);

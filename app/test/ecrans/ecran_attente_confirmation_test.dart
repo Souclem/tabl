@@ -23,7 +23,7 @@ class _FauxAuthService extends AuthServiceSimule {
   }) async {
     _appels++;
     if (_appels <= echecsAvantSucces) {
-      throw const ErreurAuth("Confirme d'abord ton adresse e-mail.");
+      throw const ErreurAuth("Confirmez d'abord votre adresse e-mail.");
     }
     return const Utilisateur(
       id: '1',

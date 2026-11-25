@@ -118,7 +118,7 @@ class _EcranCreerInstantState extends State<EcranCreerInstant> {
       Navigator.of(context).pop(false);
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       setState(() => _enCours = false);
     }
   }

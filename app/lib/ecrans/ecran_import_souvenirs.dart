@@ -93,7 +93,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
       debugPrint('EcranImportSouvenirs: photos : $e');
       if (!mounted) return;
       setState(() => _etape = _Etape.accueil);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       return;
     }
     if (!mounted) return;
@@ -312,25 +312,14 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
   /// abandonné — on le dit avant.
   Future<void> _quitter() async {
     if (_etape == _Etape.revue && _resteAVerifier) {
-      final quitter = await showDialog<bool>(
-        context: context,
-        builder: (contexte) => AlertDialog(
-          title: const Text('Quitter l\'importation ?'),
-          content: const Text(
+      final quitter = await demanderConfirmation(
+        context,
+        titre: 'Quitter l\'importation ?',
+        texte:
             'Vos souvenirs ajoutés sont conservés ; les autres repas seront '
             'abandonnés.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(contexte).pop(false),
-              child: const Text('Continuer la revue'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(contexte).pop(true),
-              child: const Text('Quitter'),
-            ),
-          ],
-        ),
+        action: 'Quitter',
+        annuler: 'Continuer la revue',
       );
       if (quitter != true || !mounted) return;
     }

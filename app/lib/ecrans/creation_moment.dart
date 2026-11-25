@@ -87,7 +87,7 @@ mixin EditionPhotos<T extends StatefulWidget> on State<T> {
       });
     } catch (e) {
       debugPrint('EditionPhotos: $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     }
   }
 

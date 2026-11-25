@@ -143,7 +143,7 @@ class _FeuilleNouvelleListeState extends State<_FeuilleNouvelleListe> {
       if (mounted) Navigator.of(context).pop(liste);
     } catch (e) {
       debugPrint('NouvelleListe: $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     }
   }
 

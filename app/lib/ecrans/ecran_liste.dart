@@ -100,7 +100,7 @@ class _EcranListeState extends State<EcranListe> {
       });
     } catch (e) {
       debugPrint('EcranListe: modifier : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     } finally {
       if (mounted) setState(() => _enCours = false);
     }
@@ -130,25 +130,12 @@ class _EcranListeState extends State<EcranListe> {
 
   Future<void> _supprimer() async {
     final liste = _liste!;
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (contexte) => AlertDialog(
-        title: Text('Supprimer « ${liste.nom} » ?'),
-        content: const Text('Les restaurants restent sur votre profil.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexte).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(contexte).pop(true),
-            child: Text(
-              'Supprimer',
-              style: TextStyle(color: TablCouleurs.of(contexte).erreur),
-            ),
-          ),
-        ],
-      ),
+    final confirme = await demanderConfirmation(
+      context,
+      titre: 'Supprimer « ${liste.nom} » ?',
+      texte: 'Les restaurants restent sur votre profil.',
+      action: 'Supprimer',
+      destructive: true,
     );
     if (confirme != true || !mounted) return;
     try {
@@ -156,7 +143,7 @@ class _EcranListeState extends State<EcranListe> {
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       debugPrint('EcranListe: supprimer : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     }
   }
 
@@ -173,7 +160,7 @@ class _EcranListeState extends State<EcranListe> {
       debugPrint('EcranListe: enregistrer : $e');
       if (!mounted) return;
       setState(() => _liste = liste);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 

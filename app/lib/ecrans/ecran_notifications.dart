@@ -116,7 +116,7 @@ class _EcranNotificationsState extends State<EcranNotifications>
       debugPrint('EcranNotifications: réponse : $e');
       if (!mounted) return;
       setState(() => _repondues.remove(id));
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -199,7 +199,7 @@ class _EcranNotificationsState extends State<EcranNotifications>
       );
     } catch (e) {
       debugPrint('EcranNotifications: moment : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     }
   }
 

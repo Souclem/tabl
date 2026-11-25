@@ -154,32 +154,13 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     String dateCandidateId, {
     required bool avecAbsents,
   }) async {
-    final c = TablCouleurs.of(context);
     if (avecAbsents) {
-      final confirme = await showDialog<bool>(
-        context: context,
-        builder: (_) => AlertDialog(
-          backgroundColor: c.plein,
-          title: Text('Confirmer quand même ?', style: c.titreFeuille),
-          content: Text(
+      final confirme = await demanderConfirmation(
+        context,
+        titre: 'Confirmer quand même ?',
+        texte:
             'Certains participants ne pourront pas être présents ce jour-là.',
-            style: c.corps,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              style: FilledButton.styleFrom(
-                backgroundColor: c.accent,
-                foregroundColor: c.surAccent,
-              ),
-              child: const Text('Confirmer quand même'),
-            ),
-          ],
-        ),
+        action: 'Confirmer quand même',
       );
       if (confirme != true) return;
     }
@@ -234,30 +215,14 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     required String message,
     required String libelleAction,
   }) async {
-    final c = TablCouleurs.of(context);
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: c.plein,
-        title: Text(titre, style: c.titreFeuille),
-        content: Text(message, style: c.corps),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Retour'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: c.accent,
-              foregroundColor: c.surAccent,
-            ),
-            child: Text(libelleAction),
-          ),
-        ],
-      ),
+    final confirme = await demanderConfirmation(
+      context,
+      titre: titre,
+      texte: message,
+      action: libelleAction,
+      annuler: 'Retour',
     );
-    return confirme ?? false;
+    return confirme;
   }
 
   void _ouvrirOrganisation() {

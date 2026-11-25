@@ -10,14 +10,14 @@ void main() {
       );
       expect(
         messageErreurAuth(code: 'weak_password', message: ''),
-        'Mot de passe trop simple : choisis-en un plus long.',
+        'Mot de passe trop simple : choisissez-en un plus long.',
       );
     });
 
     test("un e-mail de confirmation refusé n'est pas montré en anglais", () {
       const attendu =
           "Impossible d'envoyer l'e-mail de confirmation pour l'instant. "
-          'Réessaie plus tard, ou continue avec Google.';
+          'Réessayez plus tard, ou continuez avec Google.';
       expect(
         messageErreurAuth(
           code: 'email_address_not_authorized',
@@ -26,10 +26,7 @@ void main() {
         ),
         attendu,
       );
-      expect(
-        messageErreurAuth(message: 'email rate limit exceeded'),
-        attendu,
-      );
+      expect(messageErreurAuth(message: 'email rate limit exceeded'), attendu);
       expect(
         messageErreurAuth(
           code: 'unexpected_failure',
@@ -46,7 +43,7 @@ void main() {
       );
       expect(
         messageErreurAuth(message: 'Email not confirmed'),
-        startsWith("Confirme d'abord ton adresse e-mail"),
+        startsWith("Confirmez d'abord votre adresse e-mail"),
       );
       expect(
         messageErreurAuth(message: 'User already registered'),
@@ -57,7 +54,7 @@ void main() {
     test("un refus inconnu reste en français, jamais l'anglais brut", () {
       expect(
         messageErreurAuth(code: 'unexpected_failure', message: 'Boom'),
-        'Connexion impossible pour le moment. Réessaie.',
+        'Connexion impossible pour le moment. Réessayez.',
       );
     });
   });

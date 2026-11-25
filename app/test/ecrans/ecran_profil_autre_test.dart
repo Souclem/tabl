@@ -401,7 +401,12 @@ void main() {
     await tester.tap(find.text('Bloquer'));
     await tester.pumpAndSettle();
     expect(find.text('Bloquer emma ?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Bloquer'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TablDialogue),
+        matching: find.text('Bloquer'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(abonnements.bloques, ['emma-id']);
@@ -426,7 +431,12 @@ void main() {
     await tester.tap(find.widgetWithText(OutlinedButton, 'Débloquer'));
     await tester.pumpAndSettle();
     expect(find.text('Débloquer emma ?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Débloquer'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TablDialogue),
+        matching: find.text('Débloquer'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(abonnements.debloques, ['emma-id']);

@@ -210,27 +210,14 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
   });
 
   Future<void> _nePlusSuivre(ProfilVisite profil) async {
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        title: Text('Ne plus suivre ${profil.pseudo} ?'),
-        content: profil.estPrive
-            ? const Text(
-                'Son profil est privé : vous ne verrez plus ses moments, '
-                'sauf en renvoyant une demande.',
-              )
-            : null,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(true),
-            child: const Text('Ne plus suivre'),
-          ),
-        ],
-      ),
+    final confirme = await demanderConfirmation(
+      context,
+      titre: 'Ne plus suivre ${profil.pseudo} ?',
+      texte: profil.estPrive
+          ? 'Son profil est privé : vous ne verrez plus ses moments, '
+                'sauf en renvoyant une demande.'
+          : null,
+      action: 'Ne plus suivre',
     );
     if (confirme != true) return;
     await _agir(() async {
@@ -247,7 +234,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
       await action();
     } catch (e) {
       debugPrint('EcranProfilAutre: $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     } finally {
       if (mounted) setState(() => _actionEnCours = false);
     }

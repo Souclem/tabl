@@ -143,7 +143,7 @@ class ParcoursCreation {
       // Sans savoir combien il y a de brouillons, pas de nouveau moment :
       // ce serait peut-être le quatrième.
       debugPrint('ParcoursCreation: brouillons : $e');
-      if (context.mounted) afficherMessage(context, messageErreurGenerique);
+      if (context.mounted) afficherErreur(context);
       _terminer(null);
       return;
     }

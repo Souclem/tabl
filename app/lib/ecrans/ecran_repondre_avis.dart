@@ -62,7 +62,7 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
       debugPrint('EcranRepondreAvis: $e');
       if (!mounted) return;
       setState(() => _enCours = false);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 

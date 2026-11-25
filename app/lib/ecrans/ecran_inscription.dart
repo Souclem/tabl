@@ -93,13 +93,13 @@ class _EcranInscriptionState extends State<EcranInscription> {
       }
     } on ErreurAuth catch (e) {
       if (!mounted) return;
-      afficherMessage(context, e.message);
+      afficherErreur(context, e.message);
     } catch (_) {
       // Réseau, serveur... : pas une ErreurAuth, mais l'utilisateur doit
       // quand même être prévenu plutôt que de voir le bouton s'arrêter
       // sans explication.
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _enCours = false);
     }

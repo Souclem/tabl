@@ -58,7 +58,7 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
       if (!mounted) return;
       // Sans ça, la liste resterait sur son chargement pour toujours.
       setState(() => commentaires ??= const []);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -95,7 +95,7 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
       if (!mounted) return;
       // Le texte reste dans le champ : rien n'est perdu.
       setState(() => envoiCommentaire = false);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       return;
     }
     if (!mounted) return;
@@ -118,7 +118,7 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
       debugPrint('Commentaires: j\'aime : $e');
       if (!mounted) return;
       _modifier((l) => apresJaimeCommentaire(l, c.id, aimer: !aimer));
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -147,31 +147,19 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
       if (!mounted) return;
       setState(() => commentaires = avant);
       commentairesCharges(avant);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
   Future<bool> _confirmerSuppression() async {
-    final c = TablCouleurs.of(context);
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.plein,
-        title: const Text('Supprimer ce commentaire ?'),
-        content: const Text('Ses réponses partiront avec lui.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(true),
-            child: Text('Supprimer', style: TextStyle(color: c.erreur)),
-          ),
-        ],
-      ),
+    final confirme = await demanderConfirmation(
+      context,
+      titre: 'Supprimer ce commentaire ?',
+      texte: 'Ses réponses partiront avec lui.',
+      action: 'Supprimer',
+      destructive: true,
     );
-    return confirme ?? false;
+    return confirme;
   }
 
   void _modifier(List<Commentaire> Function(List<Commentaire>) changement) {

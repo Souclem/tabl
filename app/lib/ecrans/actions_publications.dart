@@ -117,7 +117,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       // affiché quelque chose qui n'a pas vraiment été enregistré.
       if (mounted) {
         remplacer(souvenir);
-        afficherMessage(context, messageErreurGenerique);
+        afficherErreur(context);
       }
       return false;
     }
@@ -137,7 +137,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     } catch (_) {
       if (mounted) {
         _marquerEnvie(restaurantId, !envie);
-        afficherMessage(context, messageErreurGenerique);
+        afficherErreur(context);
       }
       return false;
     }
@@ -389,7 +389,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       actuelle = await souvenirService.audienceActuelle(souvenir.id);
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       return;
     }
     if (!mounted) return;
@@ -417,7 +417,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       recharger();
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -426,35 +426,21 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   Future<void> retirerMonNom(SouvenirFeed souvenir) async {
     final restaurantId = souvenir.restaurantId;
     if (restaurantId == null) return;
-    final c = TablCouleurs.of(context);
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.plein,
-        title: const Text('Retirer votre nom ?'),
-        content: Text(
+    final confirme = await demanderConfirmation(
+      context,
+      titre: 'Retirer votre nom ?',
+      texte:
           'Le lieu ne dira plus « Chez ${souvenir.hotePseudo ?? 'vous'} » '
           'mais « Chez quelqu\'un », sur ce moment et sur ceux publiés au '
           'même endroit. Aucune adresse n\'est jamais enregistrée.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(true),
-            child: const Text('Retirer'),
-          ),
-        ],
-      ),
+      action: 'Retirer',
     );
     if (confirme != true || !mounted) return;
     try {
       await souvenirService.retirerMonNomDuLieu(restaurantId);
     } catch (e) {
       debugPrint('ActionsPublications: retirer mon nom : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
       return;
     }
     if (!mounted) return;
@@ -469,7 +455,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       await souvenirService.retirerMonTag(souvenir.id);
     } catch (e) {
       debugPrint('ActionsPublications: retirer mon tag : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
       return;
     }
     if (!mounted) return;
@@ -481,34 +467,21 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   /// Après confirmation : c'est définitif.
   Future<void> supprimerPublication(SouvenirFeed souvenir) async {
     final quoi = souvenir.estSouvenir ? 'ce souvenir' : 'ce moment';
-    final c = TablCouleurs.of(context);
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.plein,
-        title: Text('Supprimer $quoi ?'),
-        content: const Text(
+    final confirme = await demanderConfirmation(
+      context,
+      titre: 'Supprimer $quoi ?',
+      texte:
           'Il disparaîtra de votre profil, avec ses photos, ses réactions '
           'et ses commentaires. C\'est définitif.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(true),
-            child: Text('Supprimer', style: TextStyle(color: c.erreur)),
-          ),
-        ],
-      ),
+      action: 'Supprimer',
+      destructive: true,
     );
     if (confirme != true || !mounted) return;
     try {
       await souvenirService.supprimer(souvenir.id);
     } catch (e) {
       debugPrint('ActionsPublications: suppression : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
       return;
     }
     if (!mounted) return;

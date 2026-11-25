@@ -17,7 +17,7 @@ class _FauxAuthService extends AuthServiceSimule {
   Future<Utilisateur> connexion({
     required String email,
     required String motDePasse,
-  }) => throw const ErreurAuth("Confirme d'abord ton adresse e-mail.");
+  }) => throw const ErreurAuth("Confirmez d'abord votre adresse e-mail.");
 
   @override
   Future<ResultatInscription> inscription({

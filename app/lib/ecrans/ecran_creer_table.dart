@@ -69,7 +69,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       setState(() => _enCours = false);
     }
   }

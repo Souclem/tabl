@@ -100,7 +100,7 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
       debugPrint('FeuilleDemanderAvis: $e');
       if (!mounted) return;
       setState(() => _enCours = false);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 

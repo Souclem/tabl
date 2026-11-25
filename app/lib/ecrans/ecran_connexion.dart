@@ -62,13 +62,13 @@ class _EcranConnexionState extends State<EcranConnexion> {
       ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
     } on ErreurAuth catch (e) {
       if (!mounted) return;
-      afficherMessage(context, e.message);
+      afficherErreur(context, e.message);
     } catch (_) {
       // Réseau, serveur... : pas une ErreurAuth, mais l'utilisateur doit
       // quand même être prévenu plutôt que de voir le bouton s'arrêter
       // sans explication.
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _enCours = false);
     }
@@ -104,7 +104,7 @@ class _EcranConnexionState extends State<EcranConnexion> {
       case ProfilAConfigurer():
         afficherMessage(
           context,
-          "Aucun compte Tabl n'est associé à ce compte. Crée d'abord un "
+          "Aucun compte Tabl n'est associé à ce compte. Créez d'abord un "
           'compte.',
         );
         Navigator.of(

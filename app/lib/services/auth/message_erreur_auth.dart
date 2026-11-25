@@ -12,7 +12,7 @@ String messageErreurAuth({String? code, required String message}) {
     return 'E-mail ou mot de passe incorrect.';
   }
   if (est('email_not_confirmed', 'email not confirmed')) {
-    return "Confirme d'abord ton adresse e-mail : le lien est dans ta "
+    return "Confirmez d'abord votre adresse e-mail : le lien est dans votre "
         'boîte mail.';
   }
   if (est('user_already_exists', 'already registered') ||
@@ -23,7 +23,7 @@ String messageErreurAuth({String? code, required String message}) {
     return "Cette adresse e-mail n'est pas valide.";
   }
   if (est('weak_password', 'password should')) {
-    return 'Mot de passe trop simple : choisis-en un plus long.';
+    return 'Mot de passe trop simple : choisissez-en un plus long.';
   }
   // L'envoi de l'e-mail de confirmation est refusé : adresse non
   // autorisée par le service d'envoi, trop d'e-mails récents, ou envoi
@@ -33,13 +33,13 @@ String messageErreurAuth({String? code, required String message}) {
       est('over_email_send_rate_limit', 'email rate limit') ||
       m.contains('error sending')) {
     return "Impossible d'envoyer l'e-mail de confirmation pour l'instant. "
-        'Réessaie plus tard, ou continue avec Google.';
+        'Réessayez plus tard, ou continuez avec Google.';
   }
   if (est('over_request_rate_limit', 'rate limit')) {
-    return 'Trop de tentatives récentes. Réessaie dans quelques minutes.';
+    return 'Trop de tentatives récentes. Réessayez dans quelques minutes.';
   }
   if (est('signup_disabled', 'signups not allowed')) {
     return "Les inscriptions sont fermées pour l'instant.";
   }
-  return 'Connexion impossible pour le moment. Réessaie.';
+  return 'Connexion impossible pour le moment. Réessayez.';
 }

@@ -37,7 +37,7 @@ class EcranChoixSouvenir extends StatelessWidget {
       photos = await lirePhotos(await choisirPhotos(nombreMaxPhotosSouvenir));
     } catch (e) {
       debugPrint('EcranChoixSouvenir: photos : $e');
-      if (context.mounted) afficherMessage(context, messageErreurGenerique);
+      if (context.mounted) afficherErreur(context);
       return;
     }
     // Sélecteur fermé sans rien choisir : on reste ici.

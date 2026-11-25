@@ -234,7 +234,7 @@ class _EcranCarteState extends State<EcranCarte> {
   /// Si la base refuse les lieux, on le dit.
   Future<void> _direSiEchec(Future<bool> chargement) async {
     if (!await chargement && mounted) {
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -410,10 +410,11 @@ class _EcranCarteState extends State<EcranCarte> {
   Future<void> _basculerEnvie(LieuCarte lieu) async {
     final envie = await _explo.basculerEnvie(lieu);
     if (!mounted) return;
-    afficherMessage(
-      context,
-      envie == null ? messageErreurGenerique : messageEnvie(envie: envie),
-    );
+    if (envie == null) {
+      afficherErreur(context);
+    } else {
+      afficherMessage(context, messageEnvie(envie: envie));
+    }
   }
 
   /// Sur la carte, de près, ce lieu en avant dans la liste entrouverte.

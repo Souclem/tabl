@@ -167,7 +167,7 @@ class _EcranCameraState extends State<EcranCamera>
       _enAttente.remove(attente);
       if (mounted) {
         setState(() {});
-        _message("La photo n'a pas pu être gardée. Réessayez.");
+        afficherErreur(context, "La photo n'a pas pu être gardée. Réessayez.");
       }
       return;
     }
@@ -216,7 +216,9 @@ class _EcranCameraState extends State<EcranCamera>
       if (!mounted) return;
       _afficherCompteur();
     } catch (_) {
-      if (mounted) _message("Les photos n'ont pas pu être importées.");
+      if (mounted) {
+        afficherErreur(context, "Les photos n'ont pas pu être importées.");
+      }
     } finally {
       _importEnCours = false;
     }
@@ -247,7 +249,7 @@ class _EcranCameraState extends State<EcranCamera>
     }
     if (!mounted) return;
     if (retiree == null) {
-      _message("La photo n'a pas pu être supprimée.");
+      afficherErreur(context, "La photo n'a pas pu être supprimée.");
       return;
     }
     final reste = _session.actif?.photos.isNotEmpty ?? false;
@@ -258,13 +260,10 @@ class _EcranCameraState extends State<EcranCamera>
       }
     });
     final id = retiree.photo.id;
-    _message(
+    afficherMessage(
+      context,
       'Photo supprimée',
-      action: SnackBarAction(
-        label: 'Annuler',
-        textColor: TablCouleurs.nuit.accent,
-        onPressed: () => _restaurerPhoto(id),
-      ),
+      action: (libelle: 'Annuler', onPresse: () => _restaurerPhoto(id)),
     );
   }
 
@@ -284,7 +283,9 @@ class _EcranCameraState extends State<EcranCamera>
     }
     if (!mounted) return;
     setState(() {});
-    if (range == null) _message("Les photos n'ont pas pu être déplacées.");
+    if (range == null) {
+      afficherErreur(context, "Les photos n'ont pas pu être déplacées.");
+    }
   }
 
   Future<void> _restaurerPhoto(String photoId) async {
@@ -296,7 +297,7 @@ class _EcranCameraState extends State<EcranCamera>
     }
     if (!mounted) return;
     if (remis == null) {
-      _message("La photo n'est plus récupérable.");
+      afficherErreur(context, "La photo n'est plus récupérable.");
       return;
     }
     setState(() {});
@@ -307,23 +308,7 @@ class _EcranCameraState extends State<EcranCamera>
         ModeFlash.values[(_flash.index + 1) % ModeFlash.values.length];
     setState(() => _flash = suivant);
     await widget.camera.definirFlash(suivant);
-    if (mounted) _message('Flash ${_libelleFlash(suivant)}');
-  }
-
-  void _message(String texte, {SnackBarAction? action}) {
-    final messager = ScaffoldMessenger.of(context);
-    final bas = MediaQuery.paddingOf(context).bottom + 140;
-    messager
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(texte),
-          action: action,
-          duration: Duration(milliseconds: action == null ? 1800 : 5000),
-          behavior: SnackBarBehavior.floating,
-          margin: EdgeInsets.fromLTRB(16, 0, 16, bas),
-        ),
-      );
+    if (mounted) afficherMessage(context, 'Flash ${_libelleFlash(suivant)}');
   }
 
   @override

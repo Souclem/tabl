@@ -176,6 +176,15 @@ interdite aussi.
   (`TablNuit`). Instrument Sans ; Playfair seulement pour « Tabl. » et le
   mot d'un moment.
 
+- **Messages et confirmations : `widgets/messages.dart`, seulement.**
+  Un message furtif : `afficherMessage` (une action possible :
+  « Annuler ») ou `afficherErreur` (sans texte : l'erreur générique) —
+  une capsule en haut de l'écran, au-dessus de tout, feuille ouverte
+  comprise. Une question avant un geste : `demanderConfirmation` ; une
+  boîte avec des champs : `TablDialogue` dans `ouvrirDialogue`. Jamais
+  `SnackBar`, `ScaffoldMessenger`, `AlertDialog` ni `showDialog` ailleurs
+  (chaque écran avait le sien, dans le style de Material) :
+  `test/architecture/messages_test.dart`.
 - **Vouvoiement** partout, sauf l'onglet Bilan du profil (« tu »).
 - **Vocabulaire Instagram** : abonnés, abonnements, « Tout le monde ». Jamais
   « cercle », « amis », « connexion » dans l'interface (seuls les textes

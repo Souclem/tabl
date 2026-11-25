@@ -43,7 +43,7 @@ class AuthServiceSupabase implements AuthService {
 
     final compte = reponse.user;
     if (compte == null) {
-      throw const ErreurAuth('Connexion impossible. Réessaie.');
+      throw const ErreurAuth('Connexion impossible. Réessayez.');
     }
     return _profilDe(compte);
   }
@@ -84,7 +84,7 @@ class AuthServiceSupabase implements AuthService {
 
     final compte = reponse.user;
     if (compte == null) {
-      throw const ErreurAuth('Création du compte impossible. Réessaie.');
+      throw const ErreurAuth('Création du compte impossible. Réessayez.');
     }
     // L'adresse a déjà un compte : pour ne pas le révéler à n'importe
     // qui, Supabase répond comme à une inscription, mais sans identité
@@ -127,12 +127,12 @@ class AuthServiceSupabase implements AuthService {
       );
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) return null;
-      throw const ErreurAuth('Connexion avec Apple impossible. Réessaie.');
+      throw const ErreurAuth('Connexion avec Apple impossible. Réessayez.');
     }
 
     final identityToken = credential.identityToken;
     if (identityToken == null) {
-      throw const ErreurAuth('Connexion avec Apple impossible. Réessaie.');
+      throw const ErreurAuth('Connexion avec Apple impossible. Réessayez.');
     }
 
     final AuthResponse reponse;
@@ -148,7 +148,7 @@ class AuthServiceSupabase implements AuthService {
 
     final compte = reponse.user;
     if (compte == null) {
-      throw const ErreurAuth('Connexion avec Apple impossible. Réessaie.');
+      throw const ErreurAuth('Connexion avec Apple impossible. Réessayez.');
     }
     return _resultatConnexionOAuth(compte);
   }
@@ -166,12 +166,12 @@ class AuthServiceSupabase implements AuthService {
       compteGoogle = await googleSignIn.authenticate();
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
-      throw const ErreurAuth('Connexion avec Google impossible. Réessaie.');
+      throw const ErreurAuth('Connexion avec Google impossible. Réessayez.');
     }
 
     final idToken = compteGoogle.authentication.idToken;
     if (idToken == null) {
-      throw const ErreurAuth('Connexion avec Google impossible. Réessaie.');
+      throw const ErreurAuth('Connexion avec Google impossible. Réessayez.');
     }
 
     final AuthResponse reponse;
@@ -186,7 +186,7 @@ class AuthServiceSupabase implements AuthService {
 
     final compte = reponse.user;
     if (compte == null) {
-      throw const ErreurAuth('Connexion avec Google impossible. Réessaie.');
+      throw const ErreurAuth('Connexion avec Google impossible. Réessayez.');
     }
     return _resultatConnexionOAuth(compte);
   }

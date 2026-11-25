@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/services/services.dart';
+import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_table.dart';
 import '../services/services_simules.dart';
@@ -163,7 +164,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byType(AlertDialog),
+        find.byType(TablDialogue),
         findsOneWidget,
         reason: 'dialogue ouvert',
       );
@@ -174,12 +175,19 @@ void main() {
       await tester.enterText(find.byType(TextField).last, 'Marbella');
       await tester.pumpAndSettle();
 
-      final boutons = find.widgetWithText(FilledButton, 'Proposer');
-      expect(boutons, findsOneWidget, reason: 'bouton Proposer du dialogue');
-      final widget = tester.widget<FilledButton>(boutons);
-      expect(widget.onPressed, isNotNull, reason: 'bouton actif après saisie');
+      final dialogue = tester.widget<TablDialogue>(find.byType(TablDialogue));
+      expect(
+        dialogue.actions.first.onPresse,
+        isNotNull,
+        reason: 'bouton actif après saisie',
+      );
 
-      await tester.tap(boutons);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TablDialogue),
+          matching: find.text('Proposer'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(service.propositionsCreees, [

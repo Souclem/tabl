@@ -114,7 +114,7 @@ class _EcranAbonnesState extends State<EcranAbonnes>
       });
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _chargementDemandes = false);
     }
@@ -131,7 +131,7 @@ class _EcranAbonnesState extends State<EcranAbonnes>
     } catch (_) {
       if (!mounted) return;
       setState(() => _rechercheEnCours = false);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -192,7 +192,7 @@ class _EcranAbonnesState extends State<EcranAbonnes>
       await action();
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _idsEnCours.remove(id));
     }

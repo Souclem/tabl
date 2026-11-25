@@ -232,7 +232,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     } catch (e) {
       debugPrint('EcranFinalisation: moment à modifier : $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       Navigator.of(context).pop();
     }
   }
@@ -445,7 +445,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       setState(() => _brouillon = maj);
     } catch (e) {
       debugPrint('EcranFinalisation: photo de la recette : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     }
   }
 
@@ -665,7 +665,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     final legende = _mot.text.trim();
     final erreur = ValidationSouvenir.mot(legende);
     if (erreur != null) {
-      afficherMessage(context, erreur);
+      afficherErreur(context, erreur);
       return;
     }
 
@@ -698,7 +698,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     } catch (e) {
       debugPrint('EcranFinalisation: $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _enCours = false);
     }
@@ -712,7 +712,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     final legende = _mot.text.trim();
     final erreur = ValidationSouvenir.mot(legende);
     if (erreur != null) {
-      afficherMessage(context, erreur);
+      afficherErreur(context, erreur);
       return;
     }
 
@@ -743,7 +743,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     } catch (e) {
       debugPrint('EcranFinalisation: modification : $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       setState(() => _enCours = false);
     }
   }
@@ -756,23 +756,12 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       Navigator.of(context).pop();
       return;
     }
-    final c = TablCouleurs.of(context);
-    final abandonner = await showDialog<bool>(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.plein,
-        title: const Text('Abandonner les modifications ?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(false),
-            child: const Text('Continuer'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(true),
-            child: Text('Abandonner', style: TextStyle(color: c.erreur)),
-          ),
-        ],
-      ),
+    final abandonner = await demanderConfirmation(
+      context,
+      titre: 'Abandonner les modifications ?',
+      action: 'Abandonner',
+      annuler: 'Continuer',
+      destructive: true,
     );
     if (abandonner == true && mounted) Navigator.of(context).pop();
   }
@@ -880,7 +869,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     }
     if (!peutPublierPhotos(photos)) {
       HapticFeedback.lightImpact();
-      afficherMessage(context, libelleTropDePhotos(photos));
+      afficherErreur(context, libelleTropDePhotos(photos));
       return;
     }
     if (_emotion == null || lieu == null) {

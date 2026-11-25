@@ -84,7 +84,7 @@ mixin RechercheLieuEnDirect<T extends StatefulWidget> on State<T> {
     } catch (e) {
       debugPrint('RechercheLieuEnDirect: $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => rechercheEnCours = false);
     }
