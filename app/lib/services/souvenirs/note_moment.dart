@@ -1,3 +1,4 @@
+import 'emotion.dart';
 import 'presentation_finalisation.dart';
 
 /// Une ligne du détail de la note : « La cuisine » et ses étoiles (1 à 5).
@@ -17,18 +18,22 @@ List<LigneNote> lignesNote(Map<String, int> notes) {
   ];
 }
 
-/// La note d'un moment : la moyenne de toutes ses étoiles (catégories et
-/// plats), `null` quand rien n'est noté. Jamais moyennée entre personnes
-/// ni montrée sur la fiche du restaurant.
-double? noteDuMoment(Map<String, int> notes) {
-  final lignes = lignesNote(notes);
-  if (lignes.isEmpty) return null;
-  return lignes.fold<int>(0, (somme, l) => somme + l.note) / lignes.length;
-}
+/// La note d'un moment, sur 5 : celle de son emoji (😞 1, 😕 2, 🙂 3,
+/// 😍 4, 🤩 5), jamais une moyenne de ses étoiles, qui restent le détail.
+/// `null` sans emoji (un très ancien moment). Jamais moyennée entre
+/// personnes ni montrée sur la fiche du restaurant.
+int? noteDuMoment(Emotion? emotion) => switch (emotion) {
+  Emotion.decu => 1,
+  Emotion.bof => 2,
+  Emotion.satisfait || Emotion.neutre => 3,
+  Emotion.coupDeCoeur => 4,
+  Emotion.inoubliable => 5,
+  null => null,
+};
 
-/// « 4,5 », « 5,0 » : une décimale, à la française.
-String libelleNote(double note) =>
-    ((note * 10).round() / 10).toStringAsFixed(1).replaceAll('.', ',');
+/// « 4 » : une note entière, qu'elle vienne de l'emoji ou des étoiles
+/// d'un élément.
+String libelleNote(int note) => '$note';
 
 /// Au-dessus du détail : « Notes de Léa », « Vos notes ».
 String titreNotes(String auteurPseudo, {required bool estAMoi}) =>

@@ -29,21 +29,23 @@ void main() {
   });
 
   group('noteDuMoment', () {
-    test('la moyenne de toutes les étoiles, plats compris', () {
-      expect(noteDuMoment({'cuisine': 5, 'service': 4, 'plat:Risotto': 3}), 4);
+    test('la note de l\'emoji, de 1 à 5, jamais la moyenne des étoiles', () {
+      expect(noteDuMoment(Emotion.decu), 1);
+      expect(noteDuMoment(Emotion.bof), 2);
+      expect(noteDuMoment(Emotion.satisfait), 3);
+      expect(noteDuMoment(Emotion.coupDeCoeur), 4);
+      expect(noteDuMoment(Emotion.inoubliable), 5);
     });
 
-    test('rien de noté : pas de note', () {
-      expect(noteDuMoment({}), isNull);
-      expect(noteDuMoment({'cuisine': 0}), isNull);
+    test('un ancien moment : 😐 vaut 3, sans emoji pas de note', () {
+      expect(noteDuMoment(Emotion.neutre), 3);
+      expect(noteDuMoment(null), isNull);
     });
   });
 
-  test('libelleNote : une décimale, à la française', () {
-    expect(libelleNote(5), '5,0');
-    expect(libelleNote(4.5), '4,5');
-    expect(libelleNote(13 / 3), '4,3');
-    expect(libelleNote(4.25), '4,3');
+  test('libelleNote : un entier, plus de décimale', () {
+    expect(libelleNote(5), '5');
+    expect(libelleNote(4), '4');
   });
 
   test('titreNotes : au nom de l\'auteur, « Vos notes » pour soi', () {

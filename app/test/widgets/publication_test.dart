@@ -193,9 +193,27 @@ void main() {
   });
 
   group('la note', () {
-    testWidgets('rien de noté : pas de sceau', (tester) async {
+    testWidgets('pas d\'emoji (très ancien moment) : pas de sceau', (
+      tester,
+    ) async {
       await tester.pumpWidget(_publication(ContextePublication.feed));
       expect(find.byType(TablSceauNote), findsNothing);
+    });
+
+    testWidgets('aucune étoile donnée : la note de l\'emoji, sans flèche '
+        'ni détail', (tester) async {
+      await tester.pumpWidget(
+        _publication(
+          ContextePublication.feed,
+          note: '4',
+          couronne: 'Découverte',
+        ),
+      );
+      expect(find.text('4'), findsOneWidget);
+      expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNothing);
+      await tester.tap(find.byType(TablSceauNote));
+      await tester.pumpAndSettle();
+      expect(find.byType(TablDetailNote), findsNothing);
     });
 
     testWidgets('la note et sa couronne ; le toucher montre le détail', (
@@ -204,16 +222,26 @@ void main() {
       await tester.pumpWidget(
         _publication(
           ContextePublication.feed,
-          note: '4,5',
+          note: '4',
           couronne: 'Découverte',
           lignesNote: const [
-            (libelle: 'La cuisine', etoiles: 5, note: '5,0'),
-            (libelle: 'Service', etoiles: 4, note: '4,0'),
+            (libelle: 'La cuisine', etoiles: 5, note: '5'),
+            (libelle: 'Service', etoiles: 3, note: '3'),
           ],
         ),
       );
-      expect(find.text('4,5'), findsOneWidget);
-      expect(find.bySemanticsLabel('Note 4,5, Découverte'), findsOneWidget);
+      expect(find.bySemanticsLabel('Note 4, Découverte'), findsOneWidget);
+      // La couronne au-dessus, hors de la pilule : le sceau garde la
+      // hauteur de la pilule de l'auteur.
+      expect(find.text('DÉCOUVERTE'), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(TablSceauNote)).height,
+        TablSceauNote.hauteur,
+      );
+      expect(
+        tester.getTopLeft(find.text('DÉCOUVERTE')).dy,
+        lessThan(tester.getTopLeft(find.byType(TablSceauNote)).dy),
+      );
 
       double opaciteDetail() => tester
           .widget<AnimatedOpacity>(
@@ -230,7 +258,7 @@ void main() {
       expect(opaciteDetail(), 1);
       expect(find.text('Notes de martin'), findsOneWidget);
       expect(find.text('La cuisine'), findsOneWidget);
-      expect(find.text('4,0'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
 
       // Le toucher encore le referme.
       await tester.tap(find.byType(TablSceauNote));
@@ -244,11 +272,12 @@ void main() {
       await tester.pumpWidget(
         _publication(
           ContextePublication.feed,
-          note: '4,0',
-          lignesNote: const [(libelle: 'Ambiance', etoiles: 4, note: '4,0')],
+          note: '4',
+          lignesNote: const [(libelle: 'Ambiance', etoiles: 4, note: '4')],
         ),
       );
-      expect(find.bySemanticsLabel('Note 4,0'), findsOneWidget);
+      expect(find.bySemanticsLabel('Note 4'), findsOneWidget);
+      expect(find.text('DÉCOUVERTE'), findsNothing);
     });
   });
 

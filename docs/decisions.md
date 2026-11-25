@@ -140,7 +140,8 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   localisées sinon la position du téléphone (« à 40 m de vous »), **émotion
   à 5 visages obligatoire**, options en lignes (Avec qui ?, Où et quand,
   Ajouter un mot), « Qui peut voir ». **Les étoiles sont facultatives** et ne
-  sont jamais agrégées (pas de moyenne, pas de note globale). **« Publier »
+  sont jamais agrégées (pas de moyenne : la note d'un moment est celle de
+  son émotion, voir plus bas). **« Publier »
   ne fait que publier** (2026-11-14) : il reste grisé tant qu'il manque le
   lieu, l'émotion ou une photo, et le toucher fait respirer ce qui manque
   (la ligne du lieu, la rangée d'émotions ; sans photo, un message). Il n'ouvre jamais « Où et quand » : le lieu
@@ -358,18 +359,22 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   phrase « Vous et 1 autre avez aimé » sous une publication (retours du
   2026-11-24 au soir) ; elle reste sur un moment agrandi.
 - **La note en haut à droite de la photo (2026-11-24, maquette « Fil Note
-  en tête v5 »)** : la note du moment = **la moyenne de toutes ses
-  étoiles** (catégories et plats), une décimale (« 4,5 ★ »), dans un
-  sceau de verre. Au-dessus, en arc de cercle comme une couronne : la
-  combientième fois l'auteur mange là, **« Découverte »**, « 2ᵉ fois »,
-  « 10ᵉ fois » — compté parmi ses moments publiés que je peux voir (la
-  RLS ne laisse rien deviner des autres), du plus ancien repas au plus
-  récent. Pas de couronne hors restaurant ; rien de noté = pas de sceau.
-  Une petite flèche « ⌄ » à côté de la note dit qu'on peut la toucher.
-  Toucher le sceau déplie le détail sous lui, sur la photo (« Notes de
-  Léa » : chaque catégorie puis chaque plat, ses étoiles) ; le toucher
-  encore le replie. Elle n'est jamais moyennée entre personnes ni
-  montrée sur la fiche du restaurant.
+  en tête v5 » ; revue le 2026-11-25)** : la note du moment = **celle de
+  son émotion** (😞 1, 😕 2, 🙂 3, 😍 4, 🤩 5), jamais la moyenne de ses
+  étoiles : « 4 ★ » dans une pilule de verre, **toujours de la même
+  taille** (celle de la pilule de l'auteur). L'émotion étant
+  obligatoire, elle est toujours là. Au-dessus, **à cheval sur le bord
+  de la pilule, une bande ivoire** qui la couronne, hors de la pilule :
+  la combientième fois l'auteur mange là, **« DÉCOUVERTE »**, « 2ᵉ
+  FOIS », « 10ᵉ FOIS » — compté parmi ses moments publiés que je peux
+  voir (la RLS ne laisse rien deviner des autres), du plus ancien repas
+  au plus récent. Pas de bande hors restaurant. Une petite flèche « ⌄ »
+  dit qu'on peut toucher la note : elle déplie le détail sous elle, sur
+  la photo (« Notes de Léa » : chaque catégorie puis chaque plat, ses
+  étoiles et sa note, telles que données, sans moyenne) ; la toucher
+  encore le replie. Aucune étoile donnée : ni flèche ni détail. Elle
+  n'est jamais moyennée entre personnes ni montrée sur la fiche du
+  restaurant.
 - **Les commentaires sous une publication (2026-11-24)** : aucun = rien.
   Sinon **le dernier** (de ceux qui répondent au moment, pas une réponse)
   avec la tête et le pseudo de son auteur, précédé de « Voir les N

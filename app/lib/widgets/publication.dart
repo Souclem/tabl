@@ -159,7 +159,8 @@ class TablPublication extends StatelessWidget {
   /// `null` : aucun commentaire.
   final ApercuCommentaire? commentaire;
 
-  /// « 4,5 », en haut à droite de la photo ; `null` : rien de noté.
+  /// « 4 », la note de l'emoji, en haut à droite de la photo ; `null` :
+  /// pas d'emoji (un très ancien moment).
   final String? note;
 
   /// Au-dessus de la note, en arc : « Découverte », « 2ᵉ fois » ;
@@ -301,7 +302,6 @@ class _PhotoState extends State<_Photo> {
     final onOptions = p.onOptions;
     final onVoirRecette = p.onVoirRecette;
     final note = p.note;
-    final hauteurSceau = TablSceauNote.hauteur(couronne: p.couronne != null);
     return ClipRRect(
       borderRadius: BorderRadius.circular(TablPublication.arrondiPhoto),
       // Sur la photo, toujours la nuit : le verre sombre et le texte
@@ -351,8 +351,13 @@ class _PhotoState extends State<_Photo> {
                           note: note,
                           couronne: p.couronne,
                           ouvert: _detailOuvert,
-                          onPresse: () =>
-                              setState(() => _detailOuvert = !_detailOuvert),
+                          // Rien de noté élément par élément : rien à
+                          // déplier.
+                          onPresse: p.lignesNote.isEmpty
+                              ? null
+                              : () => setState(
+                                  () => _detailOuvert = !_detailOuvert,
+                                ),
                         ),
                       ],
                       if (onOptions != null) ...[
@@ -372,7 +377,7 @@ class _PhotoState extends State<_Photo> {
                   Positioned(
                     left: 12,
                     right: 12,
-                    top: 12 + hauteurSceau + 8,
+                    top: 12 + TablSceauNote.hauteur + 8,
                     child: IgnorePointer(
                       ignoring: !_detailOuvert,
                       child: AnimatedSlide(

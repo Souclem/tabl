@@ -554,7 +554,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
         ),
         null => null,
       },
-      note: switch (noteDuMoment(souvenir.notes)) {
+      note: switch (noteDuMoment(souvenir.emotion)) {
         final note? => libelleNote(note),
         null => null,
       },
@@ -565,11 +565,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       titreNotes: titreNotes(souvenir.auteurPseudo, estAMoi: souvenir.estAMoi),
       lignesNote: [
         for (final l in lignesNote(souvenir.notes))
-          (
-            libelle: l.libelle,
-            etoiles: l.note,
-            note: libelleNote(l.note.toDouble()),
-          ),
+          (libelle: l.libelle, etoiles: l.note, note: libelleNote(l.note)),
       ],
       enregistre: souvenir.estEnvie,
       audienceRestreinte: souvenir.audienceRestreinte,

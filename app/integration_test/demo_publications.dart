@@ -76,12 +76,12 @@ TablPublication _simple() => TablPublication(
   compteJaime: '3',
   compteCommentaires: '1',
   legende: 'Le meilleur cappuccino du quartier, et de loin.',
-  note: '4,5',
+  note: '3',
   couronne: 'Découverte',
   titreNotes: 'Notes de Inès',
   lignesNote: const [
-    (libelle: 'La cuisine', etoiles: 5, note: '5,0'),
-    (libelle: 'Service', etoiles: 4, note: '4,0'),
+    (libelle: 'La cuisine', etoiles: 5, note: '5'),
+    (libelle: 'Service', etoiles: 4, note: '4'),
   ],
   commentaire: (
     pseudo: 'Tom',

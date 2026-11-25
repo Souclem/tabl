@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
@@ -9,34 +7,33 @@ import 'souvenirs/verre_camera.dart';
 /// étoiles (1 à 5) et la note écrite (« 4,0 »).
 typedef LigneNoteAffichee = ({String libelle, int etoiles, String note});
 
-/// La note d'un moment, posée en haut à droite de sa photo : « 4,5 ★ »
-/// dans du verre et, au-dessus, en arc doux comme une couronne, la
-/// combientième fois l'auteur y mange (« Découverte », « 2ᵉ fois »). Sans
-/// couronne (hors restaurant), une simple pilule. La flèche dit qu'on peut
-/// le toucher : il montre ou cache le détail ([TablDetailNote]).
+/// La note d'un moment, posée en haut à droite de sa photo : « 4 ★ »
+/// dans une pilule de verre, toujours de la même taille. Au-dessus, à
+/// cheval sur son bord comme une couronne, une bande ivoire dit la
+/// combientième fois l'auteur y mange (« Découverte », « 2ᵉ fois ») ;
+/// hors restaurant, pas de bande. La flèche dit qu'on peut le toucher : il
+/// montre ou cache le détail ([TablDetailNote]) ; sans [onPresse], rien à
+/// détailler, pas de flèche.
 ///
 /// Toujours la nuit : il est posé sur une photo.
 class TablSceauNote extends StatelessWidget {
   const TablSceauNote({
     super.key,
     required this.note,
-    required this.onPresse,
+    this.onPresse,
     this.couronne,
     this.ouvert = false,
   });
 
-  /// Sa hauteur, pour placer le détail juste dessous.
-  static double hauteur({required bool couronne}) =>
-      couronne ? _hauteurCouronne : _hauteurPilule;
+  /// Sa hauteur, celle de la pilule de l'auteur, sur la même ligne : la
+  /// couronne déborde au-dessus sans la changer.
+  static const double hauteur = 36;
 
-  /// Celle de la pilule de l'auteur, sur la même ligne.
-  static const _hauteurPilule = 36.0;
-  static const _hauteurCouronne = 56.0;
+  /// La bande de la couronne, et ce qui en dépasse au-dessus du sceau.
+  static const double _hauteurBande = 16;
+  static const double _depassementBande = 9;
 
-  /// Le rayon de l'arc : assez grand pour que la couronne reste douce.
-  static const _rayonCouronne = 58.0;
-
-  /// « 4,5 ».
+  /// « 4 ».
   final String note;
 
   /// « Découverte », « 2ᵉ fois » ; `null` : pas de couronne.
@@ -44,95 +41,111 @@ class TablSceauNote extends StatelessWidget {
 
   /// Le détail est ouvert : la flèche se retourne.
   final bool ouvert;
-  final VoidCallback onPresse;
+  final VoidCallback? onPresse;
 
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.nuit;
     final couronne = this.couronne;
-    final chiffre = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(note, style: c.titreFeuille.copyWith(height: 1)),
-        const SizedBox(width: 2),
-        Icon(Icons.star_rounded, size: 14, color: c.accentSurPhoto),
-        const SizedBox(width: 2),
-        AnimatedRotation(
-          turns: ouvert ? 0.5 : 0,
-          duration: TablTokens.dureeCourte,
-          child: Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: 18,
-            color: c.texteDoux,
-          ),
-        ),
-      ],
-    );
-    final Widget forme;
-    if (couronne == null) {
-      forme = SizedBox(
-        height: _hauteurPilule,
-        child: VerreCamera(
-          arrondi: TablTokens.arrondiBouton,
-          padding: const EdgeInsets.fromLTRB(12, 0, 6, 0),
-          child: Center(widthFactor: 1, child: chiffre),
-        ),
-      );
-    } else {
-      final style = c.libelleOnglet.copyWith(
-        color: c.accentSurPhoto,
-        letterSpacing: 1.1,
-      );
-      final texte = couronne.toUpperCase();
-      final mesure = TextPainter(
-        text: TextSpan(text: texte, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: TextScaler.noScaling,
-      )..layout();
-      final largeur = math.max(84.0, mesure.width + 26);
-      mesure.dispose();
-      forme = SizedBox(
-        width: largeur,
-        height: _hauteurCouronne,
-        child: VerreCamera(
-          arrondi: 20,
-          child: Stack(
+    final detaillable = onPresse != null;
+    final pilule = SizedBox(
+      height: hauteur,
+      child: VerreCamera(
+        arrondi: TablTokens.arrondiBouton,
+        padding: EdgeInsets.fromLTRB(12, 0, detaillable ? 6 : 12, 0),
+        child: Center(
+          widthFactor: 1,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _PeintreCouronne(
-                    texte: texte,
-                    style: style,
-                    rayon: _rayonCouronne,
-                    hautDuTexte: 6,
+              Text(note, style: c.titreFeuille.copyWith(height: 1)),
+              const SizedBox(width: 2),
+              Icon(Icons.star_rounded, size: 14, color: c.accentSurPhoto),
+              if (detaillable) ...[
+                const SizedBox(width: 2),
+                AnimatedRotation(
+                  turns: ouvert ? 0.5 : 0,
+                  duration: TablTokens.dureeCourte,
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 18,
+                    color: c.texteDoux,
                   ),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 7,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: chiffre,
-                  ),
-                ),
-              ),
+              ],
             ],
           ),
         ),
-      );
-    }
+      ),
+    );
     return Semantics(
-      button: true,
+      button: detaillable,
       label: couronne == null ? 'Note $note' : 'Note $note, $couronne',
-      hint: ouvert ? 'Masquer le détail' : 'Voir le détail',
+      hint: !detaillable
+          ? null
+          : ouvert
+          ? 'Masquer le détail'
+          : 'Voir le détail',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPresse,
-        child: forme,
+        child: couronne == null
+            ? pilule
+            // La bande peut être plus large que la pilule : le sceau prend
+            // la plus grande des deux, pour qu'elle reste entière sur la
+            // photo, et la pilule garde sa taille, centrée dessous.
+            : Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
+                children: [
+                  pilule,
+                  Transform.translate(
+                    offset: const Offset(0, -_depassementBande),
+                    child: _Bande(couronne),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// La couronne : « DÉCOUVERTE » en petites capitales d'encre sur une
+/// bande ivoire, hors de la pilule.
+class _Bande extends StatelessWidget {
+  const _Bande(this.texte);
+
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) {
+    const c = TablCouleurs.nuit;
+    return Container(
+      height: TablSceauNote._hauteurBande,
+      padding: const EdgeInsets.symmetric(horizontal: 7),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: TablSurPhoto.ivoire,
+        borderRadius: BorderRadius.circular(TablTokens.espaceXs),
+        boxShadow: [
+          BoxShadow(
+            color: TablSurPhoto.encre.withValues(alpha: 0.35),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        texte.toUpperCase(),
+        maxLines: 1,
+        style: c.libelleOnglet.copyWith(
+          color: TablSurPhoto.encre,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.9,
+          height: 1,
+        ),
       ),
     );
   }
@@ -207,60 +220,4 @@ class TablDetailNote extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Un texte écrit en arc sur le haut d'un cercle, centré, lettre après
-/// lettre : la couronne du sceau.
-class _PeintreCouronne extends CustomPainter {
-  _PeintreCouronne({
-    required this.texte,
-    required this.style,
-    required this.rayon,
-    required this.hautDuTexte,
-  });
-
-  final String texte;
-  final TextStyle style;
-  final double rayon;
-
-  /// Où commence, en haut, la lettre du milieu.
-  final double hautDuTexte;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final lettres = [
-      for (final lettre in texte.characters)
-        TextPainter(
-          text: TextSpan(text: lettre, style: style),
-          textDirection: TextDirection.ltr,
-        )..layout(),
-    ];
-    final longueur = lettres.fold<double>(0, (somme, l) => somme + l.width);
-    // Le cercle sous l'arc : la lettre du milieu touche [hautDuTexte].
-    final demiHauteur = lettres.isEmpty ? 0.0 : lettres.first.height / 2;
-    final centre = Offset(size.width / 2, hautDuTexte + demiHauteur + rayon);
-    var angle = -math.pi / 2 - longueur / rayon / 2;
-    for (final lettre in lettres) {
-      final demi = lettre.width / 2 / rayon;
-      angle += demi;
-      canvas
-        ..save()
-        ..translate(
-          centre.dx + rayon * math.cos(angle),
-          centre.dy + rayon * math.sin(angle),
-        )
-        ..rotate(angle + math.pi / 2);
-      lettre.paint(canvas, Offset(-lettre.width / 2, -lettre.height / 2));
-      canvas.restore();
-      angle += demi;
-      lettre.dispose();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PeintreCouronne avant) =>
-      avant.texte != texte ||
-      avant.style != style ||
-      avant.rayon != rayon ||
-      avant.hautDuTexte != hautDuTexte;
 }
