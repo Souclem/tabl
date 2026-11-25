@@ -201,10 +201,12 @@ SouvenirFeed _monSouvenir(
   String restaurant, {
   DateTime? date,
   Emotion? emotion,
+  List<String> autresPhotos = const [],
 }) {
   return SouvenirFeed(
     id: id,
     photoUrl: null,
+    autresPhotosUrls: autresPhotos,
     legende: 'Très bon.',
     restaurantNom: restaurant,
     ville: 'Bruxelles',
@@ -357,6 +359,23 @@ void main() {
     await tester.tap(find.text('+ Ajouter ma première adresse'));
     await tester.pumpAndSettle();
     expect(find.text('Comment retrouver vos souvenirs ?'), findsOneWidget);
+  });
+
+  testWidgets('une tuile à plusieurs photos porte son signe ; plus de '
+      'cœur', (tester) async {
+    await _ouvrirProfil(tester, [
+      _monSouvenir('1', 'Bibo', autresPhotos: ['a', 'b']),
+      _monSouvenir('2', 'Le Comptoir', emotion: Emotion.inoubliable),
+    ]);
+
+    expect(find.byType(TablSignePlusieursPhotos), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TablAlbumMoments),
+        matching: find.byIcon(Icons.favorite_rounded),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('Souvenirs : toutes les photos dans un seul album, sans '

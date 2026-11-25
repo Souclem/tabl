@@ -102,4 +102,81 @@ void main() {
       );
     });
   });
+
+  group('« Chez qui, ou où ? »', () {
+    const martin = ProfilPublic(
+      id: 'martin-id',
+      pseudo: 'martin',
+      statut: StatutAbonnement.abonne,
+    );
+    const mamie = LieuRestaurant.personnel(
+      nom: 'Chez Mamie',
+      restaurantId: 'r-mamie',
+    );
+
+    test('chaque suggestion écrit son texte', () {
+      expect(texteChezQui(const LieuRestaurant.domicile()), 'Chez moi');
+      expect(
+        texteChezQui(
+          const LieuRestaurant.chezQuelquun(
+            hoteId: 'martin-id',
+            hotePseudo: 'martin',
+          ),
+        ),
+        'Chez @martin',
+      );
+      expect(texteChezQui(mamie), 'Chez Mamie');
+      expect(
+        texteChezQui(
+          const LieuRestaurant.personnel(
+            nom: 'Pique-nique',
+            genre: GenreLieu.ailleurs,
+          ),
+        ),
+        'Pique-nique',
+      );
+    });
+
+    test('le texte cherché, sans « chez » ni « @ »', () {
+      expect(rechercheChezQui('Chez @ma'), 'ma');
+      expect(rechercheChezQui('chez Mam'), 'Mam');
+      expect(rechercheChezQui('pique'), 'pique');
+      expect(rechercheChezQui('chez '), '');
+    });
+
+    test('« Chez moi », écrit à la main', () {
+      expect(lieuChezQui('chez moi').lieu?.genre, GenreLieu.domicile);
+    });
+
+    test('« Chez @martin » : la personne que je suis, par son profil', () {
+      final lieu = lieuChezQui('Chez @Martin', suivis: [martin]).lieu!;
+      expect(lieu.hoteId, 'martin-id');
+      expect(lieu.genre, GenreLieu.chez);
+      expect(lieu.latitude, isNull);
+    });
+
+    test('« Chez @quelquun » que je ne suis pas : juste un nom', () {
+      final lieu = lieuChezQui('Chez @paul', suivis: [martin]).lieu!;
+      expect(lieu.hoteId, isNull);
+      expect(lieu.genre, GenreLieu.chez);
+      expect(lieu.nom, 'Chez paul');
+    });
+
+    test('« Chez Mamie » : mon lieu déjà enregistré', () {
+      final lieu = lieuChezQui('chez mamie', mesLieux: [mamie]).lieu!;
+      expect(lieu.restaurantId, 'r-mamie');
+    });
+
+    test('tout le reste est ailleurs, sans adresse', () {
+      final lieu = lieuChezQui('Au bord du lac').lieu!;
+      expect(lieu.genre, GenreLieu.ailleurs);
+      expect(lieu.nom, 'Au bord du lac');
+      expect(lieu.latitude, isNull);
+    });
+
+    test('vide : rien, sans erreur ; « chez » seul : un mot', () {
+      expect(lieuChezQui('  '), (lieu: null, erreur: null));
+      expect(lieuChezQui('chez ').erreur, 'Donnez-lui un nom.');
+    });
+  });
 }

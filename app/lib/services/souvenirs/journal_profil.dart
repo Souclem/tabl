@@ -1,4 +1,3 @@
-import 'emotion.dart';
 import 'personne_presente.dart';
 import 'presentation_souvenir.dart';
 import 'souvenir_feed.dart';
@@ -79,9 +78,9 @@ String periode(List<DateTime> dates) {
 /// "octobre" → "Octobre".
 String majuscule(String mot) => '${mot[0].toUpperCase()}${mot.substring(1)}';
 
-/// Coup de cœur ou inoubliable : un moment qui ressort.
-bool estMarquant(SouvenirFeed s) =>
-    s.emotion == Emotion.coupDeCoeur || s.emotion == Emotion.inoubliable;
+/// Plusieurs photos à faire défiler derrière celle de la grille.
+bool aPlusieursPhotos(SouvenirFeed s) =>
+    [?s.photoUrl, ...s.autresPhotosUrls].length > 1;
 
 /// Ce que deux personnes ont vécu ensemble à table, vu depuis le profil
 /// de l'autre.

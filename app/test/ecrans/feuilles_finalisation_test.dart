@@ -294,6 +294,16 @@ void main() {
     });
 
     group('la maison', () {
+      /// Le champ « Chez qui, ou où ? ».
+      Finder champ() => find.byType(TextField).first;
+      String ecrit(WidgetTester tester) =>
+          tester.widget<TextField>(champ()).controller!.text;
+
+      Future<void> ecrire(WidgetTester tester, String texte) async {
+        await tester.enterText(champ(), texte);
+        await tester.pumpAndSettle();
+      }
+
       testWidgets('bascule la feuille hors des restaurants, et revient', (
         tester,
       ) async {
@@ -304,23 +314,28 @@ void main() {
             [comptoir],
           ],
         );
-        expect(find.text('CHEZ PERSONNE'), findsNothing);
+        expect(find.text('Chez qui, ou où ?'), findsNothing);
 
         await versLaMaison(tester);
-        expect(find.text('CHEZ PERSONNE'), findsOneWidget);
+        expect(find.text('Chez qui, ou où ?'), findsOneWidget);
         expect(find.text('Chez moi'), findsOneWidget);
+        expect(find.text('Pique-nique'), findsOneWidget);
+        expect(find.text('CHEZ PERSONNE'), findsNothing);
+        expect(find.text('Autre'), findsNothing);
         expect(find.text('Le Comptoir'), findsNothing);
 
         await versLaMaison(tester);
         expect(find.text('Le Comptoir'), findsOneWidget);
       });
 
-      testWidgets('« Chez moi » : aucune adresse ni position', (tester) async {
+      testWidgets('« Chez moi » : le champ l\'écrit, sans adresse ni '
+          'position', (tester) async {
         ResultatOuEtQuand? resultat;
         await ouvrir(tester, lieu: comptoir, surResultat: (r) => resultat = r);
 
         await versLaMaison(tester);
         await toucher(tester, 'Chez moi');
+        expect(ecrit(tester), 'Chez moi');
         await toucher(tester, 'OK');
 
         final lieu = resultat!.lieu!;
@@ -331,21 +346,21 @@ void main() {
         expect(lieu.libelle, 'Chez vous');
       });
 
-      testWidgets('un lieu personnel ouvre la feuille côté maison, coché', (
-        tester,
-      ) async {
+      testWidgets('un lieu personnel ouvre la feuille côté maison, écrit et '
+          'coché', (tester) async {
         await ouvrir(tester, lieu: const LieuRestaurant.domicile());
 
-        expect(find.text('CHEZ PERSONNE'), findsOneWidget);
+        expect(ecrit(tester), 'Chez moi');
         expect(
           tester.getSemantics(find.bySemanticsLabel('Chez moi')),
           isSemantics(isSelected: true),
         );
+        // Toutes les suggestions restent proposées.
+        expect(find.text('Pique-nique'), findsOneWidget);
       });
 
-      testWidgets('chez une personne suivie : liée par son profil', (
-        tester,
-      ) async {
+      testWidgets('toucher une personne écrit « Chez @emma » : liée par son '
+          'profil', (tester) async {
         ResultatOuEtQuand? resultat;
         await ouvrir(
           tester,
@@ -357,6 +372,9 @@ void main() {
         await versLaMaison(tester);
         await tester.tap(find.bySemanticsLabel('Chez emma'));
         await tester.pumpAndSettle();
+        expect(ecrit(tester), 'Chez @emma');
+        // Les autres suggestions restent là, pour changer d'avis.
+        expect(find.bySemanticsLabel('Chez martin'), findsOneWidget);
         await toucher(tester, 'OK');
 
         final lieu = resultat!.lieu!;
@@ -366,16 +384,37 @@ void main() {
         expect(lieu.latitude, isNull);
       });
 
-      testWidgets('la recherche trouve une personne', (tester) async {
+      testWidgets('écrire filtre les suggestions', (tester) async {
         await ouvrir(tester, lieu: null, suivis: [martin, emma]);
 
         await versLaMaison(tester);
-        await tester.enterText(find.byType(TextField), 'em');
-        await tester.pumpAndSettle();
-
+        await ecrire(tester, 'em');
         expect(find.bySemanticsLabel('Chez emma'), findsOneWidget);
         expect(find.bySemanticsLabel('Chez martin'), findsNothing);
         expect(find.text('Chez moi'), findsNothing);
+        expect(find.text('Pique-nique'), findsNothing);
+
+        await ecrire(tester, 'pique');
+        expect(find.text('Pique-nique'), findsOneWidget);
+        expect(find.text('En voyage'), findsNothing);
+      });
+
+      testWidgets('« Chez @martin » écrit à la main : lié à son profil', (
+        tester,
+      ) async {
+        ResultatOuEtQuand? resultat;
+        await ouvrir(
+          tester,
+          lieu: null,
+          suivis: [martin, emma],
+          surResultat: (r) => resultat = r,
+        );
+
+        await versLaMaison(tester);
+        await ecrire(tester, 'Chez @martin');
+        await toucher(tester, 'OK');
+
+        expect(resultat!.lieu!.hoteId, 'martin');
       });
 
       testWidgets('beaucoup de personnes : tout reste visible', (tester) async {
@@ -393,10 +432,10 @@ void main() {
         );
         await versLaMaison(tester);
 
-        // La rangée défile de côté : « Chez personne », le moment du repas
-        // et « OK » restent à l'écran sans faire défiler la feuille.
+        // La rangée défile de côté : les suggestions, le moment du repas et
+        // « OK » restent à l'écran sans faire défiler la feuille.
         final ecran = tester.view.physicalSize / tester.view.devicePixelRatio;
-        for (final texte in ['Pique-nique', 'Autre', 'Dîner', 'OK']) {
+        for (final texte in ['Pique-nique', 'Une fête', 'Dîner', 'OK']) {
           expect(
             tester.getRect(find.text(texte)).bottom,
             lessThanOrEqualTo(ecran.height),
@@ -406,16 +445,14 @@ void main() {
         expect(find.text('Chez moi'), findsOneWidget);
       });
 
-      testWidgets('« Chez… » : quelqu\'un hors Tabl, juste un nom', (
+      testWidgets('« Chez Mamie » : quelqu\'un hors Tabl, juste un nom', (
         tester,
       ) async {
         ResultatOuEtQuand? resultat;
         await ouvrir(tester, lieu: null, surResultat: (r) => resultat = r);
 
         await versLaMaison(tester);
-        await toucher(tester, 'Chez…');
-        await tester.enterText(find.byType(TextField).last, 'Mamie');
-        // « OK » de la feuille : le nom écrit n'est pas perdu.
+        await ecrire(tester, 'chez Mamie');
         await toucher(tester, 'OK');
 
         final lieu = resultat!.lieu!;
@@ -424,21 +461,21 @@ void main() {
         expect(lieu.hoteId, isNull);
       });
 
-      testWidgets('« Chez… » sans nom : un mot le demande', (tester) async {
+      testWidgets('« chez » seul : un mot le demande, la feuille reste', (
+        tester,
+      ) async {
         ResultatOuEtQuand? resultat;
         await ouvrir(tester, lieu: null, surResultat: (r) => resultat = r);
 
         await versLaMaison(tester);
-        await toucher(tester, 'Chez…');
-        await tester.enterText(find.byType(TextField).last, 'chez ');
-        await tester.testTextInput.receiveAction(TextInputAction.done);
-        await tester.pumpAndSettle();
+        await ecrire(tester, 'chez ');
+        await toucher(tester, 'OK');
 
         expect(find.text('Donnez-lui un nom.'), findsOneWidget);
         expect(resultat, isNull);
       });
 
-      testWidgets('« Chez personne » : pique-nique, ou un autre mot', (
+      testWidgets('toucher « Pique-nique » l\'écrit dans le champ', (
         tester,
       ) async {
         ResultatOuEtQuand? resultat;
@@ -446,25 +483,45 @@ void main() {
 
         await versLaMaison(tester);
         await toucher(tester, 'Pique-nique');
+        expect(ecrit(tester), 'Pique-nique');
         await toucher(tester, 'OK');
 
         expect(resultat!.lieu!.genre, GenreLieu.ailleurs);
         expect(resultat!.lieu!.nom, 'Pique-nique');
       });
 
-      testWidgets('« Autre » : un lieu sans hôte ni adresse', (tester) async {
+      testWidgets('un autre mot : un lieu sans hôte ni adresse', (
+        tester,
+      ) async {
         ResultatOuEtQuand? resultat;
         await ouvrir(tester, lieu: null, surResultat: (r) => resultat = r);
 
         await versLaMaison(tester);
-        await toucher(tester, 'Autre');
-        await tester.enterText(find.byType(TextField).last, 'Au bord du lac');
-        await tester.testTextInput.receiveAction(TextInputAction.done);
-        await tester.pumpAndSettle();
+        await ecrire(tester, 'Au bord du lac');
         await toucher(tester, 'OK');
 
         expect(resultat!.lieu!.genre, GenreLieu.ailleurs);
         expect(resultat!.lieu!.nom, 'Au bord du lac');
+        expect(resultat!.lieu!.latitude, isNull);
+      });
+
+      testWidgets('vider le champ : on revient au restaurant', (tester) async {
+        ResultatOuEtQuand? resultat;
+        await ouvrir(
+          tester,
+          lieu: comptoir,
+          proches: [
+            [comptoir],
+          ],
+          surResultat: (r) => resultat = r,
+        );
+
+        await versLaMaison(tester);
+        await ecrire(tester, 'Pique');
+        await ecrire(tester, '');
+        await toucher(tester, 'OK');
+
+        expect(resultat!.lieu!.nom, 'Le Comptoir');
       });
     });
 

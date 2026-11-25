@@ -12,7 +12,7 @@ class TuileMoment {
     required this.photoUrl,
     required this.libelle,
     required this.onPresse,
-    this.marquant = false,
+    this.plusieursPhotos = false,
   });
 
   /// Relie la tuile au moment agrandi : la photo vole de l'une à l'autre.
@@ -23,8 +23,9 @@ class TuileMoment {
   final String libelle;
   final VoidCallback onPresse;
 
-  /// Coup de cœur : petit cœur doré dans le coin.
-  final bool marquant;
+  /// D'autres photos derrière celle-ci : deux carrés superposés dans le
+  /// coin, comme un carrousel sur Instagram.
+  final bool plusieursPhotos;
 }
 
 /// L'album d'un profil, comme celui de l'iPhone : une seule grille de trois
@@ -152,7 +153,6 @@ class _Tuile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
     final retard = (rang.clamp(0, 12)) * 35;
     final duree = 380 + retard;
     return TweenAnimationBuilder<double>(
@@ -180,18 +180,11 @@ class _Tuile extends StatelessWidget {
                   createRectTween: volEnLigneDroite,
                   child: _Photo(url: tuile.photoUrl),
                 ),
-                if (tuile.marquant)
-                  Positioned(
+                if (tuile.plusieursPhotos)
+                  const Positioned(
                     top: 7,
                     right: 7,
-                    child: Icon(
-                      Icons.favorite_rounded,
-                      size: 17,
-                      color: c.accentSurPhoto,
-                      shadows: const [
-                        Shadow(color: Colors.black54, blurRadius: 6),
-                      ],
-                    ),
+                    child: TablSignePlusieursPhotos(),
                   ),
               ],
             ),
@@ -235,4 +228,62 @@ class TablPhotoMoment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Photo(url: url);
+}
+
+/// Deux carrés arrondis superposés, celui de devant plein : il y a
+/// d'autres photos derrière. Ivoire, avec une ombre pour rester lisible
+/// sur n'importe quelle photo.
+class TablSignePlusieursPhotos extends StatelessWidget {
+  const TablSignePlusieursPhotos({super.key});
+
+  static const double taille = 18;
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(
+    dimension: taille,
+    child: CustomPaint(painter: _PeintreCarres()),
+  );
+}
+
+class _PeintreCarres extends CustomPainter {
+  const _PeintreCarres();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cote = size.width * 0.74;
+    final rayon = Radius.circular(size.width * 0.16);
+    final derriere = RRect.fromRectAndRadius(
+      Rect.fromLTWH(size.width - cote, 0, cote, cote),
+      rayon,
+    );
+    final devant = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, size.height - cote, cote, cote),
+      rayon,
+    );
+    final ombre = Paint()
+      ..color = TablSurPhoto.encre.withValues(alpha: 0.4)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+    canvas
+      ..drawRRect(derriere.shift(const Offset(0, 0.5)), ombre)
+      ..drawRRect(devant.shift(const Offset(0, 0.5)), ombre);
+    // Le carré de derrière n'est qu'un contour, visible là où celui de
+    // devant ne le cache pas.
+    canvas.drawRRect(
+      derriere.deflate(0.8),
+      Paint()
+        ..color = TablSurPhoto.ivoire
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+    // Un liseré sombre autour de celui de devant le détache du contour.
+    canvas
+      ..drawRRect(
+        devant.inflate(1.2),
+        Paint()..color = TablSurPhoto.encre.withValues(alpha: 0.3),
+      )
+      ..drawRRect(devant, Paint()..color = TablSurPhoto.ivoire);
+  }
+
+  @override
+  bool shouldRepaint(_PeintreCarres ancien) => false;
 }

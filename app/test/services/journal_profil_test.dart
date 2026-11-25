@@ -12,12 +12,14 @@ SouvenirFeed _moment(
   String moment = 'soir',
   Emotion? emotion,
   String? photo,
+  List<String> autresPhotos = const [],
   List<PersonnePresente> presents = const [],
   List<String> categories = const [],
   bool jourConnu = true,
 }) => SouvenirFeed(
   id: id,
   photoUrl: photo,
+  autresPhotosUrls: autresPhotos,
   legende: null,
   restaurantNom: restaurant,
   ville: ville,
@@ -35,6 +37,17 @@ SouvenirFeed _moment(
 );
 
 void main() {
+  test('plusieurs photos : la principale et au moins une autre', () {
+    final jour = DateTime(2026, 10, 3);
+    expect(aPlusieursPhotos(_moment('1', jour, photo: 'a')), isFalse);
+    expect(
+      aPlusieursPhotos(_moment('2', jour, photo: 'a', autresPhotos: ['b'])),
+      isTrue,
+    );
+    // Sans principale lisible, une seule photo reste : rien à faire défiler.
+    expect(aPlusieursPhotos(_moment('3', jour, autresPhotos: ['b'])), isFalse);
+  });
+
   group('journal', () {
     test('album : une seule grille, la période de chaque rangée de trois', () {
       final album = albumProfil([

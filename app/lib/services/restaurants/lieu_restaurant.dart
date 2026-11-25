@@ -44,16 +44,17 @@ const nomDomicile = 'Chez moi';
 /// qu'elle est liée, « Chez quelqu'un » si elle a retiré son nom.
 const nomChezQuelquun = 'Chez quelqu\'un';
 
-final _chezEnTete = RegExp(r'^chez\b\s*', caseSensitive: false);
+/// « Chez » en tête d'un nom (« chez Mamie », « Chez @martin »).
+final chezEnTete = RegExp(r'^chez\b\s*', caseSensitive: false);
 
 /// « Mamie », « chez mes parents » → « Chez Mamie », « Chez mes
 /// parents » : quelqu'un qui n'est pas sur Tabl, juste un nom.
 String nomChezHorsTabl(String saisie) =>
-    'Chez ${saisie.trim().replaceFirst(_chezEnTete, '')}';
+    'Chez ${saisie.trim().replaceFirst(chezEnTete, '')}';
 
 /// Sous un rond « Chez qui ? » : « Chez Mamie » → « Mamie ».
 String nomSansChez(String nom) {
-  final reste = nom.trim().replaceFirst(_chezEnTete, '');
+  final reste = nom.trim().replaceFirst(chezEnTete, '');
   if (reste.isEmpty) return nom.trim();
   return reste[0].toUpperCase() + reste.substring(1);
 }
@@ -77,7 +78,7 @@ String? erreurNomLieuPersonnel(String nom) {
 }) {
   final chez = genre == GenreLieu.chez;
   final erreur = erreurNomLieuPersonnel(
-    chez ? saisie.trim().replaceFirst(_chezEnTete, '') : saisie,
+    chez ? saisie.trim().replaceFirst(chezEnTete, '') : saisie,
   );
   if (erreur != null) return (lieu: null, erreur: erreur);
   final nom = chez ? nomChezHorsTabl(saisie) : saisie.trim();

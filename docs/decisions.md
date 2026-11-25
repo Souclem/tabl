@@ -169,16 +169,22 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
     et « Pas dans Tabl ? Ajoutez-le » s'écrit sur place (nom déjà repris
     de la recherche, ville, « Placer sur la carte » pour l'épingle). À
     droite de la recherche, **une maison** : touchée, le verre se
-    réchauffe et la maison prend l'accent, sans texte d'explication. Une
-    **rangée de ronds qui défile de côté** : Chez moi, toutes les personnes
-    que l'on suit (photo et pseudo ; celles qui étaient à table d'abord),
-    mes « chez » et « Chez… » pour quelqu'un qui n'est pas sur Tabl
-    (« Mamie » → « Chez Mamie »). Puis « Chez personne » : Pique-nique, Au
-    travail, En voyage, Une fête, Autre. La feuille garde sa hauteur quel
-    que soit le nombre d'abonnements : « Chez personne », le moment du
-    repas (en pied, toujours visible) et « OK » restent à l'écran. Le
-    bureau est « ailleurs » exprès : un lieu de travail répété est aussi
-    sensible qu'un domicile.
+    réchauffe et la maison prend l'accent, sans texte d'explication.
+    **Un seul champ, « Chez qui, ou où ? » (2026-11-25)** : on y écrit le
+    lieu, ou une suggestion l'écrit. Suggestions : une **rangée de ronds
+    qui défile de côté** (Chez moi, toutes les personnes que l'on suit —
+    photo et pseudo, celles qui étaient à table d'abord —, mes « chez »),
+    puis des pastilles (Pique-nique, Au travail, En voyage, Une fête, mes
+    autres lieux), sans titre. Toucher écrit « Chez moi », « Chez
+    @martin », « Chez Mamie », « Pique-nique » ; écrire filtre les
+    suggestions. Ce qui est écrit devient le lieu : « Chez @pseudo » de
+    quelqu'un qu'on suit = lui ; « Chez … » = quelqu'un hors Tabl ; le
+    reste = ailleurs (« Au bord du lac »). Plus de « Chez… », d'« Autre »
+    ni de rubrique « Chez personne ». Vider le champ revient au
+    restaurant. La feuille garde sa hauteur quel que soit le nombre
+    d'abonnements : les pastilles, le moment du repas (en pied, toujours
+    visible) et « OK » restent à l'écran. Le bureau est « ailleurs »
+    exprès : un lieu de travail répété est aussi sensible qu'un domicile.
   - **Chez moi** se lit « Chez vous » pour soi, « Chez Léa » (le
     pseudo de l'auteur) pour les autres.
   - **Chez quelqu'un de Tabl** : lié à son profil, jamais à une adresse
@@ -449,7 +455,9 @@ Claude), dans la charte — sauf la couverture.
   voile flouté quand la grille atteint le haut de l'écran, et une poignée à
   droite fait remonter le temps ; toucher
   une photo ouvre le moment en grand, `ouvrirPageMoment` — gardé tel quel
-  le 2026-11-17, pas de publications dépliées ici), **Restaurants** (recherche « Nom ou ville », tris
+  le 2026-11-17, pas de publications dépliées ici ; **un moment à
+  plusieurs photos porte deux carrés superposés dans le coin**, comme un
+  carrousel sur Instagram — plus de cœur « coup de cœur », 2026-11-25), **Restaurants** (recherche « Nom ou ville », tris
   Visites / Récents / A à Z, une ligne s'ouvre sur sa dernière visite et
   « Voir le restaurant »), **Listes**.
 - **Listes** : des listes de restaurants où l'on est allé, dans l'ordre

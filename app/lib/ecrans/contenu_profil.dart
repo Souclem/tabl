@@ -388,7 +388,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
             cleHero: _cleHero(s),
             photoUrl: s.photoUrl,
             libelle: libelleTuileMoment(s),
-            marquant: estMarquant(s),
+            plusieursPhotos: aPlusieursPhotos(s),
             onPresse: () => ouvrirMoment(s),
           ),
       ],

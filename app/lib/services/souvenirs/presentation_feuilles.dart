@@ -1,4 +1,5 @@
 import '../restaurants/categories_lieu.dart';
+import '../restaurants/lieu_restaurant.dart';
 import '../social/profil_public.dart';
 import 'precompletion_souvenir.dart';
 
@@ -74,4 +75,64 @@ List<ProfilPublic> personnesChezQui(
   final choisie = triees.where((p) => p.id == choisieId).firstOrNull;
   if (choisie != null && !premieres.contains(choisie)) premieres.add(choisie);
   return premieres;
+}
+
+final _mention = RegExp(r'^chez\s+@(\S+)$', caseSensitive: false);
+
+/// Ce qu'une suggestion de la maison écrit dans le champ « Chez qui, ou
+/// où ? » : « Chez moi », « Chez @martin » (quelqu'un de Tabl), « Chez
+/// Mamie », « Pique-nique ».
+String texteChezQui(LieuRestaurant lieu) {
+  if (lieu.genre == GenreLieu.domicile) return nomDomicile;
+  final hote = lieu.hotePseudo;
+  if (hote != null) return 'Chez @$hote';
+  return lieu.nom;
+}
+
+/// Ce que le champ cherche parmi les personnes et mes lieux : « chez
+/// @ma » → « ma ».
+String rechercheChezQui(String texte) =>
+    texte.trim().replaceFirst(chezEnTete, '').replaceFirst('@', '').trim();
+
+/// Le champ « Chez qui, ou où ? » devenu un lieu personnel : « Chez moi » ;
+/// « Chez @martin », quelqu'un de [suivis] ; « Chez Mamie » (ou « Chez
+/// @quelquun » que je ne suis pas), quelqu'un hors Tabl ; tout le reste est
+/// ailleurs (« Pique-nique », « Au bord du lac »). Un nom déjà dans
+/// [mesLieux] : c'est lui. Vide : aucun lieu, et pas d'erreur.
+({LieuRestaurant? lieu, String? erreur}) lieuChezQui(
+  String texte, {
+  List<ProfilPublic> suivis = const [],
+  List<LieuRestaurant> mesLieux = const [],
+}) {
+  final t = texte.trim();
+  if (t.isEmpty) return (lieu: null, erreur: null);
+  if (normaliserPourRecherche(t) == normaliserPourRecherche(nomDomicile)) {
+    return (lieu: const LieuRestaurant.domicile(), erreur: null);
+  }
+  final pseudo = _mention.firstMatch(t)?.group(1);
+  if (pseudo != null) {
+    final hote = suivis
+        .where(
+          (p) =>
+              normaliserPourRecherche(p.pseudo) ==
+              normaliserPourRecherche(pseudo),
+        )
+        .firstOrNull;
+    if (hote != null) {
+      return (
+        lieu: LieuRestaurant.chezQuelquun(
+          hoteId: hote.id,
+          hotePseudo: hote.pseudo,
+          hotePhotoUrl: hote.photoUrl,
+        ),
+        erreur: null,
+      );
+    }
+  }
+  final chez = chezEnTete.hasMatch(t);
+  return lieuPersonnelSaisi(
+    chez ? t.replaceFirst('@', '') : t,
+    chez ? GenreLieu.chez : GenreLieu.ailleurs,
+    mesLieux: mesLieux,
+  );
 }

@@ -12,8 +12,6 @@ typedef ResultatOuEtQuand = ({LieuRestaurant? lieu, String? moment});
 
 /// Ce qu'on écrit soi-même : un restaurant qui n'est pas dans Tabl, chez
 /// quelqu'un hors Tabl, ou un « chez personne » à soi.
-enum _Saisie { restaurant, chez, ailleurs }
-
 /// « Où et quand » : le lieu du repas et, pour un moment en création, le
 /// moment du repas (petit-déjeuner, déjeuner ou dîner).
 ///
@@ -24,12 +22,14 @@ enum _Saisie { restaurant, chez, ailleurs }
 /// cherche au fil de la frappe, « Pas dans Tabl ? » laisse l'écrire (et
 /// placer soi-même son épingle).
 /// Pour le reste, la maison à droite de la recherche : la feuille se
-/// réchauffe (en fondu) et propose, dans une rangée qui défile de côté, Chez moi, les
-/// personnes que je suis ([personnesSuivies], celles de [prioritairesIds]
-/// d'abord), mes lieux et « Chez… » quelqu'un qui n'est pas sur Tabl ;
-/// puis « Chez personne » (pique-nique…). La feuille garde la même hauteur
-/// quel que soit le nombre de personnes, et le moment du repas reste en
-/// bas. Hors restaurant, rien n'est jamais localisé.
+/// réchauffe (en fondu) et la recherche devient un champ « Chez qui, ou
+/// où ? ». On y écrit ce qu'on veut (« Chez Mamie », « Au bord du lac »),
+/// ou on touche une suggestion qui l'écrit : Chez moi, les personnes que
+/// je suis (« Chez @martin » ; [personnesSuivies], celles de
+/// [prioritairesIds] d'abord), mes lieux, pique-nique… Écrire filtre les
+/// suggestions. La feuille garde la même hauteur quel que soit le nombre
+/// de personnes, et le moment du repas reste en bas. Hors restaurant, rien
+/// n'est jamais localisé.
 ///
 /// « OK » ferme avec le résultat. `null` : fermée sans rien changer.
 /// [moment] : `null` pour un moment déjà publié, dont la date est figée.
@@ -111,12 +111,25 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
   /// Un restaurant touché : la liste se replie sur lui.
   bool _replie = false;
 
-  /// Côté maison, on cherche une personne ([recherche] cherche un
-  /// restaurant).
-  final _recherchePersonne = TextEditingController();
+  /// Côté maison, « Chez qui, ou où ? » : le lieu s'écrit ici, à la main
+  /// ou par une suggestion ([recherche] cherche un restaurant).
+  late final _chezQui = TextEditingController(
+    text: widget.lieu?.personnel ?? false ? texteChezQui(widget.lieu!) : '',
+  );
 
-  /// Ce qu'on est en train d'écrire, et où.
-  _Saisie? _saisie;
+  /// Le champ vient d'une suggestion (ou du lieu déjà choisi) : toutes les
+  /// suggestions restent proposées. Écrire à la main les filtre.
+  late bool _rempli = _chezQui.text.isNotEmpty;
+  String? _erreurChezQui;
+
+  /// Le dernier restaurant choisi : le lieu, si l'on vide le champ « Chez
+  /// qui, ou où ? ».
+  late LieuRestaurant? _restaurant = widget.lieu?.personnel ?? false
+      ? null
+      : widget.lieu;
+
+  /// « Pas dans Tabl ? » : on écrit un restaurant à la main.
+  bool _ajoutRestaurant = false;
   final _nom = TextEditingController();
   final _ville = TextEditingController();
   String? _erreurNom;
@@ -151,7 +164,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
 
   @override
   void dispose() {
-    _recherchePersonne.dispose();
+    _chezQui.dispose();
     _nom.dispose();
     _ville.dispose();
     super.dispose();
@@ -161,7 +174,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
 
   void _choisir(LieuRestaurant lieu) => setState(() {
     _choix = lieu;
-    _saisie = null;
+    _ajoutRestaurant = false;
     _erreurNom = null;
     _erreurVille = null;
   });
@@ -173,6 +186,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
     recherche.clear();
     _choisir(lieu);
     setState(() {
+      _restaurant = lieu;
       suggestions = const [];
       _replie = true;
     });
@@ -180,7 +194,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
 
   void _basculerMaison() => setState(() {
     _maison = !_maison;
-    _saisie = null;
+    _ajoutRestaurant = false;
     FocusScope.of(context).unfocus();
   });
 
@@ -194,32 +208,64 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
       ? lieu
       : aDistanceDesEndroits(lieu, widget.endroits);
 
-  void _ecrire(_Saisie saisie) => setState(() {
-    _saisie = saisie;
+  /// « Pas dans Tabl ? » : le restaurant cherché sans le trouver, son nom
+  /// déjà écrit.
+  void _ecrireRestaurant() => setState(() {
+    _ajoutRestaurant = true;
     _erreurNom = null;
     _erreurVille = null;
     _epingle = null;
     _ville.clear();
-    // Le restaurant cherché sans le trouver : son nom est déjà là.
-    _nom.text = saisie == _Saisie.restaurant ? recherche.text.trim() : '';
+    _nom.text = recherche.text.trim();
   });
 
-  /// « Chez… » ou « Autre » : le nom écrit devient le lieu choisi.
-  void _validerNom() {
-    final saisie = _saisie;
-    if (saisie == null || saisie == _Saisie.restaurant) return;
-    final resultat = lieuPersonnelSaisi(
-      _nom.text,
-      saisie == _Saisie.chez ? GenreLieu.chez : GenreLieu.ailleurs,
-      mesLieux: _mesLieux,
+  /// Une suggestion touchée : elle écrit le champ, et c'est le lieu.
+  void _suggerer(LieuRestaurant lieu) {
+    final texte = texteChezQui(lieu);
+    _chezQui.value = TextEditingValue(
+      text: texte,
+      selection: TextSelection.collapsed(offset: texte.length),
     );
-    final lieu = resultat.lieu;
-    if (lieu == null) {
-      setState(() => _erreurNom = resultat.erreur);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _rempli = true;
+      _erreurChezQui = null;
+      _choix = lieu;
+    });
+  }
+
+  /// Le champ écrit à la main : le lieu suit ce qu'il dit, dès qu'il dit
+  /// quelque chose de valable ; vide, on revient au restaurant.
+  void _ecrireChezQui(String texte) => setState(() {
+    _rempli = false;
+    _erreurChezQui = null;
+    final initial = widget.lieu;
+    if (initial != null &&
+        initial.personnel &&
+        texte.trim() == texteChezQui(initial)) {
+      // Le lieu d'avant, tel quel (une personne qu'on ne suit plus, par
+      // exemple).
+      _choix = initial;
       return;
     }
-    FocusScope.of(context).unfocus();
-    _choisir(lieu);
+    if (texte.trim().isEmpty) {
+      _choix = _restaurant;
+      return;
+    }
+    final lieu = _lieuEcrit().lieu;
+    if (lieu != null) _choix = lieu;
+  });
+
+  ({LieuRestaurant? lieu, String? erreur}) _lieuEcrit() =>
+      lieuChezQui(_chezQui.text, suivis: _suivis, mesLieux: _mesLieux);
+
+  /// Ce qui est écrit dans « Chez qui, ou où ? » ne va pas (« chez »
+  /// seul…) : un mot le dit, et la feuille reste ouverte.
+  bool _chezQuiInvalide() {
+    if (!_maison || _rempli || _chezQui.text.trim().isEmpty) return false;
+    final erreur = _lieuEcrit().erreur;
+    if (erreur != null) setState(() => _erreurChezQui = erreur);
+    return erreur != null;
   }
 
   /// Un restaurant qui n'est pas dans Tabl : son nom, sa ville, et sa
@@ -259,16 +305,12 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
 
   void _fermer() {
     // Ce qui est écrit sans avoir été validé n'est pas perdu.
-    switch (_saisie) {
-      case _Saisie.restaurant
-          when _nom.text.trim().isNotEmpty || _ville.text.trim().isNotEmpty:
-        _validerRestaurant();
-      case _Saisie.chez || _Saisie.ailleurs when _nom.text.trim().isNotEmpty:
-        _validerNom();
-      default:
-        break;
+    if (_ajoutRestaurant &&
+        (_nom.text.trim().isNotEmpty || _ville.text.trim().isNotEmpty)) {
+      _validerRestaurant();
     }
     if (_erreurNom != null || _erreurVille != null) return;
+    if (_chezQuiInvalide()) return;
     Navigator.of(context).pop((lieu: _choix, moment: _moment));
   }
 
@@ -358,11 +400,16 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
           duration: _duree(200),
           child: _maison
               ? TablRechercheCreation(
-                  key: const ValueKey('personne'),
-                  controleur: _recherchePersonne,
-                  longueurMax: null,
-                  indication: 'Chercher une personne',
-                  onChanged: (_) => setState(() {}),
+                  key: const ValueKey('chez-qui'),
+                  controleur: _chezQui,
+                  longueurMax: longueurMaxNomLieu,
+                  indication: 'Chez qui, ou où ?',
+                  actionClavier: TextInputAction.done,
+                  erreur: _erreurChezQui,
+                  onChanged: _ecrireChezQui,
+                  onSoumis: (_) {
+                    if (!_chezQuiInvalide()) FocusScope.of(context).unfocus();
+                  },
                 )
               : TablRechercheCreation(
                   key: const ValueKey('restaurant'),
@@ -461,7 +508,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
           backgroundColor: Colors.transparent,
         ),
       ...liste,
-      if (_saisie == _Saisie.restaurant)
+      if (_ajoutRestaurant)
         ..._saisieRestaurant()
       else
         Padding(
@@ -470,7 +517,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
             titre: 'Pas dans Tabl ?',
             detail: 'Ajoutez-le',
             icone: Icons.add_rounded,
-            onPresse: () => _ecrire(_Saisie.restaurant),
+            onPresse: _ecrireRestaurant,
           ),
         ),
     ];
@@ -524,23 +571,25 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
   ];
 
   List<Widget> _partieMaison() {
-    final recherche = _recherchePersonne.text;
-    final cherche = recherche.trim().isNotEmpty;
-    final texte = normaliserPourRecherche(recherche.trim());
+    // Le champ vient d'une suggestion : toutes restent proposées.
+    final ecrit = _rempli ? '' : _chezQui.text.trim();
+    final cherche = rechercheChezQui(ecrit);
+    final texte = normaliserPourRecherche(cherche);
+    final toutEcrit = normaliserPourRecherche(ecrit);
     final choix = _choix;
     final personnes = personnesChezQui(
       _suivis,
-      recherche: recherche,
+      recherche: cherche,
       prioritairesIds: widget.prioritairesIds,
       choisieId: choix?.hoteId,
     );
     final chezMesLieux = [
       for (final l in _mesLieux)
         if (l.genre == GenreLieu.chez &&
-            (!cherche || normaliserPourRecherche(l.nom).contains(texte)))
+            normaliserPourRecherche(nomSansChez(l.nom)).contains(texte))
           l,
     ];
-    // Les « chez personne » proposés, puis les miens.
+    // Les « ailleurs » proposés d'office, puis les miens.
     final ailleurs = [
       for (final nom in lieuxAilleurs)
         LieuRestaurant.personnel(nom: nom, genre: GenreLieu.ailleurs),
@@ -552,24 +601,14 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
                   normaliserPourRecherche(l.nom),
             ))
           l,
-    ];
-    // Choisi avant d'ouvrir la feuille, mais hors des listes (un ancien
-    // lieu de nom libre, par exemple).
-    final choixHorsListe =
-        choix != null &&
-        choix.personnel &&
-        choix.genre != GenreLieu.domicile &&
-        choix.hoteId == null &&
-        !chezMesLieux.any(_coche) &&
-        !ailleurs.any(_coche);
-    final saisie = _saisie;
+    ].where((l) => normaliserPourRecherche(l.nom).contains(toutEcrit));
     final ronds = [
-      if (!cherche)
+      if ('moi'.startsWith(texte))
         TablRondChoixCreation(
           libelle: 'Chez moi',
           icone: Icons.home_outlined,
           choisi: _coche(const LieuRestaurant.domicile()),
-          onPresse: () => _choisir(const LieuRestaurant.domicile()),
+          onPresse: () => _suggerer(const LieuRestaurant.domicile()),
         ),
       for (final p in personnes)
         TablRondChoixCreation(
@@ -577,7 +616,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
           semantique: 'Chez ${p.pseudo}',
           avatar: TablAvatar(pseudo: p.pseudo, photoUrl: p.photoUrl, rayon: 24),
           choisi: choix?.hoteId == p.id,
-          onPresse: () => _choisir(
+          onPresse: () => _suggerer(
             LieuRestaurant.chezQuelquun(
               hoteId: p.id,
               hotePseudo: p.pseudo,
@@ -591,85 +630,38 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
           semantique: l.nom,
           icone: Icons.home_outlined,
           choisi: _coche(l),
-          onPresse: () => _choisir(l),
+          onPresse: () => _suggerer(l),
         ),
-      if (choixHorsListe && choix.genre == GenreLieu.chez)
-        TablRondChoixCreation(
-          libelle: nomSansChez(choix.nom),
-          semantique: choix.nom,
-          icone: Icons.home_outlined,
-          choisi: true,
-          onPresse: () {},
-        ),
-      TablRondChoixCreation(
-        libelle: 'Chez…',
-        semantique: 'Chez quelqu\'un qui n\'est pas sur Tabl',
-        icone: Icons.add_rounded,
-        choisi: saisie == _Saisie.chez,
-        onPresse: () => _ecrire(_Saisie.chez),
-      ),
     ];
     return [
       // Une rangée qui défile de côté : la feuille garde sa hauteur, même
       // avec beaucoup de monde.
-      SizedBox(
-        height: TablRondChoixCreation.hauteur(context) + 8,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(top: 8),
-          itemCount: ronds.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 4),
-          itemBuilder: (_, i) => ronds[i],
-        ),
-      ),
-      if (saisie == _Saisie.chez)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: _champNom('Mamie, mes parents…'),
-        ),
-      const TablRubriqueCreation('Chez personne'),
-      Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final l in ailleurs)
-            TablPastilleCreation(
-              libelle: l.nom,
-              choisie: _coche(l),
-              onPresse: () => _choisir(l),
-            ),
-          if (choixHorsListe && choix.genre == GenreLieu.ailleurs)
-            TablPastilleCreation(
-              libelle: choix.nom,
-              choisie: true,
-              onPresse: () {},
-            ),
-          TablPastilleCreation(
-            libelle: 'Autre',
-            choisie: saisie == _Saisie.ailleurs,
-            onPresse: () => _ecrire(_Saisie.ailleurs),
+      if (ronds.isNotEmpty)
+        SizedBox(
+          height: TablRondChoixCreation.hauteur(context) + 8,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(top: 8),
+            itemCount: ronds.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 4),
+            itemBuilder: (_, i) => ronds[i],
           ),
-        ],
-      ),
-      if (saisie == _Saisie.ailleurs)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: _champNom('Au bord du lac, en randonnée…'),
         ),
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final l in ailleurs)
+              TablPastilleCreation(
+                libelle: l.nom,
+                choisie: _coche(l),
+                onPresse: () => _suggerer(l),
+              ),
+          ],
+        ),
+      ),
     ];
   }
-
-  Widget _champNom(String indication) => TablRechercheCreation(
-    controleur: _nom,
-    indication: indication,
-    longueurMax: longueurMaxNomLieu,
-    icone: Icons.edit_outlined,
-    autofocus: true,
-    actionClavier: TextInputAction.done,
-    erreur: _erreurNom,
-    onChanged: (_) {
-      if (_erreurNom != null) setState(() => _erreurNom = null);
-    },
-    onSoumis: (_) => _validerNom(),
-  );
 }
