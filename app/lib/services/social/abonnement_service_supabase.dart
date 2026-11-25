@@ -452,6 +452,22 @@ class AbonnementServiceSupabase implements AbonnementService {
 
   @override
   Future<void> bloquer(String profilId) async {
+    // Mes tags sur ses moments, avant le blocage : une fois bloqué, je ne
+    // vois plus ses moments, et la base ne me laisse plus m'en retirer.
+    final chezLui = await _client
+        .from('souvenirs_amis_tagues')
+        .select('souvenir_id, souvenirs!inner(auteur_id)')
+        .eq('profil_id', _monId)
+        .eq('souvenirs.auteur_id', profilId);
+    if (chezLui.isNotEmpty) {
+      await _client
+          .from('souvenirs_amis_tagues')
+          .delete()
+          .eq('profil_id', _monId)
+          .inFilter('souvenir_id', [
+            for (final l in chezLui) l['souvenir_id'] as String,
+          ]);
+    }
     // Déjà bloquée : rien à refaire.
     await _client
         .from('blocages')
@@ -460,14 +476,19 @@ class AbonnementServiceSupabase implements AbonnementService {
           onConflict: 'bloqueur_id,bloque_id',
           ignoreDuplicates: true,
         );
-    // Seulement une fois bloquée : un blocage raté ne retire rien.
-    await _client
-        .from('abonnements')
-        .delete()
-        .or(
-          'and(suiveur_id.eq.$_monId,suivi_id.eq.$profilId),'
-          'and(suiveur_id.eq.$profilId,suivi_id.eq.$_monId)',
-        );
+    // Seulement une fois bloquée : un blocage raté ne retire rien d'autre.
+    await (
+      _client
+          .from('abonnements')
+          .delete()
+          .or(
+            'and(suiveur_id.eq.$_monId,suivi_id.eq.$profilId),'
+            'and(suiveur_id.eq.$profilId,suivi_id.eq.$_monId)',
+          ),
+      // Ses tags sur mes moments. La base ne laisse retirer un tag que de
+      // ses propres moments : ses tags chez les autres restent.
+      _client.from('souvenirs_amis_tagues').delete().eq('profil_id', profilId),
+    ).wait;
     oublierMesSuivis();
   }
 

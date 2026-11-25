@@ -1,8 +1,9 @@
 // Test PGlite du blocage (migrations 20261125010000_bloquer.sql et
 // 20261125080000_listes_bloquees.sql) : bloquer coupe tout dans les deux
 // sens (moments, photos, commentaires, j'aime, demandes d'avis, suivre,
-// taguer, suggestions, listes publiques), personne ne voit qui
-// l'a bloqué, et débloquer rend tout.
+// taguer, suggestions, listes publiques), l'app retire nos abonnements et
+// nos tags l'un sur l'autre, personne ne voit qui l'a bloqué, et débloquer
+// rend tout.
 //
 //   npm install --prefix /tmp/tabl-pglite @electric-sql/pglite
 //   node scripts/tester_blocages_pglite.mjs
@@ -72,6 +73,15 @@ await db.query(
   [LUI, MOI, RESTO],
 );
 await db.query(`insert into public.souvenirs_amis_tagues (souvenir_id, profil_id) values ($1, $2)`, [sonMoment, MOI]);
+// Je l'ai tagué dans un de mes moments, avec le tiers ; le tiers l'a
+// tagué dans le sien.
+const monMomentTague = await moment(MOI);
+await db.query(`insert into public.souvenirs_amis_tagues (souvenir_id, profil_id) values ($1, $2), ($1, $3), ($4, $2)`, [
+  monMomentTague,
+  LUI,
+  TIERS,
+  momentTiers,
+]);
 
 // Chacun a une liste publique, avec un restaurant.
 async function liste(auteur) {
@@ -102,6 +112,14 @@ const auteursDesJaime = async (uid) =>
 const voitListe = async (uid, l) =>
   (await lu(uid, `select id from public.listes where id = $1`, [l])).rows.length === 1 &&
   (await lu(uid, `select id from public.listes_restaurants where liste_id = $1`, [l])).rows.length === 1;
+const tous = async () =>
+  (
+    await db.query(
+      `select souvenir_id, profil_id from public.souvenirs_amis_tagues where profil_id = any($1) order by souvenir_id, profil_id`,
+      [[MOI, LUI, TIERS]],
+    )
+  ).rows.map((l) => `${l.souvenir_id}:${l.profil_id}`);
+const tag = (souvenir, profil) => `${souvenir}:${profil}`;
 const suggeres = async (uid) =>
   (await lu(uid, `select profil_id from public.suggestions_amis()`)).rows.map((l) => l.profil_id);
 
@@ -131,8 +149,32 @@ await test('il m’est suggéré (il m’a tagué)', async () => {
 
 console.log('\nBloquer');
 
-await test('je le bloque', async () => {
+// Comme l'app (`AbonnementServiceSupabase.bloquer`), dans cet ordre.
+await test('je me retire de ses moments, puis je le bloque', async () => {
+  const chezLui = (
+    await lu(
+      MOI,
+      `select t.souvenir_id from public.souvenirs_amis_tagues t
+       join public.souvenirs s on s.id = t.souvenir_id
+       where t.profil_id = $1 and s.auteur_id = $2`,
+      [MOI, LUI],
+    )
+  ).rows.map((l) => l.souvenir_id);
+  assert.deepEqual(chezLui, [sonMoment]);
+  const retires = await lu(
+    MOI,
+    `delete from public.souvenirs_amis_tagues where profil_id = $1 and souvenir_id = any($2::uuid[]) returning souvenir_id`,
+    [MOI, chezLui],
+  );
+  assert.equal(retires.rows.length, 1);
   reussit(await lu(MOI, `insert into public.blocages (bloqueur_id, bloque_id) values ($1, $2)`, [MOI, LUI]));
+});
+
+await test('une fois bloqué, je ne pourrais plus m’en retirer (d’où l’ordre)', async () => {
+  await db.query(`insert into public.souvenirs_amis_tagues (souvenir_id, profil_id) values ($1, $2)`, [sonMoment, MOI]);
+  await lu(MOI, `delete from public.souvenirs_amis_tagues where profil_id = $1 and souvenir_id = $2`, [MOI, sonMoment]);
+  assert.ok((await tous()).includes(tag(sonMoment, MOI)), 'le tag est resté');
+  await db.query(`delete from public.souvenirs_amis_tagues where souvenir_id = $1 and profil_id = $2`, [sonMoment, MOI]);
 });
 
 await test('ni pour un autre, ni moi-même', async () => {
@@ -218,6 +260,19 @@ await test('l’app retire nos abonnements, puis personne ne peut suivre l’aut
   const suivre = `insert into public.abonnements (suiveur_id, suivi_id, statut) values ($1, $2, 'accepte')`;
   refuse(await lu(LUI, suivre, [LUI, MOI]), '42501');
   refuse(await lu(MOI, suivre, [MOI, LUI]), '42501');
+});
+
+await test('l’app retire ses tags sur mes moments, et seulement ceux-là', async () => {
+  const retires = await lu(MOI, `delete from public.souvenirs_amis_tagues where profil_id = $1 returning souvenir_id`, [LUI]);
+  assert.deepEqual(
+    retires.rows.map((l) => l.souvenir_id),
+    [monMomentTague],
+  );
+  const restent = await tous();
+  assert.ok(!restent.includes(tag(monMomentTague, LUI)), 'lui, sur mon moment');
+  assert.ok(!restent.includes(tag(sonMoment, MOI)), 'moi, sur son moment');
+  assert.ok(restent.includes(tag(monMomentTague, TIERS)), 'le tiers reste sur mon moment');
+  assert.ok(restent.includes(tag(momentTiers, LUI)), 'il reste sur le moment du tiers');
 });
 
 await test('personne ne peut taguer l’autre', async () => {
