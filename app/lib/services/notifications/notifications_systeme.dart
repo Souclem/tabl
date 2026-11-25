@@ -17,9 +17,13 @@ abstract interface class NotificationsSysteme {
   /// souvient) et enregistre cet appareil pour le compte connecté.
   Future<void> activer();
 
-  /// Le type d'une notification touchée (« demande_suivi »…).
-  Stream<String> get touchees;
+  /// Les notifications touchées.
+  Stream<NotificationTouchee> get touchees;
 }
+
+/// Une notification touchée : son [type] (« demande_suivi »,
+/// « brouillon »…) et, pour le rappel d'un brouillon, lequel.
+typedef NotificationTouchee = ({String type, String? brouillonId});
 
 /// Sur iPhone, par le canal `tabl/notifications` (`AppDelegate.swift`) ;
 /// ailleurs, rien pour l'instant.
@@ -31,10 +35,10 @@ class NotificationsSystemeSupabase implements NotificationsSysteme {
   static const _canal = MethodChannel('tabl/notifications');
 
   final SupabaseClient _client;
-  final _touchees = StreamController<String>.broadcast();
+  final _touchees = StreamController<NotificationTouchee>.broadcast();
 
   @override
-  Stream<String> get touchees => _touchees.stream;
+  Stream<NotificationTouchee> get touchees => _touchees.stream;
 
   @override
   Future<void> activer() async {
@@ -68,7 +72,10 @@ class NotificationsSystemeSupabase implements NotificationsSysteme {
         }
       case 'touchee':
         final donnees = Map<Object?, Object?>.from(appel.arguments as Map);
-        _touchees.add(donnees['type'] as String? ?? '');
+        _touchees.add((
+          type: donnees['type'] as String? ?? '',
+          brouillonId: donnees['brouillon_id'] as String?,
+        ));
       case 'erreur':
         // Typiquement : l'app n'a pas le droit aux notifications (signée
         // sans le compte Apple Developer).

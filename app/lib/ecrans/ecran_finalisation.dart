@@ -50,6 +50,8 @@ class EcranFinalisation extends StatelessWidget {
     this.rechercheLieuService,
     this.positionService,
     this.camera,
+    this.nombreBrouillons = 0,
+    this.onBrouillons,
     this.maintenant = DateTime.now,
   }) : assert(
          (brouillons != null && envois != null && camera != null) !=
@@ -92,6 +94,13 @@ class EcranFinalisation extends StatelessWidget {
     ValueChanged<Brouillon> surBrouillon,
   )?
   camera;
+
+  /// Les autres moments en cours. Sur la caméra, tant que le nouveau
+  /// moment n'a pas de photo, « Publier » laisse sa place à « Brouillons »
+  /// (et leur nombre), qui appelle [onBrouillons] : « + » ouvre ainsi
+  /// toujours directement la caméra.
+  final int nombreBrouillons;
+  final VoidCallback? onBrouillons;
 
   /// L'heure d'aujourd'hui, pour dire « Hier » ou « Aujourd'hui ».
   final DateTime Function() maintenant;
@@ -940,12 +949,27 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
             ),
           ],
         ),
-        boutonPrincipal: (photos, terminer) => TablBoutonPrincipalFinalisation(
-          libelle: 'Publier',
-          grise: _emotion == null || lieu == null || !peutPublierPhotos(photos),
-          enCours: _enCours,
-          onPresse: () => _publierDepuisCamera(photos, terminer),
-        ),
+        boutonPrincipal: (photos, terminer) {
+          final versBrouillons = _ecran.onBrouillons;
+          if (photos == 0 &&
+              _brouillon == null &&
+              _ecran.nombreBrouillons > 0 &&
+              versBrouillons != null) {
+            return TablBoutonPrincipalFinalisation(
+              libelle: 'Brouillons',
+              pastille: '${_ecran.nombreBrouillons}',
+              vitre: true,
+              onPresse: versBrouillons,
+            );
+          }
+          return TablBoutonPrincipalFinalisation(
+            libelle: 'Publier',
+            grise:
+                _emotion == null || lieu == null || !peutPublierPhotos(photos),
+            enCours: _enCours,
+            onPresse: () => _publierDepuisCamera(photos, terminer),
+          );
+        },
       ), _brouillonCree),
     );
   }

@@ -20,6 +20,9 @@ class DeclencheurCamera extends StatefulWidget {
     this.libelle = 'Prendre une photo',
   });
 
+  /// Son carré (graduations comprises), centré sur la rangée.
+  static const double taille = 96;
+
   /// Les photos déjà gardées : autant de graduations allumées (dix au plus).
   final int nombrePhotos;
   final VoidCallback onDeclencher;
@@ -79,8 +82,8 @@ class _DeclencheurCameraState extends State<DeclencheurCamera>
           child: Opacity(
             opacity: widget.actif ? 1 : 0.4,
             child: SizedBox(
-              width: 96,
-              height: 96,
+              width: DeclencheurCamera.taille,
+              height: DeclencheurCamera.taille,
               child: Stack(
                 alignment: Alignment.center,
                 children: [

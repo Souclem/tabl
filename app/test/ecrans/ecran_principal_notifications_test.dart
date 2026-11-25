@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,15 +13,16 @@ import '../services/services_simules.dart';
 
 class _FauxNotificationsSysteme implements NotificationsSysteme {
   int activations = 0;
-  final _touchees = StreamController<String>.broadcast();
+  final _touchees = StreamController<NotificationTouchee>.broadcast();
 
-  void toucher(String type) => _touchees.add(type);
+  void toucher(String type, {String? brouillonId}) =>
+      _touchees.add((type: type, brouillonId: brouillonId));
 
   @override
   Future<void> activer() async => activations++;
 
   @override
-  Stream<String> get touchees => _touchees.stream;
+  Stream<NotificationTouchee> get touchees => _touchees.stream;
 }
 
 class _FauxNotificationService
@@ -48,11 +51,13 @@ const _moi = Utilisateur(id: 'moi', email: 'moi@exemple.com', pseudo: 'moi');
 /// [systeme].
 Widget _app(
   _FauxNotificationsSysteme systeme, {
-  Future<ResultatCloche?> Function(BuildContext)? ouvrirParcours,
+  Future<ResultatCloche?> Function(BuildContext, Brouillon?)? ouvrirParcours,
+  EnvoiPublications? envois,
 }) => FournisseurServices(
   services: ServicesSimules(
     notifications: _FauxNotificationService(),
     notificationsSysteme: systeme,
+    envois: envois,
   ),
   child: MaterialApp(
     home: EcranPrincipal(utilisateur: _moi, ouvrirParcours: ouvrirParcours),
@@ -78,21 +83,67 @@ void main() {
     tester,
   ) async {
     final systeme = _FauxNotificationsSysteme();
-    var parcoursOuverts = 0;
+    final reprises = <Brouillon?>[];
     await tester.pumpWidget(
       _app(
         systeme,
-        ouvrirParcours: (_) async {
-          parcoursOuverts++;
+        ouvrirParcours: (_, reprise) async {
+          reprises.add(reprise);
           return null;
         },
       ),
     );
     await tester.pumpAndSettle();
 
+    // Un rappel d'avant l'identifiant du brouillon : « + », comme avant.
     systeme.toucher(typeNotificationBrouillon);
     await tester.pumpAndSettle();
-    expect(parcoursOuverts, 1);
+    expect(reprises, [null]);
     expect(find.byType(EcranNotifications), findsNothing);
+  });
+
+  testWidgets('le rappel d\'un brouillon rouvre ce brouillon', (tester) async {
+    final racine = Directory.systemTemp.createTempSync('rappel_brouillon');
+    addTearDown(() => racine.deleteSync(recursive: true));
+    final brouillons = BrouillonsLocaux(racine);
+    final brouillon = (await tester.runAsync(
+      () => brouillons.ajouterPhoto(
+        octets: Uint8List.fromList([1, 2, 3]),
+        priseLe: DateTime(2026, 11, 25, 12),
+      ),
+    ))!;
+    final systeme = _FauxNotificationsSysteme();
+    final reprises = <String?>[];
+    await tester.pumpWidget(
+      _app(
+        systeme,
+        envois: EnvoiPublicationsSimule(brouillons),
+        ouvrirParcours: (_, reprise) async {
+          reprises.add(reprise?.id);
+          return null;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    systeme.toucher(typeNotificationBrouillon, brouillonId: brouillon.id);
+    // Le brouillon se lit sur le disque : du vrai temps.
+    for (var i = 0; i < 40 && reprises.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(reprises, [brouillon.id]);
+
+    // Déjà publié ou supprimé : « + », comme d'habitude.
+    systeme.toucher(typeNotificationBrouillon, brouillonId: 'parti');
+    for (var i = 0; i < 40 && reprises.length < 2; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(reprises, [brouillon.id, null]);
   });
 }

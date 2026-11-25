@@ -69,7 +69,7 @@ void main() {
               email: 'moi@exemple.com',
               pseudo: 'moi',
             ),
-            ouvrirParcours: (_) async {
+            ouvrirParcours: (_, _) async {
               parcoursOuverts++;
               return resultatDuParcours;
             },
@@ -104,7 +104,7 @@ void main() {
                 email: 'moi@exemple.com',
                 pseudo: 'moi',
               ),
-              ouvrirParcours: (_) async {
+              ouvrirParcours: (_, _) async {
                 parcoursOuverts++;
                 return null;
               },

@@ -43,10 +43,12 @@ abstract interface class CameraService {
   /// Ouvre la caméra et la garde ouverte tant que l'écran ne l'a pas
   /// fermée : libérée quand l'app perd le focus
   /// (`AppLifecycleState.inactive`), relancée à la reprise. Sans effet si
-  /// déjà démarrée.
+  /// déjà démarrée, sinon de compter un écran de plus.
   Future<void> demarrer();
 
-  /// Libère la caméra pour de bon (écran quitté) : plus de relance.
+  /// Un écran n'en a plus besoin. Le dernier la libère pour de bon : plus
+  /// de relance. Un écran qui en remplace un autre (changer de brouillon)
+  /// démarre avant que l'ancien ne ferme : la caméra reste ouverte.
   Future<void> fermer();
 
   Future<void> definirFlash(ModeFlash mode);
@@ -70,6 +72,9 @@ abstract class CameraDeBase
   ModeFlash _flash = ModeFlash.auto;
   var _voulue = false;
   var _aRelancer = false;
+
+  /// Les écrans qui l'ont démarrée sans l'avoir encore fermée.
+  var _ecrans = 0;
   Future<void> _file = Future.value();
 
   @override
@@ -94,6 +99,7 @@ abstract class CameraDeBase
 
   @override
   Future<void> demarrer() {
+    _ecrans++;
     if (_voulue) return _file;
     _voulue = true;
     WidgetsBinding.instance.addObserver(this);
@@ -102,6 +108,11 @@ abstract class CameraDeBase
 
   @override
   Future<void> fermer() {
+    if (_ecrans > 1) {
+      _ecrans--;
+      return _file;
+    }
+    _ecrans = 0;
     _voulue = false;
     _aRelancer = false;
     WidgetsBinding.instance.removeObserver(this);

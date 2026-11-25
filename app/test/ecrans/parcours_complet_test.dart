@@ -99,26 +99,26 @@ void main() {
       ),
     );
     await tester.tap(find.text('Fil'));
-    // Avec un brouillon en cours, « + » propose d'abord de le reprendre.
-    await attendreJusque(
-      tester,
-      () =>
-          find.byType(EcranCamera).evaluate().isNotEmpty ||
-          find.text('Brouillons').evaluate().isNotEmpty,
-      attendu: 'la caméra ou « Brouillons »',
-    );
-    if (find.text('Brouillons').evaluate().isNotEmpty) {
-      // Le plus récent, en haut de la liste.
-      final premier = find
-          .descendant(
-            of: find.byType(TablListeBrouillons),
-            matching: find.byType(InkWell),
-          )
-          .first;
-      await attendreAffichage(tester, premier);
-      await tester.tap(premier);
-    }
     await attendreAffichage(tester, find.byType(EcranCamera));
+    // Avec un brouillon en cours, on le reprend depuis la caméra.
+    final versBrouillons = find.widgetWithText(
+      TablBoutonPrincipalFinalisation,
+      'Brouillons',
+    );
+    if (versBrouillons.evaluate().isNotEmpty) {
+      await tester.tap(versBrouillons);
+      await attendreAffichage(tester, find.byType(TablListeBrouillons));
+      // Le plus récent, en haut de la liste.
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(TablListeBrouillons),
+              matching: find.byType(InkWell),
+            )
+            .first,
+      );
+      await attendreAffichage(tester, find.byType(PilePhotosCamera));
+    }
   }
 
   /// Une photo prise : elle rejoint la pile, sous la finalisation posée

@@ -117,7 +117,8 @@ class TablPiluleAudience extends StatelessWidget {
 /// [grise] : l'action n'est pas encore permise (l'émotion manque) ; le
 /// bouton reste touchable — l'écran s'en sert pour rappeler ce qui manque —
 /// mais s'efface à moitié. [vitre] : une étape qui prépare la publication
-/// plutôt que la publier, en verre plutôt qu'en or.
+/// plutôt que la publier, en verre plutôt qu'en or. [pastille] : un nombre
+/// dans un rond d'accent, en haut à droite (« Brouillons » ②).
 class TablBoutonPrincipalFinalisation extends StatelessWidget {
   const TablBoutonPrincipalFinalisation({
     super.key,
@@ -126,6 +127,7 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
     this.grise = false,
     this.vitre = false,
     this.enCours = false,
+    this.pastille,
   });
 
   static const double hauteur = 50;
@@ -135,6 +137,7 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
   final bool grise;
   final bool vitre;
   final bool enCours;
+  final String? pastille;
 
   @override
   Widget build(BuildContext context) {
@@ -174,26 +177,66 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
         ),
       ),
     );
+    final fond = vitre
+        ? VerreCamera(arrondi: hauteur / 2, child: contenu)
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.accent,
+              borderRadius: BorderRadius.circular(hauteur / 2),
+              boxShadow: c.ombreBouton,
+            ),
+            child: contenu,
+          );
+    final nombre = pastille;
     return Semantics(
       button: true,
       enabled: !grise && !enCours,
-      label: libelle,
+      label: nombre == null ? libelle : '$libelle, $nombre',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: enCours ? null : onPresse,
         child: AnimatedOpacity(
           opacity: grise ? 0.4 : 1,
           duration: const Duration(milliseconds: 200),
-          child: vitre
-              ? VerreCamera(arrondi: hauteur / 2, child: contenu)
-              : DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: c.accent,
-                    borderRadius: BorderRadius.circular(hauteur / 2),
-                    boxShadow: c.ombreBouton,
-                  ),
-                  child: contenu,
+          child: nombre == null
+              ? fond
+              : Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    fond,
+                    Positioned(top: -4, right: -2, child: _Pastille(nombre)),
+                  ],
                 ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Le nombre posé sur un bouton : un rond d'accent.
+class _Pastille extends StatelessWidget {
+  const _Pastille(this.nombre);
+
+  final String nombre;
+
+  @override
+  Widget build(BuildContext context) {
+    const c = TablCouleurs.nuit;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 20),
+      height: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: c.accent,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        nombre,
+        style: TablTokens.policeCreation.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: c.surAccent,
         ),
       ),
     );

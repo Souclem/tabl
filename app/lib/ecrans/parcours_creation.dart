@@ -110,18 +110,22 @@ class ParcoursCreation {
     return parcours._fin.future;
   }
 
-  /// La liste des brouillons s'il y en a, puis la caméra.
-  Future<void> _commencer(BuildContext context) async {
-    // La file d'envoi illisible : aucun brouillon n'est tenu pour « en
-    // attente », ils comptent tous dans la limite.
-    var enAttente = <String>{};
+  /// Les brouillons qui attendent d'être envoyés (« Envoyer dès que
+  /// possible ») : ni proposés, ni comptés. File illisible : aucun.
+  Future<Set<String>> _enAttente() async {
     try {
-      enAttente = {
-        for (final e in await envois.enAttenteDEnvoi()) e.brouillonId,
-      };
+      return {for (final e in await envois.enAttenteDEnvoi()) e.brouillonId};
     } catch (e) {
       debugPrint('ParcoursCreation: file d\'envoi : $e');
+      return {};
     }
+  }
+
+  /// « + » : la caméra, tout de suite ; les brouillons s'y retrouvent
+  /// (« Brouillons · 2 » à la place de « Publier »). À la limite des
+  /// brouillons, aucun nouveau moment n'est possible : la liste d'abord.
+  Future<void> _commencer(BuildContext context) async {
+    final enAttente = await _enAttente();
     List<Brouillon> aReprendre;
     try {
       aReprendre = brouillonsAReprendre(
@@ -147,8 +151,8 @@ class ParcoursCreation {
       _terminer(null);
       return;
     }
-    if (aReprendre.isEmpty) {
-      _ouvrir();
+    if (peutCommencerUnMoment(aReprendre)) {
+      _ouvrir(aReprendre: aReprendre);
       return;
     }
     final choix = await ouvrirFeuilleBrouillons(
@@ -161,7 +165,23 @@ class ParcoursCreation {
       _terminer(null);
       return;
     }
-    _ouvrir(brouillon: choix.brouillon);
+    final brouillon = choix.brouillon;
+    if (brouillon != null) {
+      _ouvrir(brouillon: brouillon);
+      return;
+    }
+    // « Nouveau moment », une place libérée par la corbeille : les autres
+    // restent à portée, sur la caméra.
+    var restants = const <Brouillon>[];
+    try {
+      restants = brouillonsAReprendre(
+        await _brouillons.lister(),
+        enAttente: enAttente,
+      );
+    } catch (e) {
+      debugPrint('ParcoursCreation: brouillons : $e');
+    }
+    _ouvrir(aReprendre: restants);
   }
 
   void _terminer(ResultatCloche? resultat) {
@@ -184,38 +204,116 @@ class ParcoursCreation {
   );
 
   /// La caméra et la finalisation, en un seul écran. [brouillon] : celui
-  /// que les photos rejoignent ; `null`, un nouveau moment.
-  void _ouvrir({Brouillon? brouillon}) {
+  /// que les photos rejoignent ; `null`, un nouveau moment, et
+  /// [aReprendre] les autres moments en cours, à rouvrir sans quitter la
+  /// caméra.
+  void _ouvrir({Brouillon? brouillon, List<Brouillon> aReprendre = const []}) {
     if (brouillon != null) _marquer(brouillon, EtapeCreation.camera);
+    final ecran = _EcranCreation(brouillon, aReprendre);
     navigateur
         .push<ResultatCloche>(
           MaterialPageRoute<ResultatCloche>(
             fullscreenDialog: true,
-            builder: (_) => EcranFinalisation(
-              souvenirService: souvenirService,
-              abonnementService: abonnementService,
-              brouillons: _brouillons,
-              brouillon: brouillon,
-              envois: envois,
-              tableService: tableService,
-              rechercheLieuService: rechercheLieuService,
-              positionService: positionService,
-              maintenant: maintenant ?? DateTime.now,
-              camera: (pieces, surBrouillon) => EcranCamera(
-                camera: camera,
-                brouillons: _brouillons,
-                brouillon: brouillon,
-                pieces: pieces,
-                surBrouillon: (b) {
-                  surBrouillon(b);
-                  _marquer(b, EtapeCreation.camera);
-                },
-                positionService: positionService,
-                maintenant: maintenant,
-              ),
+            builder: (_) => ListenableBuilder(
+              listenable: ecran,
+              builder: (_, _) => _finalisation(ecran),
             ),
           ),
         )
-        .then(_terminer);
+        .then((resultat) {
+          ecran.dispose();
+          _terminer(resultat);
+        });
+  }
+
+  Widget _finalisation(_EcranCreation ecran) {
+    final brouillon = ecran.brouillon;
+    return EcranFinalisation(
+      // Un autre brouillon repris : un écran neuf, sur la même caméra
+      // (qui reste ouverte, voir [CameraService.fermer]).
+      key: ValueKey(brouillon?.id),
+      souvenirService: souvenirService,
+      abonnementService: abonnementService,
+      brouillons: _brouillons,
+      brouillon: brouillon,
+      envois: envois,
+      tableService: tableService,
+      rechercheLieuService: rechercheLieuService,
+      positionService: positionService,
+      maintenant: maintenant ?? DateTime.now,
+      nombreBrouillons: brouillon == null ? ecran.aReprendre.length : 0,
+      onBrouillons: () => _choisirBrouillon(ecran),
+      camera: (pieces, surBrouillon) => EcranCamera(
+        camera: camera,
+        brouillons: _brouillons,
+        brouillon: brouillon,
+        pieces: pieces,
+        surBrouillon: (b) {
+          surBrouillon(b);
+          _marquer(b, EtapeCreation.camera);
+        },
+        positionService: positionService,
+        maintenant: maintenant,
+      ),
+    );
+  }
+
+  /// « Brouillons · 2 » sur la caméra : la liste, par-dessus ; un
+  /// brouillon choisi remplace le nouveau moment (encore sans photo).
+  Future<void> _choisirBrouillon(_EcranCreation ecran) async {
+    final choix = await ouvrirFeuilleBrouillons(
+      navigateur.context,
+      brouillons: _brouillons,
+      aReprendre: ecran.aReprendre,
+      avecNouveauMoment: false,
+      maintenant: maintenant,
+    );
+    if (ecran.ferme) return;
+    final brouillon = choix?.brouillon;
+    if (brouillon != null) {
+      _marquer(brouillon, EtapeCreation.camera);
+      ecran.reprendre(brouillon);
+      return;
+    }
+    // La corbeille a pu en supprimer : le compte suit.
+    try {
+      final restants = brouillonsAReprendre(
+        await _brouillons.lister(),
+        enAttente: await _enAttente(),
+      );
+      if (!ecran.ferme) ecran.aReprendre = restants;
+    } catch (e) {
+      debugPrint('ParcoursCreation: brouillons : $e');
+    }
+  }
+}
+
+/// Ce que montre l'écran de création : le brouillon ouvert (`null`, un
+/// nouveau moment) et les autres moments en cours.
+class _EcranCreation extends ChangeNotifier {
+  _EcranCreation(this._brouillon, this._aReprendre);
+
+  Brouillon? _brouillon;
+  List<Brouillon> _aReprendre;
+  var ferme = false;
+
+  Brouillon? get brouillon => _brouillon;
+  List<Brouillon> get aReprendre => _aReprendre;
+
+  set aReprendre(List<Brouillon> liste) {
+    _aReprendre = liste;
+    notifyListeners();
+  }
+
+  void reprendre(Brouillon brouillon) {
+    _brouillon = brouillon;
+    _aReprendre = const [];
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    ferme = true;
+    super.dispose();
   }
 }

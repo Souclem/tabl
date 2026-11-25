@@ -58,7 +58,7 @@ class _FauxSysteme implements NotificationsSysteme {
   @override
   Future<void> activer() async {}
   @override
-  Stream<String> get touchees => const Stream.empty();
+  Stream<NotificationTouchee> get touchees => const Stream.empty();
 }
 
 class _FauxAbonnements implements AbonnementService {

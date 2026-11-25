@@ -107,12 +107,19 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   Plus de feuille « Photos du moment » ni d'étape « Choisir les photos » :
   le tri se fait dans l'éventail (× sur une photo), et « Publier » demande
   une à dix photos ; toutes les photos du brouillon sont publiées.
-- **« + » et les brouillons** : sans brouillon en cours, « + » ouvre
-  directement la caméra. Sinon, la feuille « Brouillons » les liste (le
-  plus récent d'abord ; la corbeille d'une ligne le supprime après
-  confirmation), avec « Nouveau moment » en dernier. Reprendre un brouillon
-  ouvre la caméra avec ses photos. **Trois brouillons au maximum** : au-delà,
-  « Nouveau moment » est grisé et dit d'en publier ou d'en supprimer un ;
+- **« + » et les brouillons (2026-11-25)** : « + » ouvre toujours
+  directement la caméra, pour rester instantané. Les brouillons sont dans
+  la caméra : tant que le nouveau moment n'a pas de photo, « Publier »
+  laisse sa place à « Brouillons » (en verre, leur nombre dans une
+  pastille d'accent) ; dès la première photo, « Publier » revient. Le
+  toucher ouvre la feuille « Brouillons » par-dessus la caméra (le plus
+  récent d'abord ; la corbeille d'une ligne le supprime après
+  confirmation ; pas de « Nouveau moment », on en commence déjà un).
+  Reprendre un brouillon remplace le nouveau moment sur la même caméra,
+  sans la rouvrir. Le bouton ne déborde jamais sur le déclencheur.
+  **Trois brouillons au maximum** : à la limite, aucun nouveau moment n'est
+  possible, donc « + » ouvre encore la feuille, avec « Nouveau moment » en
+  dernier, grisé, qui dit d'en publier ou d'en supprimer un ;
   le toucher quand même ne crée rien : la ligne grossit, tremble et le
   téléphone vibre. Si les brouillons ne peuvent pas être lus, « + » ne
   crée rien non plus (un message d'erreur) : ce serait peut-être le
@@ -197,7 +204,8 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   chez … »). Programmés quand l'app passe en arrière-plan, retirés quand
   elle revient : ils ne sonnent jamais app ouverte. Annulés dès que le
   moment part (cloche, « Envoyer dès que possible ») ou est publié. Le
-  toucher ouvre « + ». Sans paquet : notifications locales iOS par le canal
+  toucher rouvre ce brouillon dans la caméra (« + » s'il n'existe plus).
+  Sans paquet : notifications locales iOS par le canal
   natif `tabl/notifications` (`AppDelegate.swift`) — iPhone seulement,
   comme les notifications push.
 - **À la maison, d'autres étoiles (2026-11-24)** : chez soi ou chez

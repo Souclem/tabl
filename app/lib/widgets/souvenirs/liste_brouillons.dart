@@ -17,23 +17,23 @@ typedef BrouillonAffiche = ({
   String detail,
 });
 
-/// Ce que propose « + » quand des moments sont en cours : les brouillons,
-/// un par ligne (toute la ligne le reprend, la corbeille le supprime), puis
-/// « Nouveau moment » en dernier. [libelleLimite] remplace « Nouveau
-/// moment » d'un mot d'explication quand il n'est pas possible ; le
-/// toucher quand même fait grossir et trembler la ligne, et vibrer le
-/// téléphone.
+/// Les moments en cours : les brouillons, un par ligne (toute la ligne le
+/// reprend, la corbeille le supprime), puis « Nouveau moment » en dernier
+/// quand [onNouveau] est donné (pas depuis la caméra, où l'on en commence
+/// déjà un). [libelleLimite] remplace « Nouveau moment » d'un mot
+/// d'explication quand il n'est pas possible ; le toucher quand même fait
+/// grossir et trembler la ligne, et vibrer le téléphone.
 ///
 /// Toujours sombre, comme la caméra où elle mène.
 class TablListeBrouillons extends StatelessWidget {
   const TablListeBrouillons({
     super.key,
     required this.brouillons,
-    required this.libelleNouveau,
     required this.libelleSupprimer,
     required this.onReprendre,
     required this.onSupprimer,
-    required this.onNouveau,
+    this.libelleNouveau = '',
+    this.onNouveau,
     this.libelleLimite,
   });
 
@@ -55,7 +55,9 @@ class TablListeBrouillons extends StatelessWidget {
 
   /// La corbeille ; la confirmation est à l'écran.
   final ValueChanged<String> onSupprimer;
-  final VoidCallback onNouveau;
+
+  /// `null` : pas de ligne « Nouveau moment ».
+  final VoidCallback? onNouveau;
 
   @override
   Widget build(BuildContext context) {
@@ -72,11 +74,12 @@ class TablListeBrouillons extends StatelessWidget {
             onReprendre: () => onReprendre(b.id),
             onSupprimer: () => onSupprimer(b.id),
           ),
-        _LigneNouveau(
-          libelle: libelleNouveau,
-          limite: limite,
-          onNouveau: onNouveau,
-        ),
+        if (onNouveau case final nouveau?)
+          _LigneNouveau(
+            libelle: libelleNouveau,
+            limite: limite,
+            onNouveau: nouveau,
+          ),
       ],
     );
   }

@@ -313,60 +313,104 @@ void main() {
   });
 
   group('brouillons en cours', () {
-    testWidgets('« + » propose la liste, « Nouveau moment » en dernier', (
-      tester,
-    ) async {
-      await brouillonsEnCours(tester, ['Le Comptoir', 'Chez Paul']);
-      await demarrer(tester, attendu: find.text('Brouillons'));
+    testWidgets('« + » ouvre la caméra ; « Brouillons » ② à la place de '
+        '« Publier »', (tester) async {
+      await brouillonsEnCours(tester, ['Bibo', 'Chez Paul']);
+      await demarrer(tester);
 
-      expect(find.byType(EcranCamera), findsNothing);
-      expect(find.text('Chez Paul'), findsOneWidget);
-      expect(find.text('Le Comptoir'), findsOneWidget);
-      expect(find.textContaining('1 photo'), findsNWidgets(2));
-      // Le plus récent d'abord, « Nouveau moment » en dernier.
-      double y(String t) => tester.getCenter(find.text(t)).dy;
-      expect(y('Chez Paul'), lessThan(y('Le Comptoir')));
-      expect(y('Le Comptoir'), lessThan(y('Nouveau moment')));
+      expect(find.byType(EcranCamera), findsOneWidget);
+      expect(_boutonBrouillons(2), findsOneWidget);
+      expect(find.text('Publier'), findsNothing);
+      expect(find.text('Importer'), findsOneWidget);
     });
 
-    testWidgets('reprendre un brouillon : la caméra s\'ouvre avec ses photos '
-        'et ce qui était choisi', (tester) async {
-      await brouillonsEnCours(tester, ['Le Comptoir', 'Chez Paul']);
-      await demarrer(tester, attendu: find.text('Brouillons'));
+    testWidgets('la liste, par-dessus la caméra : le plus récent d\'abord, '
+        'sans « Nouveau moment »', (tester) async {
+      await brouillonsEnCours(tester, ['Bibo', 'Chez Paul']);
+      await demarrer(tester);
 
-      await tester.tap(find.text('Le Comptoir'));
+      await tester.tap(_boutonBrouillons(2));
+      await attendreAffichage(tester, find.text('Brouillons'));
+      expect(find.byType(EcranCamera), findsOneWidget);
+      expect(find.textContaining('1 photo'), findsNWidgets(2));
+      double y(String t) => tester.getCenter(find.text(t)).dy;
+      expect(y('Chez Paul'), lessThan(y('Bibo')));
+      expect(find.text('Nouveau moment'), findsNothing);
+    });
+
+    testWidgets('reprendre un brouillon : ses photos et ce qui était choisi, '
+        'sans rouvrir la caméra', (tester) async {
+      await brouillonsEnCours(tester, ['Bibo', 'Chez Paul']);
+      await demarrer(tester);
+      await tester.tap(_boutonBrouillons(2));
+      await attendreAffichage(tester, find.text('Brouillons'));
+
+      await tester.tap(find.text('Bibo'));
       await attendreAffichage(tester, find.byType(PilePhotosCamera));
       expect(find.text('Importer'), findsNothing);
-      expect(find.text('Le Comptoir'), findsOneWidget);
+      expect(find.text('Bibo'), findsOneWidget);
       expect(find.text('Chez Paul'), findsNothing);
+      expect(find.text('Publier'), findsOneWidget);
+      expect(
+        find.widgetWithText(TablBoutonPrincipalFinalisation, 'Brouillons'),
+        findsNothing,
+      );
+      expect(camera.ouvertures, 1);
+      expect(camera.fermetures, 0);
     });
 
-    testWidgets('« Nouveau moment » : une caméra vide, un brouillon à part', (
-      tester,
-    ) async {
-      await brouillonsEnCours(tester, ['Le Comptoir']);
-      await demarrer(tester, attendu: find.text('Brouillons'));
-
-      await tester.tap(find.text('Nouveau moment'));
-      await attendreAffichage(tester, find.byType(EcranCamera));
-      expect(find.text('Importer'), findsOneWidget);
+    testWidgets('la première photo : « Publier » revient, un brouillon à '
+        'part', (tester) async {
+      await brouillonsEnCours(tester, ['Bibo']);
+      await demarrer(tester);
+      expect(_boutonBrouillons(1), findsOneWidget);
 
       await tester.tap(find.byType(DeclencheurCamera));
       await attendreAffichage(tester, find.byType(PilePhotosCamera));
       await attendre(tester);
+      expect(find.text('Publier'), findsOneWidget);
+      expect(
+        find.widgetWithText(TablBoutonPrincipalFinalisation, 'Brouillons'),
+        findsNothing,
+      );
       expect(await relire(tester), hasLength(2));
     });
 
-    testWidgets('fermer la liste : rien ne s\'ouvre', (tester) async {
-      await brouillonsEnCours(tester, ['Le Comptoir']);
-      await demarrer(tester, attendu: find.text('Brouillons'));
+    testWidgets('fermer la liste : on reste sur la caméra', (tester) async {
+      await brouillonsEnCours(tester, ['Bibo']);
+      await demarrer(tester);
+      await tester.tap(_boutonBrouillons(1));
+      await attendreAffichage(tester, find.text('Brouillons'));
 
       await tester.tapAt(const Offset(200, 40));
-      await attendreRetourAuFil(tester);
+      await attendre(tester, tours: 6);
 
-      expect(resultat, isNull);
-      expect(find.byType(EcranCamera), findsNothing);
-      expect(find.text('Brouillons'), findsNothing);
+      expect(find.byType(TablListeBrouillons), findsNothing);
+      expect(find.byType(EcranCamera), findsOneWidget);
+      expect(_boutonBrouillons(1), findsOneWidget);
+      expect(termine, isFalse);
+    });
+
+    testWidgets('supprimer depuis la caméra : le compte suit', (tester) async {
+      await brouillonsEnCours(tester, ['Bibo', 'Chez Paul']);
+      await demarrer(tester);
+      await tester.tap(_boutonBrouillons(2));
+      await attendreAffichage(tester, find.text('Brouillons'));
+
+      await tester.tap(find.byTooltip('Supprimer ce brouillon').first);
+      await attendreAffichage(tester, find.text('Supprimer ce brouillon ?'));
+      await tester.tap(find.text('Supprimer'));
+      await attendreJusque(
+        tester,
+        () => find.text('Chez Paul').evaluate().isEmpty,
+        attendu: 'Chez Paul retiré de la liste',
+      );
+      await tester.tapAt(const Offset(200, 40));
+      await attendreJusque(
+        tester,
+        () => _boutonBrouillons(1).evaluate().isNotEmpty,
+        attendu: '« Brouillons » ①',
+      );
     });
 
     testWidgets('trois brouillons : « Nouveau moment » attend qu\'on en '
@@ -402,6 +446,8 @@ void main() {
 
       await tester.tap(find.text('Nouveau moment'));
       await attendreAffichage(tester, find.byType(EcranCamera));
+      // Les deux autres restent à portée, sur la caméra.
+      expect(_boutonBrouillons(2), findsOneWidget);
     });
 
     testWidgets('au-delà de trois brouillons, les plus anciens sont '
@@ -438,28 +484,39 @@ void main() {
     testWidgets('« Annuler » à la confirmation garde le brouillon', (
       tester,
     ) async {
-      await brouillonsEnCours(tester, ['Le Comptoir']);
-      await demarrer(tester, attendu: find.text('Brouillons'));
+      await brouillonsEnCours(tester, ['Bibo']);
+      await demarrer(tester);
+      await tester.tap(_boutonBrouillons(1));
+      await attendreAffichage(tester, find.text('Brouillons'));
 
       await tester.tap(find.byTooltip('Supprimer ce brouillon'));
       await attendreAffichage(tester, find.text('Supprimer ce brouillon ?'));
       await tester.tap(find.text('Annuler'));
       await attendre(tester, tours: 6);
 
-      expect(find.text('Le Comptoir'), findsOneWidget);
+      expect(find.text('Bibo'), findsOneWidget);
       expect(await tester.runAsync(brouillons.lister), hasLength(1));
     });
 
     testWidgets('un brouillon qui attend d\'être envoyé n\'est pas proposé', (
       tester,
     ) async {
-      final faits = await brouillonsEnCours(tester, ['Le Comptoir']);
+      final faits = await brouillonsEnCours(tester, ['Bibo']);
       envois.enAttente.add(faits.single.id);
 
       await demarrer(tester);
 
       expect(find.byType(EcranCamera), findsOneWidget);
       expect(find.text('Brouillons'), findsNothing);
+      expect(find.text('Publier'), findsOneWidget);
     });
   });
 }
+
+/// « Brouillons » sur la caméra, avec leur [nombre] en pastille.
+Finder _boutonBrouillons(int nombre) => find.byWidgetPredicate(
+  (w) =>
+      w is TablBoutonPrincipalFinalisation &&
+      w.libelle == 'Brouillons' &&
+      w.pastille == '$nombre',
+);

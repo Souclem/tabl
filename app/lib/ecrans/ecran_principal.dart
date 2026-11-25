@@ -26,7 +26,11 @@ class EcranPrincipal extends StatefulWidget {
 
   /// Remplace le parcours de création (caméra, finalisation, cloche) : un
   /// test rend directement le [ResultatCloche] dont il veut voir la suite.
-  final Future<ResultatCloche?> Function(BuildContext context)? ouvrirParcours;
+  final Future<ResultatCloche?> Function(
+    BuildContext context,
+    Brouillon? reprise,
+  )?
+  ouvrirParcours;
 
   /// Route vers l'écran principal, une fois connecté : la même pour tous
   /// les écrans qui y amènent (connexion, inscription, choix du pseudo,
@@ -81,8 +85,8 @@ class _EcranPrincipalState extends State<EcranPrincipal>
 
   /// Les notifications du téléphone : autorisées et enregistrées une
   /// fois connecté ; une notification touchée ouvre la cloche, un rappel de
-  /// brouillon ouvre « + » (qui propose les brouillons).
-  StreamSubscription<String>? _touchees;
+  /// brouillon rouvre ce brouillon.
+  StreamSubscription<NotificationTouchee>? _touchees;
 
   @override
   void initState() {
@@ -90,8 +94,8 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     final systeme = _services.notificationsSysteme;
     if (systeme != null) {
       _touchees = systeme.touchees.listen(
-        (type) => type == typeNotificationBrouillon
-            ? _reprendreBrouillon()
+        (touchee) => touchee.type == typeNotificationBrouillon
+            ? _reprendreBrouillon(touchee.brouillonId)
             : _ouvrirNotifications(),
       );
       // Après le premier affichage : la question d'iOS arrive sur l'app,
@@ -165,12 +169,26 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   }
 
   /// Un rappel de brouillon touché : ce qui était ouvert se referme, puis
-  /// « + » propose de reprendre les brouillons.
-  Future<void> _reprendreBrouillon() async {
+  /// ce brouillon se rouvre dans la caméra. Déjà publié ou supprimé (ou un
+  /// rappel d'avant l'identifiant) : « + », comme d'habitude.
+  Future<void> _reprendreBrouillon(String? brouillonId) async {
     if (!mounted) return;
     final ici = ModalRoute.of(context);
     Navigator.of(context).popUntil((route) => ici == null || route == ici);
-    await _publier();
+    Brouillon? brouillon;
+    if (brouillonId != null) {
+      try {
+        brouillon = await _services.envois.brouillons.charger(brouillonId);
+      } catch (e) {
+        debugPrint('EcranPrincipal: rappel de brouillon : $e');
+      }
+    }
+    if (!mounted) return;
+    await _publier(
+      reprise: brouillon == null
+          ? null
+          : (brouillon: brouillon, etape: EtapeCreation.camera),
+    );
   }
 
   Future<void> _ouvrirNotifications() async {
@@ -256,7 +274,7 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     ({Brouillon brouillon, EtapeCreation etape})? reprise,
   ) {
     final remplace = widget.ouvrirParcours;
-    if (remplace != null) return remplace(context);
+    if (remplace != null) return remplace(context, reprise?.brouillon);
     final services = _services;
     if (reprise != null) {
       return ParcoursCreation.reprendre(

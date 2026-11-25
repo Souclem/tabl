@@ -26,6 +26,22 @@ void main() {
     await camera.fermer();
   });
 
+  test('un écran qui en remplace un autre : la caméra reste ouverte', () async {
+    final camera = FausseCamera();
+    await camera.demarrer();
+    // Le nouvel écran démarre avant que l'ancien ne ferme.
+    await camera.demarrer();
+    await camera.fermer();
+
+    expect(camera.etat.value, EtatCamera.prete);
+    expect(camera.fermetures, 0);
+    expect(camera.ouvertures, 1);
+
+    await camera.fermer();
+    expect(camera.etat.value, EtatCamera.eteinte);
+    expect(camera.fermetures, 1);
+  });
+
   test('fermer libère la caméra', () async {
     final camera = FausseCamera();
     await camera.demarrer();

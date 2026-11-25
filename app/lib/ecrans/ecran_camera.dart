@@ -528,9 +528,22 @@ class _EcranCameraState extends State<EcranCamera>
                           top: 0,
                           bottom: 0,
                           child: Center(
-                            child: widget.pieces.boutonPrincipal(
-                              total,
-                              _session.terminer,
+                            // Jamais sur le déclencheur, même avec un mot
+                            // plus long que « Publier » ou un grand texte.
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: math.max(
+                                  0,
+                                  taille.width / 2 -
+                                      DeclencheurCamera.taille / 2 -
+                                      16 -
+                                      4,
+                                ),
+                              ),
+                              child: widget.pieces.boutonPrincipal(
+                                total,
+                                _session.terminer,
+                              ),
                             ),
                           ),
                         ),

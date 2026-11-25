@@ -87,7 +87,7 @@ void main() {
               email: 'moi@exemple.com',
               pseudo: 'moi',
             ),
-            ouvrirParcours: (_) async => resultat,
+            ouvrirParcours: (_, _) async => resultat,
           ),
         ),
       ),
