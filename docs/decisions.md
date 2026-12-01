@@ -16,8 +16,12 @@ sont dans `docs/regles.md`.
 - **Constellation** : globe 3D essayé dans un prototype seulement ; plan des
   villes (rues, eau, parcs) pas fait ; performance sur un vrai iPhone avec
   beaucoup de restos jamais mesurée.
-- **Explorer** : étapes 3 (fiche « Éventail ») et 4 (« Où explorer ») de la
-  maquette pas encore faites (voir plus bas).
+- **Explorer** : étape 4 (« Où explorer ») de la maquette pas encore
+  faite (voir plus bas).
+- **Fiche d'un restaurant** : les labels (accès PMR, familles, terrasse
+  confirmés par les abonnements), les prix, les horaires, le site web et
+  les deux questions après une visite de la maquette « Fiche Resto v36 »
+  attendent leurs données (aucune table ne les garde) : pas faits.
 - **Deep linking** (retour dans l'app depuis un e-mail) : pas fait.
 - **Onglet Tables : « en construction »** (2026-11-14). L'écran des Tables
   (`EcranTables`) est gardé tel quel ; `_tablesEnConstruction` dans
@@ -104,6 +108,13 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   rail et les emojis s'effacent le temps du tri. Le brouillon naît à la
   première photo : ce qui est choisi avant y est écrit à ce moment-là. « Modifier » un moment publié garde sa
   page sur les photos.
+  **Le viseur, comme sur Instagram (2026-11-30)** : l'image n'occupe plus
+  tout l'écran ; elle est arrondie, du haut de l'écran jusqu'à une bande
+  noire en bas, et le déclencheur est dans l'image. Dans la bande : au
+  centre, le grand angle (« 0,5 » / « 1× », comme l'appareil photo de
+  l'iPhone, seulement si le téléphone en a un) ; à droite, retourner la
+  caméra (selfie). En selfie, ni grand angle ni flash. Chaque ouverture de
+  la caméra repart sur l'objectif principal (on photographie l'assiette).
   Plus de feuille « Photos du moment » ni d'étape « Choisir les photos » :
   le tri se fait dans l'éventail (× sur une photo), et « Publier » demande
   une à dix photos ; toutes les photos du brouillon sont publiées.
@@ -228,9 +239,14 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   plats notés sont envoyés). Jamais agrégés non plus.
 - **Style des commandes de création** (caméra, finalisation, feuille
   « Brouillons ») : celui du prototype « Création V5 ». Police Instrument
-  Sans ; rail en ronds de verre de 42 px (« Aa », étincelle, silhouettes) ;
-  émojis dans une capsule de verre ; « Plus tard » et l'audience en pilules
-  de verre de 40 px ; bouton principal en pilule de 50 px, à sa largeur. La
+  Sans ; bouton principal en pilule de 50 px, à sa largeur.
+  **Rien ne cache la photo (2026-11-30, comme Instagram)** : ce qui est
+  posé sur le viseur n'a pas de fond, seulement le texte et l'icône, avec
+  une ombre pour les lire — le rail (« Aa », étincelle, silhouettes),
+  « Plus tard », le flash, l'audience, « Importer », les emojis (le choisi
+  cerclé d'accent), le pointillé de « Où étiez-vous ? ». Gardent un fond :
+  « Publier » (et « Brouillons » à sa place), le déclencheur, les
+  messages furtifs. La
   feuille « Brouillons » est toujours sombre, comme la caméra.
 - **En-tête et feuilles de la finalisation**, même prototype, sans les
   traits de progression en haut (ça ferait « story » : on publie). En haut,
@@ -341,46 +357,55 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   quand j'aime, puis les personnes que je suis, 3 au plus.
 - **Plusieurs photos** : compteur « 1/3 » en haut à droite + points sous la
   photo (sur la photo, ils étaient invisibles).
-- **Une publication (2026-11-24)** : la photo en haut, sans rien dessus que
-  l'auteur et **le mois** (« novembre », jamais le jour), la note et le
-  « ⋯ » ; **plus de compteur « 1/3 »** (les points suffisent). **Qui était
-  là, discret** : leurs têtes en petit en bas à gauche de la photo (3 au
-  plus, puis « +7 »), qu'on touche pour la feuille « Qui était là » ;
-  chacun y ouvre son profil. **Toucher la tête de l'auteur ouvre son
-  profil** ; sur sa propre publication (ou soi dans « Qui était là »),
-  l'onglet Profil. **Ce qui ressort n'est plus en pastilles sous le
-  texte** (« Service · Exceptionnel ») : seulement dans les étoiles, sous
-  la note.
-  Tout le reste dans **une bulle blanche qui mord sur le bas de la
-  photo**, rangée comme la maquette « Fil Note en tête v5 » : le lieu,
-  puis **les gestes avec leur nombre** — la cloche et « 12 », la bulle
-  et « 6 » (rien à zéro), le signet à droite —, puis **le mot, seul**
-  (ni pseudo devant, ni guillemets), puis les commentaires. Plus de
-  phrase « Vous et 1 autre avez aimé » sous une publication (retours du
-  2026-11-24 au soir) ; elle reste sur un moment agrandi.
-- **La note en haut à droite de la photo (2026-11-24, maquette « Fil Note
-  en tête v5 » ; revue le 2026-11-25)** : la note du moment = **celle de
-  son émotion** (😞 1, 😕 2, 🙂 3, 😍 4, 🤩 5), jamais la moyenne de ses
-  étoiles : « 4 ★ » dans une pilule de verre, **toujours de la même
-  taille** (celle de la pilule de l'auteur). L'émotion étant
-  obligatoire, elle est toujours là. Autour de son haut, **une bande
-  ivoire fine et arrondie qui épouse le bord de la pilule** (le dessus
-  et les deux arrondis, même pour un texte court), le texte d'encre
-  suivant la courbe — une couronne, hors de la pilule : la combientième
-  fois l'auteur mange là, **« DÉCOUVERTE »**, « 2ᵉ
-  FOIS », « 10ᵉ FOIS » — compté parmi ses moments publiés que je peux
-  voir (la RLS ne laisse rien deviner des autres), du plus ancien repas
-  au plus récent. Pas de bande hors restaurant. Une petite flèche « ⌄ »
-  dit qu'on peut toucher la note : elle déplie le détail sous elle, sur
-  la photo (« Notes de Léa » : chaque catégorie puis chaque plat, ses
-  étoiles et sa note, telles que données, sans moyenne) ; la toucher
-  encore le replie. Aucune étoile donnée : ni flèche ni détail. Elle
-  n'est jamais moyennée entre personnes ni montrée sur la fiche du
-  restaurant.
+- **Une publication (2026-11-30, maquette « Fil 14 » à reproduire à
+  l'identique)** : la photo en haut ; dessus, à gauche, **l'auteur et le
+  mois** dans une pilule (« Julie nov. 2026 », jamais le jour) ; à
+  droite, **le ressenti** et le « ⋯ » (absent de la maquette, gardé :
+  signaler et bloquer, modifier sur les siens) ; en bas à
+  droite, « Recette » quand il y en a une. **Toucher la tête de l'auteur
+  ouvre son profil** ; sur sa propre publication (ou soi dans « Qui était
+  là »), l'onglet Profil.
+  Tout le reste dans **une bulle blanche, de la largeur de la photo, qui
+  mord sur son bas**, centrée : **le nom du lieu en grand** (Instrument
+  Sans gras ; la maison ou la tête de l'hôte devant, hors restaurant),
+  dessous **la ville et la cuisine** (« Châtelain · Japonais »,
+  `sousTitreLieu`) ; en haut à droite de la bulle, **combien étaient
+  là** (« 👥 1 »), qu'on touche pour la feuille « Qui était là », avec
+  leurs têtes ; puis **le mot**, seul (ni pseudo, ni guillemets), sur
+  une ligne, en entier si on le touche. Sous un trait, trois gestes
+  séparés : **les réactions** (les émojis les plus donnés, leur nombre,
+  le « + »), **la bulle et le nombre de commentaires**, **le signet
+  seul** (pas de « Je pique » : l'icône suffit ; absent sur son propre
+  profil). Puis **le dernier commentaire**, et dessous « Voir les N
+  commentaires ». Rien à zéro. Plus de phrase « Vous et 1 autre avez
+  aimé » sous une publication ; elle reste sur un moment agrandi.
+- **Le ressenti en haut à droite de la photo (2026-11-30)** : **plus de
+  note globale**. L'émoji de l'émotion de l'auteur (obligatoire, donc
+  toujours là) dans une pilule de verre sombre, et dessous la
+  combientième fois l'auteur mange là (**« 1ʳᵉ fois »**, « 2ᵉ fois »,
+  « 10ᵉ fois » — compté parmi ses moments publiés que je peux voir, la
+  RLS ne laisse rien deviner des autres ; rien hors restaurant), suivie
+  du signe ≡ quand des étoiles ont été données. **Le toucher déplie le
+  détail des notes** sous lui, sur la photo (« Notes de Léa » : chaque
+  catégorie puis chaque plat, ses étoiles et sa note, telles que
+  données, sans moyenne) ; le toucher encore le replie. Aucune étoile :
+  ni signe ni détail. (Remplace la note « 4 ★ » et sa couronne du
+  2026-11-24 ; la fiche d'un restaurant garde « 4 ★ » sur ses cartes.)
+- **Réagir avec un émoji (2026-11-30)** : le j'aime d'un moment devient
+  **un émoji parmi six, 😋 😍 🔥 🤤 👏 😂** (`emojisReaction`), un par
+  personne. Le « + » (ou mon émoji, une fois réagi) ouvre le choix
+  au-dessus ; un autre émoji remplace le mien, retoucher le mien le
+  retire. Devant le nombre, les trois émojis les plus donnés. Les j'aime
+  d'avant, et ceux des versions installées, sont des 😍. L'auteur n'est
+  prévenu que de la première réaction, jamais d'un émoji changé. En base :
+  `reactions.emoji`, limité aux six (migration
+  `20261130000000_reactions_emoji.sql`) ; en ajouter un demande d'abord
+  une migration. Le j'aime d'un commentaire reste la cloche en petit.
 - **Les commentaires sous une publication (2026-11-24)** : aucun = rien.
   Sinon **le dernier** (de ceux qui répondent au moment, pas une réponse)
-  avec la tête et le pseudo de son auteur, précédé de « Voir les N
-  commentaires » quand il y en a plusieurs ; le toucher ouvre la feuille
+  avec la tête et le pseudo de son auteur, suivi de « Voir les N
+  commentaires » quand il y en a plusieurs (dessous, depuis le
+  2026-11-30) ; le toucher ouvre la feuille
   des commentaires, qui les montre tous. L'icône Commenter est la bulle de
   la maquette (ronde, pointe en bas à gauche).
 
@@ -460,9 +485,16 @@ Claude), dans la charte — sauf la couverture.
   2026-11-24 : une seule grille 3 × 3, sans coupure ; la période de la
   rangée du haut — « Octobre 2026 », « Juin – août 2026 » — apparaît sur un
   voile flouté quand la grille atteint le haut de l'écran, et une poignée à
-  droite fait remonter le temps ; toucher
-  une photo ouvre le moment en grand, `ouvrirPageMoment` — gardé tel quel
-  le 2026-11-17, pas de publications dépliées ici ; **un moment à
+  droite fait remonter le temps ; **toucher une photo ouvre ses moments
+  comme dans le Fil** (2026-12-01, comme Instagram : `ouvrirPagePublications`),
+  sur celle touchée, en haut de l'écran ; au-dessus, les plus récents,
+  dessous, les plus anciens. L'auteur sur chaque photo, comme dans le
+  Fil ; sa tête ramène au profil. **On revient au profil en glissant vers
+  la droite, de n'importe où sur l'écran** (pas seulement le bord, comme
+  Instagram : `ouvrirEnGlissant`), ou par la flèche en haut à gauche ;
+  la page arrive de la droite, comme sur iPhone. Le moment agrandi
+  d'avant (`ouvrirPageMoment`) reste pour la fiche d'un restaurant et les
+  notifications ; **un moment à
   plusieurs photos porte deux carrés superposés dans le coin**, comme un
   carrousel sur Instagram — plus de cœur « coup de cœur », 2026-11-25), **Restaurants** (recherche « Nom ou ville », tris
   Visites / Récents / A à Z, une ligne s'ouvre sur sa dernière visite et
@@ -487,9 +519,32 @@ Claude), dans la charte — sauf la couverture.
 
 ## Carte et Explorer
 
-- La carte ne montre **que les restaurants où au moins une personne suivie
-  est allée**. De loin, des bulles chiffrées (regroupement Mapbox natif,
-  valable partout dans le monde) ; de près, chaque resto.
+- La carte ne montre de base **que les restaurants où au moins une
+  personne suivie est allée**. De loin, des bulles chiffrées
+  (regroupement Mapbox natif, valable partout dans le monde) ; de près,
+  chaque resto.
+- **Le réseau étendu (2026-12-01)** : les abonnements de mes abonnements
+  (ni moi, ni ceux que je suis déjà). Pas montré de base ; il s'ajoute à
+  la vue Abonnements :
+  - demandé dans les filtres (interrupteur « Réseau étendu », « Les
+    adresses des abonnements de vos abonnements » ; sa puce le retire),
+    à tout zoom ;
+  - de lui-même de près (zoom 14, un quartier), là où mes abonnements
+    ont moins de 5 adresses à l'écran ; en reculant, il s'en va.
+  - Jamais avec un autre filtre que la cuisine : les autres portent sur
+    mes proches, mes Tables, mes envies ou le détail des visites.
+  - Un compte qui me laisse voir son moment (en pratique, un compte
+    public) : tout, comme un abonnement (sa tête, la note de son emoji,
+    sa photo ; sur la fiche, ses publications). Les autres (les comptes
+    privés, le réglage par défaut) : le restaurant et un nombre (« 3
+    personnes de votre réseau étendu la connaissent »), ni qui, ni quand,
+    ni note. Jamais un « Seulement… », un « Sauf moi », un compte bloqué.
+  - Sur la carte, un point plus petit et gris ; dans la liste, une tuile
+    sur le papier nu, « Réseau étendu » sous le nom. Dans l'interface,
+    jamais « amis d'amis ».
+  - Sa fiche : faite de ses publications visibles, « N personnes de
+    votre réseau étendu y sont allées », sans « Demander leur avis »
+    (c'est à ses abonnements qu'on le demande).
 - **Explorer refait (2026-11-17, maquette « Explorer · carte et liste »)** :
   plus de bascule Carte | Grille, on est toujours sur la carte. Peu de texte :
   ni nom de ville, ni nombre d'adresses, ni titre de section.
@@ -534,20 +589,59 @@ Claude), dans la charte — sauf la couverture.
   où personne n'est allé : la carte recule, centrée sur lui, jusqu'aux 3
   adresses les plus proches (à moins de 25 km ; au-delà, elle reste sur
   l'endroit et dit « rien ici »).
-- **Fiche « Éventail » (faite)** : bandeau nuit (photo, nom, retour,
-  marque-page en accent quand l'adresse est gardée, qui remplace « Garder »),
-  puis les proches qui y sont allés en cartes en éventail (≤ 4 proches → 4
-  cartes, au-delà 3 cartes + « +min(n−3, 10) » qui ouvre « Qui y est
-  allé » ; une carte ouvre le profil), « On y va ? » (propose à l'une de
-  ses Tables ; masqué sans Table) et Itinéraire (application de plans, via
-  `url_launcher` ; coordonnées si on les a, sinon nom + adresse), puis
-  Demander · Carte. Fiche sombre en dur (pas encore migrée au thème).
-  Depuis l'Explorer, elle se pose sur la carte en `opaque: false`.
-  Reste à faire : (4) « Où explorer » (rayon Automatique/1/3/10/25 km),
-  titre « Autour de moi · 1 km ». Visages : ≤ 4 proches → 4 visages, au-delà
-  3 visages + « +min(n−3, 10) ».
-- Note /5 calculée côté app à partir des ressentis, pas en SQL.
-- Réseau étendu, Premium, Créateurs/Pros : pas pour l'instant.
+- **Fiche d'un restaurant (2026-11-30, artefact « Fiche Resto v36 »)**,
+  qui remplace la fiche « Éventail ». En page, la même d'où qu'on vienne ;
+  depuis l'Explorer, elle se pose sur la carte en `opaque: false`. Dans
+  l'ordre :
+  - **Le menu** : un carton à double filet, la cuisine et la ville en
+    petites capitales (Geist Mono), le nom en Instrument Serif, un
+    losange d'accent — hors charte comme la couverture du profil, tout
+    dans `theme/menu_fiche.dart`. Dedans, toutes les notes :
+    - **« Note 2026 »** : la moyenne des notes des moments de mes
+      proches de l'année (la note d'un moment, celle de son emoji), et
+      à côté « Toutes années 4,3 · 20 avis » ; aucune cette année :
+      « Note », toutes années. Mes moments n'y comptent pas.
+    - **Les cinq catégories** du restaurant (Cuisine, Ambiance, Service,
+      Lieu, Qualité-prix), moyennées sur les mêmes moments, seulement
+      celles qu'au moins un proche a notées. « Cuisine » plutôt que « La
+      cuisine » : les cinq tiennent sur un téléphone.
+    - **Ce qui ressort** : les plats notés (ou un vin, le parking…), une
+      ligne par personne et par moment, **jamais regroupés** (une faute
+      de frappe, un « s » de plus : « Côte de porc » et « Côtes de porc »
+      restent deux lignes). Les cinq plus récents défilent, une carte
+      toutes les 3,4 s (jamais quand l'appareil demande moins
+      d'animations, ni fiche recouverte) ; toucher la carte ou « Voir les
+      N » ouvre la liste de tous, du plus récent au plus ancien ; une
+      ligne ouvre le profil de son auteur.
+    - **Dernières visites** : les cinq dernières (les miennes comprises,
+      « Vous »), la plus récente à droite, sa note en encre ; dessous le
+      mois, l'année pour une autre année, « il y a 9 j » pour la dernière
+      si elle a moins de deux semaines. « En forme » (ou « En baisse ») :
+      les trois dernières notes ont un demi-point de plus (de moins) que
+      les précédentes, quatre notes au moins.
+  - **Publications N** : en cartes qu'on fait défiler de côté (la photo,
+    la note de l'emoji, la tête de l'auteur, le mois) ; une carte ouvre
+    le moment en grand.
+  - **« Ici, c'est chez Mathieu »** (« chez vous ») : le classement des
+    habitués, mes proches et moi, par nombre de visites (à égalité, le
+    plus ancien) ; les cinq premiers, et moi plus loin ; les visites en
+    bâtons par paquets de cinq. Seulement quand quelqu'un y est allé
+    deux fois.
+  - **Infos** : l'adresse, qui ouvre l'Itinéraire (application de plans,
+    via `url_launcher` ; coordonnées si on les a, sinon nom + adresse),
+    puis « N proches y sont allés · dont N habitués » (la liste de qui y
+    est allé) et « Demander leur avis ».
+  - En haut, le retour et la Carte en ronds de verre ; en bas, « On y
+    va ? » (proposer à l'une de ses Tables, leurs emojis devant ; sans
+    Table, l'Itinéraire à sa place) et « Enregistrer » (l'envie, en
+    accent une fois gardée).
+- Reste à faire : (4) « Où explorer » (rayon Automatique/1/3/10/25 km),
+  titre « Autour de moi · 1 km ».
+- **Note /5 calculée côté app, pas en SQL** : la moyenne des notes des
+  moments (😞 1, 😕 2, 🙂 3, 😍 4, 🤩 5), partout (fiche, Explorer,
+  pastilles de la carte). Jusqu'au 2026-11-30, 😍 valait 5 et 🙂 3,5.
+- Premium, Créateurs/Pros : pas pour l'instant (le réseau étendu est
+  venu le 2026-12-01, voir plus haut).
 
 ## Constellation
 
@@ -592,10 +686,21 @@ l'instant on garde tout ») ; rien n'a été appliqué à la base. Pour le
 reprendre : `git revert dfd6712`. Exigence : des règles valables pour le
 monde entier, jamais de liste d'exclusion à la main.
 
-## Barre de navigation (2026-11-24)
+## Barre de navigation (2026-11-30, maquette « Fil 14 »)
 
-La barre en verre garde ses icônes, chacune avec son nom dessous (Feed,
-Tables, Explorer, Profil, Publier) : l'onglet choisi est en accent.
+Une capsule sombre qui flotte au-dessus du contenu, dans toutes les
+chartes : **Fil, Explorer, +, Tables, Profil**, dans cet ordre. L'onglet
+choisi est dans une pilule claire, son icône suivie de son nom ; les
+autres, l'icône seule (le Fil : une carte ; l'Explorer : une boussole).
+Un point d'accent sur les Tables (du nouveau) et sur le « + » (un
+brouillon à terminer).
+
+## Le haut du Fil (2026-11-30, maquette « Fil 14 »)
+
+« Tabl. » en Instrument Sans gras, et la cloche avec **le nombre de
+nouvelles notifications** (« 4 », « 9+ »). Plus de « Ces 30 derniers
+jours » (jamais branché) ni de bouton d'ajout d'abonnements : on trouve
+des personnes depuis le Profil, ou depuis un Fil vide.
 
 ## Apparence : une seule charte (2026-11-14)
 

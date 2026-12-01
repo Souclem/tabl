@@ -27,7 +27,6 @@ SouvenirFeed _moment(
   dateVisite: date,
   auteurPseudo: 'clem',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
   emotion: emotion,
   presents: presents,

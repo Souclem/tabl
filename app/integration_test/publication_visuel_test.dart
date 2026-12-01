@@ -54,9 +54,9 @@ void main() {
     }
 
     await capturer('publication_haut');
-    await tester.tap(find.byType(TablSceauNote).first);
+    await tester.tap(find.byType(TablSceauRessenti).first);
     await capturer('publication_detail_note');
-    await tester.tap(find.byType(TablSceauNote).first);
+    await tester.tap(find.byType(TablSceauRessenti).first);
     defilement.jumpTo(560);
     await capturer('publication_pire_cas');
     defilement.jumpTo(defilement.position.maxScrollExtent);

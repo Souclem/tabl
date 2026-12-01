@@ -22,7 +22,7 @@ class TablEnteteFinalisation extends StatelessWidget {
   });
 
   /// « Bibo », « Chez vous », « Chez Emma ». `null` : rien de choisi,
-  /// « Où étiez-vous ? » en pointillé.
+  /// « Où étiez-vous ? » dans un pointillé, sans fond.
   final String? lieu;
 
   /// Pas un restaurant : la maison, jamais l'épingle (l'épingle veut dire
@@ -113,14 +113,11 @@ class TablEnteteFinalisation extends StatelessWidget {
                 actif: rappelLieu,
                 child: lieu != null
                     ? ligne
+                    // Le pointillé seul, sans fond : rien ne cache la photo.
                     : CustomPaint(
-                        painter: _Pointilles(couleur: c.texteIndication),
-                        child: Container(
+                        painter: _Pointilles(couleur: c.texte),
+                        child: Padding(
                           padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
-                          decoration: BoxDecoration(
-                            color: TablSurPhoto.verre,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
                           child: ligne,
                         ),
                       ),
@@ -242,11 +239,21 @@ class _Pointilles extends CustomPainter {
       ..color = couleur
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
+    // Une ombre sous les traits, pour les lire sur une photo claire.
+    final ombre = Paint()
+      ..color = TablSurPhoto.ombre
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+    final traits = Path();
     for (final mesure in contour.computeMetrics()) {
       for (var d = 0.0; d < mesure.length; d += 7) {
-        canvas.drawPath(mesure.extractPath(d, d + 4), pinceau);
+        traits.addPath(mesure.extractPath(d, d + 4), Offset.zero);
       }
     }
+    canvas
+      ..drawPath(traits, ombre)
+      ..drawPath(traits, pinceau);
   }
 
   @override

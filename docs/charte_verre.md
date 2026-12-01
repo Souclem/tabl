@@ -109,8 +109,10 @@ Constellation.
 ## 5. La typographie
 
 - **Instrument Sans partout** (`TablTokens.police`, embarquée, 400 à 700).
-- **Playfair Display seulement pour « Tabl. » et les mots entre « »**
-  (`c.logo`, `c.mot`). Nulle part ailleurs.
+- **Playfair Display seulement pour le logo « Tabl. » et les mots entre
+  « »** (`c.logo`, `c.mot`). Nulle part ailleurs. Le haut du Fil
+  (`c.marque`) et le mot d'une publication du Fil (seul, sans « ») sont
+  en Instrument Sans, comme la maquette « Fil 14 ».
 - L'échelle, dans `TablCouleurs` :
 
   | Style | Taille | Usage |

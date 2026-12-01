@@ -5,6 +5,7 @@ import 'package:app/widgets/widgets.dart';
 import '../navigation/transitions.dart';
 import 'actions_publications.dart';
 import 'feuille_demander_avis.dart';
+import 'page_moment.dart';
 
 /// Ouvre la fiche d'un restaurant, en page : d'où qu'on vienne (Explorer,
 /// Feed, profil), c'est la même. Voir [FicheRestaurant]. [surLaCarte] :
@@ -18,24 +19,22 @@ Future<void> ouvrirFeuilleRestaurant(
   TableService? tableService,
   AvisService? avisService,
   String? restaurantId,
-  String? resume,
-  String? photoUrl,
   double? latitude,
   double? longitude,
   bool estEnvie = false,
   bool surLaCarte = false,
+  int personnesReseauEtendu = 0,
   Future<String> Function()? entrerDansTabl,
   VoidCallback? onVoirSurLaCarte,
 }) {
   final fiche = FicheRestaurant(
     nom: nom,
     sousTitre: sousTitre,
-    resume: resume,
-    photoUrl: photoUrl,
     latitude: latitude,
     longitude: longitude,
     restaurantId: restaurantId,
     estEnvie: estEnvie,
+    personnesReseauEtendu: personnesReseauEtendu,
     entrerDansTabl: entrerDansTabl,
     souvenirService: souvenirService,
     abonnementService: abonnementService,
@@ -50,12 +49,17 @@ Future<void> ouvrirFeuilleRestaurant(
   );
 }
 
-/// La fiche « Éventail » d'un restaurant : le bandeau nuit (photo, nom,
-/// marque-page), les proches qui y sont allés en éventail, « On y va ? » et
-/// Itinéraire, Demander · Carte, puis ce que mon cercle en dit — l'avis du
-/// cercle sur 5, qui le connaît, qui y retourne, qui l'a découvert le
-/// premier —, mon histoire ici, ce qui ressort, et les moments de mon
-/// cercle, qu'on agrandit sur place comme dans le Feed.
+/// La fiche d'un restaurant (artefact « Fiche Resto v36 ») : d'abord le
+/// menu, avec toutes les notes — la note de l'année et ses cinq
+/// catégories, ce qui ressort (ce que chacun a noté lui-même, qui défile)
+/// et les dernières visites —, puis les publications, les habitués
+/// (« Ici, c'est chez Mathieu »), les infos et les proches qui y sont
+/// allés. En bas, « On y va ? » et « Enregistrer ».
+///
+/// Une adresse du réseau étendu ([personnesReseauEtendu]) que mes
+/// abonnements ne connaissent pas : la même fiche, faite des
+/// publications du réseau étendu que je peux voir (des comptes publics) ;
+/// les autres restent un nombre.
 class FicheRestaurant extends StatefulWidget {
   const FicheRestaurant({
     super.key,
@@ -65,12 +69,11 @@ class FicheRestaurant extends StatefulWidget {
     this.abonnementService,
     this.tableService,
     this.avisService,
-    this.resume,
-    this.photoUrl,
     this.latitude,
     this.longitude,
     this.restaurantId,
     this.estEnvie = false,
+    this.personnesReseauEtendu = 0,
     this.entrerDansTabl,
     this.onVoirSurLaCarte,
   });
@@ -79,12 +82,6 @@ class FicheRestaurant extends StatefulWidget {
 
   /// "Italien · Rue du Pont 16, Liège".
   final String sousTitre;
-
-  /// "Emma et 2 autres y sont allés", si connu.
-  final String? resume;
-
-  /// Une photo déjà connue, en attendant celles des moments.
-  final String? photoUrl;
 
   /// Où il est, s'on le sait : l'Itinéraire part de là, sinon de son nom et
   /// de son adresse.
@@ -98,13 +95,17 @@ class FicheRestaurant extends StatefulWidget {
   /// Pour « On y va ? » (proposer à une Table). `null` : pas de bouton.
   final TableService? tableService;
 
-  /// Pour « Demander » un avis à ceux qui y sont allés. `null` : pas de
+  /// Pour « Demander leur avis » à ceux qui y sont allés. `null` : pas de
   /// bouton.
   final AvisService? avisService;
 
   /// `null` pour un lieu qui n'est encore que dans l'annuaire : aucun avis.
   final String? restaurantId;
   final bool estEnvie;
+
+  /// Les personnes du réseau étendu qui y sont allées, d'après la carte
+  /// (0 : une adresse de mon réseau, ou ouverte d'ailleurs).
+  final int personnesReseauEtendu;
 
   /// Pour un lieu de l'annuaire : le fait entrer dans Tabl et renvoie son
   /// identifiant (nécessaire pour le garder).
@@ -122,9 +123,11 @@ class _FicheRestaurantState extends State<FicheRestaurant>
   late String? _restaurantId = widget.restaurantId;
   late bool _estEnvie = widget.estEnvie;
   bool _envieEnCours = false;
-  bool _chargement = true;
-  bool _erreur = false;
   List<ResumeTable> _tables = const [];
+
+  /// Les publications du réseau étendu que je peux voir, pour une
+  /// adresse du réseau étendu.
+  List<SouvenirFeed> _momentsEtendus = const [];
 
   @override
   SouvenirService get souvenirService => widget.souvenirService;
@@ -140,31 +143,26 @@ class _FicheRestaurantState extends State<FicheRestaurant>
   }
 
   @override
-  Future<void> recharger() async {
+  void recharger() {
     final id = _restaurantId;
     if (id == null) {
-      setState(() {
-        souvenirs = const [];
-        _chargement = false;
-      });
+      setState(() => souvenirs = const []);
       return;
     }
+    chargerMoments(
+      () => widget.souvenirService.souvenirsDuRestaurant(id),
+      vue: VueMoments.restaurant(id),
+    );
+    if (widget.personnesReseauEtendu > 0) _chargerReseauEtendu(id);
+  }
+
+  Future<void> _chargerReseauEtendu(String id) async {
     try {
-      final moments = await widget.souvenirService.souvenirsDuRestaurant(id);
-      if (!mounted) return;
-      setState(() {
-        souvenirs = moments;
-        _chargement = false;
-        _erreur = false;
-      });
+      final moments = await widget.souvenirService.souvenirsDuReseauEtendu(id);
+      if (mounted) setState(() => _momentsEtendus = moments);
     } catch (e) {
-      debugPrint('FicheRestaurant: $e');
-      if (mounted) {
-        setState(() {
-          _erreur = true;
-          _chargement = false;
-        });
-      }
+      // Sans elles, la fiche dit seulement combien y sont allés.
+      debugPrint('FicheRestaurant: réseau étendu : $e');
     }
   }
 
@@ -199,31 +197,13 @@ class _FicheRestaurantState extends State<FicheRestaurant>
     }
   }
 
-  /// La ville, celle de la fiche (« Italien · Rue du Pont 16, Liège » →
-  /// « Liège »), pour proposer le restaurant à une Table.
-  String get _ville {
-    final morceaux = widget.sousTitre.split(',');
-    return morceaux.length > 1 ? morceaux.last.trim() : '';
-  }
-
-  /// L'adresse de la fiche (« Italien · Rue du Pont 16, Liège » → « Rue du
-  /// Pont 16, Liège »).
-  String get _adresse => widget.sousTitre.split(' · ').last;
-
-  Uri? get _lienItineraire => lienItineraireIci(
-    latitude: widget.latitude,
-    longitude: widget.longitude,
-    nom: widget.nom,
-    adresse: _adresse,
-  );
-
-  Future<void> _proposer() async {
+  Future<void> _proposer(String ville) async {
     final c = TablCouleurs.of(context);
     final service = widget.tableService;
     if (service == null || _tables.isEmpty) return;
     final table = await showModalBottomSheet<ResumeTable>(
       context: context,
-      backgroundColor: TablCouleurs.of(context).pleinBas,
+      backgroundColor: c.pleinBas,
       showDragHandle: true,
       builder: (contexte) => SafeArea(
         child: ListView(
@@ -265,7 +245,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
       final resultat = await service.proposer(
         tableId: table.id,
         nomRestaurant: widget.nom,
-        ville: _ville,
+        ville: ville,
       );
       if (!mounted) return;
       afficherMessage(
@@ -280,13 +260,12 @@ class _FicheRestaurantState extends State<FicheRestaurant>
     }
   }
 
-  /// La liste de ceux qui le connaissent (ou y retournent), et « Qui y est
-  /// allé » depuis la carte « +N » de l'éventail.
-  void _voirProches(String titre, List<ProcheFiche> proches) {
+  /// La liste de qui y est allé, chacun avec son nombre de visites.
+  void _voirProches(List<ProcheFiche> proches) {
     final c = TablCouleurs.of(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: TablCouleurs.of(context).pleinBas,
+      backgroundColor: c.pleinBas,
       showDragHandle: true,
       builder: (contexte) => SafeArea(
         child: ListView(
@@ -298,7 +277,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
             TablTokens.espaceM,
           ),
           children: [
-            Text(titre, style: c.titreEcran),
+            Text('Qui y est allé', style: c.titreEcran),
             const SizedBox(height: TablTokens.espaceS),
             for (final p in proches)
               ListTile(
@@ -326,228 +305,357 @@ class _FicheRestaurantState extends State<FicheRestaurant>
     );
   }
 
-  Widget _eventail(List<ProcheFiche> proches, DateTime maintenant) {
-    final e = eventailProches(proches, maintenant);
-    final autres = e.autres;
-    return TablEventail(
-      cartes: [
-        for (final c in e.cartes)
-          CarteEventail(
-            pseudo: c.pseudo,
-            photoUrl: c.photoUrl,
-            fois: c.fois,
-            derniereVisite: c.derniereVisite,
-            ressenti: c.ressenti,
-            onPresse: abonnementService == null
-                ? null
-                : () => ouvrirProfilDe(c.id, c.pseudo),
+  /// Tout ce qui a été noté ici, du plus récent au plus ancien : chacun
+  /// sa ligne, jamais regroupées.
+  void _voirRessort(List<PlatFiche> plats) {
+    final c = TablCouleurs.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: c.pleinBas,
+      showDragHandle: true,
+      builder: (contexte) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(contexte).height * 0.85,
+        ),
+        child: SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(
+              TablTokens.margeFeuille,
+              0,
+              TablTokens.margeFeuille,
+              TablTokens.espaceM,
+            ),
+            children: [
+              Text('Ce qui ressort', style: c.titreEcran),
+              const SizedBox(height: TablTokens.espaceS),
+              for (final (i, p) in plats.indexed)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: i == 0
+                      ? null
+                      : BoxDecoration(
+                          border: Border(top: BorderSide(color: c.bordFin)),
+                        ),
+                  child: TablLignePlat(
+                    plat: p,
+                    onPresse: p.auteurId == null || abonnementService == null
+                        ? null
+                        : () {
+                            Navigator.of(contexte).pop();
+                            ouvrirProfilDe(p.auteurId!, p.pseudo);
+                          },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Object _cleHero(SouvenirFeed s) => 'fiche-${s.id}';
+
+  /// Une publication en grand : sa photo vole depuis sa carte.
+  Future<void> _ouvrirMoment(SouvenirFeed s) => ouvrirPageMoment(
+    context,
+    souvenir: s,
+    cleHero: _cleHero(s),
+    souvenirService: souvenirService,
+    onReagir: reagir,
+    // On est déjà sur ce restaurant : on y revient.
+    onOuvrirLieu: (_) => Navigator.of(context).pop(),
+    onOuvrirPersonne: abonnementService == null
+        ? null
+        : (p) => ouvrirProfilDe(p.id, p.pseudo),
+  );
+
+  Widget _panneau(ResumeFiche r) {
+    final c = TablCouleurs.of(context);
+    Widget message(String texte) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: TablTokens.espaceM),
+      child: Text(
+        texte,
+        textAlign: TextAlign.center,
+        style: c.corps.copyWith(color: c.texteDetail),
+      ),
+    );
+    if (souvenirs == null) {
+      return erreurMoments != null
+          ? message(messageErreurGenerique)
+          : const Padding(
+              padding: EdgeInsets.all(TablTokens.espaceL),
+              child: CircularProgressIndicator(),
+            );
+    }
+    if (r.estVide) {
+      return message(
+        widget.personnesReseauEtendu > 0
+            ? menuReseauEtendu(widget.personnesReseauEtendu)
+            : 'Aucun de vos abonnements n\'y est encore allé. '
+                  'Enregistrez-la pour ne pas l\'oublier.',
+      );
+    }
+    final note = r.note;
+    final tendance = r.tendance;
+    return TablPanneauNotes(
+      parties: [
+        if (note != null)
+          TablNoteMenu(
+            titre: note.titre,
+            note: note.note,
+            autre: note.autre,
+            categories: r.categories,
+          ),
+        if (r.plats.isNotEmpty)
+          TablRessortMenu(
+            plats: r.plats.take(platsQuiDefilent).toList(),
+            libelleTout: libelleToutLeRessort(r.plats.length),
+            onTout: () => _voirRessort(r.plats),
+          ),
+        if (r.visites.isNotEmpty)
+          TablVisitesMenu(
+            visites: r.visites,
+            tendance: tendance?.texte,
+            hausse: tendance?.hausse ?? true,
           ),
       ],
-      autres: autres == null
-          ? null
-          : AutresEventail(
-              texte: autres.texte,
-              nombreux: autres.nombreux,
-              onPresse: () => _voirProches('Qui y est allé', proches),
-            ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final moments = souvenirs ?? const <SouvenirFeed>[];
-    final r = resumerFiche(moments);
-    final note = r.note;
-    final maintenant = DateTime.now();
-    final derniere = r.maDerniere;
-    final detailAvis = [
-      if (r.avis > 0) r.avis == 1 ? '1 avis' : '${r.avis} avis',
-      if (r.sansAvis > 0)
-        r.sansAvis == 1
-            ? '1 passage sans avis'
-            : '${r.sansAvis} passages sans avis',
-    ].join(' · ');
-    final premiere = r.premiereDecouverte;
-    final lien = _lienItineraire;
-    final actions = [
-      if (widget.avisService != null &&
-          _restaurantId != null &&
-          r.connaissent.isNotEmpty)
-        ActionFiche(
-          icone: Icons.chat_bubble_outline_rounded,
-          libelle: 'Demander',
-          onPresse: () => demanderUnAvis(
+    final reseau = souvenirs ?? const <SouvenirFeed>[];
+    // Une adresse du réseau étendu que mes abonnements ne connaissent
+    // pas : ses publications visibles font la fiche.
+    final etendu =
+        widget.personnesReseauEtendu > 0 && !reseau.any((m) => !m.estAMoi);
+    final moments = etendu ? [...reseau, ..._momentsEtendus] : reseau;
+    final r = resumerFiche(moments, maintenant: DateTime.now());
+    final lieu = lieuFiche(widget.sousTitre);
+    final lien = lienItineraireIci(
+      latitude: widget.latitude,
+      longitude: widget.longitude,
+      nom: widget.nom,
+      adresse: lieu.adresse,
+    );
+    final recents = parDateDecroissante(moments);
+    final classement = r.classement;
+    final proches = etendu
+        ? prochesReseauEtendu(widget.personnesReseauEtendu)
+        : prochesFiche(r);
+    final marges = MediaQuery.paddingOf(context);
+    const espaceSection = 36.0;
+    const bande = EdgeInsets.symmetric(horizontal: TablTokens.margeEcran);
+    final itineraire = lien == null
+        ? null
+        : () => allerAuRestaurant(context, lien);
+    // Demander un avis, c'est à ses abonnements : pas au réseau étendu.
+    final demander =
+        !etendu &&
+            widget.avisService != null &&
+            _restaurantId != null &&
+            r.connaissent.isNotEmpty
+        ? () => demanderUnAvis(
             context,
             avisService: widget.avisService!,
             restaurantId: _restaurantId!,
             nom: widget.nom,
             detail: widget.sousTitre,
             proches: r.connaissent,
-          ),
-        ),
-      if (widget.onVoirSurLaCarte != null)
-        ActionFiche(
-          icone: Icons.map_outlined,
-          libelle: 'Carte',
-          onPresse: () {
-            Navigator.of(context).pop();
-            widget.onVoirSurLaCarte!();
-          },
-        ),
-    ];
+          )
+        : null;
+
     return Scaffold(
       backgroundColor: c.fond,
-      body: ListView(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.paddingOf(context).bottom + TablTokens.espaceXl,
-        ),
+      body: Stack(
         children: [
-          TablHerosFiche(
-            nom: widget.nom,
-            sousTitre: widget.sousTitre,
-            photoUrl: r.photoUrl ?? widget.photoUrl,
-            mention: r.mesFois >= 3
-                ? 'Votre adresse · ${r.mesFois} fois'
-                : null,
-            onRetour: () => Navigator.of(context).pop(),
-            onMarquePage: _basculerEnvieRestaurant,
-            gardee: _estEnvie,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: TablTokens.margeFeuille,
+          ListView(
+            padding: EdgeInsets.only(
+              top: marges.top + 64,
+              bottom: marges.bottom + 120,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!_chargement && !_erreur && r.connaissent.isNotEmpty) ...[
-                  const SizedBox(height: TablTokens.espaceS),
-                  _eventail(r.connaissent, maintenant),
-                  const SizedBox(height: TablTokens.espaceM),
-                ],
-                TablBarreOnYVa(
-                  onYVa: widget.tableService != null && _tables.isNotEmpty
-                      ? _proposer
-                      : null,
-                  onItineraire: lien == null
-                      ? null
-                      : () => allerAuRestaurant(context, lien),
+            children: [
+              Padding(
+                padding: bande,
+                child: TablMenuFiche(
+                  nom: widget.nom,
+                  genre: lieu.genre,
+                  panneau: _panneau(r),
                 ),
-                if (actions.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  TablActionsFiche(actions: actions),
-                ],
-                const SizedBox(height: TablTokens.espaceM),
-                if (_erreur)
-                  const _Message(texte: messageErreurGenerique)
-                else if (_chargement)
-                  Padding(
-                    padding: EdgeInsets.all(TablTokens.espaceXl),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (r.estVide)
-                  const _Message(
-                    texte:
-                        'Personne de votre cercle n\'y est encore allé. '
-                        'Gardez-la pour ne pas l\'oublier.',
-                  )
-                else ...[
-                  if (r.connaissent.isNotEmpty) ...[
-                    TablAvisCercle(
-                      note: note == null ? null : noteLisible(note),
-                      emoji: r.emojiDominant,
-                      detailAvis: detailAvis.isEmpty
-                          ? 'Aucun ressenti donné'
-                          : detailAvis,
-                      connaissent: r.connaissent.length,
-                      visagesConnaissent: [
-                        for (final p in r.connaissent.take(3))
-                          BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),
-                      ],
-                      yRetournent: r.yRetournent.length,
-                      onConnaissent: () => _voirProches(
-                        r.connaissent.length == 1
-                            ? 'La connaît'
-                            : 'Ils la connaissent',
-                        r.connaissent,
+              ),
+              if (recents.isNotEmpty) ...[
+                const SizedBox(height: espaceSection),
+                Padding(
+                  padding: bande,
+                  child: TablTitreSectionFiche(
+                    titre: 'Publications',
+                    compte: '${recents.length}',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TablPublicationsFiche(
+                  publications: [
+                    for (final m in recents)
+                      (
+                        cleHero: _cleHero(m),
+                        photoUrl: m.photoUrl,
+                        note: noteLisibleMoment(m),
+                        pseudo: pseudoFiche(m),
+                        photoAuteur: m.auteurPhotoUrl,
+                        quand: moisLisibleSouvenir(m.dateVisite),
                       ),
-                      onYRetournent: r.yRetournent.isEmpty
-                          ? null
-                          : () =>
-                                _voirProches('Ils y retournent', r.yRetournent),
-                    ),
-                    const SizedBox(height: 8),
                   ],
-                  if (premiere != null) ...[
-                    TablPremiereDecouverte(
-                      visage: BullePersonne(
-                        pseudo: premiere.proche.pseudo,
-                        photoUrl: premiere.proche.photoUrl,
-                      ),
-                      annee: '${premiere.annee}',
-                      onPresse: abonnementService == null
-                          ? null
-                          : () => ouvrirProfilDe(
-                              premiere.proche.id,
-                              premiere.proche.pseudo,
-                            ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  TablMonHistoireFiche(
-                    fois: r.mesFois,
-                    depuis: derniere == null
+                  onOuvrir: (i) => _ouvrirMoment(recents[i]),
+                ),
+              ],
+              if (classement != null) ...[
+                const SizedBox(height: espaceSection),
+                Padding(
+                  padding: bande,
+                  child: TablTitreSectionFiche(
+                    titre: classement.titre,
+                    detail: classement.detail,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: bande,
+                  child: TablClassementFiche(
+                    rangs: classement.rangs,
+                    onPresse: abonnementService == null
                         ? null
-                        : tempsDepuis(derniere, maintenant),
-                    detail: monHistoireIci(r),
+                        : (rang) => ouvrirProfilDe(rang.id!, rang.pseudo),
                   ),
-                  if (r.ceQuiRessort.isNotEmpty) ...[
-                    const SizedBox(height: TablTokens.espaceL),
-                    const TablEtiquetteFiche(texte: 'Ce qui ressort'),
-                    const SizedBox(height: TablTokens.espaceM - 4),
-                    TablCeQuiRessort(impressions: r.ceQuiRessort),
-                  ],
-                  const SizedBox(height: TablTokens.espaceL),
-                  TablEtiquetteFiche(
-                    texte: moments.length == 1
-                        ? 'Le moment du cercle ici'
-                        : 'Les moments du cercle ici',
+                ),
+              ],
+              if (lieu.adresse.isNotEmpty || r.connaissent.isNotEmpty) ...[
+                const SizedBox(height: espaceSection),
+                const Padding(
+                  padding: bande,
+                  child: TablTitreSectionFiche(titre: 'Infos'),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (lieu.adresse.isNotEmpty)
+                Padding(
+                  padding: bande,
+                  child: TablInfosFiche(
+                    lignes: [
+                      LigneInfoFiche(
+                        icone: Icons.place_outlined,
+                        titre: lieu.adresse,
+                        detail: itineraire == null ? null : 'Itinéraire',
+                        onPresse: itineraire,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: TablTokens.espaceS),
-                ],
+                ),
+              if (r.connaissent.isNotEmpty) ...[
+                if (lieu.adresse.isNotEmpty) const SizedBox(height: 12),
+                Padding(
+                  padding: bande,
+                  child: TablProchesFiche(
+                    visages: [
+                      for (final p in r.connaissent.take(5))
+                        BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),
+                    ],
+                    titre: proches.titre,
+                    detail: proches.detail,
+                    onVoir: () => _voirProches(r.connaissent),
+                    onDemander: demander,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          // En bas, la barre, sur un fondu du papier.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [c.fond.withValues(alpha: 0), c.fond],
+                          stops: const [0, 0.6],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(14, 40, 14, marges.bottom + 14),
+                  child: TablBarreFiche(
+                    gardee: _estEnvie,
+                    onGarder: _basculerEnvieRestaurant,
+                    onYVa: widget.tableService != null && _tables.isNotEmpty
+                        ? () => _proposer(lieu.ville)
+                        : null,
+                    emojisTables: [for (final t in _tables) ?t.emoji],
+                    onItineraire: itineraire,
+                    detailItineraire: lieu.adresse.isEmpty
+                        ? null
+                        : lieu.adresse,
+                  ),
+                ),
               ],
             ),
           ),
-          if (!_chargement && !_erreur)
-            for (final m in parDateDecroissante(moments))
-              publicationDepliable(
-                m,
-                contexte: ContextePublication.feed,
-                titreAuteur: true,
-                // On est déjà sur ce restaurant.
-                onOuvrirLieu: () {},
+          // En haut, un fondu du papier sous l'heure et les boutons : ce
+          // qui défile y disparaît.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: marges.top + 60,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [c.fond, c.fond.withValues(alpha: 0)],
+                    stops: const [0.6, 1],
+                  ),
+                ),
               ),
+            ),
+          ),
+          // En haut, le retour et la carte, en verre.
+          Positioned(
+            top: marges.top + 8,
+            left: 14,
+            right: 14,
+            child: Row(
+              children: [
+                TablBoutonVerre(
+                  icone: Icons.arrow_back_rounded,
+                  libelle: 'Retour',
+                  onPresse: () => Navigator.of(context).pop(),
+                ),
+                const Spacer(),
+                if (widget.onVoirSurLaCarte != null)
+                  TablBoutonVerre(
+                    icone: Icons.map_outlined,
+                    libelle: 'Voir sur la carte',
+                    onPresse: () {
+                      Navigator.of(context).pop();
+                      widget.onVoirSurLaCarte!();
+                    },
+                  ),
+              ],
+            ),
+          ),
         ],
-      ),
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const _Message({required this.texte});
-
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: TablTokens.espaceXl),
-      child: Text(
-        texte,
-        textAlign: TextAlign.center,
-        style: c.lieuPhoto.copyWith(height: 1.35),
       ),
     );
   }

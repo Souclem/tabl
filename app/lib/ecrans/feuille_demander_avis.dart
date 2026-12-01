@@ -125,9 +125,9 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
               TablTokens.espaceM,
             ),
             children: [
-              const TablEtiquetteFiche(
-                texte: 'Demander un avis',
-                enAccent: true,
+              Text(
+                'Demander un avis'.toUpperCase(),
+                style: c.rubrique.copyWith(color: c.accentTexte),
               ),
               const SizedBox(height: 6),
               Text(

@@ -10,6 +10,7 @@ import 'commentaire.dart';
 import 'emotion.dart';
 import 'personne_presente.dart';
 import 'personne_qui_aime.dart';
+import 'reactions.dart';
 import 'souvenir_feed.dart';
 
 /// Une liste de moments qu'un écran affiche : le Feed, les moments d'une
@@ -269,7 +270,8 @@ Map<String, Object?> souvenirVersJson(SouvenirFeed s) => {
   'dateVisite': s.dateVisite.toIso8601String(),
   'auteurPseudo': s.auteurPseudo,
   'nombreReactions': s.nombreReactions,
-  'jaiReagi': s.jaiReagi,
+  'maReaction': s.maReaction,
+  'reactionsParEmoji': s.reactionsParEmoji,
   'nombreCommentaires': s.nombreCommentaires,
   'emotion': s.emotion?.name,
   'premieresReactions': [
@@ -341,7 +343,15 @@ SouvenirFeed souvenirDepuisJson(Map<String, dynamic> j) {
     dateVisite: DateTime.parse(j['dateVisite'] as String),
     auteurPseudo: j['auteurPseudo'] as String,
     nombreReactions: j['nombreReactions'] as int,
-    jaiReagi: j['jaiReagi'] as bool,
+    // Une liste gardée avant les émojis : un j'aime y était un 😍.
+    maReaction:
+        j['maReaction'] as String? ??
+        (j['jaiReagi'] == true ? emojiReactionParDefaut : null),
+    reactionsParEmoji: {
+      for (final MapEntry(:key, :value)
+          in ((j['reactionsParEmoji'] as Map?) ?? const {}).entries)
+        key as String: value as int,
+    },
     nombreCommentaires: j['nombreCommentaires'] as int,
     emotion: switch (j['emotion']) {
       final String nom => Emotion.values.asNameMap()[nom],

@@ -103,6 +103,11 @@ class PaletteExplorer {
   Color get tuileVous => c.estSombre ? c.texteDoux : c.plein;
   Color get contourVous => c.estSombre ? Colors.transparent : c.texte;
 
+  /// Une adresse du seul réseau étendu : un point plus petit, gris, et
+  /// une pastille de note d'un papier à peine plus sombre que le fond.
+  Color get tuileEtendu => c.texteIndication;
+  Color get pastilleEtendu => Color.alphaBlend(c.bordFort, c.fond);
+
   /// Les boutons ronds de la barre flottante du bas.
   Color get barreBouton => c.bord;
 
@@ -127,6 +132,7 @@ class PaletteExplorer {
   Color texteSurTuile(String teinte) => switch (teinte) {
     'retour' => c.surAccent,
     'vous' => c.estSombre ? c.fond : c.texte,
+    'etendu' => c.texte,
     _ => c.estSombre ? c.texte : c.surTexte,
   };
 

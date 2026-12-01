@@ -23,7 +23,6 @@ SouvenirFeed _moment(
   auteurId: 'id-$auteur',
   restaurantId: 'r-$resto',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
   estAMoi: estAMoi,
   lieuPersonnel: lieuPersonnel,

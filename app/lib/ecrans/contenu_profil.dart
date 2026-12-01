@@ -7,7 +7,7 @@ import 'actions_publications.dart';
 import 'ecran_liste.dart';
 import 'feuille_restaurant.dart';
 import 'feuille_nouvelle_liste.dart';
-import 'page_moment.dart';
+import 'page_publications.dart';
 
 /// Les onglets d'un profil.
 enum OngletProfil {
@@ -385,11 +385,10 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       tuiles: [
         for (final s in album.souvenirs)
           TuileMoment(
-            cleHero: _cleHero(s),
             photoUrl: s.photoUrl,
             libelle: libelleTuileMoment(s),
             plusieursPhotos: aPlusieursPhotos(s),
-            onPresse: () => ouvrirMoment(s),
+            onPresse: () => ouvrirMoment(s, album.souvenirs),
           ),
       ],
     );
@@ -450,23 +449,56 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       kToolbarHeight +
       TablOngletsTexte.hauteur;
 
-  Object _cleHero(SouvenirFeed s) => 'moment-${s.id}';
+  /// Les moments de la grille ([grille], dans son ordre) comme dans le
+  /// Feed, ouverts sur [s] ; on revient au profil en glissant vers la
+  /// droite.
+  Future<void> ouvrirMoment(SouvenirFeed s, List<SouvenirFeed> grille) =>
+      ouvrirPagePublications(
+        context,
+        moments: grille,
+        depart: s.id,
+        changements: souvenirsSuivis,
+        aJour: _momentAJour,
+        publication: (m) => construirePublication(
+          m,
+          contexte: estMonProfil
+              ? ContextePublication.profilPerso
+              : ContextePublication.feed,
+          onOuvrirLieu: () => ouvrirRestaurant(m),
+          onOptions: switch (optionsMoment) {
+            final options? => () => options(m),
+            null => null,
+          },
+          // La tête de la personne du profil : on revient sur son profil
+          // plutôt que de l'ouvrir une seconde fois.
+          onTapAuteur: m.auteurId == idProfil || (estMonProfil && m.estAMoi)
+              ? () => Navigator.of(context).maybePop()
+              : null,
+        ),
+      );
 
-  /// Agrandit un moment par-dessus le profil : sa photo vole de la
-  /// grille jusqu'à la page du moment.
-  Future<void> ouvrirMoment(SouvenirFeed s) => ouvrirPageMoment(
-    context,
-    souvenir: s,
-    cleHero: _cleHero(s),
-    souvenirService: souvenirService,
-    onReagir: basculerReaction,
-    onOuvrirLieu: ouvrirRestaurant,
-    onEnregistrer: estMonProfil ? null : basculerEnvie,
-    onOptions: optionsMoment,
-    onOuvrirPersonne: abonnementService == null
-        ? null
-        : (p) => ouvrirProfilDe(p.id, p.pseudo),
-  );
+  /// [m] tel qu'il est maintenant (une réaction, un commentaire depuis) ;
+  /// tel quel s'il n'est plus dans les listes du profil.
+  SouvenirFeed _momentAJour(SouvenirFeed m) =>
+      souvenirs?.where((s) => s.id == m.id).firstOrNull ??
+      momentsADeux?.where((s) => s.id == m.id).firstOrNull ??
+      m;
+
+  /// Les moments à deux sont une liste à part : un moment mis à jour l'est
+  /// aussi là.
+  @override
+  void remplacer(SouvenirFeed souvenir) {
+    final aDeux = momentsADeux;
+    if (aDeux != null && aDeux.any((s) => s.id == souvenir.id)) {
+      setState(() {
+        momentsADeux = [
+          for (final s in aDeux)
+            if (s.id == souvenir.id) souvenir else s,
+        ];
+      });
+    }
+    super.remplacer(souvenir);
+  }
 
   List<Widget> _slivresRestaurants() {
     final toutes = visites;

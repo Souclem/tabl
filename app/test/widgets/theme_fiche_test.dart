@@ -20,25 +20,68 @@ void main() {
           theme,
           Column(
             children: [
-              TablHerosFiche(
+              TablMenuFiche(
                 nom: 'Chez Léon',
-                sousTitre: 'Liège',
-                photoUrl: null,
-                mention: 'Votre adresse · 3 fois',
-                onRetour: () {},
+                genre: 'Bistrot · Liège',
+                panneau: TablPanneauNotes(
+                  parties: [
+                    const TablNoteMenu(
+                      titre: 'Note 2026',
+                      note: '4,6',
+                      autre: 'Toutes années 4,3 · 20 avis',
+                      categories: [
+                        (libelle: 'Cuisine', note: '5,0'),
+                        (libelle: 'Ambiance', note: '3,8'),
+                        (libelle: 'Service', note: '4,5'),
+                        (libelle: 'Lieu', note: '4,2'),
+                        (libelle: 'Qualité-prix', note: '4,4'),
+                      ],
+                    ),
+                    const TablVisitesMenu(
+                      visites: [
+                        (
+                          pseudo: 'Léa',
+                          photoUrl: null,
+                          note: '4',
+                          quand: 'juin',
+                          derniere: false,
+                        ),
+                        (
+                          pseudo: 'Tom',
+                          photoUrl: null,
+                          note: '5',
+                          quand: 'il y a 9 j',
+                          derniere: true,
+                        ),
+                      ],
+                      tendance: 'En forme',
+                    ),
+                  ],
+                ),
               ),
-              TablActionsFiche(
-                actions: [
-                  ActionFiche(
-                    icone: Icons.bookmark_border_rounded,
-                    libelle: 'Garder',
-                    onPresse: () {},
+              const TablClassementFiche(
+                rangs: [
+                  (
+                    id: 'lea',
+                    rang: '1',
+                    pseudo: 'Léa',
+                    photoUrl: null,
+                    detail: 'depuis 2024',
+                    fois: 8,
+                    moi: false,
+                    premier: true,
+                  ),
+                  (
+                    id: null,
+                    rang: '2',
+                    pseudo: 'Vous',
+                    photoUrl: null,
+                    detail: 'la dernière le 13 novembre',
+                    fois: 3,
+                    moi: true,
+                    premier: false,
                   ),
                 ],
-              ),
-              const TablMonHistoireFiche(fois: 0, depuis: null, detail: ''),
-              const TablCeQuiRessort(
-                impressions: [(libelle: 'Convivial', fois: 2)],
               ),
             ],
           ),
@@ -49,10 +92,16 @@ void main() {
 
       final titre = tester.widget<Text>(find.text('Chez Léon'));
       expect(titre.style?.color, couleurs.texte);
-      final histoire = tester.widget<Text>(
-        find.text('Pas encore dans votre histoire.'),
+      final autre = tester.widget<Text>(
+        find.text('Toutes années 4,3 · 20 avis'),
       );
-      expect(histoire.style?.color, couleurs.texteDetail);
+      expect(autre.style?.color, couleurs.texteDetail);
+      // Les cinq catégories tiennent sur la largeur, libellés entiers.
+      for (final libelle in ['Cuisine', 'Qualité-prix']) {
+        expect(find.text(libelle), findsOneWidget);
+      }
+      expect(find.text('BISTROT · LIÈGE'), findsOneWidget);
+      expect(find.text('En forme'), findsOneWidget);
     });
   }
 }

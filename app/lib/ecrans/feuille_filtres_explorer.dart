@@ -266,6 +266,13 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
                 onChanger: () =>
                     _changer(f.copierAvec(laOuOnRevient: !f.laOuOnRevient)),
               ),
+              TablInterrupteurCarnet(
+                libelle: libelleReseauEtendu,
+                detail: detailReseauEtendu,
+                actif: f.reseauEtendu,
+                onChanger: () =>
+                    _changer(f.copierAvec(reseauEtendu: !f.reseauEtendu)),
+              ),
             ],
           ),
         ),

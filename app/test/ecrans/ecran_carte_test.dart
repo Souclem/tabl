@@ -614,7 +614,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(FicheRestaurant), findsOneWidget);
-      expect(find.byType(TablHerosFiche), findsOneWidget);
+      expect(find.byType(TablMenuFiche), findsOneWidget);
       final route = ModalRoute.of(
         tester.element(find.byType(FicheRestaurant)),
       )!;

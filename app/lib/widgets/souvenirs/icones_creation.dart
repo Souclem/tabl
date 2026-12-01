@@ -4,8 +4,9 @@ import '../../theme/tokens.dart';
 
 /// « Aa » : écrire un mot (rail de la finalisation).
 class IconeMot extends StatelessWidget {
-  const IconeMot({super.key, this.couleur});
+  const IconeMot({super.key, this.taille = 19, this.couleur});
 
+  final double taille;
   final Color? couleur;
 
   @override
@@ -13,6 +14,7 @@ class IconeMot extends StatelessWidget {
     return Text(
       'Aa',
       style: TablTokens.lieuPhoto.copyWith(
+        fontSize: taille,
         height: 1,
         fontWeight: FontWeight.w400,
         color: couleur ?? TablSurPhoto.ivoire,

@@ -165,7 +165,6 @@ final _publie = SouvenirFeed(
   dateVisite: DateTime(2026, 8, 19),
   auteurPseudo: 'moi',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
   estAMoi: true,
 );

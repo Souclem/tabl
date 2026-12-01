@@ -2,6 +2,7 @@ import 'commentaire.dart';
 import 'emotion.dart';
 import 'personne_presente.dart';
 import 'personne_qui_aime.dart';
+import 'reactions.dart';
 
 /// Un souvenir tel qu'affiché dans le Feed — déjà résolu et prêt à
 /// afficher (l'URL de la photo est une URL signée, pas le chemin brut du
@@ -17,7 +18,8 @@ class SouvenirFeed {
     required this.dateVisite,
     required this.auteurPseudo,
     required this.nombreReactions,
-    required this.jaiReagi,
+    this.maReaction,
+    this.reactionsParEmoji = const {},
     required this.nombreCommentaires,
     this.emotion,
     this.premieresReactions = const [],
@@ -67,8 +69,23 @@ class SouvenirFeed {
 
   final int nombreReactions;
 
+  /// L'émoji que j'ai donné à ce moment (voir `emojisReaction`) ; `null` :
+  /// je n'ai pas réagi.
+  final String? maReaction;
+
   /// `true` si le compte courant a réagi à ce souvenir.
-  final bool jaiReagi;
+  bool get jaiReagi => maReaction != null;
+
+  /// Les réactions comptées par émoji (« 🔥 » : 4) ; leur somme est
+  /// [nombreReactions].
+  final Map<String, int> reactionsParEmoji;
+
+  /// Les émojis montrés devant le nombre de réactions, les plus donnés
+  /// d'abord. Des réactions sans détail par émoji (une liste gardée par
+  /// une version d'avant) : celui des anciens j'aime.
+  List<String> get emojisAffiches => reactionsParEmoji.isEmpty
+      ? [if (nombreReactions > 0) emojiReactionParDefaut]
+      : emojisEnTete(reactionsParEmoji);
 
   final int nombreCommentaires;
 
@@ -169,20 +186,35 @@ class SouvenirFeed {
     dernierCommentaire: () => commentaireEnApercu(commentaires),
   );
 
-  /// Le même moment, « j'aime » posé ou retiré : la réaction et son
-  /// compteur changent ensemble. La seule règle d'un j'aime affiché avant
-  /// la réponse du réseau, sur une publication comme sur un moment agrandi.
-  SouvenirFeed reactionBasculee() => copierAvec(
-    jaiReagi: !jaiReagi,
-    nombreReactions: nombreReactions + (jaiReagi ? -1 : 1),
-  );
+  /// Le même moment, ma réaction devenue [emoji] (`null` : retirée) : la
+  /// réaction, les émojis et le compteur changent ensemble. La seule règle
+  /// d'une réaction affichée avant la réponse du réseau, sur une
+  /// publication comme sur un moment agrandi.
+  SouvenirFeed avecReaction(String? emoji) {
+    final avant = maReaction;
+    if (avant == emoji) return this;
+    return copierAvec(
+      maReaction: () => emoji,
+      nombreReactions:
+          nombreReactions + (emoji != null ? 1 : 0) - (avant != null ? 1 : 0),
+      reactionsParEmoji: reactionsApresChangement(
+        // Des réactions sans détail par émoji : celles d'avant, en 😍.
+        reactionsParEmoji.isEmpty && nombreReactions > 0
+            ? {emojiReactionParDefaut: nombreReactions}
+            : reactionsParEmoji,
+        avant: avant,
+        apres: emoji,
+      ),
+    );
+  }
 
   /// Nouvelle instance avec certains champs remplacés — pour la mise à
   /// jour optimiste après une action (réagir, commenter), sans recharger
   /// tout le Feed.
   SouvenirFeed copierAvec({
     int? nombreReactions,
-    bool? jaiReagi,
+    String? Function()? maReaction,
+    Map<String, int>? reactionsParEmoji,
     int? nombreCommentaires,
     List<PersonneQuiAime>? premieresReactions,
     bool? estEnvie,
@@ -198,7 +230,8 @@ class SouvenirFeed {
       dateVisite: dateVisite,
       auteurPseudo: auteurPseudo,
       nombreReactions: nombreReactions ?? this.nombreReactions,
-      jaiReagi: jaiReagi ?? this.jaiReagi,
+      maReaction: maReaction == null ? this.maReaction : maReaction(),
+      reactionsParEmoji: reactionsParEmoji ?? this.reactionsParEmoji,
       nombreCommentaires: nombreCommentaires ?? this.nombreCommentaires,
       emotion: emotion,
       premieresReactions: premieresReactions ?? this.premieresReactions,

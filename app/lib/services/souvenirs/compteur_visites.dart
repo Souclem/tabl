@@ -5,9 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 String libelleNiemeFois(int rang) =>
     rang <= 1 ? '1re fois ici' : '${rang}e fois ici';
 
-/// La couronne au-dessus de la note d'une publication : « Découverte » la
-/// première fois, puis « 2ᵉ fois », « 10ᵉ fois ».
-String libelleCouronne(int rang) => rang <= 1 ? 'Découverte' : '$rangᵉ fois';
+/// Sous le ressenti d'une publication, la combientième fois l'auteur
+/// mange là : « 1ʳᵉ fois », « 2ᵉ fois », « 10ᵉ fois ».
+String libelleVisite(int rang) => rang <= 1 ? '1ʳᵉ fois' : '$rangᵉ fois';
 
 /// Un moment publié, pour le compter parmi les visites de son auteur.
 typedef VisiteComptee = ({

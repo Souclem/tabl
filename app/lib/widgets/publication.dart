@@ -4,10 +4,10 @@ import '../theme/apparence.dart';
 import '../theme/tokens.dart';
 import 'avatar.dart';
 import 'bouton_verre.dart';
-import 'bouton_reaction.dart';
 import 'bulles_personnes.dart';
 import 'indicateur_page.dart';
 import 'note_publication.dart';
+import 'reactions_publication.dart';
 import 'instants/bouton_ajouter_instant.dart';
 import 'instants/signal_instants_post.dart';
 import 'souvenirs/verre_camera.dart';
@@ -20,24 +20,20 @@ typedef ApercuCommentaire = ({String pseudo, String? photoUrl, String texte});
 /// l'autre en dépend, le corps du post (photo, lieu, légende,
 /// J'aime/Commenter) reste identique partout.
 enum ContextePublication {
-  /// Feed : auteur visible (on y mélange plusieurs personnes), bouton
-  /// "Enregistrer".
+  /// Le Feed, et les moments du profil de quelqu'un d'autre : le signet
+  /// « Enregistrer ».
   feed,
 
-  /// Son propre profil : pas d'auteur (c'est toujours soi), pas
-  /// d'"Enregistrer" (on n'ajoute pas sa propre adresse à ses envies).
+  /// Les moments de son propre profil : pas d'« Enregistrer » (on
+  /// n'ajoute pas sa propre adresse à ses envies).
   profilPerso,
-
-  /// Le profil de quelqu'un d'autre : pas d'auteur (la page le dit
-  /// déjà), "Enregistrer" disponible.
-  profilAutre,
 }
 
 /// Une publication (un moment) : la photo en grand, arrondie, avec
-/// seulement l'auteur et la date posés dessus ; tout le reste (le lieu,
-/// les gestes et leurs nombres, le mot, les commentaires) dans une
-/// bulle blanche sous la photo, qui remonte un peu dessus. Les Instants
-/// viennent dessous.
+/// l'auteur et le mois posés dessus à gauche, le ressenti à droite ; tout
+/// le reste (le lieu, le mot, les réactions, les commentaires et le
+/// signet, puis le dernier commentaire) dans une bulle blanche sous la
+/// photo, qui remonte un peu dessus. Les Instants viennent dessous.
 ///
 /// Composant pur : reçoit tout déjà prêt à afficher ([dateLisible],
 /// [compteJaime]...) et renvoie chaque geste par callback.
@@ -57,10 +53,11 @@ class TablPublication extends StatelessWidget {
   static const arrondiPhoto = TablTokens.arrondiPhoto;
 
   /// La bulle blanche remonte de cette hauteur sur la photo…
-  static const chevauchementBulle = 30.0;
+  static const chevauchementBulle = 22.0;
 
-  /// … et rentre de cette largeur de chaque côté.
-  static const retraitBulle = 10.0;
+  /// … et rentre de cette largeur de chaque côté (aucune : elle a la
+  /// largeur de la photo).
+  static const retraitBulle = 0.0;
 
   const TablPublication({
     super.key,
@@ -71,11 +68,13 @@ class TablPublication extends StatelessWidget {
     this.autresPhotosUrls = const [],
     this.auteurPhotoUrl,
     required this.restaurantNom,
-    required this.ville,
+    required this.sousTitre,
     this.lieuPrive = false,
     this.hotePseudo,
     this.hotePhotoUrl,
-    required this.jaiReagi,
+    this.maReaction,
+    this.emojisReactions = const [],
+    required this.choixReactions,
     this.compteJaime,
     this.compteCommentaires,
     this.presents = const [],
@@ -97,8 +96,7 @@ class TablPublication extends StatelessWidget {
     this.onOuvrirInstants,
     this.onAjouterInstant,
     this.onVoirRecette,
-    this.note,
-    this.couronne,
+    this.visite,
     this.titreNotes = '',
     this.lignesNote = const [],
     this.commentaire,
@@ -120,7 +118,9 @@ class TablPublication extends StatelessWidget {
   /// défiler du doigt.
   final List<String> autresPhotosUrls;
   final String restaurantNom;
-  final String ville;
+
+  /// Sous le nom : « Châtelain · Japonais » ; vide : rien.
+  final String sousTitre;
 
   /// Pas un restaurant (« Chez Léa ») : la maison, jamais l'épingle.
   final bool lieuPrive;
@@ -128,20 +128,31 @@ class TablPublication extends StatelessWidget {
   /// Chez une personne de Tabl : sa photo à la place de la maison.
   final String? hotePseudo;
   final String? hotePhotoUrl;
+
+  /// Le ressenti de l'auteur (« 😍 »), en haut à droite de la photo ;
+  /// `null` : un très ancien moment, sans ressenti.
   final String? emojiEmotion;
 
   /// Le mot de l'auteur, seul, sans pseudo ni guillemets.
   final String? legende;
-  final bool jaiReagi;
 
-  /// Combien ont aimé (« 12 »), à côté de la cloche ; `null` : personne.
+  /// Mon émoji ; `null` : je n'ai pas réagi.
+  final String? maReaction;
+
+  /// Les émojis les plus donnés, devant leur nombre (3 au plus).
+  final List<String> emojisReactions;
+
+  /// Les émojis qu'on peut donner.
+  final List<String> choixReactions;
+
+  /// Combien ont réagi (« 12 ») ; `null` : personne.
   final String? compteJaime;
 
   /// Combien de commentaires (« 6 »), à côté de la bulle ; `null` : aucun.
   final String? compteCommentaires;
 
-  /// Les personnes taguées : leurs têtes, discrètes, en bas à gauche de
-  /// la photo (3 au plus, puis « +7 »).
+  /// Les personnes taguées : leur nombre, en haut à droite de la bulle ;
+  /// leurs têtes dans la liste qu'il ouvre.
   final List<BullePersonne> presents;
 
   /// "avec Léa, Hugo et 8 autres", pour les lecteurs d'écran ; `null` :
@@ -159,18 +170,14 @@ class TablPublication extends StatelessWidget {
   /// `null` : aucun commentaire.
   final ApercuCommentaire? commentaire;
 
-  /// « 4 », la note de l'emoji, en haut à droite de la photo ; `null` :
-  /// pas d'emoji (un très ancien moment).
-  final String? note;
+  /// Sous le ressenti : « 1ʳᵉ fois », « 2ᵉ fois » ; `null` : hors
+  /// restaurant.
+  final String? visite;
 
-  /// Au-dessus de la note, en arc : « Découverte », « 2ᵉ fois » ;
-  /// `null` : pas de couronne (hors restaurant).
-  final String? couronne;
-
-  /// Au-dessus du détail de la note : « Notes de Léa ».
+  /// Au-dessus du détail des notes : « Notes de Léa ».
   final String titreNotes;
 
-  /// Le détail de la note, montré en touchant la note.
+  /// Le détail des notes, montré en touchant le ressenti.
   final List<LigneNoteAffichee> lignesNote;
 
   final bool enregistre;
@@ -179,7 +186,8 @@ class TablPublication extends StatelessWidget {
   /// monde" (ne concerne que ses propres posts).
   final bool audienceRestreinte;
 
-  final VoidCallback onReagir;
+  /// Un émoji touché dans le choix des réactions.
+  final ValueChanged<String> onReagir;
   final VoidCallback onCommenter;
   final VoidCallback onOuvrirLieu;
 
@@ -206,8 +214,6 @@ class TablPublication extends StatelessWidget {
   /// La pastille « Recette », en bas à droite de la photo ; `null` : le
   /// moment n'a pas de recette.
   final VoidCallback? onVoirRecette;
-
-  bool get _afficheAuteur => contexte == ContextePublication.feed;
 
   bool get _afficheEnregistrer => contexte != ContextePublication.profilPerso;
 
@@ -274,10 +280,9 @@ class TablPublication extends StatelessWidget {
   }
 }
 
-/// La photo du moment, avec seulement l'auteur et le mois, la note et le
-/// menu « ⋯ » posés dessus, dans des bulles de verre ; en bas à gauche, les
-/// têtes de ceux qui étaient là ; en bas à droite, la pastille « Recette »
-/// quand il y en a une.
+/// La photo du moment, avec seulement l'auteur et le mois, le ressenti et
+/// le menu « ⋯ » posés dessus, dans des bulles de verre ; en bas à droite,
+/// la pastille « Recette » quand il y en a une.
 class _Photo extends StatefulWidget {
   const _Photo({required this.publication});
 
@@ -290,7 +295,7 @@ class _Photo extends StatefulWidget {
 class _PhotoState extends State<_Photo> {
   int _page = 0;
 
-  /// Le détail de la note est ouvert sous le sceau.
+  /// Le détail des notes est ouvert sous le ressenti.
   bool _detailOuvert = false;
 
   Widget _image(String url) => TablImageReseau(url);
@@ -301,7 +306,10 @@ class _PhotoState extends State<_Photo> {
     final photos = [?p.photoUrl, ...p.autresPhotosUrls];
     final onOptions = p.onOptions;
     final onVoirRecette = p.onVoirRecette;
-    final note = p.note;
+    final emoji = p.emojiEmotion;
+    final hauteurRessenti = p.visite != null || p.lignesNote.isNotEmpty
+        ? TablSceauRessenti.hauteur
+        : TablSceauRessenti.hauteurSeul;
     return ClipRRect(
       borderRadius: BorderRadius.circular(TablPublication.arrondiPhoto),
       // Sur la photo, toujours la nuit : le verre sombre et le texte
@@ -335,9 +343,7 @@ class _PhotoState extends State<_Photo> {
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: _PiluleAuteur(
-                            auteurPseudo: p._afficheAuteur
-                                ? p.auteurPseudo
-                                : null,
+                            auteurPseudo: p.auteurPseudo,
                             auteurPhotoUrl: p.auteurPhotoUrl,
                             dateLisible: p.dateLisible,
                             audienceRestreinte: p.audienceRestreinte,
@@ -345,14 +351,13 @@ class _PhotoState extends State<_Photo> {
                           ),
                         ),
                       ),
-                      if (note != null) ...[
+                      if (emoji != null) ...[
                         const SizedBox(width: 6),
-                        TablSceauNote(
-                          note: note,
-                          couronne: p.couronne,
+                        TablSceauRessenti(
+                          emoji: emoji,
+                          visite: p.visite,
                           ouvert: _detailOuvert,
-                          // Rien de noté élément par élément : rien à
-                          // déplier.
+                          // Rien de noté : rien à déplier.
                           onPresse: p.lignesNote.isEmpty
                               ? null
                               : () => setState(
@@ -371,13 +376,13 @@ class _PhotoState extends State<_Photo> {
                     ],
                   ),
                 ),
-                // Le détail de la note glisse sous le sceau ; le toucher
-                // le referme.
-                if (note != null && p.lignesNote.isNotEmpty)
+                // Le détail des notes glisse sous le ressenti ; le
+                // toucher le referme.
+                if (emoji != null && p.lignesNote.isNotEmpty)
                   Positioned(
                     left: 12,
                     right: 12,
-                    top: 12 + TablSceauNote.hauteur + 8,
+                    top: 12 + hauteurRessenti + 8,
                     child: IgnorePointer(
                       ignoring: !_detailOuvert,
                       child: AnimatedSlide(
@@ -413,16 +418,6 @@ class _PhotoState extends State<_Photo> {
                           index: _page,
                         ),
                       ),
-                    ),
-                  ),
-                if (p.presents.isNotEmpty)
-                  Positioned(
-                    left: 12,
-                    bottom: TablPublication.chevauchementBulle + 8,
-                    child: _PilulePresents(
-                      presents: p.presents,
-                      libelle: p.libellePresents,
-                      onPresse: p.onVoirPresents,
                     ),
                   ),
                 if (onVoirRecette != null)
@@ -468,9 +463,10 @@ class _PhotoState extends State<_Photo> {
   }
 }
 
-/// La bulle blanche sous la photo : le lieu et l'émotion, le mot, puis
-/// qui a aimé et les gestes (icônes seules), et les commentaires. Ce qui
-/// ressort n'y est pas : seulement dans les étoiles, sous la note.
+/// La bulle blanche sous la photo, centrée : le lieu et ce qu'on en
+/// sait, le nombre de ceux qui étaient là à droite, le mot ; sous un
+/// trait, les réactions, les commentaires et le signet ; puis le dernier
+/// commentaire.
 class _Bulle extends StatelessWidget {
   const _Bulle({required this.publication});
 
@@ -481,10 +477,10 @@ class _Bulle extends StatelessWidget {
     final p = publication;
     final c = TablCouleurs.of(context);
     final legende = p.legende;
-    final emoji = p.emojiEmotion;
     final libelleCommentaires = p.libelleCommentaires;
     final commentaire = p.commentaire;
     final onEnregistrer = p._afficheEnregistrer ? p.onEnregistrer : null;
+    final avecPresents = p.presents.isNotEmpty;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.plein,
@@ -493,103 +489,113 @@ class _Bulle extends StatelessWidget {
         boxShadow: c.ombreCarte,
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 6, 6),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: p.onOuvrirLieu,
-                      behavior: HitTestBehavior.opaque,
-                      child: _Lieu(publication: p),
+            Stack(
+              children: [
+                Padding(
+                  // Le lieu reste centré sur la bulle, à l'écart du nombre
+                  // de ceux qui étaient là.
+                  padding: EdgeInsets.symmetric(
+                    horizontal: avecPresents ? 54 : 0,
+                  ),
+                  child: GestureDetector(
+                    onTap: p.onOuvrirLieu,
+                    behavior: HitTestBehavior.opaque,
+                    child: _Lieu(publication: p),
+                  ),
+                ),
+                if (avecPresents)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: _NombrePresents(
+                      nombre: p.presents.length,
+                      libelle: p.libellePresents,
+                      onPresse: p.onVoirPresents,
                     ),
                   ),
-                  if (emoji != null) ...[
-                    const SizedBox(width: TablTokens.espaceS),
-                    Text(emoji, style: const TextStyle(fontSize: 22)),
+              ],
+            ),
+            if (legende != null) ...[
+              const SizedBox(height: 10),
+              _Mot(texte: legende),
+            ],
+            const SizedBox(height: 12),
+            Divider(height: 1, thickness: 1, color: c.bordFin),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: TablReactionsPublication(
+                        emojis: p.emojisReactions,
+                        compte: p.compteJaime,
+                        maReaction: p.maReaction,
+                        choix: p.choixReactions,
+                        onChoisir: p.onReagir,
+                      ),
+                    ),
+                  ),
+                  const _Separateur(),
+                  Expanded(
+                    child: Center(
+                      child: _ActionCompteur(
+                        icone: const TablIconeCommentaire(),
+                        libelle: 'Commenter',
+                        compte: p.compteCommentaires,
+                        onPresse: p.onCommenter,
+                      ),
+                    ),
+                  ),
+                  if (onEnregistrer != null) ...[
+                    const _Separateur(),
+                    Expanded(
+                      child: Center(
+                        child: _ActionIcone(
+                          icone: Icon(
+                            p.enregistre
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_border_rounded,
+                          ),
+                          libelle: p.enregistre ? 'Enregistrée' : 'Enregistrer',
+                          actif: p.enregistre,
+                          onPresse: onEnregistrer,
+                        ),
+                      ),
+                    ),
                   ],
                 ],
               ),
             ),
-            // Comme la maquette : les gestes et leurs nombres, puis le mot.
-            Transform.translate(
-              // La cloche s'aligne sur l'épingle du lieu, pas sa zone
-              // touchable.
-              offset: const Offset(-10, 0),
-              child: Row(
-                children: [
-                  TablBoutonReaction(
-                    actif: p.jaiReagi,
-                    onPresse: p.onReagir,
-                    taille: 25,
-                  ),
-                  if (p.compteJaime case final compte?)
-                    Transform.translate(
-                      offset: const Offset(-6, 0),
-                      child: Text(compte, style: c.compteur),
-                    ),
-                  _ActionCompteur(
-                    icone: const TablIconeCommentaire(),
-                    libelle: 'Commenter',
-                    compte: p.compteCommentaires,
-                    onPresse: p.onCommenter,
-                  ),
-                  const Spacer(),
-                  if (onEnregistrer != null)
-                    Transform.translate(
-                      offset: const Offset(10, 0),
-                      child: _ActionIcone(
-                        icone: Icon(
-                          p.enregistre
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                        ),
-                        libelle: p.enregistre ? 'Enregistrée' : 'Enregistrer',
-                        actif: p.enregistre,
-                        onPresse: onEnregistrer,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (legende != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 10, bottom: 8),
-                child: Text(
-                  legende,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: c.mot.copyWith(height: 1.3),
-                ),
-              ),
-            // « Voir les N commentaires », puis le dernier : le toucher les
-            // ouvre tous.
-            if (libelleCommentaires != null)
-              GestureDetector(
-                onTap: p.onCommenter,
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    0,
-                    0,
-                    10,
-                    commentaire == null ? 8 : 6,
-                  ),
-                  child: Text(libelleCommentaires, style: c.detail),
-                ),
-              ),
+            // Le dernier commentaire, puis « Voir les N commentaires » : le
+            // toucher les ouvre tous.
             if (commentaire != null)
               GestureDetector(
                 onTap: p.onCommenter,
                 behavior: HitTestBehavior.opaque,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 0, 10, 10),
+                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
                   child: _LigneCommentaire(commentaire: commentaire),
+                ),
+              ),
+            if (libelleCommentaires != null)
+              GestureDetector(
+                onTap: p.onCommenter,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  // Sous le texte du commentaire, pas sous sa tête.
+                  padding: EdgeInsets.fromLTRB(
+                    commentaire == null ? 4 : 4 + _LigneCommentaire.retrait,
+                    8,
+                    4,
+                    2,
+                  ),
+                  child: Text(libelleCommentaires, style: c.detail),
                 ),
               ),
           ],
@@ -599,8 +605,9 @@ class _Bulle extends StatelessWidget {
   }
 }
 
-/// Le lieu dans la bulle : l'épingle (la maison hors restaurant, ou la tête
-/// de l'hôte), le nom, et la ville dessous.
+/// Le lieu en tête de la bulle, centré : son nom en grand (la maison
+/// devant hors restaurant, ou la tête de l'hôte), et dessous la ville et
+/// la cuisine.
 class _Lieu extends StatelessWidget {
   const _Lieu({required this.publication});
 
@@ -610,51 +617,139 @@ class _Lieu extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = publication;
     final c = TablCouleurs.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final devant = switch (p.hotePseudo) {
+      final hote? => SizedBox.square(
+        dimension: 22,
+        child: TablAvatar(pseudo: hote, photoUrl: p.hotePhotoUrl, rayon: 11),
+      ),
+      null when p.lieuPrive => Icon(
+        Icons.home_outlined,
+        size: 20,
+        color: c.accentTexte,
+      ),
+      null => null,
+    };
+    return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: switch (p.hotePseudo) {
-            final hote? => SizedBox.square(
-              dimension: 20,
-              child: TablAvatar(
-                pseudo: hote,
-                photoUrl: p.hotePhotoUrl,
-                rayon: 10,
-              ),
-            ),
-            null => Icon(
-              p.lieuPrive ? Icons.home_outlined : Icons.location_on_outlined,
-              size: 19,
-              color: c.accentTexte,
-            ),
-          },
-        ),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (devant != null) ...[devant, const SizedBox(width: 7)],
+            Flexible(
+              child: Text(
                 p.restaurantNom,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: c.nom,
+                textAlign: TextAlign.center,
+                style: c.titreLieu,
               ),
-              if (p.ville.isNotEmpty)
-                Text(
-                  p.ville,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: c.detail,
-                ),
-            ],
-          ),
+            ),
+          ],
         ),
+        if (p.sousTitre.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            p.sousTitre,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: c.detail,
+          ),
+        ],
       ],
     );
   }
+}
+
+/// Le mot de l'auteur, centré, sur une ligne ; le toucher le montre en
+/// entier.
+class _Mot extends StatefulWidget {
+  const _Mot({required this.texte});
+
+  final String texte;
+
+  @override
+  State<_Mot> createState() => _MotState();
+}
+
+class _MotState extends State<_Mot> {
+  bool _deplie = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _deplie = !_deplie),
+      child: AnimatedSize(
+        duration: TablTokens.dureeCourte,
+        alignment: Alignment.topCenter,
+        child: Text(
+          widget.texte,
+          maxLines: _deplie ? null : 1,
+          overflow: _deplie ? TextOverflow.visible : TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: c.corps.copyWith(height: 1.35),
+        ),
+      ),
+    );
+  }
+}
+
+/// En haut à droite de la bulle : combien étaient là ; le toucher ouvre
+/// la liste, avec leurs têtes.
+class _NombrePresents extends StatelessWidget {
+  const _NombrePresents({
+    required this.nombre,
+    required this.libelle,
+    required this.onPresse,
+  });
+
+  final int nombre;
+  final String? libelle;
+  final VoidCallback? onPresse;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return Semantics(
+      button: onPresse != null,
+      label: libelle,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPresse,
+        child: Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: c.fond,
+            borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.people_alt_rounded, size: 15, color: c.texteDetail),
+              const SizedBox(width: 5),
+              Text('$nombre', style: c.compteur),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Le trait fin entre deux gestes de la bulle.
+class _Separateur extends StatelessWidget {
+  const _Separateur();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 1,
+    height: 22,
+    child: ColoredBox(color: TablCouleurs.of(context).bordFin),
+  );
 }
 
 /// Sombre en haut, sous l'auteur ; la photo libre ailleurs.
@@ -700,7 +795,7 @@ class _Pilule extends StatelessWidget {
   );
 }
 
-/// En haut de la photo : l'auteur (Feed seulement) et la date, dans une
+/// En haut de la photo : l'auteur (Feed seulement) et le mois, dans une
 /// bulle de verre ; le cadenas quand l'audience n'est pas « Tout le
 /// monde ».
 class _PiluleAuteur extends StatelessWidget {
@@ -712,8 +807,7 @@ class _PiluleAuteur extends StatelessWidget {
     required this.onTapAuteur,
   });
 
-  /// `null` : auteur masqué (un profil), la date seule.
-  final String? auteurPseudo;
+  final String auteurPseudo;
   final String? auteurPhotoUrl;
   final String dateLisible;
   final bool audienceRestreinte;
@@ -722,38 +816,38 @@ class _PiluleAuteur extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final auteur = auteurPseudo;
-    final detail = c.petit.copyWith(
-      fontWeight: FontWeight.w500,
-      color: c.texteDoux,
-    );
     return GestureDetector(
       onTap: onTapAuteur,
       behavior: HitTestBehavior.opaque,
-      child: _Pilule(
-        padding: EdgeInsets.fromLTRB(auteur != null ? 4 : 12, 4, 12, 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (auteur != null) ...[
-              TablAvatar(pseudo: auteur, photoUrl: auteurPhotoUrl, rayon: 14),
-              const SizedBox(width: 8),
+      child: SizedBox(
+        height: TablTokens.hauteurPilule,
+        child: _Pilule(
+          padding: const EdgeInsets.fromLTRB(6, 0, 14, 0),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TablAvatar(
+                pseudo: auteurPseudo,
+                photoUrl: auteurPhotoUrl,
+                rayon: 14,
+              ),
+              const SizedBox(width: 9),
               Flexible(
                 child: Text(
-                  auteur,
+                  auteurPseudo,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: c.pastille.copyWith(fontWeight: FontWeight.w600),
+                  style: c.nom.copyWith(height: 1.2),
                 ),
               ),
-              Text('  ·  ', style: detail),
+              const SizedBox(width: 9),
+              if (audienceRestreinte) ...[
+                Icon(Icons.lock_outline_rounded, size: 12, color: c.texteDoux),
+                const SizedBox(width: 4),
+              ],
+              Text(dateLisible, style: c.detail.copyWith(color: c.texteDoux)),
             ],
-            if (audienceRestreinte) ...[
-              Icon(Icons.lock_outline_rounded, size: 12, color: c.texteDoux),
-              const SizedBox(width: 4),
-            ],
-            Text(dateLisible, style: detail),
-          ],
+          ),
         ),
       ),
     );
@@ -783,20 +877,26 @@ class TablPuceImpression extends StatelessWidget {
   }
 }
 
-/// La rangée d'actions sous un moment : J'aime, Commenter, et
-/// Enregistrer à droite quand [onEnregistrer] est fourni.
+/// La rangée d'actions sous un moment agrandi : les réactions,
+/// Commenter, et Enregistrer à droite quand [onEnregistrer] est fourni.
 class TablActionsPublication extends StatelessWidget {
   const TablActionsPublication({
     super.key,
-    required this.jaiReagi,
+    required this.emojisReactions,
+    required this.choixReactions,
     required this.onReagir,
     required this.onCommenter,
+    this.maReaction,
+    this.compteReactions,
     this.enregistre = false,
     this.onEnregistrer,
   });
 
-  final bool jaiReagi;
-  final VoidCallback onReagir;
+  final List<String> emojisReactions;
+  final List<String> choixReactions;
+  final String? maReaction;
+  final String? compteReactions;
+  final ValueChanged<String> onReagir;
   final VoidCallback onCommenter;
   final bool enregistre;
 
@@ -809,7 +909,14 @@ class TablActionsPublication extends StatelessWidget {
     // chaque action reste dans l'info-bulle et pour les lecteurs d'écran.
     return Row(
       children: [
-        TablBoutonReaction(actif: jaiReagi, onPresse: onReagir),
+        TablReactionsPublication(
+          emojis: emojisReactions,
+          compte: compteReactions,
+          maReaction: maReaction,
+          choix: choixReactions,
+          onChoisir: onReagir,
+        ),
+        const SizedBox(width: TablTokens.espaceS),
         _ActionIcone(
           icone: const TablIconeCommentaire(),
           libelle: 'Commenter',
@@ -869,57 +976,6 @@ class TablLigneReactions extends StatelessWidget {
   }
 }
 
-/// En bas à gauche de la photo : les têtes de ceux qui étaient là, en
-/// petit (3 au plus, puis « +7 ») ; les toucher ouvre la liste.
-class _PilulePresents extends StatelessWidget {
-  const _PilulePresents({
-    required this.presents,
-    required this.libelle,
-    required this.onPresse,
-  });
-
-  final List<BullePersonne> presents;
-  final String? libelle;
-  final VoidCallback? onPresse;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    final reste = presents.length - 3;
-    return Semantics(
-      button: onPresse != null,
-      label: libelle,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPresse,
-        child: _Pilule(
-          padding: EdgeInsets.fromLTRB(4, 4, reste > 0 ? 10 : 4, 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TablBullesPersonnes(
-                bulles: presents.take(3).toList(),
-                taille: 22,
-              ),
-              if (reste > 0) ...[
-                const SizedBox(width: 6),
-                Text(
-                  '+$reste',
-                  style: c.petit.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: c.texte,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ActionIcone extends StatelessWidget {
   const _ActionIcone({
     required this.icone,
@@ -942,10 +998,7 @@ class _ActionIcone extends StatelessWidget {
       onPressed: onPresse,
       tooltip: libelle,
       icon: IconTheme.merge(
-        data: IconThemeData(
-          size: 23,
-          color: actif ? c.accentTexte : c.texteDetail,
-        ),
+        data: IconThemeData(size: 23, color: actif ? c.accentTexte : c.texte),
         child: icone,
       ),
     );
@@ -984,17 +1037,16 @@ class _ActionCompteur extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             child: Padding(
-              // Moins à gauche : le nombre qui précède reste proche.
-              padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconTheme.merge(
-                    data: IconThemeData(size: 23, color: c.texteDetail),
+                    data: IconThemeData(size: 21, color: c.texte),
                     child: icone,
                   ),
                   if (compte != null) ...[
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 6),
                     Text(compte, style: c.compteur),
                   ],
                 ],
@@ -1014,35 +1066,41 @@ class _LigneCommentaire extends StatelessWidget {
 
   final ApercuCommentaire commentaire;
 
+  static const _rayon = 12.0;
+  static const _ecart = 10.0;
+
+  /// Où commence le texte : ce qui est dessous s'y aligne.
+  static const retrait = 2 * _rayon + _ecart;
+
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: TablAvatar(
-            pseudo: commentaire.pseudo,
-            photoUrl: commentaire.photoUrl,
-            rayon: 11,
-          ),
+        TablAvatar(
+          pseudo: commentaire.pseudo,
+          photoUrl: commentaire.photoUrl,
+          rayon: _rayon,
         ),
-        const SizedBox(width: 9),
+        const SizedBox(width: _ecart),
         Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: commentaire.pseudo,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                TextSpan(text: ' ${commentaire.texte}'),
-              ],
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: commentaire.pseudo,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(text: ' ${commentaire.texte}'),
+                ],
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: c.corps.copyWith(height: 1.35),
             ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: c.detail.copyWith(color: c.texte),
           ),
         ),
       ],

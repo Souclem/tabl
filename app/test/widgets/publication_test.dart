@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/widgets/widgets.dart';
 
+const _choix = ['😋', '😍', '🔥'];
+
 Widget _publication(
   ContextePublication contexte, {
   VoidCallback? onOptions,
   VoidCallback? onEnregistrer,
   VoidCallback? onVoirRecette,
-  String? note,
-  String? couronne,
+  String? emoji,
+  String? visite,
   List<LigneNoteAffichee> lignesNote = const [],
   ApercuCommentaire? commentaire,
   String? libelleCommentaires,
@@ -22,16 +24,16 @@ Widget _publication(
           dateLisible: '20 août',
           photoUrl: null,
           restaurantNom: 'Le Comptoir',
-          ville: 'Paris',
-          jaiReagi: false,
-          onReagir: () {},
+          sousTitre: 'Paris',
+          choixReactions: _choix,
+          onReagir: (_) {},
           onCommenter: () {},
           onOuvrirLieu: () {},
           onEnregistrer: onEnregistrer ?? () {},
           onOptions: onOptions,
           onVoirRecette: onVoirRecette,
-          note: note,
-          couronne: couronne,
+          emojiEmotion: emoji,
+          visite: visite,
           titreNotes: 'Notes de martin',
           lignesNote: lignesNote,
           commentaire: commentaire,
@@ -46,12 +48,21 @@ void main() {
   testWidgets('Feed : auteur et "Enregistrer" visibles, pas de menu', (
     tester,
   ) async {
-    await tester.pumpWidget(_publication(ContextePublication.feed));
+    var enregistrements = 0;
+    await tester.pumpWidget(
+      _publication(
+        ContextePublication.feed,
+        onEnregistrer: () => enregistrements++,
+      ),
+    );
 
     expect(find.text('martin'), findsOneWidget);
     expect(find.text('20 août'), findsOneWidget);
-    expect(find.byTooltip('Enregistrer'), findsOneWidget);
     expect(find.byTooltip('Options'), findsNothing);
+    await tester.ensureVisible(find.byTooltip('Enregistrer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Enregistrer'));
+    expect(enregistrements, 1);
   });
 
   testWidgets('la pastille « Recette » seulement quand il y en a une', (
@@ -105,15 +116,14 @@ void main() {
     expect(options, 1);
   });
 
-  testWidgets('Profil perso : ni auteur ni "Enregistrer", menu d\'options', (
-    tester,
-  ) async {
+  testWidgets('Son profil : l\'auteur comme dans le Feed, pas '
+      'd\'« Enregistrer », le menu d\'options', (tester) async {
     var options = 0;
     await tester.pumpWidget(
       _publication(ContextePublication.profilPerso, onOptions: () => options++),
     );
 
-    expect(find.text('martin'), findsNothing);
+    expect(find.text('martin'), findsOneWidget);
     expect(find.text('20 août'), findsOneWidget);
     expect(find.byTooltip('Enregistrer'), findsNothing);
     expect(find.byTooltip('Commenter'), findsOneWidget);
@@ -122,27 +132,6 @@ void main() {
     await tester.tap(find.byTooltip('Options'));
     expect(options, 1);
   });
-
-  testWidgets(
-    'Profil de quelqu\'un d\'autre : "Enregistrer" sans auteur ni menu',
-    (tester) async {
-      var enregistrements = 0;
-      await tester.pumpWidget(
-        _publication(
-          ContextePublication.profilAutre,
-          onEnregistrer: () => enregistrements++,
-        ),
-      );
-
-      expect(find.text('martin'), findsNothing);
-      expect(find.byTooltip('Options'), findsNothing);
-
-      await tester.ensureVisible(find.byTooltip('Enregistrer'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Enregistrer'));
-      expect(enregistrements, 1);
-    },
-  );
 
   testWidgets('Les photos d\'un moment défilent du doigt, dans le Feed', (
     tester,
@@ -162,9 +151,9 @@ void main() {
                   'https://exemple.com/3.jpg',
                 ],
                 restaurantNom: 'Le Comptoir',
-                ville: 'Paris',
-                jaiReagi: false,
-                onReagir: () {},
+                sousTitre: 'Paris',
+                choixReactions: _choix,
+                onReagir: (_) {},
                 onCommenter: () {},
                 onOuvrirLieu: () {},
                 onEnregistrer: () {},
@@ -192,51 +181,45 @@ void main() {
     expect(page(), 2);
   });
 
-  group('la note', () {
-    testWidgets('pas d\'emoji (très ancien moment) : pas de sceau', (
+  group('le ressenti', () {
+    testWidgets('pas d\'emoji (très ancien moment) : rien en haut à droite', (
       tester,
     ) async {
       await tester.pumpWidget(_publication(ContextePublication.feed));
-      expect(find.byType(TablSceauNote), findsNothing);
+      expect(find.byType(TablSceauRessenti), findsNothing);
     });
 
-    testWidgets('aucune étoile donnée : la note de l\'emoji, sans flèche '
+    testWidgets('aucune étoile donnée : l\'emoji et la visite, sans signe '
         'ni détail', (tester) async {
       await tester.pumpWidget(
-        _publication(
-          ContextePublication.feed,
-          note: '4',
-          couronne: 'Découverte',
-        ),
+        _publication(ContextePublication.feed, emoji: '😍', visite: '1ʳᵉ fois'),
       );
-      expect(find.text('4'), findsOneWidget);
-      expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNothing);
-      await tester.tap(find.byType(TablSceauNote));
+      expect(find.bySemanticsLabel('Ressenti 😍, 1ʳᵉ fois'), findsOneWidget);
+      // Plus de note étoilée.
+      expect(find.byIcon(Icons.star_rounded), findsNothing);
+      expect(find.byIcon(Icons.sort_rounded), findsNothing);
+      await tester.tap(find.byType(TablSceauRessenti));
       await tester.pumpAndSettle();
       expect(find.byType(TablDetailNote), findsNothing);
     });
 
-    testWidgets('la note et sa couronne ; le toucher montre le détail', (
+    testWidgets('le toucher montre les notes, le retoucher les cache', (
       tester,
     ) async {
       await tester.pumpWidget(
         _publication(
           ContextePublication.feed,
-          note: '4',
-          couronne: 'Découverte',
+          emoji: '😍',
+          visite: '2ᵉ fois',
           lignesNote: const [
             (libelle: 'La cuisine', etoiles: 5, note: '5'),
             (libelle: 'Service', etoiles: 3, note: '3'),
           ],
         ),
       );
-      expect(find.bySemanticsLabel('Note 4, Découverte'), findsOneWidget);
-      // La couronne autour, hors de la pilule : le sceau garde la
-      // hauteur de la pilule de l'auteur.
-      expect(
-        tester.getSize(find.byType(TablSceauNote)).height,
-        TablSceauNote.hauteur,
-      );
+      expect(find.text('😍'), findsOneWidget);
+      expect(find.text('2ᵉ fois'), findsOneWidget);
+      expect(find.byIcon(Icons.sort_rounded), findsOneWidget);
 
       double opaciteDetail() => tester
           .widget<AnimatedOpacity>(
@@ -248,30 +231,91 @@ void main() {
           .opacity;
       expect(opaciteDetail(), 0);
 
-      await tester.tap(find.byType(TablSceauNote));
+      await tester.tap(find.byType(TablSceauRessenti));
       await tester.pumpAndSettle();
       expect(opaciteDetail(), 1);
       expect(find.text('Notes de martin'), findsOneWidget);
       expect(find.text('La cuisine'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
 
-      // Le toucher encore le referme.
-      await tester.tap(find.byType(TablSceauNote));
+      await tester.tap(find.byType(TablSceauRessenti));
       await tester.pumpAndSettle();
       expect(opaciteDetail(), 0);
     });
 
-    testWidgets('hors restaurant : la note seule, sans couronne', (
-      tester,
-    ) async {
+    testWidgets('hors restaurant : l\'emoji sans visite', (tester) async {
       await tester.pumpWidget(
         _publication(
           ContextePublication.feed,
-          note: '4',
+          emoji: '🙂',
           lignesNote: const [(libelle: 'Ambiance', etoiles: 4, note: '4')],
         ),
       );
-      expect(find.bySemanticsLabel('Note 4'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ressenti 🙂'), findsOneWidget);
+    });
+  });
+
+  group('les réactions', () {
+    Widget publication({
+      required ValueChanged<String> onReagir,
+      String? maReaction,
+    }) => MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 300),
+            child: TablPublication(
+              contexte: ContextePublication.feed,
+              auteurPseudo: 'martin',
+              dateLisible: 'nov. 2026',
+              photoUrl: null,
+              restaurantNom: 'Kumo',
+              sousTitre: 'Châtelain · Japonais',
+              choixReactions: _choix,
+              emojisReactions: const ['😋', '😍', '🔥'],
+              compteJaime: '12',
+              maReaction: maReaction,
+              onReagir: onReagir,
+              onCommenter: () {},
+              onOuvrirLieu: () {},
+              onEnregistrer: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('les émojis les plus donnés et leur nombre ; le « + » ouvre '
+        'le choix', (tester) async {
+      final touches = <String>[];
+      await tester.pumpWidget(publication(onReagir: touches.add));
+      expect(find.text('12'), findsOneWidget);
+      expect(find.text('🔥'), findsOneWidget);
+      expect(find.bySemanticsLabel('Réagir avec 🔥'), findsNothing);
+
+      await tester.ensureVisible(find.byType(TablReactionsPublication));
+      await tester.tap(find.byType(TablReactionsPublication));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Réagir avec 🔥'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Réagir avec 🔥'));
+      await tester.pumpAndSettle();
+      expect(touches, ['🔥']);
+      expect(find.bySemanticsLabel('Réagir avec 🔥'), findsNothing);
+    });
+
+    testWidgets('toucher à côté referme le choix sans réagir', (tester) async {
+      final touches = <String>[];
+      await tester.pumpWidget(
+        publication(onReagir: touches.add, maReaction: '😍'),
+      );
+      await tester.ensureVisible(find.byType(TablReactionsPublication));
+      expect(find.bySemanticsLabel('Votre réaction : 😍'), findsOneWidget);
+      await tester.tap(find.byType(TablReactionsPublication));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Retirer 😍'), findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Retirer 😍'), findsNothing);
+      expect(touches, isEmpty);
     });
   });
 
@@ -295,9 +339,9 @@ void main() {
                 dateLisible: '20 août',
                 photoUrl: null,
                 restaurantNom: 'Le Comptoir',
-                ville: 'Paris',
-                jaiReagi: false,
-                onReagir: () {},
+                sousTitre: 'Paris',
+                choixReactions: _choix,
+                onReagir: (_) {},
                 onCommenter: () => ouverts++,
                 onOuvrirLieu: () {},
                 onEnregistrer: () {},
@@ -318,6 +362,11 @@ void main() {
         findRichText: true,
       );
       expect(apercu, findsOneWidget);
+      // Comme la maquette : le dernier commentaire, puis le lien.
+      expect(
+        tester.getCenter(apercu).dy,
+        lessThan(tester.getCenter(find.text('Voir les 6 commentaires')).dy),
+      );
 
       await tester.ensureVisible(apercu);
       await tester.tap(apercu);
@@ -326,7 +375,7 @@ void main() {
     });
   });
 
-  testWidgets('les personnes taguées : leurs têtes en bas de la photo', (
+  testWidgets('les personnes taguées : leur nombre en haut de la bulle', (
     tester,
   ) async {
     var ouvertes = 0;
@@ -337,18 +386,18 @@ void main() {
             child: TablPublication(
               contexte: ContextePublication.feed,
               auteurPseudo: 'martin',
-              dateLisible: 'novembre',
+              dateLisible: 'nov. 2026',
               photoUrl: null,
               restaurantNom: 'Le Comptoir',
-              ville: 'Paris',
-              jaiReagi: false,
+              sousTitre: 'Paris',
+              choixReactions: _choix,
               presents: [
                 for (final n in ['Léa', 'Hugo', 'Sarah', 'Tom', 'Inès'])
                   BullePersonne(pseudo: n),
               ],
               libellePresents: 'avec Léa, Hugo et 3 autres',
               onVoirPresents: () => ouvertes++,
-              onReagir: () {},
+              onReagir: (_) {},
               onCommenter: () {},
               onOuvrirLieu: () {},
               onEnregistrer: () {},
@@ -357,12 +406,17 @@ void main() {
         ),
       ),
     );
-    // Discrètes : pas de phrase dans la bulle, les têtes et « +2 ».
+    // Discrètes : pas de phrase dans la bulle, leur nombre.
     expect(find.text('avec Léa, Hugo et 3 autres'), findsNothing);
-    expect(find.text('+2'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
     expect(find.bySemanticsLabel('avec Léa, Hugo et 3 autres'), findsOneWidget);
-    await tester.ensureVisible(find.text('+2'));
-    await tester.tap(find.text('+2'));
+    // À droite du nom du lieu, sur sa ligne.
+    expect(
+      tester.getCenter(find.text('5')).dx,
+      greaterThan(tester.getCenter(find.text('Le Comptoir')).dx),
+    );
+    await tester.ensureVisible(find.text('5'));
+    await tester.tap(find.text('5'));
     expect(ouvertes, 1);
   });
 
@@ -378,11 +432,11 @@ void main() {
             dateLisible: 'novembre',
             photoUrl: null,
             restaurantNom: 'Le Comptoir',
-            ville: 'Paris',
-            jaiReagi: false,
+            sousTitre: 'Paris',
+            choixReactions: _choix,
             compteJaime: jaime,
             compteCommentaires: commentes,
-            onReagir: () {},
+            onReagir: (_) {},
             onCommenter: () => commentaires++,
             onOuvrirLieu: () {},
             onEnregistrer: () {},
@@ -394,7 +448,7 @@ void main() {
     await tester.pumpWidget(publication(jaime: '12', commentes: '6'));
     expect(find.text('12'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
-    // Plus de phrase « Vous et 1 autre avez aimé ».
+    // Plus de phrase « Vous et 1 autre avez réagi ».
     expect(find.byType(TablLigneReactions), findsNothing);
     // Le nombre se touche avec la bulle : il ouvre les commentaires.
     await tester.ensureVisible(find.text('6'));
@@ -424,10 +478,10 @@ void main() {
               dateLisible: 'novembre',
               photoUrl: null,
               restaurantNom: 'Le Comptoir',
-              ville: 'Paris',
+              sousTitre: 'Paris',
+              choixReactions: _choix,
               legende: 'Onze petites assiettes.',
-              jaiReagi: false,
-              onReagir: () {},
+              onReagir: (_) {},
               onCommenter: () {},
               onOuvrirLieu: () {},
               onEnregistrer: () {},

@@ -199,10 +199,28 @@ rangerNotifications(List<NotificationTabl> notifications, {DateTime? vuesLe}) {
   return (demandes: demandes, autres: autres);
 }
 
-/// Au moins une notification arrivée depuis la dernière visite : la
-/// pastille de la cloche.
+/// Au moins une notification arrivée depuis la dernière visite.
 bool aDesNouvelles(List<NotificationTabl> notifications, {DateTime? vuesLe}) =>
-    notifications.any((n) => vuesLe == null || n.creeLe.isAfter(vuesLe));
+    nombreDeNouvelles(notifications, vuesLe: vuesLe) > 0;
+
+/// Combien sont arrivées depuis la dernière visite : le nombre sur la
+/// cloche.
+int nombreDeNouvelles(
+  List<NotificationTabl> notifications, {
+  DateTime? vuesLe,
+}) => notifications
+    .where((n) => vuesLe == null || n.creeLe.isAfter(vuesLe))
+    .length;
+
+/// Au-delà, la cloche dit « 9+ ».
+const nombreMaxNouveautesComptees = 9;
+
+/// Le nombre sur la cloche : « 4 », « 9+ » ; `null` : rien de neuf.
+String? libelleNouveautes(int nombre) => nombre <= 0
+    ? null
+    : nombre > nombreMaxNouveautesComptees
+    ? '$nombreMaxNouveautesComptees+'
+    : '$nombre';
 
 /// La phrase d'une ligne, en morceaux : les noms en gras, le reste
 /// normal (« **Emma** et **Martin** ont aimé votre moment chez Bibo. »).

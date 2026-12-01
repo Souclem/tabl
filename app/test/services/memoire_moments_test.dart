@@ -4,25 +4,20 @@ import 'dart:io';
 import 'package:app/services/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-SouvenirFeed _moment(
-  String id, {
-  String? restaurantId,
-  bool jaiReagi = false,
-  int reactions = 0,
-}) => SouvenirFeed(
-  id: id,
-  photoUrl: 'https://photos/$id.jpg',
-  legende: 'Onze petites assiettes.',
-  restaurantNom: 'Bibo',
-  ville: 'Liège',
-  moment: 'soir',
-  dateVisite: DateTime(2026, 11, 20),
-  auteurPseudo: 'lea',
-  nombreReactions: reactions,
-  jaiReagi: jaiReagi,
-  nombreCommentaires: 1,
-  restaurantId: restaurantId,
-);
+SouvenirFeed _moment(String id, {String? restaurantId, int reactions = 0}) =>
+    SouvenirFeed(
+      id: id,
+      photoUrl: 'https://photos/$id.jpg',
+      legende: 'Onze petites assiettes.',
+      restaurantNom: 'Bibo',
+      ville: 'Liège',
+      moment: 'soir',
+      dateVisite: DateTime(2026, 11, 20),
+      auteurPseudo: 'lea',
+      nombreReactions: reactions,
+      nombreCommentaires: 1,
+      restaurantId: restaurantId,
+    );
 
 void main() {
   late Directory dossier;
@@ -57,7 +52,8 @@ void main() {
       dateVisite: DateTime(2026, 3, 1),
       auteurPseudo: 'lea',
       nombreReactions: 3,
-      jaiReagi: true,
+      maReaction: '🔥',
+      reactionsParEmoji: const {'🔥': 2, '😋': 1},
       nombreCommentaires: 2,
       emotion: Emotion.coupDeCoeur,
       premieresReactions: const [
@@ -172,11 +168,22 @@ void main() {
     m.retoucher((s) => s.id == 'a' ? null : s);
     expect([for (final s in (await m.dejaVu(VueMoments.feed))!) s.id], ['b']);
     expect(await m.dejaVu(VueMoments.de('lea')), isEmpty);
-    // Aimé :
-    m.retoucher((s) => s.id == 'b' ? s.reactionBasculee() : s);
+    // Une réaction :
+    m.retoucher((s) => s.id == 'b' ? s.avecReaction('😋') : s);
     await m.ecrituresFinies();
     final relu = (await memoire().dejaVu(VueMoments.feed))!.single;
-    expect((relu.jaiReagi, relu.nombreReactions), (true, 1));
+    expect((relu.maReaction, relu.nombreReactions), ('😋', 1));
+    expect(relu.reactionsParEmoji, {'😋': 1});
+  });
+
+  test("une liste gardée avant les émojis : un j'aime y devient 😍", () {
+    final json = souvenirVersJson(_moment('a', reactions: 2))
+      ..remove('maReaction')
+      ..remove('reactionsParEmoji')
+      ..['jaiReagi'] = true;
+    final relu = souvenirDepuisJson(_allerRetour(json));
+    expect(relu.maReaction, emojiReactionParDefaut);
+    expect(relu.emojisAffiches, [emojiReactionParDefaut]);
   });
 
   test('oublierSi : la vue qui montre ce moment se relira', () async {

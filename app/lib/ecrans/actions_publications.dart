@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
@@ -41,7 +42,20 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
 
   /// `null` tant que le premier chargement n'est pas terminé. Mutable :
   /// une réaction met à jour la liste en place, sans tout recharger.
-  List<SouvenirFeed>? souvenirs;
+  List<SouvenirFeed>? get souvenirs => _souvenirs.value;
+  set souvenirs(List<SouvenirFeed>? liste) => _souvenirs.value = liste;
+
+  /// Pour une page posée par-dessus cet écran qui montre ses moments (les
+  /// publications d'un profil) : elle se redessine à chaque changement de
+  /// la liste — une réaction, un commentaire, une relecture.
+  ValueListenable<List<SouvenirFeed>?> get souvenirsSuivis => _souvenirs;
+  final _souvenirs = ValueNotifier<List<SouvenirFeed>?>(null);
+
+  @override
+  void dispose() {
+    _souvenirs.dispose();
+    super.dispose();
+  }
 
   /// La dernière lecture ratée ; ne compte que tant que rien n'est
   /// affiché ([souvenirs] `null`).
@@ -98,18 +112,20 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   /// page (restaurant, profil) où ce qui est visible a pu changer.
   void recharger();
 
-  /// « J'aime » posé ou retiré. Optimiste : l'animation et le compteur
-  /// réagissent tout de suite, sans attendre le réseau — on ne fait pas
-  /// patienter pour un geste aussi léger. Rend `false` si le réseau a
-  /// refusé : la liste est alors revenue à l'état d'avant, et la page
-  /// d'un moment agrandi doit en faire autant.
-  Future<bool> basculerReaction(SouvenirFeed souvenir) async {
-    final apres = souvenir.reactionBasculee();
-    remplacer(apres);
+  /// [emoji] touché dans le choix des réactions : ma réaction devient cet
+  /// émoji, ou part si c'était déjà le mien. Optimiste : le compteur et
+  /// les émojis réagissent tout de suite, sans attendre le réseau — on ne
+  /// fait pas patienter pour un geste aussi léger. Rend `false` si le
+  /// réseau a refusé : la liste est alors revenue à l'état d'avant, et la
+  /// page d'un moment agrandi doit en faire autant.
+  Future<bool> reagir(SouvenirFeed souvenir, String emoji) async {
+    final voulu = reactionApres(souvenir.maReaction, emoji);
+    remplacer(souvenir.avecReaction(voulu));
     try {
-      await souvenirService.basculerReaction(
+      await souvenirService.reagir(
         souvenir.id,
-        reagir: apres.jaiReagi,
+        emoji: voulu,
+        avant: souvenir.maReaction,
       );
       return true;
     } catch (_) {
@@ -512,12 +528,15 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   }
 
   /// Le seul endroit où un [SouvenirFeed] devient une [TablPublication] —
-  /// ce qui varie d'un écran à l'autre arrive en paramètres.
+  /// ce qui varie d'un écran à l'autre arrive en paramètres. [onTapAuteur]
+  /// remplace ce que fait la tête de l'auteur (son profil, ou l'onglet
+  /// Profil pour soi).
   TablPublication construirePublication(
     SouvenirFeed souvenir, {
     required ContextePublication contexte,
     required VoidCallback onOuvrirLieu,
     VoidCallback? onOptions,
+    VoidCallback? onTapAuteur,
     SignalInstants? signal,
     VoidCallback? onOuvrirInstants,
     VoidCallback? onAjouterInstant,
@@ -530,13 +549,15 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       photoUrl: souvenir.photoUrl,
       autresPhotosUrls: souvenir.autresPhotosUrls,
       restaurantNom: souvenir.restaurantNom,
-      ville: souvenir.ville,
+      sousTitre: sousTitreLieu(souvenir),
       lieuPrive: souvenir.lieuPersonnel,
       hotePseudo: souvenir.hotePseudo,
       hotePhotoUrl: souvenir.hotePhotoUrl,
       emojiEmotion: souvenir.emotion?.emoji,
       legende: texteLegende(souvenir.legende),
-      jaiReagi: souvenir.jaiReagi,
+      maReaction: souvenir.maReaction,
+      emojisReactions: souvenir.emojisAffiches,
+      choixReactions: emojisReaction,
       compteJaime: compteLisible(souvenir.nombreReactions),
       compteCommentaires: compteLisible(souvenir.nombreCommentaires),
       onVoirPresents: () => voirPresents(souvenir),
@@ -554,12 +575,8 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
         ),
         null => null,
       },
-      note: switch (noteDuMoment(souvenir.emotion)) {
-        final note? => libelleNote(note),
-        null => null,
-      },
-      couronne: switch (souvenir.rangVisite) {
-        final rang? when !souvenir.lieuPersonnel => libelleCouronne(rang),
+      visite: switch (souvenir.rangVisite) {
+        final rang? when !souvenir.lieuPersonnel => libelleVisite(rang),
         _ => null,
       },
       titreNotes: titreNotes(souvenir.auteurPseudo, estAMoi: souvenir.estAMoi),
@@ -569,16 +586,18 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       ],
       enregistre: souvenir.estEnvie,
       audienceRestreinte: souvenir.audienceRestreinte,
-      onReagir: () => basculerReaction(souvenir),
+      onReagir: (emoji) => reagir(souvenir, emoji),
       onCommenter: () => ouvrirCommentaires(souvenir),
       onOuvrirLieu: onOuvrirLieu,
       onEnregistrer: () => basculerEnvie(souvenir),
       onOptions: onOptions,
-      onTapAuteur: souvenir.estAMoi
-          ? ouvrirMonProfil
-          : abonnementService == null
-          ? null
-          : () => ouvrirProfil(souvenir),
+      onTapAuteur:
+          onTapAuteur ??
+          (souvenir.estAMoi
+              ? ouvrirMonProfil
+              : abonnementService == null
+              ? null
+              : () => ouvrirProfil(souvenir)),
       instantsTotal: signal?.total ?? 0,
       instantsNonVus: signal?.nonVus ?? 0,
       onOuvrirInstants: onOuvrirInstants,
@@ -587,7 +606,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     );
   }
 
-  /// Qui était là : la liste, ouverte depuis les têtes en bas de la photo.
+  /// Qui était là : la liste, ouverte depuis leur nombre dans la bulle.
   /// Chacun ouvre son profil ; soi, l'onglet Profil.
   Future<void> voirPresents(SouvenirFeed souvenir) =>
       TablFeuillePresents.ouvrir(

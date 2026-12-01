@@ -220,7 +220,8 @@ const styleCarteTabl = 'mapbox://styles/clemlon/cmvfdwxja009q01pl6rox6613';
 /// combien ils sont : « 42 » sur une ville vue de loin, puis « 3 », « 2 »,
 /// « 5 » par quartier en zoomant ; un tap sur une bulle zoome juste
 /// assez pour l'ouvrir. De près, chaque lieu est un point de la couleur
-/// de sa tuile (propriété `teinte` : nuit, braise ou ivoire), avec sa
+/// de sa tuile (propriété `teinte` : nuit, braise, ivoire, ou gris et plus
+/// petit pour le seul réseau étendu), avec sa
 /// note dans une pastille de la même couleur (`etiquette`) ; le lieu
 /// choisi grossit, cerclé d'accent (`choisi`). Le regroupement est celui de Mapbox : il suit la
 /// distance à l'écran, pas les frontières, et vaut partout dans le
@@ -451,6 +452,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     _rgba(_palette.tuileRetour),
     'vous',
     _rgba(_palette.tuileVous),
+    'etendu',
+    _rgba(_palette.tuileEtendu),
     _rgba(_palette.tuileCercle),
   ];
 
@@ -482,6 +485,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
       'cercle': _palette.tuileCercle,
       'retour': _palette.tuileRetour,
       'vous': _palette.tuileVous,
+      'etendu': _palette.pastilleEtendu,
     };
     for (final MapEntry(key: teinte, value: couleur) in teintes.entries) {
       final enregistreur = ui.PictureRecorder();
@@ -627,7 +631,19 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         sourceId: _source,
         filter: _estUnLieu,
         circleColorExpression: _couleurTeinte,
-        circleRadiusExpression: ['case', _choisiExpression, 7.5, 5.0],
+        // Le réseau étendu, plus petit : il passe après mes abonnements.
+        circleRadiusExpression: [
+          'case',
+          _choisiExpression,
+          7.5,
+          [
+            '==',
+            ['get', 'teinte'],
+            'etendu',
+          ],
+          4.0,
+          5.0,
+        ],
         circleStrokeColorExpression: [
           'case',
           _choisiExpression,
@@ -656,6 +672,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
           _rgba(_palette.texteSurTuile('retour')),
           'vous',
           _rgba(_palette.texteSurTuile('vous')),
+          'etendu',
+          _rgba(_palette.texteSurTuile('etendu')),
           _rgba(_palette.texteSurTuile('cercle')),
         ],
         textAnchor: TextAnchor.BOTTOM,

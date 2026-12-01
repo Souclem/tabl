@@ -287,6 +287,47 @@ void main() {
     await terminer(tester);
   });
 
+  testWidgets('sous le viseur : le grand angle et retourner la caméra', (
+    tester,
+  ) async {
+    camera = FausseCamera(
+      octetsPhoto: _png,
+      objectifsDisponibles: const {
+        ObjectifCamera.principal,
+        ObjectifCamera.grandAngle,
+        ObjectifCamera.selfie,
+      },
+    );
+    await ouvrir(tester);
+    expect(find.text('1×'), findsOneWidget);
+    expect(find.byTooltip('Flash : automatique'), findsOneWidget);
+
+    await tester.tap(find.text('0,5'));
+    await attendre(tester);
+    expect(camera.objectifsOuverts.last, ObjectifCamera.grandAngle);
+    expect(find.text('0,5×'), findsOneWidget);
+
+    // En selfie : ni sélecteur, ni flash ; retourner revient au principal.
+    await tester.tap(find.byTooltip('Retourner la caméra'));
+    await attendre(tester);
+    expect(camera.objectifsOuverts.last, ObjectifCamera.selfie);
+    expect(find.text('0,5'), findsNothing);
+    expect(find.byTooltip('Flash : automatique'), findsNothing);
+
+    await tester.tap(find.byTooltip('Retourner la caméra'));
+    await attendre(tester);
+    expect(camera.objectifsOuverts.last, ObjectifCamera.principal);
+    await terminer(tester);
+  });
+
+  testWidgets('un seul objectif : rien sous le viseur', (tester) async {
+    await ouvrir(tester);
+
+    expect(find.text('1×'), findsNothing);
+    expect(find.byTooltip('Retourner la caméra'), findsNothing);
+    await terminer(tester);
+  });
+
   testWidgets('fermer l\'écran libère la caméra', (tester) async {
     await ouvrir(tester);
     expect(camera.ouverte, isTrue);

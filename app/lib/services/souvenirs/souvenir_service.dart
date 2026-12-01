@@ -84,6 +84,13 @@ abstract interface class SouvenirService {
   /// adressés), du plus récent au plus ancien — pour sa page.
   Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId);
 
+  /// Les publications du réseau étendu (les abonnements de mes
+  /// abonnements) sur un restaurant, seulement celles que la règle de
+  /// visibilité me laisse voir (en pratique, des comptes publics), du
+  /// plus récent au plus ancien — pour la fiche d'une adresse du réseau
+  /// étendu.
+  Future<List<SouvenirFeed>> souvenirsDuReseauEtendu(String restaurantId);
+
   /// Ajoute le restaurant à mes envies ("Enregistrer") ou l'en retire.
   Future<void> basculerEnvie(String restaurantId, {required bool envie});
 
@@ -101,8 +108,14 @@ abstract interface class SouvenirService {
   /// retire. Le moment reste à son auteur ; je n'y figure plus.
   Future<void> retirerMonTag(String souvenirId);
 
-  /// Ajoute sa réaction ("j'aime") si [reagir] est vrai, la retire sinon.
-  Future<void> basculerReaction(String souvenirId, {required bool reagir});
+  /// Ma réaction à ce moment devient [emoji] (un de `emojisReaction`) ;
+  /// `null` la retire. [avant] : ma réaction affichée jusqu'ici, pour
+  /// savoir s'il faut la poser ou seulement changer son émoji.
+  Future<void> reagir(
+    String souvenirId, {
+    required String? emoji,
+    required String? avant,
+  });
 
   /// Les commentaires d'un souvenir et leurs réponses, du plus ancien au
   /// plus récent — [filsDeCommentaires] les range en fils.

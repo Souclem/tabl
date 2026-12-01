@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import 'verre_camera.dart';
 
-/// Hauteur des pilules de verre (« Plus tard », l'audience).
-const _hauteurPilule = 40.0;
+/// Hauteur des commandes du haut (« Plus tard », l'audience) : la place
+/// du doigt, le texte est plus petit.
+const _hauteurCommande = 40.0;
 
-/// Un bouton en verre qui porte un mot (« Plus tard »), posé sur la photo.
-class TablBoutonTexteVerre extends StatelessWidget {
-  const TablBoutonTexteVerre({
+/// Un mot posé sur la photo (« Plus tard »), sans fond derrière : une ombre
+/// suffit à le lire, rien ne cache la photo.
+class TablBoutonTexteSurPhoto extends StatelessWidget {
+  const TablBoutonTexteSurPhoto({
     super.key,
     required this.libelle,
     required this.onPresse,
@@ -25,17 +27,20 @@ class TablBoutonTexteVerre extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,
-        child: VerreCamera(
-          arrondi: _hauteurPilule / 2,
-          padding: const EdgeInsets.symmetric(horizontal: 15),
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           child: SizedBox(
-            height: _hauteurPilule,
+            height: _hauteurCommande,
             child: Center(
               widthFactor: 1,
               child: Text(
                 libelle,
                 maxLines: 1,
-                style: TablTokens.policeCreation.copyWith(fontSize: 14),
+                style: TablTokens.policeCreation.copyWith(
+                  fontSize: 16,
+                  shadows: TablSurPhoto.ombreTexte,
+                ),
               ),
             ),
           ),
@@ -45,10 +50,10 @@ class TablBoutonTexteVerre extends StatelessWidget {
   }
 }
 
-/// La pilule d'audience de la finalisation : qui verra ce moment, un tap
-/// ouvre la feuille « Qui peut voir ? ». En verre, posée sur la photo.
-class TablPiluleAudience extends StatelessWidget {
-  const TablPiluleAudience({
+/// Qui verra ce moment, posé sur la photo sans fond derrière ; un tap ouvre
+/// la feuille « Qui peut voir ? ».
+class TablBoutonAudience extends StatelessWidget {
+  const TablBoutonAudience({
     super.key,
     required this.libelle,
     required this.restreinte,
@@ -62,19 +67,20 @@ class TablPiluleAudience extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const c = TablCouleurs.nuit;
+    const ombre = TablSurPhoto.ombreTexte;
     return Semantics(
       button: true,
       label: 'Qui peut voir ? $libelle',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,
+        behavior: HitTestBehavior.opaque,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 200),
-          child: VerreCamera(
-            arrondi: _hauteurPilule / 2,
-            padding: const EdgeInsets.symmetric(horizontal: 15),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: SizedBox(
-              height: _hauteurPilule,
+              height: _hauteurCommande,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -82,8 +88,9 @@ class TablPiluleAudience extends StatelessWidget {
                     restreinte
                         ? Icons.lock_outline_rounded
                         : Icons.public_rounded,
-                    size: 17,
+                    size: 19,
                     color: restreinte ? c.accentTexte : c.texte,
+                    shadows: ombre,
                   ),
                   const SizedBox(width: 7),
                   Flexible(
@@ -91,14 +98,18 @@ class TablPiluleAudience extends StatelessWidget {
                       libelle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TablTokens.policeCreation.copyWith(fontSize: 14),
+                      style: TablTokens.policeCreation.copyWith(
+                        fontSize: 16,
+                        shadows: ombre,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 7),
+                  const SizedBox(width: 4),
                   Icon(
                     Icons.keyboard_arrow_down_rounded,
-                    size: 16,
+                    size: 20,
                     color: c.texte,
+                    shadows: ombre,
                   ),
                 ],
               ),

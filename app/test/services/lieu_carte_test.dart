@@ -109,10 +109,11 @@ void main() {
     );
     final json = jsonDecode(geojsonLieux([lieu])) as Map<String, dynamic>;
     final point = (json['features'] as List).single as Map<String, dynamic>;
+    // 😍 vaut 4, comme la note d'un moment.
     expect(point['properties'], {
       'cle': 'r1',
       'teinte': 'retour',
-      'etiquette': '★ 5,0',
+      'etiquette': '★ 4,0',
     });
   });
 

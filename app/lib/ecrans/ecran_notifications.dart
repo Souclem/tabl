@@ -191,7 +191,7 @@ class _EcranNotificationsState extends State<EcranNotifications>
         souvenir: souvenir,
         cleHero: 'notification-$souvenirId-${l.creeLe}',
         souvenirService: widget.souvenirService,
-        onReagir: basculerReaction,
+        onReagir: reagir,
         onOuvrirLieu: ouvrirRestaurant,
         onOuvrirPersonne: (p) => ouvrirProfilDe(p.id, p.pseudo),
         // « X a publié un moment chez vous » : de quoi retirer son nom.

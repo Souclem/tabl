@@ -213,7 +213,12 @@ void main() {
       _ligne,
       complements: ComplementsMoments(
         reactions: {
-          's1': (nombre: 3, jaiReagi: true, nommees: [emma]),
+          's1': (
+            nombre: 3,
+            maReaction: '🔥',
+            parEmoji: {'🔥': 2, '😋': 1},
+            nommees: [emma],
+          ),
         },
         commentaires: {
           's1': [commentaire],
@@ -228,6 +233,8 @@ void main() {
     );
     expect(s.nombreReactions, 3);
     expect(s.jaiReagi, isTrue);
+    expect(s.maReaction, '🔥');
+    expect(s.emojisAffiches, ['🔥', '😋']);
     expect(s.premieresReactions, [emma]);
     expect(s.monVisage, moi);
     expect(s.nombreCommentaires, 1);

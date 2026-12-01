@@ -257,18 +257,25 @@ class TablInterrupteurCarnet extends StatelessWidget {
     required this.libelle,
     required this.actif,
     required this.onChanger,
+    this.detail,
   });
 
   final String libelle;
+
+  /// Une ligne sous le libellé, quand il ne dit pas tout seul ce qu'il
+  /// fait.
+  final String? detail;
   final bool actif;
   final VoidCallback onChanger;
 
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
+    final detail = this.detail;
     return Semantics(
       toggled: actif,
       label: libelle,
+      hint: detail,
       excludeSemantics: true,
       child: InkWell(
         onTap: onChanger,
@@ -276,7 +283,22 @@ class TablInterrupteurCarnet extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 54),
           child: Row(
             children: [
-              Expanded(child: Text(libelle, style: c.nom)),
+              Expanded(
+                child: detail == null
+                    ? Text(libelle, style: c.nom)
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(libelle, style: c.nom),
+                            const SizedBox(height: 2),
+                            Text(detail, style: c.detail),
+                          ],
+                        ),
+                      ),
+              ),
+              const SizedBox(width: TablTokens.espaceS),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 width: 46,

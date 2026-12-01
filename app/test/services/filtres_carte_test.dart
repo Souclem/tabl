@@ -20,4 +20,24 @@ void main() {
       2,
     );
   });
+
+  test('le réseau étendu : un filtre, qui ne va qu\'avec la cuisine', () {
+    const etendu = FiltresCarte(reseauEtendu: true);
+    expect(etendu.nombreActifs, 1);
+    expect(etendu.permetReseauEtendu, isTrue);
+    expect(etendu.copierAvec(familles: {'Bar'}).permetReseauEtendu, isTrue);
+    for (final autre in [
+      etendu.copierAvec(coupsDeCoeur: true),
+      etendu.copierAvec(personneId: () => 'emma'),
+      etendu.copierAvec(tableId: () => 't1'),
+      etendu.copierAvec(mesEnvies: true),
+      etendu.copierAvec(jamaisEssaye: true),
+      etendu.copierAvec(laOuOnRevient: true),
+      etendu.copierAvec(moment: () => 'midi'),
+      etendu.copierAvec(periode: PeriodeCarte.unAn),
+    ]) {
+      expect(autre.permetReseauEtendu, isFalse);
+    }
+    expect(etendu.copierAvec(reseauEtendu: false).nombreActifs, 0);
+  });
 }

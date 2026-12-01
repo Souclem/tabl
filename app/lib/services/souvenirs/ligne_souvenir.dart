@@ -6,6 +6,16 @@ import 'personne_qui_aime.dart';
 import 'publication_service.dart';
 import 'souvenir_feed.dart';
 
+/// Les réactions d'un moment, telles que lues : leur nombre, la mienne
+/// (son émoji, `null` : aucune), leur compte par émoji, et les personnes
+/// à nommer.
+typedef ReactionsMoment = ({
+  int nombre,
+  String? maReaction,
+  Map<String, int> parEmoji,
+  List<PersonneQuiAime> nommees,
+});
+
 /// Ce qu'un moment lu ajoute à sa ligne `souvenirs`, venu des requêtes
 /// groupées qui la suivent (photos signées, réactions, commentaires…).
 /// Tout est vide par défaut : un moment sans rien autour reste lisible.
@@ -23,12 +33,9 @@ class ComplementsMoments {
   /// Le lien signé de chaque chemin de photo (bucket `souvenirs`).
   final Map<String, String> urlParChemin;
 
-  /// Par moment : le nombre de « j'aime », le mien, et ceux à nommer.
-  final Map<
-    String,
-    ({int nombre, bool jaiReagi, List<PersonneQuiAime> nommees})
-  >
-  reactions;
+  /// Par moment : le nombre de réactions, la mienne (son émoji), leur
+  /// compte par émoji, et ceux à nommer.
+  final Map<String, ReactionsMoment> reactions;
 
   final Map<String, List<Commentaire>> commentaires;
   final Map<String, List<PersonnePresente>> presents;
@@ -95,7 +102,12 @@ SouvenirFeed souvenirDepuisLigne(
   final urls = complements.urlParChemin;
   final reactions =
       complements.reactions[id] ??
-      (nombre: 0, jaiReagi: false, nommees: const <PersonneQuiAime>[]);
+      (
+        nombre: 0,
+        maReaction: null,
+        parEmoji: const <String, int>{},
+        nommees: const <PersonneQuiAime>[],
+      );
   final commentaires = complements.commentaires[id] ?? const <Commentaire>[];
   return SouvenirFeed(
     id: id,
@@ -118,7 +130,8 @@ SouvenirFeed souvenirDepuisLigne(
     dateVisite: DateTime.parse(l['date_visite'] as String),
     auteurPseudo: auteur?['pseudo'] as String? ?? '',
     nombreReactions: reactions.nombre,
-    jaiReagi: reactions.jaiReagi,
+    maReaction: reactions.maReaction,
+    reactionsParEmoji: reactions.parEmoji,
     nombreCommentaires: commentaires.length,
     dernierCommentaire: commentaireEnApercu(commentaires),
     notes: notesDepuisBase(l['notes']),

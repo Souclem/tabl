@@ -32,7 +32,7 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
   final bool erreur;
   final bool erreurReaction;
 
-  final List<(String, bool)> appelsReaction = [];
+  final List<(String, String?, String?)> appelsReaction = [];
   final List<String> tagsRetires = [];
 
   @override
@@ -49,12 +49,13 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
   }
 
   @override
-  Future<void> basculerReaction(
+  Future<void> reagir(
     String souvenirId, {
-    required bool reagir,
+    required String? emoji,
+    required String? avant,
   }) async {
     if (erreurReaction) throw Exception('erreur réseau');
-    appelsReaction.add((souvenirId, reagir));
+    appelsReaction.add((souvenirId, emoji, avant));
   }
 }
 
@@ -194,7 +195,8 @@ const _anna = SuggestionAmi(
 SouvenirFeed _souvenirDeTest({
   String id = '1',
   int nombreReactions = 0,
-  bool jaiReagi = false,
+  String? maReaction,
+  Map<String, int> reactionsParEmoji = const {},
   int nombreCommentaires = 0,
   List<PersonneQuiAime> premieresReactions = const [],
   PersonneQuiAime? monVisage,
@@ -214,7 +216,8 @@ SouvenirFeed _souvenirDeTest({
     dateVisite: DateTime(2026, 8, 20),
     auteurPseudo: auteurPseudo,
     nombreReactions: nombreReactions,
-    jaiReagi: jaiReagi,
+    maReaction: maReaction,
+    reactionsParEmoji: reactionsParEmoji,
     nombreCommentaires: nombreCommentaires,
     premieresReactions: premieresReactions,
     monVisage: monVisage,
@@ -337,7 +340,7 @@ void main() {
     expect(find.byType(EcranAbonnes), findsOneWidget);
   });
 
-  testWidgets('bouton d\'ajout en haut du Feed : toucher quelqu\'un ouvre '
+  testWidgets('« Trouver des personnes » : toucher quelqu\'un ouvre '
       'son profil', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -357,7 +360,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.person_add_alt_1_outlined));
+    await tester.ensureVisible(find.text('Trouver des personnes'));
+    await tester.tap(find.text('Trouver des personnes'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Abonnements · 1'));
     await tester.pumpAndSettle();
@@ -397,16 +401,18 @@ void main() {
     expect(find.text('Onze petites assiettes.'), findsOneWidget);
     expect(find.textContaining('Paris'), findsOneWidget);
     expect(find.textContaining('martin'), findsWidgets);
-    // Comme la maquette : le nombre à côté de la cloche et de la bulle,
+    // Comme la maquette : le nombre à côté des émojis et de la bulle,
     // plus de phrase « … ont aimé ».
     expect(find.byTooltip('Commenter'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
+    // Des réactions d'avant les émojis : des 😍.
+    expect(find.text('😍'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     expect(find.textContaining('aimé'), findsNothing);
     expect(find.text('Bientôt ici, des'), findsNothing);
   });
 
-  testWidgets("j'aime : le nombre monte tout de suite", (tester) async {
+  testWidgets('réagir : le nombre monte tout de suite', (tester) async {
     _agrandirSurface(tester);
     final souvenirs = [
       _souvenirDeTest(
@@ -430,7 +436,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('3'), findsOneWidget);
-    await tester.tap(find.byType(TablBoutonReaction));
+    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Réagir avec 🤤'));
     await tester.pumpAndSettle();
     expect(find.text('4'), findsOneWidget);
   });
@@ -512,13 +520,11 @@ void main() {
     expect(find.text(messageErreurGenerique), findsOneWidget);
   });
 
-  testWidgets('réagir fait apparaître le nombre et appelle le service', (
+  testWidgets('réagir : le « + » ouvre les émojis, en toucher un réagit', (
     tester,
   ) async {
     _agrandirSurface(tester);
-    final service = _FauxSouvenirService(
-      souvenirs: [_souvenirDeTest(nombreReactions: 0, jaiReagi: false)],
-    );
+    final service = _FauxSouvenirService(souvenirs: [_souvenirDeTest()]);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -530,22 +536,33 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip("J'aime"), findsOneWidget);
-    await tester.tap(find.byType(TablBoutonReaction));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
+    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.pumpAndSettle();
+    for (final emoji in emojisReaction) {
+      expect(find.bySemanticsLabel('Réagir avec $emoji'), findsOneWidget);
+    }
+    await tester.tap(find.bySemanticsLabel('Réagir avec 🔥'));
+    await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Aimé'), findsOneWidget);
+    expect(find.bySemanticsLabel('Réagir avec 🔥'), findsNothing);
+    expect(find.bySemanticsLabel('Votre réaction : 🔥'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
-    expect(service.appelsReaction, [('1', true)]);
+    expect(service.appelsReaction, [('1', '🔥', null)]);
   });
 
-  testWidgets('retirer sa réaction : plus de nombre, la cloche seule', (
+  testWidgets('changer d\'émoji, puis retoucher le sien le retire', (
     tester,
   ) async {
     _agrandirSurface(tester);
     final service = _FauxSouvenirService(
-      souvenirs: [_souvenirDeTest(nombreReactions: 1, jaiReagi: true)],
+      souvenirs: [
+        _souvenirDeTest(
+          nombreReactions: 2,
+          maReaction: '😍',
+          reactionsParEmoji: {'😍': 1, '😋': 1},
+        ),
+      ],
     );
 
     await tester.pumpWidget(
@@ -558,14 +575,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('1'), findsOneWidget);
-    await tester.tap(find.byType(TablBoutonReaction));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.text('2'), findsOneWidget);
+    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Retirer 😍'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Réagir avec 😂'));
+    await tester.pumpAndSettle();
+    expect(find.text('2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Votre réaction : 😂'), findsOneWidget);
 
-    expect(find.text('1'), findsNothing);
-    expect(find.byTooltip("J'aime"), findsOneWidget);
-    expect(service.appelsReaction, [('1', false)]);
+    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Retirer 😂'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
+    expect(service.appelsReaction, [('1', '😂', '😍'), ('1', null, '😂')]);
   });
 
   testWidgets(
@@ -573,7 +599,7 @@ void main() {
     (tester) async {
       _agrandirSurface(tester);
       final service = _FauxSouvenirService(
-        souvenirs: [_souvenirDeTest(nombreReactions: 0, jaiReagi: false)],
+        souvenirs: [_souvenirDeTest()],
         erreurReaction: true,
       );
 
@@ -587,12 +613,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(TablBoutonReaction));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 800));
+      await tester.tap(find.byType(TablReactionsPublication));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Réagir avec 😋'));
+      await tester.pumpAndSettle();
 
       expect(find.text('1'), findsNothing);
-      expect(find.byTooltip("J'aime"), findsOneWidget);
+      expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
       expect(find.text(messageErreurGenerique), findsOneWidget);
     },
   );
@@ -1016,14 +1043,12 @@ void main() {
     tester,
   ) async {
     final notifications = _FauxNotificationService();
+    // La cloche dit combien de nouvelles, dans une pastille d'accent.
     final pastilles = find.byWidgetPredicate(
       (w) =>
           w is Container &&
           w.decoration is BoxDecoration &&
-          (w.decoration! as BoxDecoration).shape == BoxShape.circle &&
-          // La pastille de la cloche : un point d'accent (charte).
-          (w.decoration! as BoxDecoration).color ==
-              TablCouleurs.charte.accentTexte,
+          (w.decoration! as BoxDecoration).color == TablCouleurs.charte.accent,
     );
     await tester.pumpWidget(
       MaterialApp(

@@ -53,10 +53,10 @@ void main() {
     });
   });
 
-  test('libelleCouronne : la découverte, puis la combientième fois', () {
-    expect(libelleCouronne(1), 'Découverte');
-    expect(libelleCouronne(2), '2ᵉ fois');
-    expect(libelleCouronne(10), '10ᵉ fois');
+  test('libelleVisite : la combientième fois, dès la première', () {
+    expect(libelleVisite(1), '1ʳᵉ fois');
+    expect(libelleVisite(2), '2ᵉ fois');
+    expect(libelleVisite(10), '10ᵉ fois');
   });
 
   group('rangsDeVisite', () {

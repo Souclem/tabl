@@ -27,6 +27,7 @@ import 'personne_presente.dart';
 import 'personne_qui_aime.dart';
 import 'presentation_finalisation.dart';
 import 'publication_service.dart';
+import 'reactions.dart';
 import 'souvenir_feed.dart';
 import 'souvenir_service.dart';
 
@@ -418,14 +419,21 @@ class SouvenirServiceSupabase implements SouvenirService {
         _souvenirsPublies(restaurantId: restaurantId),
       );
 
+  @override
+  Future<List<SouvenirFeed>> souvenirsDuReseauEtendu(String restaurantId) =>
+      _souvenirsPublies(reseauEtenduDe: restaurantId);
+
   /// Requête commune au Feed et aux pages de profil : seule la
   /// restriction des auteurs change, tout le reste (réactions,
   /// commentaires, URLs signées) est résolu de la même façon.
   /// [avecPresent] : seulement les moments où cette personne est taguée.
   /// [sansSouvenirs] : sans les repas passés ajoutés après coup (Feed).
+  /// [reseauEtenduDe] : ceux du réseau étendu sur ce restaurant, choisis
+  /// par la base (`moments_reseau_etendu`).
   Future<List<SouvenirFeed>> _souvenirsPublies({
     String? auteurId,
     String? restaurantId,
+    String? reseauEtenduDe,
     String? avecPresent,
     bool sansSouvenirs = false,
     String? id,
@@ -452,7 +460,15 @@ class SouvenirServiceSupabase implements SouvenirService {
     // haut du Fil), même fait de photos anciennes ; le profil le range
     // ensuite au mois du repas.
     final List<Map<String, dynamic>> lignes;
-    if (sansSouvenirs &&
+    if (reseauEtenduDe != null) {
+      lignes = await _client
+          .rpc<List<dynamic>>(
+            'moments_reseau_etendu',
+            params: {'p_restaurant': reseauEtenduDe},
+          )
+          .select(colonnes)
+          .order('cree_le', ascending: false);
+    } else if (sansSouvenirs &&
         auteurId == null &&
         id == null &&
         restaurantId == null &&
@@ -619,33 +635,51 @@ class SouvenirServiceSupabase implements SouvenirService {
   }
 
   @override
-  Future<void> basculerReaction(
+  Future<void> reagir(
     String souvenirId, {
-    required bool reagir,
+    required String? emoji,
+    required String? avant,
   }) async {
-    if (reagir) {
-      try {
-        await _client.from('reactions').insert({
-          'souvenir_id': souvenirId,
-          'profil_id': _monId,
-        });
-        prevenir(_client, {'evenement': 'reaction', 'souvenir': souvenirId});
-      } on PostgrestException catch (e) {
-        // Déjà réagi (double-tap rapide) : pas une vraie erreur, on
-        // considère juste que l'état voulu est déjà atteint.
-        if (e.code != '23505') rethrow;
-      }
-    } else {
+    if (emoji == null) {
       await _client
           .from('reactions')
           .delete()
           .eq('souvenir_id', souvenirId)
           .eq('profil_id', _monId);
+    } else if (avant == null || !await _changerEmoji(souvenirId, emoji)) {
+      try {
+        await _client.from('reactions').insert({
+          'souvenir_id': souvenirId,
+          'profil_id': _monId,
+          'emoji': emoji,
+        });
+        // Prévenir l'auteur seulement d'une première réaction, jamais
+        // d'un émoji changé.
+        prevenir(_client, {'evenement': 'reaction', 'souvenir': souvenirId});
+      } on PostgrestException catch (e) {
+        // Déjà réagi (double-tap rapide, ou depuis un autre appareil) :
+        // seul l'émoji reste à poser.
+        if (e.code != '23505') rethrow;
+        await _changerEmoji(souvenirId, emoji);
+      }
     }
     _memoire.retoucher(
-      (m) =>
-          m.id == souvenirId && m.jaiReagi != reagir ? m.reactionBasculee() : m,
+      (m) => m.id == souvenirId && m.maReaction != emoji
+          ? m.avecReaction(emoji)
+          : m,
     );
+  }
+
+  /// Change l'émoji de ma réaction ; `false` : je n'en avais pas (retirée
+  /// ailleurs entre-temps), il faut la poser.
+  Future<bool> _changerEmoji(String souvenirId, String emoji) async {
+    final lignes = await _client
+        .from('reactions')
+        .update({'emoji': emoji})
+        .eq('souvenir_id', souvenirId)
+        .eq('profil_id', _monId)
+        .select('souvenir_id');
+    return lignes.isNotEmpty;
   }
 
   @override
@@ -754,29 +788,36 @@ class SouvenirServiceSupabase implements SouvenirService {
   }
 
   /// Réactions des souvenirs donnés, regroupées : pour chaque souvenir,
-  /// le nombre total, si j'ai réagi, et les personnes à nommer
-  /// ("Martin, Sarah et 12 autres"), celles que je [suivis] d'abord.
-  Future<
-    Map<String, ({int nombre, bool jaiReagi, List<PersonneQuiAime> nommees})>
-  >
-  _reactionsParSouvenir(List<String> souvenirIds, Set<String> suivis) async {
+  /// le nombre total, la mienne, leur compte par émoji, et les personnes
+  /// à nommer ("Martin, Sarah et 12 autres"), celles que je [suivis]
+  /// d'abord.
+  Future<Map<String, ReactionsMoment>> _reactionsParSouvenir(
+    List<String> souvenirIds,
+    Set<String> suivis,
+  ) async {
     if (souvenirIds.isEmpty) return {};
 
     final lignes = await _client
         .from('reactions')
-        .select('souvenir_id, profil_id, cree_le, profils(pseudo, photo_url)')
+        .select(
+          'souvenir_id, profil_id, emoji, cree_le, profils(pseudo, photo_url)',
+        )
         .inFilter('souvenir_id', souvenirIds)
         .order('cree_le', ascending: false);
 
     final comptes = <String, int>{};
-    final mesReactions = <String>{};
+    final parEmoji = <String, Map<String, int>>{};
+    final mesReactions = <String, String>{};
     final parSouvenir =
         <String, List<({String id, String pseudo, String? photoUrl})>>{};
     for (final l in lignes) {
       final id = l['souvenir_id'] as String;
       final profilId = l['profil_id'] as String;
+      final emoji = l['emoji'] as String? ?? emojiReactionParDefaut;
       comptes[id] = (comptes[id] ?? 0) + 1;
-      if (profilId == _monId) mesReactions.add(id);
+      final emojis = parEmoji.putIfAbsent(id, () => {});
+      emojis[emoji] = (emojis[emoji] ?? 0) + 1;
+      if (profilId == _monId) mesReactions[id] = emoji;
 
       final profil = l['profils'] as Map<String, dynamic>?;
       final pseudo = profil?['pseudo'] as String?;
@@ -796,7 +837,8 @@ class SouvenirServiceSupabase implements SouvenirService {
       for (final id in souvenirIds)
         id: (
           nombre: comptes[id] ?? 0,
-          jaiReagi: mesReactions.contains(id),
+          maReaction: mesReactions[id],
+          parEmoji: parEmoji[id] ?? const {},
           nommees: personnesNommees(
             parSouvenir[id] ?? const [],
             suivis: suivis,

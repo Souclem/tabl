@@ -54,6 +54,7 @@ class TablLigneAdresse extends StatelessWidget {
       GenreTuile.cercle => palette.tuileCercle,
       GenreTuile.retour => palette.tuileRetour,
       GenreTuile.vous => palette.tuileVous,
+      GenreTuile.etendu => palette.tuileEtendu,
     };
     return InkWell(
       onTap: onPresse,

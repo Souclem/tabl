@@ -386,13 +386,12 @@ class _EcranCarteState extends State<EcranCarte> {
       context,
       nom: lieu.nom,
       sousTitre: lieu.description,
-      resume: lieu.duReseau ? lieu.resumeVisites : null,
       restaurantId: lieu.restaurantId,
       estEnvie: lieu.estEnvie,
-      photoUrl: _explo.photo(lieu),
       latitude: lieu.latitude,
       longitude: lieu.longitude,
       surLaCarte: true,
+      personnesReseauEtendu: lieu.duReseauEtendu ? lieu.etendus : 0,
       souvenirService: souvenirs,
       abonnementService: widget.abonnementService,
       tableService: widget.tableService,
@@ -747,6 +746,7 @@ class _EcranCarteState extends State<EcranCarte> {
       key: ValueKey('en-avant-${lieu.cle}'),
       nom: lieu.nom,
       detail: [
+        if (lieu.duReseauEtendu) libelleReseauEtendu,
         ?cuisineOuLieu(lieu),
         ?distanceSurTuile(_explo.distance(lieu)),
       ].join(' · '),
@@ -757,7 +757,7 @@ class _EcranCarteState extends State<EcranCarte> {
       autres: autres?.texte,
       signal:
           signalLieu(lieu, DateTime.now()) ??
-          (lieu.amis > 0
+          (lieu.amis > 0 || lieu.duReseauEtendu
               ? quiLaConnait(lieu)
               : lieu.estEnvie
               ? 'Dans vos envies'
@@ -804,6 +804,7 @@ class _EcranCarteState extends State<EcranCarte> {
         TeinteLieu.cercle => GenreTuile.cercle,
         TeinteLieu.retour => GenreTuile.retour,
         TeinteLieu.vous => GenreTuile.vous,
+        TeinteLieu.etendu => GenreTuile.etendu,
       },
       visages: [
         for (final v in lieu.visages) (pseudo: v.pseudo, photoUrl: v.photoUrl),
@@ -812,7 +813,7 @@ class _EcranCarteState extends State<EcranCarte> {
       autresNombreux: autres?.nombreux ?? false,
       etVous: lieu.visiteParMoi && lieu.amis > 0,
       enGras: distanceSurTuile(_explo.distance(lieu)),
-      detail: cuisineOuLieu(lieu),
+      detail: detailTuile(lieu),
       note: note == null ? null : noteLisible(note),
       envie: lieu.estEnvie,
       onPresse: monter,

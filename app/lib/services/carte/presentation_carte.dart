@@ -2,17 +2,18 @@ import 'dart:math' as math;
 
 import '../restaurants/categories_lieu.dart';
 import '../restaurants/distance.dart';
+import '../souvenirs/emotion.dart';
+import '../souvenirs/note_moment.dart';
 import 'lieu_carte.dart';
+import 'presentation_filtres.dart' show libelleReseauEtendu;
 
-/// Ce que vaut chaque ressenti sur 5, pour « l'avis du cercle ». Calculé
-/// ici, jamais en base : c'est une règle de lecture, pas une donnée.
-const Map<String, double> valeurRessentis = {
-  '😍': 5,
-  '🤩': 5,
-  '🙂': 3.5,
-  '😕': 2,
-  '😐': 2,
-  '😞': 1,
+/// Ce que vaut chaque ressenti sur 5 : la note d'un moment
+/// ([noteDuMoment] : 😞 1, 😕 2, 🙂 3, 😍 4, 🤩 5), pour que la note
+/// d'un restaurant soit la moyenne de celles de ses publications.
+/// Calculé ici, jamais en base : c'est une règle de lecture, pas une
+/// donnée.
+final Map<String, double> valeurRessentis = {
+  for (final e in Emotion.values) e.emoji: noteDuMoment(e)!.toDouble(),
 };
 
 /// La moyenne des ressentis sur 5, `null` sans aucun ressenti reconnu.
@@ -50,10 +51,19 @@ String foisOuVousEtesAlle(int fois) =>
 
 /// "Emma la connaît", "Emma et Martin la connaissent", "Emma, Martin +2
 /// la connaissent".
+///
+/// Du réseau étendu : les comptes qui ne se montrent pas restent un
+/// nombre (« 3 personnes de votre réseau étendu la connaissent »).
 String quiLaConnait(LieuCarte lieu) {
   final noms = [for (final v in lieu.visages) v.pseudo];
-  final total = math.max(lieu.amis, noms.length);
+  final etendu = lieu.duReseauEtendu;
+  final total = math.max(etendu ? lieu.etendus : lieu.amis, noms.length);
   if (noms.isEmpty) {
+    if (etendu) {
+      return total == 1
+          ? 'Une personne de votre réseau étendu la connaît'
+          : '$total personnes de votre réseau étendu la connaissent';
+    }
     return total == 1
         ? 'Un proche la connaît'
         : '$total proches la connaissent';
@@ -70,7 +80,10 @@ String quiLaConnait(LieuCarte lieu) {
 /// La phrase en accent qui dit pourquoi ce lieu compte : que le cercle y
 /// revient, qu'il a été un coup de cœur, ou qu'on y est passé tout
 /// récemment. `null` : rien de plus à dire que « qui la connaît ».
+///
+/// Rien pour le réseau étendu : « qui la connaît » dit d'où elle vient.
 String? signalLieu(LieuCarte lieu, DateTime maintenant) {
+  if (lieu.duReseauEtendu) return null;
   final revenants = lieu.amisQuiReviennent;
   if (revenants >= 2) return '$revenants de vos proches y retournent';
   if (revenants == 1) return 'Votre cercle revient ici';
@@ -93,22 +106,36 @@ enum TeinteLieu {
 
   /// J'y suis allé moi aussi : ça prime.
   vous,
+
+  /// Seul le réseau étendu y est allé : plus discrète.
+  etendu,
 }
 
 TeinteLieu teinteLieu(LieuCarte lieu) => lieu.visiteParMoi
     ? TeinteLieu.vous
     : lieu.leCercleRevient
     ? TeinteLieu.retour
+    : lieu.duReseauEtendu
+    ? TeinteLieu.etendu
     : TeinteLieu.cercle;
 
 /// Le nombre de proches au-delà des visages montrés : "+4", jamais plus
 /// de "+10" ([nombreux] : au-delà, la pastille prend l'accent). `null` : tous
 /// les visages sont là.
+///
+/// Du réseau étendu sans aucun visage : rien (la phrase dit combien).
 ({String texte, bool nombreux})? autresQueLesVisages(LieuCarte lieu) {
-  final autres = lieu.amis - lieu.visages.length;
+  if (lieu.duReseauEtendu && lieu.visages.isEmpty) return null;
+  final autres =
+      (lieu.duReseauEtendu ? lieu.etendus : lieu.amis) - lieu.visages.length;
   if (autres <= 0) return null;
   return (texte: '+${math.min(autres, 10)}', nombreux: autres > 10);
 }
+
+/// Sous le nom d'une tuile : « Réseau étendu » pour une adresse qui n'en
+/// vient que de là, sinon [cuisineOuLieu].
+String? detailTuile(LieuCarte lieu) =>
+    lieu.duReseauEtendu ? libelleReseauEtendu : cuisineOuLieu(lieu);
 
 /// La cuisine d'une adresse ("Japonais"), à défaut son quartier ou sa
 /// ville.
@@ -191,7 +218,9 @@ String resumeRecherche(LieuCarte lieu) {
     (final n, _) when n > 1 => '$n proches y retournent',
     (_, 1) => '1 proche',
     (_, final n) when n > 1 => '$n proches',
-    _ => lieu.visiteParMoi ? 'Vous y êtes allé' : null,
+    _ when lieu.visiteParMoi => 'Vous y êtes allé',
+    _ when lieu.duReseauEtendu => libelleReseauEtendu,
+    _ => null,
   };
   return [
     ?qui,

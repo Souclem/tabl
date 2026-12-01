@@ -792,27 +792,27 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
   List<ActionRail> get _actionsRail => [
     (
       libelle: 'Ajouter un mot',
-      icone: const IconeMot(),
+      icone: const IconeMot(taille: 25),
       renseigne: _mot.text.trim().isNotEmpty,
       onPresse: _ajouterUnMot,
     ),
     if (!_modification)
       (
         libelle: 'Ce qui ressort',
-        icone: const IconeEtincelle(),
+        icone: const IconeEtincelle(taille: 25),
         renseigne: _etoiles.isNotEmpty,
         onPresse: _ceQuiRessort,
       ),
     (
       libelle: 'Avec qui',
-      icone: const IconeAvecQui(),
+      icone: const IconeAvecQui(taille: 26),
       renseigne: _amisTaguesIds.isNotEmpty,
       onPresse: _avecQui,
     ),
     if (_recetteProposee)
       (
         libelle: 'La recette',
-        icone: const IconeRecette(),
+        icone: const IconeRecette(taille: 25),
         renseigne:
             _recette.text.trim().isNotEmpty ||
             _brouillon?.recettePhotoId != null,
@@ -887,17 +887,20 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     Widget Function(PiecesCamera, ValueChanged<Brouillon>) camera,
     Set<String> horsAudience,
   ) {
-    final marges = MediaQuery.paddingOf(context);
-    final centreBas = centreBasCamera(marges);
+    final disposition = dispositionCamera(
+      MediaQuery.sizeOf(context),
+      MediaQuery.paddingOf(context),
+    );
+    final centreBas = disposition.centreBas;
     return PopScope(
       canPop: !_enCours,
       child: camera((
-        enHautAGauche: TablBoutonTexteVerre(
+        enHautAGauche: TablBoutonTexteSurPhoto(
           libelle: 'Plus tard',
           onPresse: _enCours ? () {} : _plusTard,
         ),
         enHautADroite: Flexible(
-          child: TablPiluleAudience(
+          child: TablBoutonAudience(
             libelle: _libelleAudience,
             restreinte: _audience.mode != ModeAudience.toutLeMonde,
             onPresse: _choisirAudience,
@@ -905,11 +908,11 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
         ),
         dessus: Stack(
           children: [
-            // Sous la rangée « Plus tard » (44 px de haut, puis 12 d'air).
+            // Sous la rangée « Plus tard », avec un peu d'air.
             Positioned(
               left: 20,
               right: 20,
-              top: marges.top + 4 + 44 + 12,
+              top: disposition.haut + hauteurHautCamera + 8,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -1093,7 +1096,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Flexible(
-                              child: TablPiluleAudience(
+                              child: TablBoutonAudience(
                                 libelle: _libelleAudience,
                                 restreinte:
                                     _audience.mode != ModeAudience.toutLeMonde,

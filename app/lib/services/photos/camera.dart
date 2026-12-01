@@ -6,6 +6,46 @@ import 'package:flutter/widgets.dart';
 /// Le flash du téléphone.
 enum ModeFlash { auto, active, desactive }
 
+/// L'objectif qui filme : l'objectif principal à l'arrière, le grand angle
+/// (l'ultra grand angle de l'iPhone, « 0,5 »), ou la caméra de devant.
+enum ObjectifCamera {
+  principal,
+  grandAngle,
+  selfie;
+
+  /// La caméra de devant n'a pas de flash : le bouton disparaît.
+  bool get aUnFlash => this != ObjectifCamera.selfie;
+}
+
+/// Les objectifs du sélecteur sous le viseur (« 0,5 » puis « 1 »), dans
+/// l'ordre ; vide quand il n'y a rien à choisir (pas de grand angle, ou
+/// en selfie).
+List<ObjectifCamera> objectifsDuSelecteur(
+  Set<ObjectifCamera> disponibles,
+  ObjectifCamera actuel,
+) {
+  if (actuel == ObjectifCamera.selfie ||
+      !disponibles.contains(ObjectifCamera.grandAngle) ||
+      !disponibles.contains(ObjectifCamera.principal)) {
+    return const [];
+  }
+  return const [ObjectifCamera.grandAngle, ObjectifCamera.principal];
+}
+
+/// Ce que dit le sélecteur, comme l'appareil photo de l'iPhone : « 0,5 »
+/// et « 1 », celui qui filme suivi de « × ».
+String libelleObjectif(ObjectifCamera objectif, {required bool choisi}) {
+  final valeur = objectif == ObjectifCamera.grandAngle ? '0,5' : '1';
+  return choisi ? '$valeur×' : valeur;
+}
+
+/// Retourner la caméra : vers le selfie, et du selfie vers l'objectif
+/// principal (jamais vers le grand angle).
+ObjectifCamera objectifRetourne(ObjectifCamera actuel) =>
+    actuel == ObjectifCamera.selfie
+    ? ObjectifCamera.principal
+    : ObjectifCamera.selfie;
+
 /// Où en est la caméra : l'écran choisit quoi montrer d'après cet état.
 enum EtatCamera {
   /// Pas démarrée, ou libérée (arrière-plan, écran quitté).
@@ -40,6 +80,15 @@ abstract interface class CameraService {
   /// Le flash choisi (gardé d'une ouverture à l'autre).
   ModeFlash get flash;
 
+  /// L'objectif qui filme. Chaque ouverture de la caméra repart sur
+  /// l'objectif principal (on photographie l'assiette) ; il est gardé
+  /// quand l'app revient au premier plan.
+  ObjectifCamera get objectif;
+
+  /// Les objectifs de ce téléphone ; connus une fois la caméra prête
+  /// (vide avant).
+  Set<ObjectifCamera> get objectifs;
+
   /// Ouvre la caméra et la garde ouverte tant que l'écran ne l'a pas
   /// fermée : libérée quand l'app perd le focus
   /// (`AppLifecycleState.inactive`), relancée à la reprise. Sans effet si
@@ -53,11 +102,17 @@ abstract interface class CameraService {
 
   Future<void> definirFlash(ModeFlash mode);
 
+  /// Passe à [objectif] : la caméra se rouvre dessus (le viseur s'éteint
+  /// un instant). Sans effet s'il n'existe pas sur ce téléphone. S'il ne
+  /// s'ouvre pas, retour à l'objectif principal.
+  Future<void> choisirObjectif(ObjectifCamera objectif);
+
   /// Prend une photo ; `null` si la caméra n'est pas prête, déjà occupée
   /// ou en échec.
   Future<PhotoPrise?> prendrePhoto();
 
-  /// Le viseur en direct ; vide tant que la caméra n'est pas prête.
+  /// Le viseur en direct, qui remplit sa place (rogné sur les bords si
+  /// la forme diffère) ; vide tant que la caméra n'est pas prête.
   Widget apercu();
 }
 
@@ -70,6 +125,7 @@ abstract class CameraDeBase
     implements CameraService {
   final _etat = ValueNotifier(EtatCamera.eteinte);
   ModeFlash _flash = ModeFlash.auto;
+  ObjectifCamera _objectif = ObjectifCamera.principal;
   var _voulue = false;
   var _aRelancer = false;
 
@@ -83,10 +139,13 @@ abstract class CameraDeBase
   @override
   ModeFlash get flash => _flash;
 
-  /// Ouvre le matériel. Renvoie l'état atteint : [EtatCamera.prete],
-  /// [EtatCamera.refusee] ou [EtatCamera.indisponible].
+  @override
+  ObjectifCamera get objectif => _objectif;
+
+  /// Ouvre le matériel sur [objectif]. Renvoie l'état atteint :
+  /// [EtatCamera.prete], [EtatCamera.refusee] ou [EtatCamera.indisponible].
   @protected
-  Future<EtatCamera> ouvrirMateriel(ModeFlash flash);
+  Future<EtatCamera> ouvrirMateriel(ModeFlash flash, ObjectifCamera objectif);
 
   @protected
   Future<void> fermerMateriel();
@@ -102,6 +161,7 @@ abstract class CameraDeBase
     _ecrans++;
     if (_voulue) return _file;
     _voulue = true;
+    _objectif = ObjectifCamera.principal;
     WidgetsBinding.instance.addObserver(this);
     return _enchainer(_ouvrir);
   }
@@ -124,6 +184,24 @@ abstract class CameraDeBase
     _flash = mode;
     return _enchainer(() async {
       if (_etat.value == EtatCamera.prete) await appliquerFlash(mode);
+    });
+  }
+
+  @override
+  Future<void> choisirObjectif(ObjectifCamera objectif) {
+    if (objectif == _objectif || !objectifs.contains(objectif)) return _file;
+    _objectif = objectif;
+    return _enchainer(() async {
+      // Pas encore ouverte (ou libérée) : la prochaine ouverture le prend.
+      if (_etat.value != EtatCamera.prete) return;
+      await _eteindre();
+      await _ouvrir();
+      if (_etat.value == EtatCamera.indisponible &&
+          _objectif != ObjectifCamera.principal) {
+        _objectif = ObjectifCamera.principal;
+        _etat.value = EtatCamera.eteinte;
+        await _ouvrir();
+      }
     });
   }
 
@@ -178,7 +256,7 @@ abstract class CameraDeBase
     if (!_voulue || _etat.value == EtatCamera.prete) return;
     _etat.value = EtatCamera.demarrage;
     try {
-      final atteint = await ouvrirMateriel(_flash);
+      final atteint = await ouvrirMateriel(_flash, _objectif);
       if (_voulue) {
         _etat.value = atteint;
       } else {
@@ -212,6 +290,8 @@ class FausseCamera extends CameraDeBase {
     this.etatAtteint = EtatCamera.prete,
     Uint8List? octetsPhoto,
     this.delaiOuverture = Duration.zero,
+    this.objectifsDisponibles = const {ObjectifCamera.principal},
+    this.objectifsEnPanne = const {},
     DateTime Function()? maintenant,
   }) : octetsPhoto =
            octetsPhoto ?? Uint8List.fromList(const [0xFF, 0xD8, 0xFF]),
@@ -221,6 +301,12 @@ class FausseCamera extends CameraDeBase {
   EtatCamera etatAtteint;
   Uint8List octetsPhoto;
   Duration delaiOuverture;
+
+  /// Les objectifs du téléphone simulé.
+  Set<ObjectifCamera> objectifsDisponibles;
+
+  /// Ceux qui refusent de s'ouvrir ([EtatCamera.indisponible]).
+  Set<ObjectifCamera> objectifsEnPanne;
   final DateTime Function() _maintenant;
 
   var ouvertures = 0;
@@ -228,15 +314,26 @@ class FausseCamera extends CameraDeBase {
   final photosPrises = <PhotoPrise>[];
   final flashsAppliques = <ModeFlash>[];
 
+  /// L'objectif de chaque ouverture, dans l'ordre.
+  final objectifsOuverts = <ObjectifCamera>[];
+
   /// La caméra est-elle ouverte en ce moment (côté matériel simulé) ?
   var ouverte = false;
 
   @override
-  Future<EtatCamera> ouvrirMateriel(ModeFlash flash) async {
+  Set<ObjectifCamera> get objectifs => objectifsDisponibles;
+
+  @override
+  Future<EtatCamera> ouvrirMateriel(
+    ModeFlash flash,
+    ObjectifCamera objectif,
+  ) async {
     ouvertures++;
+    objectifsOuverts.add(objectif);
     if (delaiOuverture > Duration.zero) {
       await Future<void>.delayed(delaiOuverture);
     }
+    if (objectifsEnPanne.contains(objectif)) return EtatCamera.indisponible;
     if (etatAtteint == EtatCamera.prete) {
       ouverte = true;
       flashsAppliques.add(flash);

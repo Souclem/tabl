@@ -107,7 +107,6 @@ void main() {
             dateVisite: DateTime(2026, 11, 20),
             auteurPseudo: 'zoe',
             nombreReactions: 0,
-            jaiReagi: false,
             nombreCommentaires: 0,
             estAMoi: estAMoi,
             presents: [

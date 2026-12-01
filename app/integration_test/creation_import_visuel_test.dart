@@ -106,14 +106,31 @@ Future<Uint8List> _image(int i) async {
 
 /// Une caméra dont le viseur montre une vraie photo de table (servie par
 /// le Mac sur le port 8799, sinon une image dessinée) : l'écran se juge
-/// sur une image, pas sur du noir.
+/// sur une image, pas sur du noir. Trois objectifs, comme un iPhone ; en
+/// selfie, une autre image (claire : les boutons sans fond doivent s'y
+/// lire aussi).
 class _CameraSurPhoto extends FausseCamera {
-  _CameraSurPhoto({required this.viseur, super.octetsPhoto, super.maintenant});
+  _CameraSurPhoto({
+    required this.viseur,
+    required this.viseurSelfie,
+    super.octetsPhoto,
+    super.maintenant,
+  }) : super(
+         objectifsDisponibles: const {
+           ObjectifCamera.principal,
+           ObjectifCamera.grandAngle,
+           ObjectifCamera.selfie,
+         },
+       );
 
   final Uint8List viseur;
+  final Uint8List viseurSelfie;
 
   @override
-  Widget apercu() => Image.memory(viseur, fit: BoxFit.cover);
+  Widget apercu() => Image.memory(
+    objectif == ObjectifCamera.selfie ? viseurSelfie : viseur,
+    fit: BoxFit.cover,
+  );
 }
 
 Future<Uint8List?> _photoDuMac(String nom) async {
@@ -157,14 +174,17 @@ void main() {
     final envois = _FauxEnvois(brouillons);
     final photos = <Uint8List>[];
     Uint8List? viseur;
+    Uint8List? viseurSelfie;
     await tester.runAsync(() async {
       for (var i = 0; i < 4; i++) {
         photos.add(await _photoDuMac('p0${i + 2}.jpg') ?? await _image(i));
       }
       viseur = await _photoDuMac('p01.jpg') ?? await _image(5);
+      viseurSelfie = await _photoDuMac('selfie.jpg') ?? await _image(2);
     });
     final camera = _CameraSurPhoto(
       viseur: viseur!,
+      viseurSelfie: viseurSelfie!,
       octetsPhoto: _png,
       maintenant: () => maintenant,
     );
@@ -210,6 +230,20 @@ void main() {
     await tester.tap(find.text('Fil'));
     await _attendre(tester, tours: 40);
     await _pause(tester, 'creation_1_camera');
+
+    // Le grand angle, puis le selfie (ni sélecteur ni flash), puis retour.
+    await tester.tap(find.text('0,5'));
+    await _attendre(tester, tours: 20);
+    expect(camera.objectif, ObjectifCamera.grandAngle);
+    await _pause(tester, 'creation_1b_grand_angle');
+    await tester.tap(find.byTooltip('Retourner la caméra'));
+    await _attendre(tester, tours: 20);
+    expect(camera.objectif, ObjectifCamera.selfie);
+    expect(find.text('0,5'), findsNothing);
+    await _pause(tester, 'creation_1c_selfie');
+    await tester.tap(find.byTooltip('Retourner la caméra'));
+    await _attendre(tester, tours: 20);
+    expect(camera.objectif, ObjectifCamera.principal);
 
     await tester.tap(find.text('Importer'));
     await _attendre(tester, tours: 80);
@@ -262,7 +296,7 @@ void main() {
     await tester.tap(find.text('OK'));
     await _attendre(tester, tours: 20);
 
-    await tester.tap(find.byType(TablPiluleAudience));
+    await tester.tap(find.byType(TablBoutonAudience));
     await _attendre(tester, tours: 20);
     await _pause(tester, 'creation_8_audience');
     await tester.tap(find.text('Enregistrer'));

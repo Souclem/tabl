@@ -49,8 +49,9 @@ class TablSelecteurEmotion extends StatelessWidget {
   final bool enCapsule;
 
   /// Posé sur la caméra (la création sur un seul écran) : une petite
-  /// rangée, sans titre, qui grossit sous le doigt comme le Dock d'un Mac ;
-  /// le nom du visage survolé apparaît au-dessus, relâcher le choisit.
+  /// rangée, sans titre ni fond, qui grossit sous le doigt comme le Dock
+  /// d'un Mac ; le nom du visage survolé apparaît au-dessus, relâcher le
+  /// choisit.
   final bool enLoupe;
 
   static const double _largeurCase = 54;
@@ -538,24 +539,27 @@ class _VisageLoupe extends StatelessWidget {
             width: taille,
             height: taille,
             alignment: Alignment.center,
+            // Sans fond derrière, comme tout ce qui est posé sur le viseur :
+            // seul le visage choisi est cerclé d'accent.
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: actif
-                  ? c.accentSurPhoto.withValues(alpha: 0.28)
-                  : c.verreFond,
               border: Border.all(
-                color: actif ? c.accentSurPhoto : c.bordVerre,
-                width: actif ? 1.5 : 1,
+                color: actif ? c.accentSurPhoto : Colors.transparent,
+                width: 1.5,
               ),
             ),
             // L'emoji suit le rond pendant qu'il grossit.
             child: FractionallySizedBox(
-              widthFactor: 0.58,
-              heightFactor: 0.58,
+              widthFactor: 0.72,
+              heightFactor: 0.72,
               child: FittedBox(
                 child: Text(
                   emoji,
-                  style: const TextStyle(fontSize: 40, height: 1),
+                  style: const TextStyle(
+                    fontSize: 40,
+                    height: 1,
+                    shadows: TablSurPhoto.ombreTexte,
+                  ),
                 ),
               ),
             ),

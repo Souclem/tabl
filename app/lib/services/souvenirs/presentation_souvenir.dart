@@ -1,3 +1,4 @@
+import '../restaurants/categories_lieu.dart';
 import 'personne_qui_aime.dart';
 import 'souvenir_feed.dart';
 
@@ -18,6 +19,24 @@ const List<String> _moisAnnee = [
 
 /// "janvier" … "décembre" ([mois] de 1 à 12).
 String nomDuMois(int mois) => _moisAnnee[mois - 1];
+
+const List<String> _moisCourts = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+];
+
+/// "janv." … "déc." ([mois] de 1 à 12) : là où la place manque.
+String moisCourt(int mois) => _moisCourts[mois - 1];
 
 /// "8 moments", "1 adresse"… : [nombre] suivi de [mot], au pluriel au-delà
 /// de 1.
@@ -87,12 +106,22 @@ String dateLisibleSouvenir(
   return date.year == annee ? jour : '$jour ${date.year}';
 }
 
-/// Sous l'auteur d'une publication, le mois seulement : « novembre »,
-/// « novembre 2025 » une autre année.
-String moisLisibleSouvenir(DateTime date, {DateTime? maintenant}) {
-  final mois = _moisAnnee[date.month - 1];
-  final annee = (maintenant ?? DateTime.now()).year;
-  return date.year == annee ? mois : '$mois ${date.year}';
+/// À côté de l'auteur d'une publication, le mois et l'année seulement :
+/// « nov. 2026 », jamais le jour.
+String moisLisibleSouvenir(DateTime date) =>
+    '${_moisCourts[date.month - 1]} ${date.year}';
+
+/// Sous le nom du lieu d'une publication : la ville puis la cuisine
+/// (« Châtelain · Japonais ») ; ce qu'on en sait seulement. Rien pour un
+/// lieu personnel.
+String sousTitreLieu(SouvenirFeed s) {
+  if (s.lieuPersonnel) return '';
+  final categorie = s.categories.firstOrNull;
+  return [
+    if (s.ville.isNotEmpty) s.ville,
+    if (categorie != null && categorie.trim().isNotEmpty)
+      libelleCategorie(categorie),
+  ].join(' · ');
 }
 
 /// Quand un commentaire a été écrit : "à l’instant", "5 min", "3 h",

@@ -79,7 +79,6 @@ void main() {
       dateVisite: DateTime(2026, 11, 20),
       auteurPseudo: 'lea',
       nombreReactions: 0,
-      jaiReagi: false,
       nombreCommentaires: 0,
       presents: presents,
     );
@@ -116,7 +115,6 @@ void main() {
       dateVisite: DateTime(2026, 11, 20),
       auteurPseudo: 'lea',
       nombreReactions: 0,
-      jaiReagi: false,
       nombreCommentaires: 0,
     );
 
@@ -140,25 +138,40 @@ void main() {
       ]);
       expect(trois.dernierCommentaire?.id, 'c');
       expect(libelleVoirTousLesCommentaires(trois), 'Voir les 3 commentaires');
-      // Une autre mise à jour (un j'aime) garde l'aperçu.
-      expect(trois.reactionBasculee().dernierCommentaire?.id, 'c');
+      // Une autre mise à jour (une réaction) garde l'aperçu.
+      expect(trois.avecReaction('🔥').dernierCommentaire?.id, 'c');
     });
   });
 
-  test(
-    'moisLisibleSouvenir : le mois, l\'année seulement si ce n\'est pas celle-ci',
-    () {
-      final maintenant = DateTime(2026, 11, 24);
-      expect(
-        moisLisibleSouvenir(DateTime(2026, 11, 12), maintenant: maintenant),
-        'novembre',
-      );
-      expect(
-        moisLisibleSouvenir(DateTime(2025, 3, 2), maintenant: maintenant),
-        'mars 2025',
-      );
-    },
-  );
+  test("moisLisibleSouvenir : le mois en court et l'année, jamais le jour", () {
+    expect(moisLisibleSouvenir(DateTime(2026, 11, 12)), 'nov. 2026');
+    expect(moisLisibleSouvenir(DateTime(2025, 3, 2)), 'mars 2025');
+  });
+
+  test('sousTitreLieu : la ville puis la cuisine, ce qu\'on en sait', () {
+    SouvenirFeed lieu({
+      String ville = 'Châtelain',
+      List<String> categories = const ['Japanese Restaurant'],
+      bool personnel = false,
+    }) => SouvenirFeed(
+      id: 's',
+      photoUrl: null,
+      legende: null,
+      restaurantNom: 'Kumo',
+      ville: ville,
+      moment: 'soir',
+      dateVisite: DateTime(2026, 11, 20),
+      auteurPseudo: 'julie',
+      nombreReactions: 0,
+      nombreCommentaires: 0,
+      categories: categories,
+      lieuPersonnel: personnel,
+    );
+    expect(sousTitreLieu(lieu()), 'Châtelain · Japonais');
+    expect(sousTitreLieu(lieu(categories: const [])), 'Châtelain');
+    expect(sousTitreLieu(lieu(ville: '')), 'Japonais');
+    expect(sousTitreLieu(lieu(personnel: true)), '');
+  });
 
   test('texteLegende : sans les guillemets tapés par l\'auteur', () {
     expect(texteLegende('  « Trop bon »  '), 'Trop bon');
@@ -178,7 +191,7 @@ void main() {
       dateVisite: DateTime(2026, 11, 20),
       auteurPseudo: 'lea',
       nombreReactions: moi ? 4 : 3,
-      jaiReagi: moi,
+      maReaction: moi ? '😍' : null,
       nombreCommentaires: 0,
       premieresReactions: const [
         PersonneQuiAime(pseudo: 'Louise'),

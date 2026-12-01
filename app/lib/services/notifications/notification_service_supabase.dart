@@ -61,21 +61,26 @@ class NotificationServiceSupabase implements NotificationService {
   }
 
   @override
-  Future<bool> aDesNouveautes() async {
-    // La plus récente seulement, sans signer de photo.
+  Future<int> nombreDeNouveautes() async {
+    // Les plus récentes seulement (une de plus que le plafond, pour
+    // « 9+ »), sans signer de photo.
     final (lignes, vuesLe) = await (
-      _client.rpc<List<dynamic>>('mes_notifications', params: {'p_limite': 1}),
+      _client.rpc<List<dynamic>>(
+        'mes_notifications',
+        params: {'p_limite': nombreMaxNouveautesComptees + 1},
+      ),
       _client.rpc<String?>('mes_notifications_vues_le'),
     ).wait;
-    final derniere = lignes.cast<Map<String, dynamic>>().firstOrNull;
-    if (derniere == null ||
-        TypeNotification.depuisValeur(derniere['type'] as String?) == null) {
-      return false;
-    }
-    return vuesLe == null ||
-        DateTime.parse(
-          derniere['cree_le'] as String,
-        ).isAfter(DateTime.parse(vuesLe));
+    final depuis = vuesLe == null ? null : DateTime.parse(vuesLe);
+    return lignes
+        .cast<Map<String, dynamic>>()
+        .where(
+          (l) =>
+              TypeNotification.depuisValeur(l['type'] as String?) != null &&
+              (depuis == null ||
+                  DateTime.parse(l['cree_le'] as String).isAfter(depuis)),
+        )
+        .length;
   }
 
   @override

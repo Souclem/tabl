@@ -16,6 +16,9 @@ void main() => runApp(const DemoPublications());
 
 const _serveur = 'http://127.0.0.1:8799';
 
+/// Les émojis qu'on peut donner (ceux de l'app).
+const _choix = ['😋', '😍', '🔥', '🤤', '👏', '😂'];
+
 String _photo(int n) => '$_serveur/p${n.toString().padLeft(2, '0')}.jpg';
 String _visage(int n) => '$_serveur/v${n.toString().padLeft(2, '0')}.jpg';
 
@@ -67,28 +70,32 @@ TablPublication _simple() => TablPublication(
   auteurPseudo: 'Inès',
   auteurPhotoUrl: _visage(6),
   onTapAuteur: _profil('Inès'),
-  dateLisible: 'novembre',
+  dateLisible: 'nov. 2026',
   photoUrl: _photo(7),
-  restaurantNom: 'Le Comptoir',
-  ville: 'Liège',
-  emojiEmotion: '🙂',
-  jaiReagi: false,
-  compteJaime: '3',
-  compteCommentaires: '1',
-  legende: 'Le meilleur cappuccino du quartier, et de loin.',
-  note: '3',
-  couronne: 'Découverte',
+  restaurantNom: 'Kumo',
+  sousTitre: 'Châtelain · Omakase',
+  emojiEmotion: '😍',
+  choixReactions: _choix,
+  emojisReactions: const ['😋', '😍', '🔥'],
+  compteJaime: '12',
+  compteCommentaires: '6',
+  presents: [BullePersonne(pseudo: 'Tom', photoUrl: _visage(4))],
+  libellePresents: 'avec Tom',
+  onVoirPresents: _rien,
+  legende: 'Omakase au comptoir, douze temps. Le toro aburi valait le détour.',
+  visite: '1ʳᵉ fois',
   titreNotes: 'Notes de Inès',
   lignesNote: const [
     (libelle: 'La cuisine', etoiles: 5, note: '5'),
     (libelle: 'Service', etoiles: 4, note: '4'),
   ],
+  libelleCommentaires: 'Voir les 6 commentaires',
   commentaire: (
     pseudo: 'Tom',
     photoUrl: _visage(4),
-    texte: 'Il faut qu’on y aille !',
+    texte: 'On cale une date en décembre ?',
   ),
-  onReagir: _rien,
+  onReagir: (_) {},
   onCommenter: _rien,
   onOuvrirLieu: _rien,
   onEnregistrer: _rien,
@@ -99,14 +106,16 @@ TablPublication _pireCas() => TablPublication(
   auteurPseudo: 'Léa',
   auteurPhotoUrl: _visage(1),
   onTapAuteur: _profil('Léa'),
-  dateLisible: 'octobre',
+  dateLisible: 'oct. 2026',
   photoUrl: _photo(1),
   autresPhotosUrls: [
     for (final n in [12, 11, 10, 9, 8, 2, 6, 5]) _photo(n),
   ],
   restaurantNom: 'Osteria Fratelli',
-  ville: 'Liège',
+  sousTitre: 'Liège · Italien',
   emojiEmotion: '🤩',
+  choixReactions: _choix,
+  emojisReactions: const ['🔥', '🤤', '😍'],
   legende:
       'Les tagliatelle valaient le détour à elles seules. On a '
       'fini par la crostata, encore tiède, et on est restés jusqu’à la '
@@ -116,7 +125,7 @@ TablPublication _pireCas() => TablPublication(
       BullePersonne(pseudo: _noms[i], photoUrl: _visage(i + 2)),
   ],
   libellePresents: 'avec Camille, Sarah et 8 autres',
-  jaiReagi: true,
+  maReaction: '🔥',
   compteJaime: '48',
   compteCommentaires: '23',
   onVoirPresents: _voirPresents,
@@ -128,8 +137,7 @@ TablPublication _pireCas() => TablPublication(
         'On cale une date en décembre ? Je réserve le comptoir, il paraît '
         'que la salle est bien moins drôle.',
   ),
-  note: '5',
-  couronne: '10ᵉ fois',
+  visite: '10ᵉ fois',
   titreNotes: 'Notes de Léa',
   lignesNote: const [
     (libelle: 'La cuisine', etoiles: 5, note: '5'),
@@ -140,7 +148,7 @@ TablPublication _pireCas() => TablPublication(
     (libelle: 'Tagliatelle al ragù', etoiles: 5, note: '5'),
   ],
   enregistre: true,
-  onReagir: _rien,
+  onReagir: (_) {},
   onCommenter: _rien,
   onOuvrirLieu: _rien,
   onEnregistrer: _rien,

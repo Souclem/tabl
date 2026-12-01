@@ -165,8 +165,8 @@ class _EcranFeedState extends State<EcranFeed>
     await memoire.noterApparition(maintenant);
   }
 
-  /// Du nouveau dans les notifications : la pastille de la cloche.
-  bool _notificationsNouvelles = false;
+  /// Combien de nouvelles notifications : le nombre sur la cloche.
+  int _nouveautes = 0;
 
   /// La cloche se revérifie chaque minute tant que l'app est ouverte,
   /// et dès qu'on y revient.
@@ -260,10 +260,10 @@ class _EcranFeedState extends State<EcranFeed>
     final service = widget.notificationService;
     if (service == null) return;
     try {
-      final nouvelles = await service.aDesNouveautes();
+      final nouveautes = await service.nombreDeNouveautes();
       // Rien ne change : pas de reconstruction du Feed chaque minute.
-      if (!mounted || nouvelles == _notificationsNouvelles) return;
-      setState(() => _notificationsNouvelles = nouvelles);
+      if (!mounted || nouveautes == _nouveautes) return;
+      setState(() => _nouveautes = nouveautes);
     } catch (e) {
       debugPrint('EcranFeed: notifications : $e');
     }
@@ -271,7 +271,7 @@ class _EcranFeedState extends State<EcranFeed>
 
   Future<void> _ouvrirNotifications() async {
     final services = FournisseurServices.of(context);
-    setState(() => _notificationsNouvelles = false);
+    setState(() => _nouveautes = 0);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranNotifications(
@@ -289,11 +289,6 @@ class _EcranFeedState extends State<EcranFeed>
     // Une demande acceptée, un moment ouvert : de quoi revoir le Feed.
     recharger();
   }
-
-  /// Pastille sur l'icône d'ajout d'ami, même source que le badge de
-  /// EcranProfil.
-  late final Future<int> _futurDemandes = widget.abonnementService
-      .nombreDemandesEnAttente();
 
   // Instants : chargés en un seul appel groupé une fois le Feed connu
   // (même principe que réactions/commentaires/amis tagués), pas une
@@ -444,10 +439,6 @@ class _EcranFeedState extends State<EcranFeed>
     );
   }
 
-  void _bientotDisponible() {
-    afficherMessage(context, 'Bientôt disponible.');
-  }
-
   Widget _liste(List<SouvenirFeed> souvenirs, {Widget? entete}) {
     final carte = _suggestionsDansLeFeed ? carteSuggestions : null;
     final encarts = encartsDuFeed(
@@ -522,11 +513,8 @@ class _EcranFeedState extends State<EcranFeed>
     // de nuit.
     return TablEcranVerre(
       barre: _BarreSuperieure(
-        futurDemandes: _futurDemandes,
-        onAjouterAmis: _allerVersAbonnes,
-        notificationsNouvelles: _notificationsNouvelles,
+        nouveautes: libelleNouveautes(_nouveautes),
         onNotifications: _ouvrirNotifications,
-        onPeriode: _bientotDisponible,
       ),
       corps: Builder(
         builder: (context) {
@@ -580,20 +568,16 @@ class _EcranFeedState extends State<EcranFeed>
   }
 }
 
+/// Le haut du Fil : « Tabl. », et la cloche avec le nombre de nouvelles.
 class _BarreSuperieure extends StatelessWidget {
   const _BarreSuperieure({
-    required this.futurDemandes,
-    required this.onAjouterAmis,
+    required this.nouveautes,
     required this.onNotifications,
-    required this.onPeriode,
-    this.notificationsNouvelles = false,
   });
 
-  final Future<int> futurDemandes;
-  final VoidCallback onAjouterAmis;
+  /// « 4 », « 9+ » ; `null` : rien de neuf.
+  final String? nouveautes;
   final VoidCallback onNotifications;
-  final VoidCallback onPeriode;
-  final bool notificationsNouvelles;
 
   @override
   Widget build(BuildContext context) {
@@ -603,46 +587,15 @@ class _BarreSuperieure extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Tabl.', style: c.logo),
-                TextButton(
-                  onPressed: onPeriode,
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: c.texteDetail,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Ces 30 derniers jours', style: c.detail),
-                      const SizedBox(width: TablTokens.espaceXs),
-                      const Icon(Icons.expand_more_rounded, size: 14),
-                    ],
-                  ),
-                ),
-              ],
+            child: Semantics(
+              header: true,
+              child: Text('Tabl.', style: c.marque),
             ),
           ),
-          FutureBuilder<int>(
-            future: futurDemandes,
-            builder: (context, snapshot) {
-              return TablBoutonVerre(
-                icone: Icons.person_add_alt_1_outlined,
-                libelle: 'Ajouter des abonnements',
-                pastille: (snapshot.data ?? 0) > 0,
-                onPresse: onAjouterAmis,
-              );
-            },
-          ),
-          const SizedBox(width: TablTokens.espaceS),
           TablBoutonVerre(
             icone: Icons.notifications_none_rounded,
             libelle: 'Notifications',
-            pastille: notificationsNouvelles,
+            compte: nouveautes,
             onPresse: onNotifications,
           ),
         ],

@@ -42,48 +42,72 @@ class CarteServiceSupabase implements CarteService {
         'p_mode': mode.valeur,
       },
     );
+    return [for (final l in lignes.cast<Map<String, dynamic>>()) _lieu(l)];
+  }
+
+  @override
+  Future<List<LieuCarte>> lieuxReseauEtendu(
+    ZoneCarte zone, {
+    List<String>? categories,
+    int limite = nombreMaxLieuxReseauEtendu,
+  }) async {
+    final lignes = await _client.rpc<List<dynamic>>(
+      'lieux_reseau_etendu',
+      params: {
+        'p_sud': zone.sud,
+        'p_ouest': zone.ouest,
+        'p_nord': zone.nord,
+        'p_est': zone.est,
+        'p_categories': categories,
+        'p_limite': limite,
+      },
+    );
+    return [for (final l in lignes.cast<Map<String, dynamic>>()) _lieu(l)];
+  }
+
+  /// Une ligne de `lieux_carte` ou de `lieux_reseau_etendu` ; ce qu'une
+  /// fonction ne rend pas reste à zéro.
+  LieuCarte _lieu(Map<String, dynamic> l) {
     DateTime? date(Object? valeur) =>
         valeur == null ? null : DateTime.parse(valeur as String);
     List<String> textes(Object? valeur) =>
         (valeur as List?)?.cast<String>() ?? const [];
-    return [
-      for (final l in lignes.cast<Map<String, dynamic>>())
-        LieuCarte(
-          restaurantId: l['restaurant_id'] as String,
-          fsqPlaceId: l['fsq_place_id'] as String?,
-          nom: l['nom'] as String,
-          ville: l['ville'] as String? ?? '',
-          quartier: l['quartier'] as String?,
-          adresse: l['adresse'] as String?,
-          latitude: (l['latitude'] as num).toDouble(),
-          longitude: (l['longitude'] as num).toDouble(),
-          categories: (l['categories'] as List?)?.cast<String>() ?? const [],
-          amis: l['amis'] as int,
-          visites: l['visites'] as int,
-          coupsDeCoeur: l['coups_de_coeur'] as int,
-          visiteParMoi: l['visite_par_moi'] as bool,
-          estEnvie: l['est_envie'] as bool,
-          amiPseudo: l['ami_pseudo'] as String?,
-          amisQuiReviennent: l['amis_qui_reviennent'] as int? ?? 0,
-          derniereVisite: date(l['derniere_visite']),
-          ressentis: textes(l['ressentis']),
-          cheminPhoto: l['photo'] as String?,
-          visages: [
-            for (final (i, pseudo) in textes(l['visages_pseudos']).indexed)
-              (
-                pseudo: pseudo,
-                photoUrl: urlPhotoProfil(
-                  _client,
-                  textes(l['visages_photos']).elementAtOrNull(i),
-                  miniature: true,
-                ),
-              ),
-          ],
-          mesVisites: l['mes_visites'] as int? ?? 0,
-          maPremiereVisite: date(l['ma_premiere_visite']),
-          maDerniereVisite: date(l['ma_derniere_visite']),
-        ),
-    ];
+    return LieuCarte(
+      restaurantId: l['restaurant_id'] as String,
+      fsqPlaceId: l['fsq_place_id'] as String?,
+      nom: l['nom'] as String,
+      ville: l['ville'] as String? ?? '',
+      quartier: l['quartier'] as String?,
+      adresse: l['adresse'] as String?,
+      latitude: (l['latitude'] as num).toDouble(),
+      longitude: (l['longitude'] as num).toDouble(),
+      categories: (l['categories'] as List?)?.cast<String>() ?? const [],
+      amis: l['amis'] as int? ?? 0,
+      visites: l['visites'] as int? ?? 0,
+      coupsDeCoeur: l['coups_de_coeur'] as int? ?? 0,
+      visiteParMoi: l['visite_par_moi'] as bool? ?? false,
+      estEnvie: l['est_envie'] as bool? ?? false,
+      amiPseudo: l['ami_pseudo'] as String?,
+      amisQuiReviennent: l['amis_qui_reviennent'] as int? ?? 0,
+      derniereVisite: date(l['derniere_visite']),
+      ressentis: textes(l['ressentis']),
+      cheminPhoto: l['photo'] as String?,
+      visages: [
+        for (final (i, pseudo) in textes(l['visages_pseudos']).indexed)
+          (
+            pseudo: pseudo,
+            photoUrl: urlPhotoProfil(
+              _client,
+              textes(l['visages_photos']).elementAtOrNull(i),
+              miniature: true,
+            ),
+          ),
+      ],
+      mesVisites: l['mes_visites'] as int? ?? 0,
+      maPremiereVisite: date(l['ma_premiere_visite']),
+      maDerniereVisite: date(l['ma_derniere_visite']),
+      etendus: l['personnes'] as int? ?? 0,
+    );
   }
 
   @override

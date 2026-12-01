@@ -89,6 +89,7 @@ export 'souvenirs/presentation_finalisation.dart';
 export 'souvenirs/presentation_souvenir.dart';
 export 'souvenirs/publication_en_deux_temps.dart';
 export 'souvenirs/publication_service.dart';
+export 'souvenirs/reactions.dart';
 export 'souvenirs/rappels_brouillons.dart';
 export 'souvenirs/restaurants_profil.dart';
 export 'souvenirs/reprise_publications.dart';

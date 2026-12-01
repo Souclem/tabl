@@ -214,7 +214,6 @@ SouvenirFeed _monSouvenir(
     dateVisite: date ?? DateTime(2026, 10, 3),
     auteurPseudo: 'clem',
     nombreReactions: 0,
-    jaiReagi: false,
     nombreCommentaires: 0,
     estAMoi: true,
     emotion: emotion,
@@ -275,6 +274,16 @@ Finder _tuile(String restaurant) =>
     find.bySemanticsLabel(RegExp('^$restaurant, '));
 
 /// Ouvre un moment des Souvenirs en touchant sa photo.
+/// La publication d'un moment, dans la page ouverte depuis la grille.
+Finder _publicationDe(String restaurant) => find.ancestor(
+  of: find.text(restaurant),
+  matching: find.byType(TablPublication),
+);
+
+/// Ce que contient la publication de [restaurant].
+Finder _dans(String restaurant, Finder f) =>
+    find.descendant(of: _publicationDe(restaurant), matching: f);
+
 Future<void> _ouvrirTuile(WidgetTester tester, String restaurant) async {
   await mockNetworkImagesFor(() async {
     await tester.ensureVisible(_tuile(restaurant));
@@ -379,8 +388,8 @@ void main() {
   });
 
   testWidgets('Souvenirs : toutes les photos dans un seul album, sans '
-      'coupure entre les mois ; toucher une photo ouvre le moment, la croix '
-      'le referme', (tester) async {
+      'coupure entre les mois ; toucher une photo ouvre ses moments comme '
+      'dans le Feed, sur celle-là, les plus récents au-dessus', (tester) async {
     final semantique = tester.ensureSemantics();
     await _ouvrirProfil(tester, [
       _monSouvenir('1', 'Bibo'),
@@ -393,15 +402,85 @@ void main() {
     expect(_tuile('Le Comptoir'), findsOneWidget);
 
     await _ouvrirTuile(tester, 'Le Comptoir');
-    expect(find.byType(TablVisionneuseMoment), findsOneWidget);
-    expect(find.text('«\u00A0Très bon.\u00A0»'), findsOneWidget);
+    expect(find.byType(TablAlbumMoments), findsNothing);
+    final comptoir = _publicationDe('Le Comptoir');
+    expect(comptoir, findsOneWidget);
+    // Elle ouvre la page, en haut ; Bibo, plus récent, est au-dessus.
+    expect(tester.getTopLeft(comptoir).dy, lessThan(150));
+    expect(
+      find.descendant(of: comptoir, matching: find.text('Très bon.')),
+      findsOneWidget,
+    );
     // Son propre moment : pas d'« Enregistrer », mais le menu « ⋯ ».
-    expect(find.byTooltip('Enregistrer'), findsNothing);
-    expect(find.byTooltip('Options'), findsOneWidget);
+    expect(
+      find.descendant(of: comptoir, matching: find.byTooltip('Enregistrer')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: comptoir, matching: find.byTooltip('Options')),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.byTooltip('Fermer'));
+    await mockNetworkImagesFor(() async {
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, 700),
+      );
+      await tester.pumpAndSettle();
+    });
+    expect(
+      tester.getTopLeft(_publicationDe('Bibo')).dy,
+      lessThan(tester.getTopLeft(_publicationDe('Le Comptoir')).dy),
+    );
+    semantique.dispose();
+  });
+
+  testWidgets('les moments ouverts : on revient au profil en glissant vers '
+      'la droite, de n\'importe où, ou par la flèche', (tester) async {
+    final semantique = tester.ensureSemantics();
+    await _ouvrirProfil(tester, [_monSouvenir('1', 'Bibo')]);
+
+    await _ouvrirTuile(tester, 'Bibo');
+    expect(_publicationDe('Bibo'), findsOneWidget);
+    // Un petit bout de chemin, lâché lentement : la page reste.
+    await tester.timedDragFrom(
+      const Offset(200, 500),
+      const Offset(60, 0),
+      const Duration(milliseconds: 600),
+    );
     await tester.pumpAndSettle();
-    expect(find.byType(TablVisionneuseMoment), findsNothing);
+    expect(_publicationDe('Bibo'), findsOneWidget);
+
+    // Un coup de doigt vif, du milieu de l'écran (pas seulement du bord).
+    await mockNetworkImagesFor(() async {
+      await tester.flingFrom(
+        const Offset(400, 500),
+        const Offset(250, 0),
+        1500,
+      );
+      await tester.pumpAndSettle();
+    });
+    expect(_publicationDe('Bibo'), findsNothing);
+    expect(find.byType(TablAlbumMoments), findsOneWidget);
+
+    // Lentement, mais au-delà de la moitié de l'écran.
+    await _ouvrirTuile(tester, 'Bibo');
+    await mockNetworkImagesFor(() async {
+      await tester.timedDragFrom(
+        const Offset(300, 500),
+        const Offset(600, 0),
+        const Duration(milliseconds: 1500),
+      );
+      await tester.pumpAndSettle();
+    });
+    expect(_publicationDe('Bibo'), findsNothing);
+
+    await _ouvrirTuile(tester, 'Bibo');
+    await mockNetworkImagesFor(() async {
+      await tester.tap(find.byType(TablBoutonRetour));
+      await tester.pumpAndSettle();
+    });
+    expect(_publicationDe('Bibo'), findsNothing);
     semantique.dispose();
   });
 
@@ -445,7 +524,7 @@ void main() {
     await _ouvrirTuile(tester, 'Le Comptoir');
 
     await mockNetworkImagesFor(() async {
-      await tester.tap(find.byTooltip('Options'));
+      await tester.tap(_dans('Le Comptoir', find.byTooltip('Options')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Supprimer'));
       await tester.pumpAndSettle();
@@ -454,7 +533,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(service.supprimes, isEmpty);
 
-      await tester.tap(find.byTooltip('Options'));
+      await tester.tap(_dans('Le Comptoir', find.byTooltip('Options')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Supprimer'));
       await tester.pumpAndSettle();
@@ -463,7 +542,7 @@ void main() {
     });
 
     expect(service.supprimes, ['2']);
-    // Le moment agrandi s'est refermé, la grille ne le montre plus.
+    // Les moments ouverts se sont refermés, la grille ne le montre plus.
     expect(find.byTooltip('Options'), findsNothing);
     expect(find.text('Moment supprimé.'), findsOneWidget);
     expect(_tuile('Le Comptoir'), findsNothing);

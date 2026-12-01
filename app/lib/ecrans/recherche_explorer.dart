@@ -171,6 +171,7 @@ class _RechercheExplorerState extends State<_RechercheExplorer> {
     TeinteLieu.cercle => GenreTuile.cercle,
     TeinteLieu.retour => GenreTuile.retour,
     TeinteLieu.vous => GenreTuile.vous,
+    TeinteLieu.etendu => GenreTuile.etendu,
   };
 
   void _choisir(ChoixRecherche choix) => Navigator.of(context).pop(choix);

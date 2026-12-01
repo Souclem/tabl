@@ -131,6 +131,7 @@ class FiltresCarte {
     this.laOuOnRevient = false,
     this.moment,
     this.periode = PeriodeCarte.tout,
+    this.reseauEtendu = false,
   });
 
   static const aucun = FiltresCarte();
@@ -161,6 +162,25 @@ class FiltresCarte {
 
   final PeriodeCarte periode;
 
+  /// Les restaurants du réseau étendu (les abonnements de mes
+  /// abonnements) en plus, quel que soit le zoom. Sans lui, ils ne
+  /// viennent que de près, là où mes abonnements ont trop peu
+  /// d'adresses ([Explorateur.reseauEtenduMontre]).
+  final bool reseauEtendu;
+
+  /// Le réseau étendu n'a de sens qu'avec la cuisine pour seul autre
+  /// filtre : les autres portent sur mes proches, mes Tables, mes envies
+  /// ou le détail des visites, qu'il ne donne pas.
+  bool get permetReseauEtendu =>
+      personneId == null &&
+      tableId == null &&
+      !mesEnvies &&
+      !jamaisEssaye &&
+      !coupsDeCoeur &&
+      !laOuOnRevient &&
+      moment == null &&
+      periode == PeriodeCarte.tout;
+
   int get nombreActifs => [
     personneId != null,
     tableId != null,
@@ -171,6 +191,7 @@ class FiltresCarte {
     laOuOnRevient,
     moment != null,
     periode != PeriodeCarte.tout,
+    reseauEtendu,
   ].where((actif) => actif).length;
 
   /// Les catégories Foursquare des familles choisies (pour la base),
@@ -189,6 +210,7 @@ class FiltresCarte {
     bool? laOuOnRevient,
     String? Function()? moment,
     PeriodeCarte? periode,
+    bool? reseauEtendu,
   }) {
     return FiltresCarte(
       personneId: personneId != null ? personneId() : this.personneId,
@@ -200,6 +222,7 @@ class FiltresCarte {
       laOuOnRevient: laOuOnRevient ?? this.laOuOnRevient,
       moment: moment != null ? moment() : this.moment,
       periode: periode ?? this.periode,
+      reseauEtendu: reseauEtendu ?? this.reseauEtendu,
     );
   }
 }

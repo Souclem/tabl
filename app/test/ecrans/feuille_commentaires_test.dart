@@ -100,7 +100,6 @@ final _souvenir = SouvenirFeed(
   dateVisite: DateTime(2026, 8, 20),
   auteurPseudo: 'martin',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
 );
 

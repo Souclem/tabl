@@ -14,12 +14,13 @@ typedef ActionRail = ({
 
 /// Le rail à droite de la photo à la finalisation (« Ajouter un mot »,
 /// « Ce qui ressort », « Avec qui », et « La recette » chez soi ou chez
-/// quelqu'un) : son nom, puis un rond de verre de
-/// 42 px, un point d'accent quand il est renseigné. Toute la ligne est le
-/// bouton.
+/// quelqu'un) : son nom, puis son icône, sans fond derrière (rien ne cache
+/// la photo, une ombre suffit à les lire), un point d'accent quand il est
+/// renseigné. Toute la ligne est le bouton.
 class TablRailFinalisation extends StatelessWidget {
   const TablRailFinalisation({super.key, required this.actions});
 
+  /// La place de l'icône (le doigt la touche, l'icône est plus petite).
   static const double tailleRond = 42;
 
   final List<ActionRail> actions;
@@ -62,26 +63,23 @@ class _LigneRail extends StatelessWidget {
               action.libelle,
               maxLines: 1,
               style: TablTokens.policeCreation.copyWith(
-                fontSize: 13,
+                fontSize: 14.5,
                 color: c.texte,
                 shadows: TablSurPhoto.ombreTexte,
               ),
             ),
-            const SizedBox(width: 9),
+            const SizedBox(width: 10),
             SizedBox.square(
               dimension: TablRailFinalisation.tailleRond,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
                   Positioned.fill(
-                    child: VerreCamera(
-                      arrondi: TablRailFinalisation.tailleRond / 2,
-                      child: Center(child: action.icone),
-                    ),
+                    child: Center(child: OmbreSurPhoto(child: action.icone)),
                   ),
                   Positioned(
-                    right: 1,
-                    top: 1,
+                    right: 3,
+                    top: 3,
                     child: AnimatedScale(
                       scale: action.renseigne ? 1 : 0.4,
                       duration: const Duration(milliseconds: 300),

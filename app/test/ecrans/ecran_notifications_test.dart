@@ -78,14 +78,16 @@ class _ReseauQuiRefuseLesJaime extends SouvenirServiceSimule {
     dateVisite: DateTime(2026, 10, 3),
     auteurPseudo: 'clem',
     nombreReactions: 0,
-    jaiReagi: false,
     nombreCommentaires: 0,
     estAMoi: true,
   );
 
   @override
-  Future<void> basculerReaction(String souvenirId, {required bool reagir}) =>
-      Future.error(Exception('réseau'));
+  Future<void> reagir(
+    String souvenirId, {
+    required String? emoji,
+    required String? avant,
+  }) => Future.error(Exception('réseau'));
 }
 
 NotificationTabl _n(
@@ -211,11 +213,13 @@ void main() {
     });
     expect(find.byType(TablVisionneuseMoment), findsOneWidget);
 
-    await tester.tap(find.byTooltip("J'aime"));
+    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Réagir avec 😍'));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Aimé'), findsNothing);
-    expect(find.byTooltip("J'aime"), findsOneWidget);
+    expect(find.bySemanticsLabel('Votre réaction : 😍'), findsNothing);
+    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
     expect(find.text(messageErreurGenerique), findsOneWidget);
   });
 

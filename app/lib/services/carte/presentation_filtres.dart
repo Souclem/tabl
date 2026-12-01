@@ -55,8 +55,17 @@ List<({String libelle, FiltresCarte sans})> filtresActifs(
       (libelle: 'Là où on revient', sans: f.copierAvec(laOuOnRevient: false)),
     if (f.mesEnvies)
       (libelle: 'Mes envies', sans: f.copierAvec(mesEnvies: false)),
+    if (f.reseauEtendu)
+      (libelle: libelleReseauEtendu, sans: f.copierAvec(reseauEtendu: false)),
   ];
 }
+
+/// Le nom du réseau étendu dans l'interface : jamais « amis d'amis »
+/// (le vocabulaire est celui des abonnements).
+const libelleReseauEtendu = 'Réseau étendu';
+
+/// Sous l'interrupteur du réseau étendu, dans les filtres.
+const detailReseauEtendu = 'Les adresses des abonnements de vos abonnements';
 
 // Ce qu'une ligne de la feuille des filtres affiche à droite : la valeur
 // choisie, ou ce que vaut l'absence de choix.

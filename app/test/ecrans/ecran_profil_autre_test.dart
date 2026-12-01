@@ -121,7 +121,6 @@ SouvenirFeed _publication(
   auteurPseudo: 'emma',
   auteurId: 'emma-id',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
 );
 
@@ -222,11 +221,26 @@ void main() {
       await tester.tap(_tuile('Bibo'));
       await tester.pumpAndSettle();
     });
-    expect(find.byType(TablVisionneuseMoment), findsOneWidget);
-    // Le moment de quelqu'un d'autre : « ⋯ » pour le signaler, et
-    // Enregistrer.
-    expect(find.byTooltip('Options'), findsOneWidget);
-    expect(find.byTooltip('Enregistrer'), findsOneWidget);
+    // Ses moments comme dans le Feed : son nom et sa tête sur la photo,
+    // « ⋯ » pour le signaler, et Enregistrer.
+    final bibo = find.ancestor(
+      of: find.text('Bibo'),
+      matching: find.byType(TablPublication),
+    );
+    expect(bibo, findsOneWidget);
+    Finder dans(Finder f) => find.descendant(of: bibo, matching: f);
+    expect(dans(find.text('emma')), findsOneWidget);
+    expect(dans(find.byTooltip('Options')), findsOneWidget);
+    expect(dans(find.byTooltip('Enregistrer')), findsOneWidget);
+
+    // Sa tête : on revient sur son profil, on ne l'ouvre pas une
+    // seconde fois.
+    await mockNetworkImagesFor(() async {
+      await tester.tap(dans(find.text('emma')));
+      await tester.pumpAndSettle();
+    });
+    expect(bibo, findsNothing);
+    expect(find.byType(TablAlbumMoments), findsOneWidget);
     semantique.dispose();
   });
 

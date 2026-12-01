@@ -20,7 +20,7 @@ Future<void> ouvrirPageMoment(
   required SouvenirFeed souvenir,
   required Object cleHero,
   required SouvenirService souvenirService,
-  required Future<bool> Function(SouvenirFeed) onReagir,
+  required Future<bool> Function(SouvenirFeed, String emoji) onReagir,
   required void Function(SouvenirFeed) onOuvrirLieu,
   Future<bool> Function(SouvenirFeed)? onEnregistrer,
   void Function(SouvenirFeed)? onOptions,
@@ -68,7 +68,9 @@ class _PageMoment extends StatefulWidget {
   final SouvenirFeed souvenir;
   final Object cleHero;
   final SouvenirService souvenirService;
-  final Future<bool> Function(SouvenirFeed) onReagir;
+
+  /// Un émoji touché sur [SouvenirFeed] tel qu'il était.
+  final Future<bool> Function(SouvenirFeed, String emoji) onReagir;
   final void Function(SouvenirFeed) onOuvrirLieu;
   final Future<bool> Function(SouvenirFeed)? onEnregistrer;
   final void Function(SouvenirFeed)? onOptions;
@@ -95,8 +97,10 @@ class _PageMomentState extends State<_PageMoment>
     return (id, pseudo) => ouvrir(PersonnePresente(id: id, pseudo: pseudo));
   }
 
-  Future<void> _reagir() =>
-      _geste(_souvenir.reactionBasculee(), widget.onReagir);
+  Future<void> _reagir(String emoji) => _geste(
+    _souvenir.avecReaction(reactionApres(_souvenir.maReaction, emoji)),
+    (avant) => widget.onReagir(avant, emoji),
+  );
 
   Future<void> _enregistrer() => _geste(
     _souvenir.copierAvec(estEnvie: !_souvenir.estEnvie),
@@ -148,7 +152,10 @@ class _PageMomentState extends State<_PageMoment>
         avecQui: avecQuiMoment(s),
         legende: legendeAffichee(s.legende),
         impressions: s.impressions,
-        jaiReagi: s.jaiReagi,
+        maReaction: s.maReaction,
+        emojisReactions: s.emojisAffiches,
+        choixReactions: emojisReaction,
+        compteReactions: compteLisible(s.nombreReactions),
         libelleReactions: libelleReactionsSouvenir(s),
         bullesReactions: bullesQuiOntAime(s),
         enregistre: s.estEnvie,

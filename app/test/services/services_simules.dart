@@ -71,6 +71,11 @@ class SouvenirServiceSimule implements SouvenirService {
       const [];
 
   @override
+  Future<List<SouvenirFeed>> souvenirsDuReseauEtendu(
+    String restaurantId,
+  ) async => const [];
+
+  @override
   Future<void> basculerEnvie(
     String restaurantId, {
     required bool envie,
@@ -85,9 +90,10 @@ class SouvenirServiceSimule implements SouvenirService {
   Future<void> retirerMonTag(String souvenirId) async {}
 
   @override
-  Future<void> basculerReaction(
+  Future<void> reagir(
     String souvenirId, {
-    required bool reagir,
+    required String? emoji,
+    required String? avant,
   }) async {}
 
   @override
@@ -471,6 +477,13 @@ class CarteServiceSimule implements CarteService {
     FiltresCarte filtres, {
     ModeExplorer mode = ModeExplorer.cercle,
     int limite = nombreMaxLieuxCarte,
+  }) async => const [];
+
+  @override
+  Future<List<LieuCarte>> lieuxReseauEtendu(
+    ZoneCarte zone, {
+    List<String>? categories,
+    int limite = nombreMaxLieuxReseauEtendu,
   }) async => const [];
 
   @override

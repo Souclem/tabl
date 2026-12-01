@@ -88,4 +88,10 @@ void main() {
       expect(debutCorrespondant('Emma', ''), 0);
     });
   });
+
+  test('le réseau étendu, une pastille qui le retire', () {
+    final actifs = filtresActifs(const FiltresCarte(reseauEtendu: true));
+    expect(actifs.single.libelle, 'Réseau étendu');
+    expect(actifs.single.sans.reseauEtendu, isFalse);
+  });
 }

@@ -21,6 +21,21 @@ class _Carte extends CarteServiceSimule {
   final List<Completer<List<LieuCarte>>> retenues = [];
   bool retenir = false;
 
+  /// Ce que rendrait le réseau étendu, et chaque demande reçue.
+  List<LieuCarte> etendus = const [];
+  final List<({ZoneCarte zone, List<String>? categories})> demandesEtendues =
+      [];
+
+  @override
+  Future<List<LieuCarte>> lieuxReseauEtendu(
+    ZoneCarte zone, {
+    List<String>? categories,
+    int limite = nombreMaxLieuxReseauEtendu,
+  }) async {
+    demandesEtendues.add((zone: zone, categories: categories));
+    return etendus;
+  }
+
   @override
   Future<List<LieuCarte>> lieuxReseau(
     ZoneCarte zone,
@@ -306,5 +321,133 @@ void main() {
     expect(explo.selection, isNull);
     expect(explo.filtres.coupsDeCoeur, isTrue);
     expect(explo.rienDuTout, contains('ces filtres'));
+  });
+
+  group('le réseau étendu', () {
+    // Une adresse du seul réseau étendu à Liège, et une que mes
+    // abonnements connaissent déjà : elle n'apparaît pas deux fois.
+    const etendue = LieuCarte(
+      restaurantId: 'e',
+      nom: 'e',
+      ville: 'Liège',
+      latitude: 50.64,
+      longitude: 5.57,
+      etendus: 2,
+    );
+    const doublon = LieuCarte(
+      restaurantId: 'a',
+      nom: 'a',
+      ville: 'Liège',
+      latitude: 50.64,
+      longitude: 5.560,
+      etendus: 1,
+    );
+
+    setUp(() => carte.etendus = [etendue, doublon]);
+
+    Future<void> deTresPres() async {
+      await explo.charger();
+      explo.voirZone(_liege, 15);
+      await pumpEventQueue();
+    }
+
+    test('pas de base : de loin, rien n\'est demandé', () async {
+      await regarderLiege();
+      await pumpEventQueue();
+      expect(explo.reseauEtenduMontre, isFalse);
+      expect(carte.demandesEtendues, isEmpty);
+      expect(explo.lieux.map((l) => l.cle), ['a', 'b', 'c', 'bxl']);
+    });
+
+    test('de près, là où mes abonnements ont moins de 5 adresses : il '
+        's\'ajoute, sans doublon', () async {
+      await deTresPres();
+      expect(explo.reseauEtenduMontre, isTrue);
+      expect(carte.demandesEtendues, hasLength(1));
+      expect(
+        carte.demandesEtendues.single.zone.contientZone(_liege),
+        isTrue,
+        reason: 'la zone regardée, avec de la marge',
+      );
+      expect(explo.lieux.map((l) => l.cle), ['a', 'b', 'c', 'bxl', 'e']);
+      expect(explo.lieuxVisibles.map((l) => l.cle), contains('e'));
+    });
+
+    test('de près, mais assez d\'adresses de mes abonnements : rien de '
+        'plus', () async {
+      carte.lieux = [
+        for (var i = 0; i < minimumAdressesReseau; i++)
+          _lieu('r$i', 5.56 + i / 1000),
+      ];
+      await deTresPres();
+      expect(explo.reseauEtenduMontre, isFalse);
+      expect(carte.demandesEtendues, isEmpty);
+    });
+
+    test('demandé dans les filtres : à tout zoom', () async {
+      await explo.charger();
+      explo.voirZone(_liege, 8);
+      await explo.appliquerFiltres(const FiltresCarte(reseauEtendu: true));
+      await pumpEventQueue();
+      expect(explo.reseauEtenduMontre, isTrue);
+      expect(explo.lieux.map((l) => l.cle), contains('e'));
+    });
+
+    test('jamais avec un filtre qu\'il ne sait pas suivre, ni hors de la '
+        'vue de mes abonnements', () async {
+      await deTresPres();
+      await explo.appliquerFiltres(
+        const FiltresCarte(reseauEtendu: true, coupsDeCoeur: true),
+      );
+      expect(explo.reseauEtenduMontre, isFalse);
+      expect(explo.lieux.map((l) => l.cle), isNot(contains('e')));
+
+      await explo.appliquerFiltres(const FiltresCarte(reseauEtendu: true));
+      await explo.choisirMode(ModeExplorer.envies);
+      expect(explo.reseauEtenduMontre, isFalse);
+      expect(explo.lieux.map((l) => l.cle), isNot(contains('e')));
+    });
+
+    test('la cuisine choisie le filtre aussi', () async {
+      await deTresPres();
+      await explo.appliquerFiltres(const FiltresCarte(familles: {'Bar'}));
+      await pumpEventQueue();
+      expect(carte.demandesEtendues.last.categories, contains('Wine Bar'));
+    });
+
+    test('bouger dans la zone déjà demandée ne redemande rien ; en sortir, '
+        'si', () async {
+      await deTresPres();
+      explo.voirZone(
+        const ZoneCarte(sud: 50.62, ouest: 5.55, nord: 50.66, est: 5.62),
+        15.5,
+      );
+      expect(carte.demandesEtendues, hasLength(1));
+      explo.voirZone(
+        const ZoneCarte(sud: 50.80, ouest: 4.30, nord: 50.90, est: 4.40),
+        15,
+      );
+      expect(carte.demandesEtendues, hasLength(2));
+    });
+
+    test('en reculant, il s\'en va de lui-même', () async {
+      await deTresPres();
+      explo.voirZone(_liege, 12);
+      expect(explo.lieux.map((l) => l.cle), isNot(contains('e')));
+    });
+
+    test('« Voir N adresses » le compte aussi', () async {
+      await explo.charger();
+      explo.voirZone(_liege, 15);
+      expect(await explo.compterAvec(FiltresCarte.aucun), 4);
+    });
+
+    test('une adresse du réseau étendu s\'ouvre et s\'enregistre', () async {
+      await deTresPres();
+      final lieu = explo.toucherLieu('e');
+      expect(lieu?.duReseauEtendu, isTrue);
+      expect(await explo.basculerEnvie(lieu!), isTrue);
+      expect(explo.lieux.firstWhere((l) => l.cle == 'e').estEnvie, isTrue);
+    });
   });
 }

@@ -31,11 +31,12 @@ void main() {
   final maintenant = DateTime(2026, 10, 27, 12);
 
   test('la note sur 5 vient des ressentis, calculée par l\'app', () {
-    expect(noteSurCinq(['😍', '🙂']), 4.25);
+    // La note de chaque moment : 😞 1, 😕 2, 🙂 3, 😍 4, 🤩 5.
+    expect(noteSurCinq(['😍', '🙂']), 3.5);
     expect(noteSurCinq(['🤩']), 5);
     expect(noteSurCinq(['😞']), 1);
     expect(noteSurCinq(['😕']), 2);
-    expect(noteSurCinq(['😞', '😕', '😍']), closeTo(8 / 3, 1e-9));
+    expect(noteSurCinq(['😞', '😕', '😍']), closeTo(7 / 3, 1e-9));
     expect(noteSurCinq([]), isNull);
     expect(noteSurCinq(['?']), isNull);
     expect(noteLisible(4.25), '4,3');
@@ -204,5 +205,70 @@ void main() {
       expect(zoneAvecDesLieux(rue, [namur]), same(rue));
       expect(zoneAvecDesLieux(rue, const []), same(rue));
     });
+  });
+
+  group('le réseau étendu', () {
+    LieuCarte etendue({List<String> visages = const [], int personnes = 3}) =>
+        LieuCarte(
+          restaurantId: 'e',
+          nom: 'Le Thème',
+          ville: 'Liège',
+          latitude: 50.64,
+          longitude: 5.57,
+          etendus: personnes,
+          ressentis: visages.isEmpty ? const [] : const ['😍'],
+          visages: [for (final v in visages) (pseudo: v, photoUrl: null)],
+        );
+
+    test('des comptes privés : un nombre, sans visage', () {
+      final l = etendue();
+      expect(l.duReseauEtendu, isTrue);
+      expect(
+        quiLaConnait(l),
+        '3 personnes de votre réseau étendu la connaissent',
+      );
+      expect(
+        quiLaConnait(etendue(personnes: 1)),
+        'Une personne de votre réseau étendu la connaît',
+      );
+      expect(autresQueLesVisages(l), isNull);
+      expect(noteSurCinq(l.ressentis), isNull);
+    });
+
+    test('un compte public : sa tête et sa note, les autres en nombre', () {
+      final l = etendue(visages: ['Léa']);
+      expect(quiLaConnait(l), 'Léa +2 la connaissent');
+      expect(autresQueLesVisages(l)?.texte, '+2');
+      expect(noteSurCinq(l.ressentis), 4);
+    });
+
+    test('sa teinte, plus discrète, et « Réseau étendu » sur sa tuile', () {
+      final l = etendue();
+      expect(teinteLieu(l), TeinteLieu.etendu);
+      expect(signalLieu(l, DateTime(2026, 12, 1)), isNull);
+      expect(detailTuile(l), 'Réseau étendu');
+      expect(resumeRecherche(l), 'Réseau étendu · Liège');
+      expect(detailTuile(_lieu('Bibo')), 'Liège');
+    });
+
+    test('sur la carte : un point à part', () {
+      final json = geojsonLieux([etendue(), _lieu('Bibo')]);
+      expect(json, contains('"teinte":"etendu"'));
+      expect(json, contains('"teinte":"cercle"'));
+    });
+  });
+
+  test('une zone : contenue, élargie sans sortir de la Terre', () {
+    const liege = ZoneCarte(sud: 50.6, ouest: 5.5, nord: 50.7, est: 5.7);
+    final large = liege.elargie(0.5);
+    expect(large.contientZone(liege), isTrue);
+    expect(liege.contientZone(large), isFalse);
+    expect(large.sud, closeTo(50.55, 1e-9));
+    expect(large.est, closeTo(5.8, 1e-9));
+    final monde = ZoneCarte.monde.elargie(1);
+    expect(
+      (monde.sud, monde.nord, monde.ouest, monde.est),
+      (-90, 90, -180, 180),
+    );
   });
 }

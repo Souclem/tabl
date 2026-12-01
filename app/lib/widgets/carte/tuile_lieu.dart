@@ -15,6 +15,10 @@ enum GenreTuile {
 
   /// J'y suis allé moi aussi : bord franc.
   vous,
+
+  /// Seul le réseau étendu y est allé : le papier nu, sans la teinte
+  /// chaude.
+  etendu,
 }
 
 /// Une adresse dans la grille de l'Explorer (maquette de Martin) : son
@@ -76,7 +80,9 @@ class TablTuileLieu extends StatelessWidget {
       GenreTuile.cercle => c.bordFin,
       GenreTuile.retour => c.accentTexte.withValues(alpha: 0.55),
       GenreTuile.vous => c.texteIndication,
+      GenreTuile.etendu => c.bordFin,
     };
+    final fond = genre == GenreTuile.etendu ? c.fond : c.tuileChaude;
     final note = this.note;
     return Semantics(
       button: true,
@@ -90,9 +96,12 @@ class TablTuileLieu extends StatelessWidget {
               Positioned.fill(
                 child: CustomPaint(
                   painter: _FondTuile(
-                    couleur: c.tuileChaude,
+                    couleur: fond,
                     contour: contour,
-                    epaisseur: genre == GenreTuile.cercle ? 1 : 1.5,
+                    epaisseur:
+                        genre == GenreTuile.cercle || genre == GenreTuile.etendu
+                        ? 1
+                        : 1.5,
                     encoche: note != null,
                   ),
                 ),
@@ -133,7 +142,7 @@ class TablTuileLieu extends StatelessWidget {
                             autres: autres,
                             autresNombreux: autresNombreux,
                             etVous: etVous,
-                            fondTuile: c.tuileChaude,
+                            fondTuile: fond,
                             genre: genre,
                           ),
                         ),

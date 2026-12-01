@@ -58,3 +58,39 @@ class VerreCamera extends StatelessWidget {
     );
   }
 }
+
+/// Ce qui est posé sur la photo sans fond (une icône du rail, du haut de la
+/// caméra) : une copie sombre et floue dessous le rend lisible sur une
+/// image claire, sans rien cacher de la photo. Pour un dessin seulement :
+/// la copie ne reçoit ni le doigt ni le lecteur d'écran.
+class OmbreSurPhoto extends StatelessWidget {
+  const OmbreSurPhoto({super.key, required this.child});
+
+  final Widget child;
+
+  static final _flou = ImageFilter.blur(sigmaX: 5, sigmaY: 5);
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        IgnorePointer(
+          child: ExcludeSemantics(
+            child: ImageFiltered(
+              imageFilter: _flou,
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.mode(
+                  TablSurPhoto.ombre,
+                  BlendMode.srcIn,
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}

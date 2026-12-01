@@ -62,8 +62,12 @@ abstract final class TablSurPhoto {
   /// La corbeille survolée, sur une photo.
   static const erreurFond = Color(0xE07B2F1D);
 
+  /// L'ombre portée de ce qui est posé sur une photo sans fond (texte,
+  /// icône) : elle seule le rend lisible sur une image claire.
+  static const ombre = Color(0x8C000000);
+
   /// L'ombre portée d'un texte posé sur une photo.
-  static const ombreTexte = [Shadow(blurRadius: 10, color: Color(0x8C000000))];
+  static const ombreTexte = [Shadow(blurRadius: 10, color: ombre)];
 }
 
 /// Un fond de charte : la nuit ou le papier, avec ses surfaces, ses textes,
@@ -361,6 +365,24 @@ abstract final class TablTokens {
     height: 1.15,
   );
 
+  /// « Tabl. » en haut du Fil.
+  static const marque = TextStyle(
+    fontFamily: police,
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
+    height: 1.1,
+  );
+
+  /// Le nom du lieu dans la bulle d'une publication.
+  static const titreLieu = TextStyle(
+    fontFamily: police,
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.4,
+    height: 1.15,
+  );
+
   /// Le lieu posé sur la photo d'un moment.
   static const lieuPhoto = TextStyle(
     fontFamily: police,
@@ -435,14 +457,13 @@ abstract final class TablTokens {
     height: 1.2,
   );
 
-  /// La couronne de la note d'un moment (« DÉCOUVERTE »), en capitales
-  /// sur une bande fine qui suit le bord du sceau.
-  static const couronne = TextStyle(
+  /// Le nom de l'onglet choisi, dans sa pilule de la barre de navigation.
+  static const ongletActif = TextStyle(
     fontFamily: police,
-    fontSize: 8.5,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0.9,
-    height: 1,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.1,
+    height: 1.2,
   );
 
   /// Une rubrique, toujours en capitales.
@@ -651,6 +672,8 @@ class TablCouleurs extends ThemeExtension<TablCouleurs> {
   // --- Les styles de texte, colorés --------------------------------------
   TextStyle get titreAccueil => TablTokens.titreAccueil.copyWith(color: texte);
   TextStyle get titreEcran => TablTokens.titreEcran.copyWith(color: texte);
+  TextStyle get marque => TablTokens.marque.copyWith(color: texte);
+  TextStyle get titreLieu => TablTokens.titreLieu.copyWith(color: texte);
   TextStyle get lieuPhoto => TablTokens.lieuPhoto.copyWith(color: texte);
   TextStyle get titreFeuille => TablTokens.titreFeuille.copyWith(color: texte);
   TextStyle get bouton => TablTokens.bouton.copyWith(color: texte);
@@ -667,8 +690,7 @@ class TablCouleurs extends ThemeExtension<TablCouleurs> {
       TablTokens.libelleOnglet.copyWith(color: texteDetail);
 
   /// « DÉCOUVERTE » : l'encre sur la bande ivoire, posée sur une photo.
-  TextStyle get couronne =>
-      TablTokens.couronne.copyWith(color: TablSurPhoto.encre);
+  TextStyle get ongletActif => TablTokens.ongletActif.copyWith(color: texte);
 
   /// Le texte tapé dans un champ : 16 px, sinon l'iPhone zoome.
   TextStyle get saisie => corps.copyWith(fontSize: 16);

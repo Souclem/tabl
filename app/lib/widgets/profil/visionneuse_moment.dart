@@ -26,7 +26,10 @@ class TablVisionneuseMoment extends StatefulWidget {
     required this.photoUrl,
     required this.restaurantNom,
     required this.details,
-    required this.jaiReagi,
+    this.maReaction,
+    this.emojisReactions = const [],
+    required this.choixReactions,
+    this.compteReactions,
     required this.libelleReactions,
     this.bullesReactions = const [],
     required this.onReagir,
@@ -68,7 +71,16 @@ class TablVisionneuseMoment extends StatefulWidget {
   /// Déjà entre guillemets.
   final String? legende;
   final List<String> impressions;
-  final bool jaiReagi;
+
+  /// Mon émoji ; `null` : je n'ai pas réagi.
+  final String? maReaction;
+
+  /// Les émojis les plus donnés, et les émojis qu'on peut donner.
+  final List<String> emojisReactions;
+  final List<String> choixReactions;
+
+  /// « 12 » ; `null` : personne.
+  final String? compteReactions;
   final String libelleReactions;
 
   /// Leurs têtes, à côté de [libelleReactions].
@@ -77,7 +89,9 @@ class TablVisionneuseMoment extends StatefulWidget {
 
   /// `null` : pas de bouton Enregistrer (son propre moment).
   final VoidCallback? onEnregistrer;
-  final VoidCallback onReagir;
+
+  /// Un émoji touché dans le choix des réactions.
+  final ValueChanged<String> onReagir;
 
   /// Les commentaires et le champ pour en écrire un, sous le moment
   /// (voir `TablCommentairesMoment`).
@@ -334,7 +348,10 @@ class _Panneau extends StatelessWidget {
           Divider(height: 1, color: c.plein),
           const SizedBox(height: 10),
           TablActionsPublication(
-            jaiReagi: v.jaiReagi,
+            maReaction: v.maReaction,
+            emojisReactions: v.emojisReactions,
+            choixReactions: v.choixReactions,
+            compteReactions: v.compteReactions,
             onReagir: v.onReagir,
             onCommenter: v.onCommenter,
             enregistre: v.enregistre,

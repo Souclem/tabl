@@ -76,7 +76,6 @@ void main() {
                 tuiles: [
                   for (var i = 0; i < 9; i++)
                     TuileMoment(
-                      cleHero: 'tuile$i',
                       photoUrl: null,
                       libelle: 'Moment $i',
                       plusieursPhotos: i.isEven,

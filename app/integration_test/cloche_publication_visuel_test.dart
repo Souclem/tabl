@@ -95,7 +95,6 @@ class _FauxSouvenirs implements SouvenirService {
             dateVisite: DateTime.now(),
             auteurPseudo: 'moi',
             nombreReactions: 0,
-            jaiReagi: false,
             nombreCommentaires: 0,
             estAMoi: true,
             auteurId: 'moi',

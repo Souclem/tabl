@@ -15,6 +15,12 @@ import 'presentation_carte.dart' as presentation show villeRegardee;
 /// liste, cette adresse en tête).
 enum CranListe { repliee, entrouverte, ouverte }
 
+/// De près, à partir de ce zoom (un quartier), le réseau étendu s'ajoute
+/// de lui-même là où mes abonnements ont moins de
+/// [minimumAdressesReseau] adresses à l'écran.
+const zoomReseauEtendu = 14.0;
+const minimumAdressesReseau = 5;
+
 /// Ce que montre l'Explorer, et comment il réagit : les lieux du mode
 /// (filtres appliqués par la base), la zone regardée, l'adresse en avant
 /// et le cran de la liste, les photos déjà signées.
@@ -50,7 +56,21 @@ class Explorateur extends ChangeNotifier {
   );
   double _zoom = 6.5;
 
+  /// Les lieux du mode, tels que la base les a rendus (mon réseau).
   List<LieuCarte> _lieux = const [];
+
+  /// Ceux du réseau étendu autour de la zone regardée ([_zoneEtendue]),
+  /// montrés seulement quand [reseauEtenduMontre].
+  List<LieuCarte> _etendus = const [];
+  ZoneCarte? _zoneEtendue;
+  double _zoomEtendu = 0;
+  List<String>? _categoriesEtendues;
+  int _demandeEtendue = 0;
+
+  /// Ce qui est montré : [_lieux], puis ceux du réseau étendu qui n'y
+  /// sont pas déjà ; recomposé à chaque changement ([_notifier]).
+  List<LieuCarte> _tous = const [];
+
   bool _chargement = false;
   bool _chargeUneFois = false;
   bool _enErreur = false;
@@ -84,8 +104,17 @@ class Explorateur extends ChangeNotifier {
 
   /// Tous les lieux du mode, chargés d'un coup pour le monde entier : les
   /// bulles chiffrées comptent juste à tous les zooms, et déplacer la
-  /// carte ne demande rien de plus à la base.
-  List<LieuCarte> get lieux => _lieux;
+  /// carte ne demande rien de plus à la base. Puis, quand
+  /// [reseauEtenduMontre], ceux du réseau étendu autour de la zone
+  /// regardée.
+  List<LieuCarte> get lieux => _tous;
+
+  /// Le réseau étendu (les abonnements de mes abonnements) s'ajoute à la
+  /// vue de mes abonnements : demandé dans les filtres, ou de lui-même
+  /// de près ([zoomReseauEtendu]) quand mes abonnements ont moins de
+  /// [minimumAdressesReseau] adresses à l'écran. Jamais avec un filtre
+  /// qu'il ne sait pas suivre ([FiltresCarte.permetReseauEtendu]).
+  bool get reseauEtenduMontre => _reseauEtenduAvec(_filtres, _lieux);
   bool get chargement => _chargement;
   bool get chargeUneFois => _chargeUneFois;
   bool get enErreur => _enErreur;
@@ -110,13 +139,13 @@ class Explorateur extends ChangeNotifier {
 
   /// Les lieux dans la zone regardée.
   List<LieuCarte> get lieuxVisibles => [
-    for (final l in _lieux)
+    for (final l in _tous)
       if (_zone.contient(l.latitude, l.longitude)) l,
   ];
 
   /// Les lieux hors de la zone regardée.
   List<LieuCarte> get lieuxAilleurs => [
-    for (final l in _lieux)
+    for (final l in _tous)
       if (!_zone.contient(l.latitude, l.longitude)) l,
   ];
 
@@ -141,7 +170,7 @@ class Explorateur extends ChangeNotifier {
       return 'Les adresses n\'ont pas pu être chargées';
     }
     if (!_chargeUneFois) return 'Chargement…';
-    if (_lieux.isEmpty) return rienDuTout;
+    if (_tous.isEmpty) return rienDuTout;
     return compte(0);
   }
 
@@ -158,7 +187,7 @@ class Explorateur extends ChangeNotifier {
   /// Rien dans la zone regardée, mais des adresses ailleurs : de quoi aller
   /// voir ses villes.
   bool get rienIciMaisAilleurs =>
-      enAvant == null && _chargeUneFois && _lieux.isNotEmpty;
+      enAvant == null && _chargeUneFois && _tous.isNotEmpty;
 
   /// « 12 adresses de votre cercle », selon le mode.
   String compte(int n) => switch (_mode) {
@@ -236,9 +265,13 @@ class Explorateur extends ChangeNotifier {
       // Le lieu ouvert, à jour (ou fermé s'il n'est plus là).
       final s = _selection;
       if (s != null) {
-        _selection = lieux.where((l) => l.cle == s.cle).firstOrNull;
+        _selection = [
+          ...lieux,
+          ..._etendus,
+        ].where((l) => l.cle == s.cle).firstOrNull;
       }
       _notifier();
+      _suivreReseauEtendu();
       _demanderPhotos();
       return true;
     } catch (e) {
@@ -266,6 +299,7 @@ class Explorateur extends ChangeNotifier {
     _selection = null;
     if (memesLieux) {
       _notifier();
+      _suivreReseauEtendu();
       return Future.value(true);
     }
     _lieux = const [];
@@ -290,7 +324,28 @@ class Explorateur extends ChangeNotifier {
       filtres,
       mode: _mode,
     );
-    return lieux.where((l) => _zone.contient(l.latitude, l.longitude)).length;
+    final ici = lieux
+        .where((l) => _zone.contient(l.latitude, l.longitude))
+        .length;
+    if (!_reseauEtenduAvec(filtres, lieux)) return ici;
+    try {
+      final deja = {for (final l in lieux) l.cle};
+      final etendus = await _carte.lieuxReseauEtendu(
+        _zone,
+        categories: filtres.categories,
+      );
+      return ici +
+          etendus
+              .where(
+                (l) =>
+                    !deja.contains(l.cle) &&
+                    _zone.contient(l.latitude, l.longitude),
+              )
+              .length;
+    } catch (e) {
+      debugPrint('Explorateur: compte du réseau étendu : $e');
+      return ici;
+    }
   }
 
   /// La carte dit ce qu'elle montre.
@@ -298,6 +353,7 @@ class Explorateur extends ChangeNotifier {
     _zone = zone;
     _zoom = zoom;
     _notifier();
+    _suivreReseauEtendu();
   }
 
   /// Le téléphone dit où l'on est (pour trier et dire les distances,
@@ -420,7 +476,76 @@ class Explorateur extends ChangeNotifier {
   // ---------------------------------------------------------------
 
   LieuCarte? _trouver(String cle) =>
-      _lieux.where((l) => l.cle == cle).firstOrNull;
+      _tous.where((l) => l.cle == cle).firstOrNull;
+
+  /// [reseauEtenduMontre], pour [filtres] et les lieux de mon réseau
+  /// [reseau].
+  bool _reseauEtenduAvec(FiltresCarte filtres, List<LieuCarte> reseau) {
+    if (_mode != ModeExplorer.cercle || !_chargeUneFois) return false;
+    if (!filtres.permetReseauEtendu) return false;
+    if (filtres.reseauEtendu) return true;
+    if (_zoom < zoomReseauEtendu) return false;
+    var ici = 0;
+    for (final l in reseau) {
+      if (_zone.contient(l.latitude, l.longitude) &&
+          ++ici >= minimumAdressesReseau) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Demande le réseau étendu autour de la zone regardée quand il doit
+  /// être montré et que ce qu'on a ne la couvre plus : sortie de la zone
+  /// déjà demandée, zoom de deux crans plus près (de loin, la base n'a
+  /// rendu que les plus connus), ou une autre cuisine.
+  void _suivreReseauEtendu() {
+    if (!reseauEtenduMontre) return;
+    final categories = _filtres.categories;
+    final deja = _zoneEtendue;
+    if (deja != null &&
+        deja.contientZone(_zone) &&
+        _zoom - _zoomEtendu < 2 &&
+        listEquals(_categoriesEtendues, categories)) {
+      return;
+    }
+    _chargerReseauEtendu(_zone.elargie(0.5), categories);
+  }
+
+  Future<void> _chargerReseauEtendu(
+    ZoneCarte zone,
+    List<String>? categories,
+  ) async {
+    final numero = ++_demandeEtendue;
+    _zoneEtendue = zone;
+    _zoomEtendu = _zoom;
+    _categoriesEtendues = categories;
+    try {
+      final lieux = await _carte.lieuxReseauEtendu(
+        zone,
+        categories: categories,
+      );
+      if (_ferme || numero != _demandeEtendue) return;
+      _etendus = lieux;
+      _notifier();
+    } catch (e) {
+      debugPrint('Explorateur: réseau étendu : $e');
+      // À redemander au prochain mouvement.
+      if (numero == _demandeEtendue) _zoneEtendue = null;
+    }
+  }
+
+  /// [lieux] : ceux de mon réseau, puis, quand [reseauEtenduMontre],
+  /// ceux du réseau étendu qui n'y sont pas déjà.
+  List<LieuCarte> _composer() {
+    if (_etendus.isEmpty || !reseauEtenduMontre) return _lieux;
+    final deja = {for (final l in _lieux) l.cle};
+    return [
+      ..._lieux,
+      for (final l in _etendus)
+        if (!deja.contains(l.cle)) l,
+    ];
+  }
 
   void _choisir(LieuCarte lieu) {
     _selection = lieu;
@@ -429,10 +554,12 @@ class Explorateur extends ChangeNotifier {
   }
 
   void _marquerEnvie(String cle, bool envie) {
-    _lieux = [
-      for (final l in _lieux)
+    List<LieuCarte> marquer(List<LieuCarte> lieux) => [
+      for (final l in lieux)
         if (l.cle == cle) l.copierAvec(estEnvie: envie) else l,
     ];
+    _lieux = marquer(_lieux);
+    _etendus = marquer(_etendus);
     final s = _selection;
     if (s != null && s.cle == cle) _selection = s.copierAvec(estEnvie: envie);
     _notifier();
@@ -461,6 +588,8 @@ class Explorateur extends ChangeNotifier {
   }
 
   void _notifier() {
-    if (!_ferme) notifyListeners();
+    if (_ferme) return;
+    _tous = _composer();
+    notifyListeners();
   }
 }

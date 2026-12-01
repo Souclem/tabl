@@ -94,7 +94,6 @@ SouvenirFeed _moment(int i, String restaurant, DateTime date) => SouvenirFeed(
   dateVisite: date,
   auteurPseudo: 'clement',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
   estAMoi: true,
 );

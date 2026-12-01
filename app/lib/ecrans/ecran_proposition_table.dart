@@ -664,20 +664,6 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
 
   String _dateLisible(DateTime date) {
     const jours = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
-    const mois = [
-      'janv.',
-      'févr.',
-      'mars',
-      'avr.',
-      'mai',
-      'juin',
-      'juil.',
-      'août',
-      'sept.',
-      'oct.',
-      'nov.',
-      'déc.',
-    ];
-    return '${jours[date.weekday - 1]} ${date.day} ${mois[date.month - 1]}';
+    return '${jours[date.weekday - 1]} ${date.day} ${moisCourt(date.month)}';
   }
 }

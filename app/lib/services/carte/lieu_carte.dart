@@ -4,10 +4,11 @@ import '../restaurants/categories_lieu.dart';
 typedef VisageCarte = ({String pseudo, String? photoUrl});
 
 /// Un lieu de l'Explorer, déjà résumé par la base. En mode « Le
-/// cercle », un restaurant où au moins un de mes proches est allé ; en
-/// « Envies », une adresse gardée ; en « Ma carte », un lieu où je suis
-/// allé. Les chiffres tiennent déjà compte des filtres de la recherche
-/// qui l'a renvoyé.
+/// cercle », un restaurant où au moins un de mes proches est allé — ou,
+/// en plus, un restaurant du réseau étendu ([etendus]) ; en « Envies »,
+/// une adresse gardée ; en « Ma carte », un lieu où je suis allé. Les
+/// chiffres tiennent déjà compte des filtres de la recherche qui l'a
+/// renvoyé.
 class LieuCarte {
   const LieuCarte({
     required this.nom,
@@ -33,6 +34,7 @@ class LieuCarte {
     this.mesVisites = 0,
     this.maPremiereVisite,
     this.maDerniereVisite,
+    this.etendus = 0,
   });
 
   final String nom;
@@ -83,12 +85,21 @@ class LieuCarte {
   final DateTime? maPremiereVisite;
   final DateTime? maDerniereVisite;
 
+  /// Les personnes du réseau étendu (les abonnements de mes abonnements)
+  /// qui y sont allées, comptées sans être nommées : seuls les comptes
+  /// qui me laissent voir leur moment donnent leur tête ([visages]),
+  /// leur note ([ressentis]) et leur photo. 0 : un lieu de mon réseau.
+  final int etendus;
+
   /// Identifiant stable sur la carte, quelle que soit l'origine du lieu.
   String get cle => restaurantId ?? 'fsq:$fsqPlaceId';
 
   /// Visité par mon réseau ou mis en envie — par opposition aux simples
   /// points de l'annuaire.
   bool get duReseau => visites > 0 || estEnvie;
+
+  /// Seul le réseau étendu y est allé.
+  bool get duReseauEtendu => etendus > 0 && amis == 0;
 
   /// Mon cercle y revient : au moins un proche y est allé deux fois.
   bool get leCercleRevient => amisQuiReviennent > 0;
@@ -153,6 +164,7 @@ class LieuCarte {
       mesVisites: mesVisites,
       maPremiereVisite: maPremiereVisite,
       maDerniereVisite: maDerniereVisite,
+      etendus: etendus,
     );
   }
 }
@@ -179,4 +191,24 @@ class ZoneCarte {
       latitude <= nord &&
       longitude >= ouest &&
       longitude <= est;
+
+  /// [autre] tient tout entière dedans.
+  bool contientZone(ZoneCarte autre) =>
+      autre.sud >= sud &&
+      autre.nord <= nord &&
+      autre.ouest >= ouest &&
+      autre.est <= est;
+
+  /// La même, agrandie de [part] de sa taille de chaque côté, sans
+  /// sortir de la Terre.
+  ZoneCarte elargie(double part) {
+    final hauteur = (nord - sud) * part;
+    final largeur = (est - ouest) * part;
+    return ZoneCarte(
+      sud: (sud - hauteur).clamp(-90, 90),
+      ouest: (ouest - largeur).clamp(-180, 180),
+      nord: (nord + hauteur).clamp(-90, 90),
+      est: (est + largeur).clamp(-180, 180),
+    );
+  }
 }

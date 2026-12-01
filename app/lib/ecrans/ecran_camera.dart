@@ -86,10 +86,37 @@ typedef PiecesCamera = ({
   boutonPrincipal,
 });
 
-/// La hauteur du centre de la rangée du déclencheur, depuis le bas de
-/// l'écran : ce qui est posé sur la caméra se range au-dessus.
-double centreBasCamera(EdgeInsets marges) =>
-    marges.bottom + (marges.bottom > 0 ? 62.0 : 50.0);
+/// Où se posent les pièces de la caméra. [viseur] : l'image, arrondie, du
+/// haut de l'écran jusqu'à la bande noire du dessous (le grand angle, le
+/// selfie), comme sur Instagram ; [haut] : le haut de la rangée « Plus
+/// tard » ; [centreBas] : le centre de la rangée du déclencheur, depuis le
+/// bas de l'écran — ce qui est posé sur la caméra se range au-dessus.
+typedef DispositionCamera = ({Rect viseur, double haut, double centreBas});
+
+/// La forme des photos prises (1080 × 1920, debout) : celle du viseur.
+const _rapportViseur = 16 / 9;
+
+/// La bande noire sous le viseur, au moins.
+const _bandeMin = 60.0;
+
+/// L'arrondi du viseur.
+const _arrondiViseur = TablTokens.arrondiL;
+
+/// La rangée « Plus tard », le flash, qui peut voir : sa hauteur.
+const hauteurHautCamera = 44.0;
+
+DispositionCamera dispositionCamera(Size ecran, EdgeInsets marges) {
+  final place = ecran.height - marges.top - marges.bottom - _bandeMin;
+  final hauteur = math.max(0.0, math.min(ecran.width * _rapportViseur, place));
+  final viseur = Rect.fromLTWH(0, marges.top, ecran.width, hauteur);
+  return (
+    viseur: viseur,
+    // Assez bas pour s'éloigner de l'arrondi.
+    haut: viseur.top + 10,
+    // Le déclencheur dans l'image, au-dessus de son bord.
+    centreBas: ecran.height - viseur.bottom + 60,
+  );
+}
 
 /// Une photo prise : visible dans la pile dès qu'elle a atterri, « mouillée »
 /// tant qu'elle n'est pas enregistrée.
@@ -311,10 +338,17 @@ class _EcranCameraState extends State<EcranCamera>
     if (mounted) afficherMessage(context, 'Flash ${_libelleFlash(suivant)}');
   }
 
+  /// Le grand angle, l'objectif principal ou le selfie : la caméra se
+  /// rouvre dessus.
+  void _choisirObjectif(ObjectifCamera objectif) {
+    HapticFeedback.selectionClick();
+    unawaited(widget.camera.choisirObjectif(objectif));
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final marges = MediaQuery.paddingOf(context);
-    final centreBas = centreBasCamera(marges);
     final actif = _session.actif;
     final enregistrees = actif?.photos ?? const <PhotoBrouillon>[];
     final enVol = {
@@ -364,6 +398,9 @@ class _EcranCameraState extends State<EcranCamera>
           body: LayoutBuilder(
             builder: (context, contrainte) {
               final taille = contrainte.biggest;
+              final disposition = dispositionCamera(taille, marges);
+              final viseur = disposition.viseur;
+              final centreBas = disposition.centreBas;
               final arrivee = Rect.fromCenter(
                 center: Offset(56, taille.height - centreBas),
                 width: 52,
@@ -371,86 +408,120 @@ class _EcranCameraState extends State<EcranCamera>
               );
               final cote = taille.width * 0.82;
               final depart = Rect.fromCenter(
-                center: Offset(taille.width / 2, taille.height * 0.46),
+                center: Offset(
+                  viseur.center.dx,
+                  viseur.top + viseur.height * 0.45,
+                ),
                 width: cote,
                 height: cote,
               );
+              final enTri = _eventailOuvert || _visionneuse != null;
               return Stack(
                 children: [
-                  Positioned.fill(child: _viseur()),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              TablSurPhoto.voile.withValues(alpha: 0.35),
-                              Colors.transparent,
-                              Colors.transparent,
-                              TablSurPhoto.voile.withValues(alpha: 0.45),
-                            ],
-                            stops: const [0, 0.18, 0.72, 1],
+                  // Le viseur arrondi, son voile, l'éclair de la prise.
+                  Positioned.fromRect(
+                    rect: viseur,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(_arrondiViseur),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _viseur(),
+                          IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    TablSurPhoto.voile.withValues(alpha: 0.35),
+                                    Colors.transparent,
+                                    Colors.transparent,
+                                    TablSurPhoto.voile.withValues(alpha: 0.45),
+                                  ],
+                                  stops: const [0, 0.18, 0.72, 1],
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedBuilder(
-                        animation: _eclair,
-                        builder: (context, _) => ColoredBox(
-                          color: TablCouleurs.nuit.fond.withValues(
-                            alpha: 0.15 * (1 - _eclair.value),
+                          IgnorePointer(
+                            child: AnimatedBuilder(
+                              animation: _eclair,
+                              builder: (context, _) => ColoredBox(
+                                color: TablCouleurs.nuit.fond.withValues(
+                                  alpha: 0.15 * (1 - _eclair.value),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
                   // L'éventail ou une photo agrandie prend la place : ce que
                   // la finalisation pose sur la caméra s'efface le temps du
-                  // tri.
+                  // tri, comme la bande du dessous.
                   Positioned.fill(
                     child: IgnorePointer(
-                      ignoring: _eventailOuvert || _visionneuse != null,
+                      ignoring: enTri,
                       child: AnimatedOpacity(
-                        opacity: _eventailOuvert || _visionneuse != null
-                            ? 0
-                            : 1,
+                        opacity: enTri ? 0 : 1,
                         duration: const Duration(milliseconds: 180),
                         child: widget.pieces.dessus,
                       ),
                     ),
                   ),
                   Positioned(
+                    left: 0,
+                    right: 0,
+                    top: viseur.bottom,
+                    bottom: marges.bottom,
+                    child: IgnorePointer(
+                      ignoring: enTri,
+                      child: AnimatedOpacity(
+                        opacity: enTri ? 0 : 1,
+                        duration: const Duration(milliseconds: 180),
+                        child: _bande(),
+                      ),
+                    ),
+                  ),
+                  Positioned(
                     left: 14,
                     right: 14,
-                    top: marges.top + 4,
-                    height: 44,
+                    top: disposition.haut,
+                    height: hauteurHautCamera,
                     child: Row(
                       children: [
                         widget.pieces.enHautAGauche,
                         const SizedBox(width: 12),
-                        // Le flash puis qui peut voir, serrés à droite ; la
-                        // pilule se réduit si la place manque.
+                        // Le flash (pas en selfie) puis qui peut voir, serrés
+                        // à droite ; qui peut voir se réduit si la place
+                        // manque.
                         Expanded(
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
-                              TablBoutonVerre(
-                                icone: switch (_flash) {
-                                  ModeFlash.auto => Icons.flash_auto_rounded,
-                                  ModeFlash.active => Icons.flash_on_rounded,
-                                  ModeFlash.desactive =>
-                                    Icons.flash_off_rounded,
-                                },
-                                libelle: 'Flash : ${_libelleFlash(_flash)}',
-                                enAccent: _flash == ModeFlash.active,
-                                onPresse: _changerFlash,
+                              ValueListenableBuilder<EtatCamera>(
+                                valueListenable: widget.camera.etat,
+                                builder: (context, _, _) =>
+                                    widget.camera.objectif.aUnFlash
+                                    ? BoutonIconeCamera(
+                                        icone: switch (_flash) {
+                                          ModeFlash.auto =>
+                                            Icons.flash_auto_rounded,
+                                          ModeFlash.active =>
+                                            Icons.flash_on_rounded,
+                                          ModeFlash.desactive =>
+                                            Icons.flash_off_rounded,
+                                        },
+                                        libelle:
+                                            'Flash : ${_libelleFlash(_flash)}',
+                                        enAccent: _flash == ModeFlash.active,
+                                        onPresse: _changerFlash,
+                                      )
+                                    : const SizedBox.shrink(),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 4),
                               widget.pieces.enHautADroite,
                             ],
                           ),
@@ -591,13 +662,62 @@ class _EcranCameraState extends State<EcranCamera>
     );
   }
 
+  /// Sous le viseur, sur le noir : le grand angle au centre (« 0,5 »,
+  /// « 1× »), retourner la caméra à droite, comme sur Instagram.
+  Widget _bande() {
+    return ValueListenableBuilder<EtatCamera>(
+      valueListenable: widget.camera.etat,
+      builder: (context, etat, _) {
+        if (etat == EtatCamera.refusee || etat == EtatCamera.indisponible) {
+          return const SizedBox.shrink();
+        }
+        final camera = widget.camera;
+        final actuel = camera.objectif;
+        final selecteur = objectifsDuSelecteur(camera.objectifs, actuel);
+        return Stack(
+          children: [
+            if (selecteur.isNotEmpty)
+              Center(
+                child: SelecteurObjectifCamera(
+                  libelles: [
+                    for (final o in selecteur)
+                      libelleObjectif(o, choisi: o == actuel),
+                  ],
+                  libellesLecteur: [
+                    for (final o in selecteur)
+                      o == ObjectifCamera.grandAngle
+                          ? 'Grand angle'
+                          : 'Objectif principal',
+                  ],
+                  choisi: selecteur.indexOf(actuel),
+                  onChoisir: (i) => _choisirObjectif(selecteur[i]),
+                ),
+              ),
+            if (camera.objectifs.contains(ObjectifCamera.selfie))
+              Positioned(
+                right: 20,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: BoutonRetournerCamera(
+                    libelle: 'Retourner la caméra',
+                    onPresse: () => _choisirObjectif(objectifRetourne(actuel)),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _viseur() {
     return ColoredBox(
       color: TablSurPhoto.fondVisionneuse,
       child: ValueListenableBuilder<EtatCamera>(
         valueListenable: widget.camera.etat,
         builder: (context, etat, _) => switch (etat) {
-          EtatCamera.prete => Center(child: widget.camera.apercu()),
+          EtatCamera.prete => widget.camera.apercu(),
           EtatCamera.refusee => const Center(
             child: MessageViseurCamera(
               titre: "L'accès à la caméra est refusé",

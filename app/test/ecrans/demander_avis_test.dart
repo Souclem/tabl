@@ -70,7 +70,6 @@ SouvenirFeed _moment(String id, String auteur, DateTime date) => SouvenirFeed(
   auteurPseudo: auteur,
   auteurId: 'id-$auteur',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
   emotion: Emotion.coupDeCoeur,
   restaurantId: 'r1',
@@ -108,11 +107,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Demander'));
+      await tester.tap(find.text('Demander leur avis'));
       await tester.pumpAndSettle();
     });
 
-    expect(find.text('2 proches y sont allés'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('2 proches y sont allés'),
+      ),
+      findsOneWidget,
+    );
     // Le plus fidèle est choisi d'avance.
     expect(find.text('Envoyer à Emma'), findsOneWidget);
     expect(

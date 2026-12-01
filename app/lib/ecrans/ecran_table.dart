@@ -488,21 +488,7 @@ class _EcranTableState extends State<EcranTable> {
   }
 
   String _dateLisible(DateTime date) {
-    const mois = [
-      'janv.',
-      'févr.',
-      'mars',
-      'avr.',
-      'mai',
-      'juin',
-      'juil.',
-      'août',
-      'sept.',
-      'oct.',
-      'nov.',
-      'déc.',
-    ];
-    return '${date.day} ${mois[date.month - 1]} ${date.year}';
+    return '${date.day} ${moisCourt(date.month)} ${date.year}';
   }
 }
 

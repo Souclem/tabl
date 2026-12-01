@@ -8,15 +8,12 @@ import '../image_reseau.dart';
 /// Une photo de la grille.
 class TuileMoment {
   const TuileMoment({
-    required this.cleHero,
     required this.photoUrl,
     required this.libelle,
     required this.onPresse,
     this.plusieursPhotos = false,
   });
 
-  /// Relie la tuile au moment agrandi : la photo vole de l'une à l'autre.
-  final Object cleHero;
   final String? photoUrl;
 
   /// "Forno Rosso, 16 octobre" — lu par les lecteurs d'écran.
@@ -175,11 +172,7 @@ class _Tuile extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Hero(
-                  tag: tuile.cleHero,
-                  createRectTween: volEnLigneDroite,
-                  child: _Photo(url: tuile.photoUrl),
-                ),
+                _Photo(url: tuile.photoUrl),
                 if (tuile.plusieursPhotos)
                   const Positioned(
                     top: 7,

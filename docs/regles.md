@@ -101,7 +101,10 @@ interdite aussi.
   (mon réseau, ce qui m'est adressé), puis appelle `peut_voir_souvenir`
   sur eux seuls : le planificateur la croit bon marché et l'appelait sur
   toute la table (3,6 s au lieu de 30 ms). Mesurer avec `explain analyze`
-  avant de pousser.
+  avant de pousser. Seule exception, voulue par le propriétaire
+  (2026-12-01) : `lieux_reseau_etendu` compte, sans rien en montrer, les
+  moments « Tout le monde » des comptes privés du réseau étendu ; tout
+  ce qu'elle montre (tête, note, photo) passe par `peut_voir_souvenir`.
 - **Seul un lieu ouvert au public a une position.** Chez moi, chez
   quelqu'un, ailleurs = lieu personnel (`restaurants.prive` + `genre`,
   contrainte `lieu_personnel_sans_adresse`). Jamais la position du
@@ -171,10 +174,12 @@ interdite aussi.
   Un texte prend un style de `TablCouleurs` (`c.corps`, `c.nom`,
   `c.saisie`…) ; une taille à la main seulement pour un émoji, le parcours
   de création (sa propre échelle, `policeCreation`), le ciel de la
-  Constellation ou la couverture du profil (hors charte, tout dans
-  `theme/couverture.dart`). Marges et espaces : `TablTokens`. Sur une photo, toujours la nuit
-  (`TablNuit`). Instrument Sans ; Playfair seulement pour « Tabl. » et le
-  mot d'un moment.
+  Constellation, la couverture du profil (hors charte, tout dans
+  `theme/couverture.dart`) ou le menu de la fiche d'un restaurant (tout
+  dans `theme/menu_fiche.dart`). Marges et espaces : `TablTokens`. Sur une photo, toujours la nuit
+  (`TablNuit`). Instrument Sans ; Playfair seulement pour le logo « Tabl. » de
+  l'accueil et le mot d'un moment entre « » (dans une publication du Fil,
+  le mot et « Tabl. » sont en Instrument Sans, comme la maquette).
 
 - **Messages et confirmations : `widgets/messages.dart`, seulement.**
   Un message furtif : `afficherMessage` (une action possible :
@@ -233,7 +238,8 @@ interdite aussi.
   déconnexion, tout part : les listes (service des souvenirs) et les
   photos (`ImageEnCache.toutEffacer`).
 - **Ce qui se vérifie en boucle reste léger** : la cloche demande
-  `aDesNouveautes()` (la dernière notification), jamais la liste entière.
+  `nombreDeNouveautes()` (les dix plus récentes, sans photos), jamais la
+  liste entière.
 
 ## Tests
 
