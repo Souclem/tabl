@@ -413,72 +413,27 @@ void main() {
       );
     });
 
-    testWidgets('trois brouillons : « Nouveau moment » attend qu\'on en '
-        'publie ou supprime un', (tester) async {
-      await brouillonsEnCours(tester, ['A', 'B', 'C']);
-      await demarrer(tester, attendu: find.text('Brouillons'));
+    testWidgets('trois brouillons et plus : « + » ouvre quand même la '
+        'caméra, aucun n\'est effacé', (tester) async {
+      await brouillonsEnCours(tester, ['A', 'B', 'C', 'D']);
+      await demarrer(tester);
 
-      expect(find.text(libelleLimiteBrouillons), findsOneWidget);
-      await tester.tap(find.text('Nouveau moment'));
-      await attendre(tester, tours: 6);
-      expect(find.byType(EcranCamera), findsNothing);
-
-      // Supprimer B (après confirmation) libère une place.
-      // Le plus récent d'abord : C, B, A.
-      await tester.tap(find.byTooltip('Supprimer ce brouillon').at(1));
-      await attendreAffichage(tester, find.text('Supprimer ce brouillon ?'));
-      expect(
-        find.text('Sa photo sera effacée de ce téléphone.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Supprimer'));
-      await attendreJusque(
-        tester,
-        () => find.text('B').evaluate().isEmpty,
-        attendu: 'B retiré de la liste',
-      );
-
-      expect(find.text(libelleLimiteBrouillons), findsNothing);
+      expect(find.byType(EcranCamera), findsOneWidget);
+      expect(_boutonBrouillons(4), findsOneWidget);
       final liste = await tester.runAsync(brouillons.lister);
-      expect([
-        for (final b in liste!) b.lieu!.nom,
-      ], unorderedEquals(['A', 'C']));
-
-      await tester.tap(find.text('Nouveau moment'));
-      await attendreAffichage(tester, find.byType(EcranCamera));
-      // Les deux autres restent à portée, sur la caméra.
-      expect(_boutonBrouillons(2), findsOneWidget);
+      expect(liste, hasLength(4));
     });
 
-    testWidgets('au-delà de trois brouillons, les plus anciens sont '
-        'effacés', (tester) async {
-      await brouillonsEnCours(tester, ['A', 'B', 'C', 'D', 'E']);
-      await demarrer(tester, attendu: find.text('Brouillons'));
-
-      expect(find.text('E'), findsOneWidget);
-      expect(find.text('D'), findsOneWidget);
-      expect(find.text('C'), findsOneWidget);
-      expect(find.text('B'), findsNothing);
-      expect(find.text('A'), findsNothing);
-      await attendre(tester);
-      final liste = await tester.runAsync(brouillons.lister);
-      expect([
-        for (final b in liste!) b.lieu!.nom,
-      ], unorderedEquals(['C', 'D', 'E']));
-    });
-
-    testWidgets('brouillons illisibles : pas de nouveau moment, un message', (
-      tester,
-    ) async {
+    testWidgets('brouillons illisibles : la caméra quand même', (tester) async {
       // Un dossier des brouillons qu'on ne peut pas lire : la liste échoue.
       final dossier = Directory('${racine.path}/brouillons')..createSync();
       Process.runSync('chmod', ['000', dossier.path]);
       addTearDown(() => Process.runSync('chmod', ['755', dossier.path]));
 
-      await demarrer(tester, attendu: find.text(messageErreurGenerique));
+      await demarrer(tester);
 
-      expect(find.byType(EcranCamera), findsNothing);
-      expect(termine, isTrue);
+      expect(find.byType(EcranCamera), findsOneWidget);
+      expect(termine, isFalse);
     });
 
     testWidgets('« Annuler » à la confirmation garde le brouillon', (

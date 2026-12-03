@@ -101,10 +101,17 @@ interdite aussi.
   (mon réseau, ce qui m'est adressé), puis appelle `peut_voir_souvenir`
   sur eux seuls : le planificateur la croit bon marché et l'appelait sur
   toute la table (3,6 s au lieu de 30 ms). Mesurer avec `explain analyze`
-  avant de pousser. Seule exception, voulue par le propriétaire
-  (2026-12-01) : `lieux_reseau_etendu` compte, sans rien en montrer, les
-  moments « Tout le monde » des comptes privés du réseau étendu ; tout
-  ce qu'elle montre (tête, note, photo) passe par `peut_voir_souvenir`.
+  avant de pousser. Deux exceptions, voulues par le propriétaire
+  (2026-12-01) : `lieux_reseau_etendu` et `classement_restaurant` comptent,
+  sans rien en montrer, les moments « Tout le monde » des comptes privés ;
+  tout ce qu'elles montrent (tête, note, photo, une ligne du classement)
+  ne concerne que moi, mes abonnements, ou passe par `peut_voir_souvenir`.
+  De même `decouverte_restaurant` (« Découvert par », 2026-12-02) : le
+  premier moment peut être celui d'un compte privé, montré sans nom ni
+  photo, avec l'année seule (le mois seulement quand je peux voir le
+  moment) ; jamais un « Seulement… » qui ne m'est pas adressé.
+  `restaurants_de_mes_abonnements` (les badges) ne compte, elle, que ce
+  que `peut_voir_souvenir` me laisse voir.
 - **Seul un lieu ouvert au public a une position.** Chez moi, chez
   quelqu'un, ailleurs = lieu personnel (`restaurants.prive` + `genre`,
   contrainte `lieu_personnel_sans_adresse`). Jamais la position du
@@ -175,8 +182,11 @@ interdite aussi.
   `c.saisie`…) ; une taille à la main seulement pour un émoji, le parcours
   de création (sa propre échelle, `policeCreation`), le ciel de la
   Constellation, la couverture du profil (hors charte, tout dans
-  `theme/couverture.dart`) ou le menu de la fiche d'un restaurant (tout
-  dans `theme/menu_fiche.dart`). Marges et espaces : `TablTokens`. Sur une photo, toujours la nuit
+  `theme/couverture.dart`), la fiche d'un restaurant (son menu, son
+  classement et son formulaire, tout dans `theme/menu_fiche.dart`), les encarts du Fil (style de leur
+  maquette, tout dans `theme/encarts_fil.dart`), un restaurant sur
+  la carte (le sien, tout dans `theme/apercu_carte.dart`) ou la barre de
+  navigation (la sienne, tout dans `theme/barre.dart`). Marges et espaces : `TablTokens`. Sur une photo, toujours la nuit
   (`TablNuit`). Instrument Sans ; Playfair seulement pour le logo « Tabl. » de
   l'accueil et le mot d'un moment entre « » (dans une publication du Fil,
   le mot et « Tabl. » sont en Instrument Sans, comme la maquette).
@@ -207,6 +217,12 @@ interdite aussi.
 - **Toute UI de visibilité passe par la feuille « Qui peut voir ? ».**
 - **Mapbox** : une couleur dans une expression = chaîne `rgba(…)`, jamais un
   entier ARGB.
+- **Premiers pas** : une bulle, son ordre, ses conditions et son texte
+  vivent dans `services/onboarding/premiers_pas.dart`, jamais dans un
+  écran. Un élément montré est enveloppé de `TablCible`, avec le nom de
+  cible de l'étape ; le déplacer ou le retirer demande de revoir l'étape
+  (sans sa cible, une bulle passe sans rien dire). Vérifié par
+  `test/architecture/cibles_premiers_pas_test.dart`.
 - **Explorer** : ne jamais envelopper l'écran de façon conditionnelle (ça
   recrée la carte Mapbox) ; une page posée par-dessus la carte est
   `opaque: false`. Ce qu'il montre et comment il réagit (lieux, zone,

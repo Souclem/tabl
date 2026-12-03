@@ -7,6 +7,7 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'creation_moment.dart';
+import 'premiers_pas.dart';
 
 /// La caméra de la création d'un moment : plein écran, toujours sombre
 /// (quelle que soit l'apparence de l'app). Elle travaille sur un seul
@@ -135,7 +136,17 @@ class _PhotoEnAttente {
 }
 
 class _EcranCameraState extends State<EcranCamera>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, PremiersPasDeLEcran<EcranCamera> {
+  @override
+  EcranGuide get ecranGuide => EcranGuide.camera;
+
+  /// Les bulles attendent la caméra prête (après la question d'iOS).
+  @override
+  SituationGuide? get situationGuide =>
+      widget.camera.etat.value == EtatCamera.prete
+      ? const SituationGuide()
+      : null;
+
   late final SessionCamera _session = SessionCamera(
     widget.brouillons,
     actif: widget.brouillon,
@@ -161,12 +172,14 @@ class _EcranCameraState extends State<EcranCamera>
   void initState() {
     super.initState();
     _brouillonSignale = widget.brouillon?.id;
+    widget.camera.etat.addListener(essayerPremiersPas);
     unawaited(widget.camera.demarrer());
     unawaited(_session.actualiserPosition());
   }
 
   @override
   void dispose() {
+    widget.camera.etat.removeListener(essayerPremiersPas);
     _delaiCompteur?.cancel();
     _eclair.dispose();
     unawaited(widget.camera.fermer());
@@ -212,6 +225,9 @@ class _EcranCameraState extends State<EcranCamera>
     if (actif == null || actif.id == _brouillonSignale) return;
     _brouillonSignale = actif.id;
     widget.surBrouillon?.call(actif);
+    // La première photo d'un moment : la suite (le rail, qui peut voir,
+    // publier).
+    premiersPasApres(DeclencheurGuide.photo);
   }
 
   void _volTermine(_PhotoEnAttente attente) {
@@ -545,65 +561,70 @@ class _EcranCameraState extends State<EcranCamera>
                     right: 0,
                     bottom: centreBas - 48,
                     height: 96,
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          left: total == 0 ? 18 : 20,
-                          top: 0,
-                          bottom: 0,
-                          child: Center(
-                            child: total == 0
-                                ? BoutonImporterCamera(
-                                    libelle: 'Importer',
-                                    onPresse: () =>
-                                        _importer(nombreMaxPhotosSouvenir),
-                                  )
-                                : PilePhotosCamera(
-                                    vignettes: vignettes,
-                                    nombre: vignettes.length,
-                                    libelle:
-                                        'Voir les ${vignettes.length} photos de ce moment',
-                                    onTap: actif == null
-                                        ? null
-                                        : _ouvrirEventail,
-                                  ),
-                          ),
-                        ),
-                        Center(
-                          child: ValueListenableBuilder<EtatCamera>(
-                            valueListenable: widget.camera.etat,
-                            builder: (context, etat, _) => DeclencheurCamera(
-                              nombrePhotos: vignettes.length,
-                              actif: etat == EtatCamera.prete,
-                              onDeclencher: _declencher,
+                    child: TablCible(
+                      id: 'camera-bas',
+                      rayon: 40,
+                      marge: 4,
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: total == 0 ? 18 : 20,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(
+                              child: total == 0
+                                  ? BoutonImporterCamera(
+                                      libelle: 'Importer',
+                                      onPresse: () =>
+                                          _importer(nombreMaxPhotosSouvenir),
+                                    )
+                                  : PilePhotosCamera(
+                                      vignettes: vignettes,
+                                      nombre: vignettes.length,
+                                      libelle:
+                                          'Voir les ${vignettes.length} photos de ce moment',
+                                      onTap: actif == null
+                                          ? null
+                                          : _ouvrirEventail,
+                                    ),
                             ),
                           ),
-                        ),
-                        Positioned(
-                          right: 16,
-                          top: 0,
-                          bottom: 0,
-                          child: Center(
-                            // Jamais sur le déclencheur, même avec un mot
-                            // plus long que « Publier » ou un grand texte.
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: math.max(
-                                  0,
-                                  taille.width / 2 -
-                                      DeclencheurCamera.taille / 2 -
-                                      16 -
-                                      4,
+                          Center(
+                            child: ValueListenableBuilder<EtatCamera>(
+                              valueListenable: widget.camera.etat,
+                              builder: (context, etat, _) => DeclencheurCamera(
+                                nombrePhotos: vignettes.length,
+                                actif: etat == EtatCamera.prete,
+                                onDeclencher: _declencher,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            right: 16,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(
+                              // Jamais sur le déclencheur, même avec un mot
+                              // plus long que « Publier » ou un grand texte.
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: math.max(
+                                    0,
+                                    taille.width / 2 -
+                                        DeclencheurCamera.taille / 2 -
+                                        16 -
+                                        4,
+                                  ),
+                                ),
+                                child: widget.pieces.boutonPrincipal(
+                                  total,
+                                  _session.terminer,
                                 ),
                               ),
-                              child: widget.pieces.boutonPrincipal(
-                                total,
-                                _session.terminer,
-                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   for (final e in _enAttente)

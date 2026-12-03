@@ -21,19 +21,25 @@ class _TablApparitionState extends State<TablApparition>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controleur = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 650),
+    duration: widget.retard + const Duration(milliseconds: 650),
   );
   late final Animation<double> _courbe = CurvedAnimation(
     parent: _controleur,
-    curve: Curves.easeOutCubic,
+    curve: Interval(
+      widget.retard.inMicroseconds / _controleur.duration!.inMicroseconds,
+      1,
+      curve: Curves.easeOutCubic,
+    ),
   );
 
   @override
-  void initState() {
-    super.initState();
-    Future.delayed(widget.retard, () {
-      if (mounted) _controleur.forward();
-    });
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controleur.value = 1;
+    } else if (_controleur.isDismissed) {
+      _controleur.forward();
+    }
   }
 
   @override

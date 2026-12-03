@@ -11,6 +11,7 @@ import 'ecran_creer_instant.dart';
 import 'ecran_notifications.dart';
 import 'ecran_viewer_instants.dart';
 import 'gestion_suggestions.dart';
+import 'premiers_pas.dart';
 
 /// Onglet Feed : les souvenirs des gens qu'on suit (et les siens), du
 /// plus récent au plus ancien, avec réaction, commentaires et wishlist.
@@ -32,6 +33,8 @@ class EcranFeed extends StatefulWidget {
     this.memoireEncarts,
     this.onMaCarte,
     this.onMonProfil,
+    this.onRepasDAvant,
+    this.idMoi,
     super.key,
   });
 
@@ -70,6 +73,14 @@ class EcranFeed extends StatefulWidget {
   /// L'onglet Profil : sa tête touchée sur sa propre publication.
   final VoidCallback? onMonProfil;
 
+  /// « Ajouter mes repas d'avant », dans le Fil vide de qui n'a encore
+  /// aucun souvenir ; `null` : seulement « Trouver des personnes ».
+  final VoidCallback? onRepasDAvant;
+
+  /// Mon compte : l'encart « À tester » lit mes repas pour ne proposer
+  /// que des restaurants où je ne suis jamais allé. `null` : il se tait.
+  final String? idMoi;
+
   @override
   State<EcranFeed> createState() => _EcranFeedState();
 }
@@ -78,7 +89,20 @@ class _EcranFeedState extends State<EcranFeed>
     with
         ActionsPublications<EcranFeed>,
         GestionSuggestions<EcranFeed>,
+        PremiersPasDeLEcran<EcranFeed>,
         WidgetsBindingObserver {
+  @override
+  EcranGuide get ecranGuide => EcranGuide.fil;
+
+  @override
+  SituationGuide? get situationGuide => switch (souvenirs) {
+    null => null,
+    final liste => SituationGuide(
+      publicationsDuFil: liste.length,
+      publicationsDesAutres: liste.where((s) => !s.estAMoi).length,
+    ),
+  };
+
   @override
   SouvenirService get souvenirService => widget.souvenirService;
 
@@ -107,6 +131,30 @@ class _EcranFeedState extends State<EcranFeed>
         mounted) {
       // Les Instants se relisent pour la liste fraîche.
       setState(() => _signauxCharges = false);
+    }
+    unawaited(_lireVisitesEncarts());
+    await _lireMesSouvenirs();
+    essayerPremiersPas();
+  }
+
+  @override
+  void quandDevant() => unawaited(_lireMesSouvenirs());
+
+  /// A-t-on déjà des repas d'avant ? Lu dans ce que le profil a gardé
+  /// (rien de plus à demander à la base) ; inconnu : non.
+  bool _aDesSouvenirs = false;
+
+  Future<void> _lireMesSouvenirs() async {
+    final moi = widget.idMoi;
+    if (moi == null || widget.onRepasDAvant == null) return;
+    try {
+      final miens = await widget.souvenirService.dejaVu(VueMoments.de(moi));
+      final aDesSouvenirs = miens?.any((m) => m.estSouvenir) ?? false;
+      if (mounted && aDesSouvenirs != _aDesSouvenirs) {
+        setState(() => _aDesSouvenirs = aDesSouvenirs);
+      }
+    } catch (e) {
+      debugPrint('EcranFeed: mes souvenirs : $e');
     }
   }
 
@@ -168,6 +216,11 @@ class _EcranFeedState extends State<EcranFeed>
   /// Combien de nouvelles notifications : le nombre sur la cloche.
   int _nouveautes = 0;
 
+  /// Le point sur le bouton d'ajout d'abonnements : des demandes
+  /// attendent (même source que le badge du Profil).
+  late final Future<int> _futurDemandes = widget.abonnementService
+      .nombreDemandesEnAttente();
+
   /// La cloche se revérifie chaque minute tant que l'app est ouverte,
   /// et dès qu'on y revient.
   Timer? _veilleNotifications;
@@ -195,40 +248,124 @@ class _EcranFeedState extends State<EcranFeed>
     unawaited(_memoireEncarts.fermer(encart.id));
   }
 
-  VoidCallback? _actionEncart(EncartFeed encart) {
-    final souvenir = encart.souvenir;
-    return switch (encart.action) {
-      ActionEncart.trouverDesPersonnes => _allerVersAbonnes,
-      ActionEncart.maCarte => widget.onMaCarte,
-      ActionEncart.profil when souvenir != null => () => ouvrirProfil(souvenir),
-      ActionEncart.restaurant when souvenir != null => () => ouvrirRestaurant(
-        souvenir,
-      ),
-      _ => null,
-    };
+  VoidCallback? _actionAstuce(ActionEncart? action) => switch (action) {
+    ActionEncart.trouverDesPersonnes => _allerVersAbonnes,
+    ActionEncart.maCarte => widget.onMaCarte,
+    _ => null,
+  };
+
+  /// Les repas lus en plus du Feed pour deux statistiques (« Nouvelle
+  /// ville », « À tester ») ; mes repas, une fois pour toutes.
+  VisitesEncarts _visitesEncarts = (mesVisites: null, visitesDe: const {});
+
+  Future<void> _lireVisitesEncarts() async {
+    final liste = souvenirs;
+    if (liste == null) return;
+    final visites = await lireVisitesEncarts(
+      widget.souvenirService,
+      moi: widget.idMoi,
+      souvenirs: liste,
+      maintenant: DateTime.now(),
+      deja: _visitesEncarts,
+    );
+    if (mounted) setState(() => _visitesEncarts = visites);
   }
 
   Widget _encart(EncartFeed encart, Widget? carteSuggestions) {
-    if (encart.genre == GenreEncart.suggestions) {
-      return Padding(
+    void fermer() => _fermerEncart(encart);
+    return switch (encart.forme) {
+      null => Padding(
         padding: const EdgeInsets.symmetric(vertical: TablTokens.espaceL),
         child: carteSuggestions,
-      );
-    }
-    final action = _actionEncart(encart);
-    return TablEncartFeed(
-      emoji: encart.emoji,
-      personnes: [
-        for (final p in encart.personnes)
-          BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),
-      ],
-      titre: encart.titre,
-      texte: encart.texte,
-      libelleAction: action == null ? null : encart.libelleAction,
-      onAction: action,
-      onFermer: () => _fermerEncart(encart),
-    );
+      ),
+      EncartPodium(
+        :final etiquette,
+        :final coin,
+        :final titre,
+        :final marches,
+      ) =>
+        TablEncartPodium(
+          etiquette: etiquette,
+          coin: coin,
+          titre: titre,
+          marches: [
+            for (final m in marches)
+              MarchePodium(
+                nom: m.souvenir.restaurantNom,
+                detail: m.detail,
+                onTap: () => ouvrirRestaurant(m.souvenir),
+              ),
+          ],
+          onFermer: fermer,
+        ),
+      final EncartVille v => TablEncartVille(
+        pseudo: v.souvenir.auteurPseudo,
+        photoPersonne: v.souvenir.auteurPhotoUrl,
+        etiquette: v.etiquette,
+        coin: v.coin,
+        numero: v.numero,
+        ville: v.ville,
+        legende: v.legende,
+        photoLieu: v.souvenir.photoUrl,
+        nomLieu: v.souvenir.restaurantNom,
+        detailLieu: v.detailLieu,
+        libelleAction: 'Voir',
+        onAction: () => ouvrirRestaurant(v.souvenir),
+        onFermer: fermer,
+      ),
+      final EncartListe l => TablEncartListe(
+        etiquette: l.etiquette,
+        coin: l.coin,
+        titre: l.titre,
+        titreAccent: l.titreAccent,
+        texte: l.texte,
+        lignes: [
+          for (final ligne in l.lignes)
+            LigneEncartListe(
+              photoUrl: ligne.souvenir.photoUrl,
+              nom: ligne.souvenir.restaurantNom,
+              detail: ligne.detail,
+              emoji: ligne.emoji,
+              enregistre: _momentAJour(ligne.souvenir).estEnvie,
+              onTap: () => ouvrirRestaurant(ligne.souvenir),
+              onEnregistrer: () => basculerEnvie(_momentAJour(ligne.souvenir)),
+            ),
+        ],
+        onFermer: fermer,
+      ),
+      final EncartChiffre c => TablEncartChiffre(
+        pseudo: c.souvenir.auteurPseudo,
+        photoPersonne: c.souvenir.auteurPhotoUrl,
+        etiquette: c.etiquette,
+        coin: c.coin,
+        chiffre: c.chiffre,
+        exposant: c.exposant,
+        mots: c.mots,
+        photo: c.souvenir.photoUrl,
+        texte: c.texte,
+        libelleAction: c.libelleAction,
+        onAction: switch (c.action) {
+          ActionEncart.profil => () => ouvrirProfil(c.souvenir),
+          _ => () => ouvrirRestaurant(c.souvenir),
+        },
+        onFermer: fermer,
+      ),
+      final EncartAstuce a => TablEncartAstuce(
+        etiquette: 'Astuce',
+        emoji: a.emoji,
+        titre: a.titre,
+        texte: a.texte,
+        libelleAction: a.libelleAction,
+        onAction: _actionAstuce(a.action),
+        onFermer: fermer,
+      ),
+    };
   }
+
+  /// Le moment tel qu'il est maintenant dans la liste (une envie a pu
+  /// changer depuis le calcul de l'encart).
+  SouvenirFeed _momentAJour(SouvenirFeed s) =>
+      souvenirs?.firstWhere((m) => m.id == s.id, orElse: () => s) ?? s;
 
   @override
   void dispose() {
@@ -446,6 +583,7 @@ class _EcranFeedState extends State<EcranFeed>
       maintenant: DateTime.now(),
       fermes: _encartsFermes,
       avecSuggestions: carte != null,
+      visites: _visitesEncarts,
     );
     final places = placesEncarts(souvenirs.length, encarts.length);
     // Ce que montre la liste, dans l'ordre : chaque encart avant la
@@ -514,6 +652,8 @@ class _EcranFeedState extends State<EcranFeed>
     return TablEcranVerre(
       barre: _BarreSuperieure(
         nouveautes: libelleNouveautes(_nouveautes),
+        futurDemandes: _futurDemandes,
+        onAjouterAmis: _allerVersAbonnes,
         onNotifications: _ouvrirNotifications,
       ),
       corps: Builder(
@@ -541,6 +681,7 @@ class _EcranFeedState extends State<EcranFeed>
               padding: EdgeInsets.only(top: TablEcranVerre.haut(context)),
               child: _EtatVide(
                 onAjouterAmis: _allerVersAbonnes,
+                onRepasDAvant: _aDesSouvenirs ? null : widget.onRepasDAvant,
                 suggestions: carteSuggestions,
               ),
             );
@@ -568,15 +709,20 @@ class _EcranFeedState extends State<EcranFeed>
   }
 }
 
-/// Le haut du Fil : « Tabl. », et la cloche avec le nombre de nouvelles.
+/// Le haut du Fil : « Tabl. », le bouton d'ajout d'abonnements (un point
+/// quand des demandes attendent) et la cloche avec le nombre de nouvelles.
 class _BarreSuperieure extends StatelessWidget {
   const _BarreSuperieure({
     required this.nouveautes,
+    required this.futurDemandes,
+    required this.onAjouterAmis,
     required this.onNotifications,
   });
 
   /// « 4 », « 9+ » ; `null` : rien de neuf.
   final String? nouveautes;
+  final Future<int> futurDemandes;
+  final VoidCallback onAjouterAmis;
   final VoidCallback onNotifications;
 
   @override
@@ -592,6 +738,16 @@ class _BarreSuperieure extends StatelessWidget {
               child: Text('Tabl.', style: c.marque),
             ),
           ),
+          FutureBuilder<int>(
+            future: futurDemandes,
+            builder: (context, demandes) => TablBoutonVerre(
+              icone: Icons.person_add_alt_1_outlined,
+              libelle: 'Ajouter des abonnements',
+              pastille: (demandes.data ?? 0) > 0,
+              onPresse: onAjouterAmis,
+            ),
+          ),
+          const SizedBox(width: TablTokens.espaceS),
           TablBoutonVerre(
             icone: Icons.notifications_none_rounded,
             libelle: 'Notifications',
@@ -607,23 +763,49 @@ class _BarreSuperieure extends StatelessWidget {
 /// Un Feed vide : les débuts (« Bientôt ici, des… brunchs »), et des
 /// personnes à suivre quand on en a à proposer.
 class _EtatVide extends StatelessWidget {
-  const _EtatVide({required this.onAjouterAmis, this.suggestions});
+  const _EtatVide({
+    required this.onAjouterAmis,
+    this.onRepasDAvant,
+    this.suggestions,
+  });
 
   final VoidCallback onAjouterAmis;
+
+  /// Ses repas d'avant d'abord, tant qu'il n'y en a aucun ; « Trouver des
+  /// personnes » passe alors en lien dessous.
+  final VoidCallback? onRepasDAvant;
 
   /// Des gens à suivre, sous l'invitation ; `null` : personne à proposer.
   final Widget? suggestions;
 
   @override
   Widget build(BuildContext context) {
+    final repas = onRepasDAvant;
+    final suggestions = this.suggestions;
     return TablDebuts(
       debut: 'Bientôt ici, des',
       mots: const ['dîners', 'brunchs', 'cafés', 'apéros', 'bonnes adresses'],
       texte: 'Les moments des personnes que vous suivez arriveront ici.',
-      libelleAction: 'Trouver des personnes',
-      onAction: onAjouterAmis,
+      libelleAction: repas == null
+          ? 'Trouver des personnes'
+          : 'Ajouter mes repas d’avant',
+      onAction: repas ?? onAjouterAmis,
       bulle: invitationRepas(DateTime.now()),
-      enDessous: suggestions,
+      cibleCartes: 'fil-contenu',
+      enDessous: repas == null
+          ? suggestions
+          : Column(
+              children: [
+                TablBoutonTexte(
+                  libelle: 'Trouver des personnes',
+                  onPresse: onAjouterAmis,
+                ),
+                if (suggestions != null) ...[
+                  const SizedBox(height: TablTokens.espaceS),
+                  suggestions,
+                ],
+              ],
+            ),
     );
   }
 }

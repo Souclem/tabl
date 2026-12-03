@@ -272,7 +272,7 @@ void main() {
               sousTitre: 'Châtelain · Japonais',
               choixReactions: _choix,
               emojisReactions: const ['😋', '😍', '🔥'],
-              compteJaime: '12',
+              resumeReactions: '12',
               maReaction: maReaction,
               onReagir: onReagir,
               onCommenter: () {},
@@ -284,8 +284,8 @@ void main() {
       ),
     );
 
-    testWidgets('les émojis les plus donnés et leur nombre ; le « + » ouvre '
-        'le choix', (tester) async {
+    testWidgets('les émojis les plus donnés et leur nombre ; le bouton '
+        'ouvre le choix', (tester) async {
       final touches = <String>[];
       await tester.pumpWidget(publication(onReagir: touches.add));
       expect(find.text('12'), findsOneWidget);
@@ -420,8 +420,8 @@ void main() {
     expect(ouvertes, 1);
   });
 
-  testWidgets('les nombres de j\'aime et de commentaires suivent leurs '
-      'icônes ; sans nombre, l\'icône seule', (tester) async {
+  testWidgets('les réactions dans leur ligne, les commentaires après la '
+      'bulle ; sans rien, les icônes seules', (tester) async {
     var commentaires = 0;
     Widget publication({String? jaime, String? commentes}) => MaterialApp(
       home: Scaffold(
@@ -434,7 +434,7 @@ void main() {
             restaurantNom: 'Le Comptoir',
             sousTitre: 'Paris',
             choixReactions: _choix,
-            compteJaime: jaime,
+            resumeReactions: jaime,
             compteCommentaires: commentes,
             onReagir: (_) {},
             onCommenter: () => commentaires++,
@@ -454,9 +454,10 @@ void main() {
     await tester.ensureVisible(find.text('6'));
     await tester.tap(find.text('6'));
     expect(commentaires, 1);
+    // Comme Facebook : les réactions dans leur ligne, au-dessus des gestes.
     expect(
-      tester.getCenter(find.text('12')).dx,
-      lessThan(tester.getCenter(find.text('6')).dx),
+      tester.getCenter(find.text('12')).dy,
+      lessThan(tester.getCenter(find.text('6')).dy),
     );
 
     await tester.pumpWidget(publication());
@@ -493,5 +494,57 @@ void main() {
     expect(find.text('Onze petites assiettes.'), findsOneWidget);
     expect(find.textContaining('martin  '), findsNothing);
     expect(find.textContaining('«'), findsNothing);
+  });
+
+  testWidgets('le bouton : l\'icône « réagir », puis mon émoji seul, '
+      'jamais mêlé à ceux des autres', (tester) async {
+    Widget bouton(String? mien) => MaterialApp(
+      theme: TablTheme.charte(),
+      home: Scaffold(
+        body: Center(
+          child: TablReactionsPublication(
+            maReaction: mien,
+            choix: const ['😋', '😍', '🔥'],
+            onChoisir: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(bouton(null));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.add_reaction_outlined), findsOneWidget);
+    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
+
+    await tester.pumpWidget(bouton('🔥'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.add_reaction_outlined), findsNothing);
+    expect(find.text('🔥'), findsOneWidget);
+    expect(find.text('😍'), findsNothing);
+    expect(find.bySemanticsLabel('Votre réaction : 🔥'), findsOneWidget);
+  });
+
+  testWidgets('la ligne des réactions : les plus donnés, puis « Vous et 4 '
+      'autres »', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TablTheme.charte(),
+        home: const Scaffold(
+          body: Center(
+            child: TablResumeReactions(
+              emojis: ['🔥', '😍', '😂'],
+              texte: 'Vous et 4 autres',
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final e in ['🔥', '😍', '😂', 'Vous et 4 autres']) {
+      expect(find.text(e), findsOneWidget);
+    }
+    // Le plus donné à gauche.
+    expect(
+      tester.getCenter(find.text('🔥')).dx,
+      lessThan(tester.getCenter(find.text('😍')).dx),
+    );
   });
 }

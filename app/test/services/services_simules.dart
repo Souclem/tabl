@@ -71,6 +71,10 @@ class SouvenirServiceSimule implements SouvenirService {
       const [];
 
   @override
+  Future<List<SouvenirFeed>> visitesDuRestaurant(String restaurantId) async =>
+      const [];
+
+  @override
   Future<List<SouvenirFeed>> souvenirsDuReseauEtendu(
     String restaurantId,
   ) async => const [];
@@ -264,6 +268,34 @@ class PositionServiceSimule implements PositionService {
 
   @override
   Future<Coordonnees?> positionActuelle() async => null;
+}
+
+/// La fiche d'un restaurant, sans infos ni classement.
+class FicheRestaurantServiceSimule implements FicheRestaurantService {
+  const FicheRestaurantServiceSimule();
+
+  @override
+  Future<ComptesInfos> infos(String restaurantId) async => const ComptesInfos();
+  @override
+  Future<ReponseInfos?> maReponse(String restaurantId) async => null;
+  @override
+  Future<void> repondre(String restaurantId, ReponseInfos reponse) async {}
+  @override
+  Future<List<PlaceRestaurant>> classement(String restaurantId) async =>
+      const [];
+  @override
+  Future<Decouverte?> decouverte(String restaurantId) async => null;
+
+  @override
+  Future<List<ChiffresRestaurant>> restaurantsDeMesAbonnements() async =>
+      const [];
+
+  @override
+  Future<void> proposer(
+    String restaurantId, {
+    required List<String> a,
+    required QuandProposition quand,
+  }) async {}
 }
 
 /// Aucune liste ; créer rend la liste telle quelle, à moi.
@@ -581,6 +613,21 @@ class EnvoiPublicationsSimule implements EnvoiPublications {
       _aRedefinir('garderEnBrouillon');
 }
 
+/// Les premiers pas vus, gardés en mémoire le temps d'un test.
+class MemoirePremiersPasSimulee implements MemoirePremiersPas {
+  MemoirePremiersPasSimulee([Map<String, Set<String>>? deja])
+    : parCompte = {...?deja};
+
+  final Map<String, Set<String>> parCompte;
+
+  @override
+  Future<Set<String>> vus(String compteId) async => {...?parCompte[compteId]};
+
+  @override
+  Future<void> retenir(String compteId, Set<String> vus) async =>
+      parCompte[compteId] = {...vus};
+}
+
 /// Tous les services de l'app pour un test ([ServicesTabl]), à poser
 /// avec `FournisseurServices`. Souvenirs, abonnements, Instants,
 /// notifications, position et version sont simulés et vides ; les autres, un test
@@ -596,6 +643,7 @@ class ServicesSimules implements ServicesTabl {
     this.instants = const InstantServiceSimule(),
     this.notifications = const NotificationServiceSimule(),
     this.listes = const ListeServiceSimule(),
+    this.ficheRestaurant = const FicheRestaurantServiceSimule(),
     this.notificationsSysteme,
     RechercheLieuService? rechercheLieu,
     this.position = const PositionServiceSimule(),
@@ -603,7 +651,9 @@ class ServicesSimules implements ServicesTabl {
     this.version = const VersionAppServiceSimule(),
     EnvoiPublications? envois,
     this._camera,
+    PremiersPas? premiersPas,
   }) : auth = auth ?? _AuthNonFourni(),
+       premiersPas = premiersPas ?? PremiersPas.eteint(),
        tables = tables ?? _TablesNonFournies(),
        carte = carte ?? _CarteNonFournie(),
        avis = avis ?? _AvisNonFourni(),
@@ -630,6 +680,8 @@ class ServicesSimules implements ServicesTabl {
   @override
   final ListeService listes;
   @override
+  final FicheRestaurantService ficheRestaurant;
+  @override
   final NotificationsSysteme? notificationsSysteme;
   @override
   final RechercheLieuService rechercheLieu;
@@ -641,6 +693,11 @@ class ServicesSimules implements ServicesTabl {
   final VersionAppService version;
   @override
   final EnvoiPublications envois;
+
+  /// Éteints par défaut : un test d'écran ne voit pas de bulles, sauf
+  /// s'il en donne ([MemoirePremiersPasSimulee]).
+  @override
+  final PremiersPas premiersPas;
 
   final CameraService Function()? _camera;
 

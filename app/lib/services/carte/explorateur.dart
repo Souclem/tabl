@@ -33,6 +33,7 @@ class Explorateur extends ChangeNotifier {
   Explorateur({
     required this._carte,
     this._filtres = const FiltresCarte(),
+    this._cran = CranListe.entrouverte,
     this.delaiFermeture = const Duration(milliseconds: 80),
   });
 
@@ -45,7 +46,7 @@ class Explorateur extends ChangeNotifier {
   ModeExplorer _mode = ModeExplorer.cercle;
   FiltresCarte _filtres;
   TriCercle _tri = TriCercle.recents;
-  CranListe _cran = CranListe.entrouverte;
+  CranListe _cran;
 
   /// La Belgique tant que la carte n'a pas dit ce qu'elle montre.
   ZoneCarte _zone = const ZoneCarte(
@@ -248,17 +249,58 @@ class Explorateur extends ChangeNotifier {
   /// Recharge les lieux du mode avec les filtres actuels. Rend `false` si
   /// la base a refusé (l'écran le dit) ; une réponse arrivée après une
   /// demande plus récente est ignorée.
-  Future<bool> charger() async {
+  Future<bool> charger() => _chargerAvec(() async {
+    final mode = _mode;
+    return (
+      mode,
+      await _carte.lieuxReseau(ZoneCarte.monde, _filtres, mode: mode),
+    );
+  });
+
+  /// L'Explorer s'ouvre (ou la Constellation se referme) sur les
+  /// abonnements. S'ils n'ont encore rien à montrer mais qu'on a ses
+  /// propres adresses : « Mes adresses », plutôt qu'une carte floutée
+  /// (toucher « Abonnements » les montre quand même). Même retour que
+  /// [charger].
+  Future<bool> ouvrirSurLesAbonnements() {
+    if (_mode != ModeExplorer.cercle) {
+      _mode = ModeExplorer.cercle;
+      _selection = null;
+      _lieux = const [];
+      // Pas encore lus : ni « débuts », ni « rien ici » en attendant.
+      _chargeUneFois = false;
+    }
+    if (_filtres.nombreActifs > 0) return charger();
+    return _chargerAvec(() async {
+      final cercle = await _carte.lieuxReseau(
+        ZoneCarte.monde,
+        _filtres,
+        mode: ModeExplorer.cercle,
+      );
+      if (cercle.isNotEmpty) return (ModeExplorer.cercle, cercle);
+      final miens = await _carte.lieuxReseau(
+        ZoneCarte.monde,
+        _filtres,
+        mode: ModeExplorer.mesAdresses,
+      );
+      return miens.isEmpty
+          ? (ModeExplorer.cercle, cercle)
+          : (ModeExplorer.mesAdresses, miens);
+    });
+  }
+
+  /// Lit les lieux (et le mode où les montrer) ; une réponse arrivée
+  /// après une demande plus récente est ignorée.
+  Future<bool> _chargerAvec(
+    Future<(ModeExplorer, List<LieuCarte>)> Function() lire,
+  ) async {
     final numero = ++_demande;
     _chargement = true;
     _notifier();
     try {
-      final lieux = await _carte.lieuxReseau(
-        ZoneCarte.monde,
-        _filtres,
-        mode: _mode,
-      );
+      final (mode, lieux) = await lire();
       if (_ferme || numero != _demande) return true;
+      _mode = mode;
       _lieux = lieux;
       _chargeUneFois = true;
       _enErreur = false;

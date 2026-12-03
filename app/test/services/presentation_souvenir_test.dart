@@ -215,4 +215,32 @@ void main() {
     expect(compteLisible(1240), '1,2 k');
     expect(compteLisible(12500), '12,5 k');
   });
+
+  test('la ligne des réactions, comme Facebook : « Vous et 2 autres », '
+      'sinon combien', () {
+    SouvenirFeed reactions(int nombre, {String? mien}) => SouvenirFeed(
+      id: 's',
+      photoUrl: null,
+      legende: null,
+      restaurantNom: 'Bibo',
+      ville: 'Liège',
+      moment: 'soir',
+      dateVisite: DateTime(2026, 11, 2),
+      auteurPseudo: 'emma',
+      nombreReactions: nombre,
+      maReaction: mien,
+      nombreCommentaires: 0,
+    );
+    expect(resumeReactions(reactions(0)), isNull);
+    expect(resumeReactions(reactions(12)), '12');
+    expect(resumeReactions(reactions(1, mien: '🔥')), 'Vous');
+    expect(resumeReactions(reactions(2, mien: '🔥')), 'Vous et 1 autre');
+    expect(resumeReactions(reactions(3, mien: '🔥')), 'Vous et 2 autres');
+    expect(
+      resumeReactions(reactions(1241, mien: '🔥')),
+      'Vous et 1,2 k autres',
+    );
+    // Mon geste arrivé avant le nombre : moi, au moins.
+    expect(resumeReactions(reactions(0, mien: '🔥')), 'Vous');
+  });
 }

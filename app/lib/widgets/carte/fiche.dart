@@ -7,15 +7,18 @@ import 'package:flutter/material.dart';
 import '../../theme/menu_fiche.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
-import '../boutons.dart';
 import '../bulles_personnes.dart';
 import '../image_reseau.dart';
 import '../indicateur_page.dart';
+import '../nombre_qui_monte.dart';
 import '../note_publication.dart';
+import 'fiche_infos.dart';
+import 'badge_fiche.dart';
 
-// La fiche d'un restaurant (artefact « Fiche Resto v36 ») : le menu (le
-// nom, toutes les notes), les publications, les habitués, les infos et
-// la barre du bas. Chaque composant reçoit ses textes prêts à afficher ;
+// La fiche d'un restaurant (artefacts « Fiche Resto v36 », puis « 39a ») :
+// le menu (le nom, toutes les notes), les publications et la barre du bas ;
+// le reste est dans `fiche_infos.dart`, `fiche_classement.dart` et
+// `fiche_formulaire.dart`. Chaque composant reçoit ses textes prêts à afficher ;
 // les calculs sont dans `services/carte/fiche_restaurant.dart`, dont les
 // types ont la même forme que ceux-ci.
 
@@ -36,57 +39,58 @@ typedef PlatNote = ({
 typedef VisiteMenu = ({
   String pseudo,
   String? photoUrl,
-  String note,
+  String? note,
   String quand,
-  bool derniere,
-});
-
-/// Une ligne du classement des habitués.
-typedef RangHabitue = ({
-  String? id,
-  String rang,
-  String pseudo,
-  String? photoUrl,
-  String detail,
-  int fois,
-  bool moi,
-  bool premier,
 });
 
 /// Une publication, en carte : sa photo, sa note, son auteur et le mois.
 typedef CartePublication = ({
   Object cleHero,
   String? photoUrl,
-  String note,
+  String? note,
   String pseudo,
   String? photoAuteur,
   String quand,
 });
 
-/// Ce qui est posé dans le panneau des notes : du papier la journée, un
-/// voile d'ivoire la nuit.
-Color _panneau(TablCouleurs c) => c.estSombre ? c.bordFin : c.fond;
-
 /// Ce qui est posé sur le panneau (une carte, une note).
 Color _surPanneau(TablCouleurs c) => c.estSombre ? c.bordFin : c.plein;
 
 /// Le menu : un carton à double filet, la cuisine et la ville en petites
-/// capitales, le nom en serif, un losange, puis le panneau des notes.
+/// capitales, le nom en serif, un losange, « Découvert par… », puis le
+/// panneau des notes et ce qui vient dessous (le prix et les infos, les
+/// proches). Ses badges ([TablBadgeFiche]) dans ses coins du haut, dans
+/// le cadre du filet.
 class TablMenuFiche extends StatelessWidget {
   const TablMenuFiche({
     super.key,
     required this.nom,
     this.genre = '',
+    this.decouverte,
+    this.badgeGauche,
+    this.badgeDroite,
     this.panneau,
+    this.suite = const [],
   });
 
   final String nom;
+
+  /// Sous le losange : la ligne « Découvert par » ([TablDecouvertPar])
+  /// ; tant qu'elle se lit, sa place (un vide de sa hauteur).
+  final Widget? decouverte;
+
+  /// Dans les coins du haut.
+  final Widget? badgeGauche;
+  final Widget? badgeDroite;
 
   /// « Végétarien · Liège ».
   final String genre;
 
   /// Sous le losange : le panneau des notes, ou un message.
   final Widget? panneau;
+
+  /// Sous le panneau.
+  final List<Widget> suite;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +106,31 @@ class TablMenuFiche extends StatelessWidget {
         ),
       ),
     );
+    final decouverte = this.decouverte;
+    // Un badge dans le coin du double filet, à l'intérieur du cadre.
+    const coin = 8.0;
+    Widget badge(Widget enfant) => AnimatedSwitcher(
+      duration: const Duration(milliseconds: 380),
+      transitionBuilder: (enfant, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween(begin: 1.3, end: 1.0).animate(
+            CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+          ),
+          child: enfant,
+        ),
+      ),
+      child: enfant,
+    );
+    final avecBadges = badgeGauche != null || badgeDroite != null;
+    final marge = etroit ? 18.0 : 22.0;
+    // Ce qui est à hauteur des badges s'écarte d'eux, des deux côtés
+    // pour rester centré.
+    final horsBadges = avecBadges
+        ? coin + TablBadgeFiche.taille + 4 - marge
+        : 0.0;
     return Stack(
+      clipBehavior: Clip.none,
       children: [
         Container(
           decoration: BoxDecoration(
@@ -111,19 +139,28 @@ class TablMenuFiche extends StatelessWidget {
             boxShadow: c.ombreCarte,
           ),
           padding: EdgeInsets.fromLTRB(
-            etroit ? 18 : 22,
-            46,
-            etroit ? 18 : 22,
+            marge,
+            // Les badges ne mordent jamais sur le nom : sans cuisine ni
+            // ville à côté d'eux, il passe dessous.
+            !avecBadges
+                ? 46
+                : genre.isNotEmpty
+                ? 60
+                : coin + TablBadgeFiche.taille + 8,
+            marge,
             20,
           ),
           child: Column(
             children: [
               if (genre.isNotEmpty) ...[
-                Text(
-                  genre.toUpperCase(),
-                  textAlign: TextAlign.center,
-                  style: TablMenuFicheStyles.genre.copyWith(
-                    color: c.texteIndication,
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: horsBadges),
+                  child: Text(
+                    genre.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: TablMenuFicheStyles.genre.copyWith(
+                      color: c.texteIndication,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -135,16 +172,238 @@ class TablMenuFiche extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               const _Losange(),
+              if (decouverte != null) ...[
+                const SizedBox(height: 14),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: decouverte,
+                ),
+              ],
               if (panneau case final panneau?) ...[
                 const SizedBox(height: 18),
                 panneau,
+              ],
+              for (final partie in suite) ...[
+                const SizedBox(height: 14),
+                partie,
               ],
             ],
           ),
         ),
         filet(8, c.bordFort),
         filet(12, c.bordFin),
+        // Un badge arrive comme on l'appose : un peu plus grand, puis à
+        // sa place.
+        if (badgeGauche case final gauche?)
+          Positioned(left: coin, top: coin, child: badge(gauche)),
+        if (badgeDroite case final droite?)
+          Positioned(right: coin, top: coin, child: badge(droite)),
       ],
+    );
+  }
+}
+
+/// « Découvert par Julie · mars 2026 », sous le nom du restaurant : la
+/// tête de la personne venue la première, cerclée d'accent, puis la
+/// phrase, son nom en gras. Libre ([libre]) : un rond en pointillés et
+/// son « + », « Découvert par vous ? » ; sans [personne] ni [libre] (je
+/// ne peux pas voir qui) : un drapeau.
+class TablDecouvertPar extends StatelessWidget {
+  const TablDecouvertPar({
+    super.key,
+    required this.debut,
+    required this.fin,
+    required this.libelle,
+    this.nom,
+    this.libre = false,
+    this.personne,
+  });
+
+  /// Sa hauteur, réservée tant qu'elle se lit.
+  static const hauteur = 26.0;
+
+  final String debut;
+  final String? nom;
+  final String fin;
+
+  /// Ce que lit le lecteur d'écran.
+  final String libelle;
+  final bool libre;
+  final ({String pseudo, String? photoUrl})? personne;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    final personne = this.personne;
+    final nom = this.nom;
+    const diametre = 24.0;
+    final rond = personne != null
+        ? Container(
+            padding: const EdgeInsets.all(1.5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: c.accent, width: 1.5),
+            ),
+            child: TablAvatar(
+              pseudo: personne.pseudo,
+              photoUrl: personne.photoUrl,
+              rayon: diametre / 2 - 3,
+            ),
+          )
+        : SizedBox.square(
+            dimension: diametre,
+            child: CustomPaint(
+              painter: _RondDecouverte(
+                couleur: libre ? c.texteIndication : c.accent,
+                pointilles: libre,
+              ),
+              child: Icon(
+                libre ? Icons.add_rounded : Icons.flag_rounded,
+                size: 14,
+                color: libre ? c.texteIndication : c.accentTexte,
+              ),
+            ),
+          );
+    final style = TablMenuFicheStyles.decouverte.copyWith(
+      color: libre ? c.texteIndication : c.texteDetail,
+    );
+    return Semantics(
+      label: libelle,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: hauteur,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox.square(
+              dimension: diametre,
+              child: Center(child: rond),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: debut),
+                    if (nom != null)
+                      TextSpan(
+                        text: nom,
+                        style: TextStyle(
+                          color: libre ? c.texteIndication : c.texte,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    TextSpan(text: fin),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Le rond d'une ligne « Découvert par » sans visage : plein, ou en
+/// pointillés quand la place est libre.
+class _RondDecouverte extends CustomPainter {
+  _RondDecouverte({required this.couleur, required this.pointilles});
+
+  final Color couleur;
+  final bool pointilles;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..color = couleur;
+    final r = size.width / 2 - 1;
+    final centre = size.center(Offset.zero);
+    if (!pointilles) {
+      canvas.drawCircle(centre, r, p);
+      return;
+    }
+    final rect = Rect.fromCircle(center: centre, radius: r);
+    const pas = 2 * math.pi / 16;
+    for (var i = 0; i < 16; i++) {
+      canvas.drawArc(rect, i * pas, pas * 0.55, false, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RondDecouverte ancien) =>
+      ancien.couleur != couleur || ancien.pointilles != pointilles;
+}
+
+/// Le menu quand mes abonnements n'y sont pas allés : un titre (personne
+/// n'y a publié de moment), un texte, et la création, ce restaurant déjà
+/// choisi ([onAjouter]) ; [contour] : le bouton en second plan.
+class TablMenuVide extends StatelessWidget {
+  const TablMenuVide({
+    super.key,
+    required this.texte,
+    this.titre,
+    this.libelleAjouter,
+    this.onAjouter,
+    this.contour = false,
+  });
+
+  final String? titre;
+  final String texte;
+  final String? libelleAjouter;
+  final VoidCallback? onAjouter;
+  final bool contour;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    final titre = this.titre;
+    final libelle = libelleAjouter;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+      decoration: BoxDecoration(
+        gradient: TablMenuFicheStyles.degradePanneau(c),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        children: [
+          if (titre != null) ...[
+            Text(
+              titre,
+              textAlign: TextAlign.center,
+              style: c.nom.copyWith(color: c.texte),
+            ),
+            const SizedBox(height: 6),
+          ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 270),
+            child: Text(
+              texte,
+              textAlign: TextAlign.center,
+              style: c.corps.copyWith(color: c.texteDetail),
+            ),
+          ),
+          if (libelle != null && onAjouter != null) ...[
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: TablBoutonFiche(
+                libelle: libelle,
+                icone: Icons.add_rounded,
+                contour: contour,
+                hauteur: 50,
+                onPresse: onAjouter,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -192,7 +451,7 @@ class TablPanneauNotes extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(etroit ? 12 : 14, 16, etroit ? 12 : 14, 18),
       decoration: BoxDecoration(
-        color: _panneau(c),
+        gradient: TablMenuFicheStyles.degradePanneau(c),
         borderRadius: BorderRadius.circular(TablTokens.arrondiL),
       ),
       child: Column(
@@ -213,7 +472,8 @@ class TablPanneauNotes extends StatelessWidget {
 }
 
 /// « Note 2026 » et « Toutes années 4,3 · 20 avis », la note en grand,
-/// puis les catégories côte à côte.
+/// puis les catégories côte à côte. Les notes montent de zéro : en
+/// attendant les avis, « 0,0 » tient la place.
 class TablNoteMenu extends StatelessWidget {
   const TablNoteMenu({
     super.key,
@@ -259,9 +519,10 @@ class TablNoteMenu extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
+              TablNombreQuiMonte(
                 note,
                 style: TablMenuFicheStyles.note.copyWith(color: c.texte),
+                retard: const Duration(milliseconds: 200),
               ),
               const SizedBox(width: 4),
               Text(
@@ -338,6 +599,7 @@ class _Categories extends StatelessWidget {
                     ? contraintes.maxWidth / categories.length
                     : propres[i] + part,
                 premiere: i == 0,
+                retard: Duration(milliseconds: 350 + i * 110),
                 couleurTrait: c.bord,
                 styleNote: styleNote,
                 styleLibelle: styleLibelle,
@@ -352,6 +614,7 @@ class _Categories extends StatelessWidget {
     CategorieMenu cat,
     double largeur, {
     required bool premiere,
+    required Duration retard,
     required Color couleurTrait,
     required TextStyle styleNote,
     required TextStyle styleLibelle,
@@ -367,7 +630,7 @@ class _Categories extends StatelessWidget {
       fit: BoxFit.scaleDown,
       child: Column(
         children: [
-          Text(cat.note, style: styleNote),
+          TablNombreQuiMonte(cat.note, style: styleNote, retard: retard),
           const SizedBox(height: 2),
           Text(cat.libelle, maxLines: 1, style: styleLibelle),
         ],
@@ -391,8 +654,8 @@ class TablRessortMenu extends StatefulWidget {
   /// Ceux qui défilent.
   final List<PlatNote> plats;
 
-  /// « Voir les 9 ».
-  final String libelleTout;
+  /// « Voir les 9 » ; `null` : il n'y en a pas d'autre.
+  final String? libelleTout;
   final VoidCallback onTout;
 
   @override
@@ -453,12 +716,13 @@ class _TablRessortMenuState extends State<TablRessortMenu> {
             Expanded(
               child: Text('Ce qui ressort'.toUpperCase(), style: c.rubrique),
             ),
-            _PiluleContour(
-              texte: widget.libelleTout,
-              icone: Icons.chevron_right_rounded,
-              iconeApres: true,
-              onPresse: widget.onTout,
-            ),
+            if (widget.libelleTout case final libelle?)
+              _PiluleContour(
+                texte: libelle,
+                icone: Icons.chevron_right_rounded,
+                iconeApres: true,
+                onPresse: widget.onTout,
+              ),
           ],
         ),
         const SizedBox(height: 12),
@@ -577,8 +841,8 @@ class TablLignePlat extends StatelessWidget {
   }
 }
 
-/// « Côte de porc ······ 5/5 » : le plat prend sa largeur (coupé s'il le
-/// faut), les points remplissent le reste.
+/// « Côte de porc ······ 5/5 » : le plat prend sa largeur (un long nom
+/// s'écrit plus petit, puis se coupe), les points remplissent le reste.
 class _LigneMenu extends StatelessWidget {
   const _LigneMenu({
     required this.plat,
@@ -621,6 +885,7 @@ class _LigneMenu extends StatelessWidget {
         peintre.dispose();
         // La note (« 5/5 ») tient en 40 px ; les points en 12 au moins.
         final place = math.max(0.0, contraintes.maxWidth - 40 - 12 - 16);
+        final reduction = (place / naturelle).clamp(0.72, 1.0);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -632,6 +897,9 @@ class _LigneMenu extends StatelessWidget {
                 softWrap: false,
                 overflow: TextOverflow.ellipsis,
                 style: style,
+                textScaler: TextScaler.linear(
+                  MediaQuery.textScalerOf(context).scale(reduction),
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -670,8 +938,8 @@ class _Pointilles extends CustomPainter {
   bool shouldRepaint(_Pointilles ancien) => ancien.couleur != couleur;
 }
 
-/// « Dernières visites » : les cinq dernières, la plus récente à droite
-/// (sa note en encre), et « En forme » quand les notes montent.
+/// « Dernières visites » : les cinq dernières, la plus récente à gauche,
+/// toutes pareilles, et « En forme » quand les notes montent.
 class TablVisitesMenu extends StatelessWidget {
   const TablVisitesMenu({
     super.key,
@@ -711,14 +979,15 @@ class TablVisitesMenu extends StatelessWidget {
         LayoutBuilder(
           builder: (context, contraintes) {
             final colonne = contraintes.maxWidth / 5;
+            final notees = visites.any((v) => v.note != null);
             return Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                for (final v in visites)
+                for (final (i, v) in visites.indexed)
                   SizedBox(
                     width: colonne,
                     child: Semantics(
-                      label: '${v.pseudo}, ${v.note}, ${v.quand}',
+                      label: [v.pseudo, ?v.note, v.quand].join(', '),
                       excludeSemantics: true,
                       child: Column(
                         children: [
@@ -727,29 +996,32 @@ class TablVisitesMenu extends StatelessWidget {
                             photoUrl: v.photoUrl,
                             rayon: 20,
                           ),
-                          const SizedBox(height: 6),
-                          Container(
-                            constraints: const BoxConstraints(minWidth: 46),
-                            height: 26,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: v.derniere ? c.texte : _surPanneau(c),
-                              borderRadius: BorderRadius.circular(
-                                TablTokens.arrondiBouton,
+                          if (notees) const SizedBox(height: 6),
+                          if (v.note case final note?)
+                            Container(
+                              constraints: const BoxConstraints(minWidth: 46),
+                              height: 26,
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: _surPanneau(c),
+                                borderRadius: BorderRadius.circular(
+                                  TablTokens.arrondiBouton,
+                                ),
+                                border: Border.all(color: c.bordFin),
                               ),
-                              border: v.derniere
-                                  ? null
-                                  : Border.all(color: c.bordFin),
-                            ),
-                            child: Text(
-                              v.note,
-                              style: c.pastille.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: v.derniere ? c.surTexte : c.texte,
+                              child: TablNombreQuiMonte(
+                                note,
+                                retard: Duration(milliseconds: 500 + i * 110),
+                                duree: const Duration(milliseconds: 700),
+                                style: c.pastille.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: c.texte,
+                                ),
                               ),
                             ),
-                          ),
+                          if (notees && v.note == null)
+                            const SizedBox(height: 26),
                           const SizedBox(height: 6),
                           FittedBox(
                             fit: BoxFit.scaleDown,
@@ -832,49 +1104,33 @@ class _PiluleContour extends StatelessWidget {
   }
 }
 
-/// Le titre d'une partie de la fiche : « Publications 20 », ou « Ici,
-/// c'est chez Mathieu » et son détail dessous.
+/// Le titre d'une partie de la fiche : « Publications 20 ».
 class TablTitreSectionFiche extends StatelessWidget {
-  const TablTitreSectionFiche({
-    super.key,
-    required this.titre,
-    this.compte,
-    this.detail,
-  });
+  const TablTitreSectionFiche({super.key, required this.titre, this.compte});
 
   final String titre;
 
   /// « 20 », à côté du titre.
   final String? compte;
 
-  /// « 8 visites depuis 2024 », dessous.
-  final String? detail;
-
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final detail = this.detail;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          TextSpan(
-            text: titre,
-            children: [
-              if (compte case final compte?)
-                TextSpan(
-                  text: '  $compte',
-                  style: c.titreFeuille.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: c.texteDetail,
-                  ),
-                ),
-            ],
-          ),
-          style: c.titreFeuille,
-        ),
-        if (detail != null) Text(detail, style: c.detail),
-      ],
+    return Text.rich(
+      TextSpan(
+        text: titre,
+        children: [
+          if (compte case final compte?)
+            TextSpan(
+              text: '  $compte',
+              style: c.titreFeuille.copyWith(
+                fontWeight: FontWeight.w500,
+                color: c.texteDetail,
+              ),
+            ),
+        ],
+      ),
+      style: c.titreFeuille,
     );
   }
 }
@@ -914,7 +1170,11 @@ class TablPublicationsFiche extends StatelessWidget {
           final photoUrl = p.photoUrl;
           return Semantics(
             button: true,
-            label: 'Publication de ${p.pseudo}, ${p.quand}, note ${p.note}',
+            label: [
+              'Publication de ${p.pseudo}',
+              p.quand,
+              if (p.note case final note?) 'note $note',
+            ].join(', '),
             excludeSemantics: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -951,11 +1211,12 @@ class TablPublicationsFiche extends StatelessWidget {
                                       height: _hauteurPhoto,
                                     ),
                             ),
-                            Positioned(
-                              top: 8,
-                              right: 8,
-                              child: TablSceauNote(note: p.note),
-                            ),
+                            if (p.note case final note?)
+                              Positioned(
+                                top: 8,
+                                right: 8,
+                                child: TablSceauNote(note: note),
+                              ),
                           ],
                         ),
                       ),
@@ -1003,364 +1264,47 @@ class TablPublicationsFiche extends StatelessWidget {
   }
 }
 
-/// Une carte pleine de la fiche.
-class _CarteFiche extends StatelessWidget {
-  const _CarteFiche({required this.child, this.padding});
-
-  final Widget child;
-  final EdgeInsets? padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: c.plein,
-        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-        border: Border.all(color: c.bordFin),
-        boxShadow: c.ombreCarte,
-      ),
-      child: child,
-    );
-  }
-}
-
-/// Le classement des habitués : rang, tête, depuis quand, les visites en
-/// bâtons (par paquets de cinq) et leur nombre ; ma ligne sur papier
-/// chaud.
-class TablClassementFiche extends StatelessWidget {
-  const TablClassementFiche({super.key, required this.rangs, this.onPresse});
-
-  final List<RangHabitue> rangs;
-
-  /// Ouvre le profil d'un habitué (jamais pour moi).
-  final void Function(RangHabitue rang)? onPresse;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return _CarteFiche(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        children: [
-          for (final (i, r) in rangs.indexed)
-            _ligne(c, r, trait: i > 0 && !r.moi && !rangs[i - 1].moi),
-        ],
-      ),
-    );
-  }
-
-  Widget _ligne(TablCouleurs c, RangHabitue r, {required bool trait}) {
-    final contenu = Row(
-      children: [
-        SizedBox(
-          width: 18,
-          child: Text(
-            r.rang,
-            textAlign: TextAlign.center,
-            style: c.petit.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Container(
-          decoration: r.premier
-              ? BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(color: c.texte, spreadRadius: 3.5),
-                    BoxShadow(color: c.plein, spreadRadius: 2),
-                  ],
-                )
-              : null,
-          child: TablAvatar(pseudo: r.pseudo, photoUrl: r.photoUrl, rayon: 18),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(r.pseudo, style: c.nom.copyWith(height: 1.25)),
-              Text(
-                r.detail,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: c.petit.copyWith(height: 1.3),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        CustomPaint(
-          size: Size(_Batons.largeur(r.fois), 16),
-          painter: _Batons(r.fois, c.texteDoux),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 24,
-          child: Text(
-            '${r.fois}',
-            textAlign: TextAlign.right,
-            style: c.titreFeuille.copyWith(height: 1.2),
-          ),
-        ),
-      ],
-    );
-    final touchable = onPresse != null && r.id != null;
-    final ligne = r.moi
-        ? Container(
-            margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            constraints: const BoxConstraints(minHeight: 60),
-            decoration: BoxDecoration(
-              color: c.tuileChaude,
-              borderRadius: BorderRadius.circular(TablTokens.arrondiM),
-              border: Border.all(color: c.bordFin),
-            ),
-            child: contenu,
-          )
-        : Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-            constraints: const BoxConstraints(minHeight: 60),
-            decoration: trait
-                ? BoxDecoration(
-                    border: Border(top: BorderSide(color: c.bordFin)),
-                  )
-                : null,
-            child: contenu,
-          );
-    if (!touchable) return ligne;
-    return InkWell(onTap: () => onPresse!(r), child: ligne);
-  }
-}
-
-/// Les visites en bâtons : quatre traits et un cinquième en travers, par
-/// paquets de cinq ; trois paquets au plus (le nombre est à côté).
-class _Batons extends CustomPainter {
-  _Batons(this.fois, this.couleur);
-
-  final int fois;
-  final Color couleur;
-
-  static const _paquet = 24.0;
-  static const _paquetsMax = 3;
-
-  static double largeur(int fois) =>
-      (math.min(fois, _paquetsMax * 5) / 5).ceil() * _paquet;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final trait = Paint()
-      ..color = couleur
-      ..strokeWidth = 1.7
-      ..strokeCap = StrokeCap.round;
-    final h = size.height;
-    for (var i = 0; i < math.min(fois, _paquetsMax * 5); i++) {
-      final k = i % 5;
-      final x0 = (i ~/ 5) * _paquet + 2;
-      if (k < 4) {
-        final x = x0 + k * 4.5;
-        canvas.drawLine(Offset(x, 2), Offset(x, h - 2), trait);
-      } else {
-        canvas.drawLine(Offset(x0 - 2, h - 3), Offset(x0 + 15.5, 3), trait);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Batons ancien) =>
-      ancien.fois != fois || ancien.couleur != couleur;
-}
-
-/// Une ligne des infos : une icône, un titre, un détail, un chevron
-/// quand elle s'ouvre.
-class LigneInfoFiche {
-  const LigneInfoFiche({
-    required this.icone,
-    required this.titre,
-    this.detail,
-    this.onPresse,
-  });
-
-  final IconData icone;
-  final String titre;
-  final String? detail;
-  final VoidCallback? onPresse;
-}
-
-/// Les infos du restaurant, en lignes dans une carte.
-class TablInfosFiche extends StatelessWidget {
-  const TablInfosFiche({super.key, required this.lignes});
-
-  final List<LigneInfoFiche> lignes;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return _CarteFiche(
-      child: Column(
-        children: [
-          for (final (i, l) in lignes.indexed)
-            InkWell(
-              onTap: l.onPresse,
-              borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 56),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 12,
-                ),
-                decoration: i == 0
-                    ? null
-                    : BoxDecoration(
-                        border: Border(top: BorderSide(color: c.bordFin)),
-                      ),
-                child: Row(
-                  children: [
-                    Icon(l.icone, size: 20, color: c.texteDoux),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.titre, style: c.nom),
-                          if (l.detail case final detail?)
-                            Text(detail, style: c.detail),
-                        ],
-                      ),
-                    ),
-                    if (l.onPresse != null)
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: c.texteIndication,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Les proches qui y sont allés : leurs têtes, combien, et « Demander
-/// leur avis ».
-class TablProchesFiche extends StatelessWidget {
-  const TablProchesFiche({
-    super.key,
-    required this.visages,
-    required this.titre,
-    this.detail,
-    this.onVoir,
-    this.onDemander,
-  });
-
-  final List<BullePersonne> visages;
-
-  /// « 12 proches y sont allés ».
-  final String titre;
-
-  /// « dont 4 habitués ».
-  final String? detail;
-
-  /// La liste de qui y est allé.
-  final VoidCallback? onVoir;
-
-  /// `null` : pas de bouton.
-  final VoidCallback? onDemander;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    final detail = this.detail;
-    return _CarteFiche(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onVoir,
-            child: Row(
-              children: [
-                TablBullesPersonnes(bulles: visages, taille: 30),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(titre, style: c.nom),
-                      if (detail != null) Text(detail, style: c.detail),
-                    ],
-                  ),
-                ),
-                if (onVoir != null)
-                  Icon(Icons.chevron_right_rounded, color: c.texteIndication),
-              ],
-            ),
-          ),
-          if (onDemander != null) ...[
-            const SizedBox(height: 14),
-            TablBouton(
-              libelle: 'Demander leur avis',
-              icone: Icons.chat_bubble_outline_rounded,
-              secondaire: true,
-              onPresse: onDemander,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// La barre du bas : « On y va ? » (proposer à une de ses Tables, leurs
-/// emojis devant), ou Itinéraire sans Table ; puis « Enregistrer », en
-/// accent une fois gardé.
+/// La barre du bas (maquette « 39a ») : « On y va ? », les têtes de deux
+/// personnes à qui le proposer devant ; puis « Enregistrer », en accent
+/// une fois gardé.
 class TablBarreFiche extends StatelessWidget {
   const TablBarreFiche({
     super.key,
     required this.gardee,
     required this.onGarder,
     this.onYVa,
-    this.emojisTables = const [],
-    this.onItineraire,
-    this.detailItineraire,
+    this.visages = const [],
   });
 
   final bool gardee;
   final VoidCallback onGarder;
 
-  /// `null` : pas de « On y va ? » (aucune Table).
+  /// `null` : pas de « On y va ? ».
   final VoidCallback? onYVa;
 
-  /// Les emojis de mes Tables (deux au plus sont montrés).
-  final List<String> emojisTables;
-
-  /// À la place de « On y va ? », quand il n'y en a pas.
-  final VoidCallback? onItineraire;
-  final String? detailItineraire;
+  /// Des personnes à qui le proposer (deux au plus sont montrées) ;
+  /// vide : une icône à la place.
+  final List<BullePersonne> visages;
 
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final principal = onYVa != null
-        ? _PiluleBarre(
-            devant: _Emojis(emojis: emojisTables.take(2).toList()),
+    final principal = onYVa == null
+        ? null
+        : _PiluleBarre(
+            devant: AnimatedSwitcher(
+              duration: TablTokens.duree,
+              child: visages.isEmpty
+                  ? const _RondIcone(icone: Icons.send_rounded)
+                  : TablBullesPersonnes(
+                      key: const ValueKey('visages'),
+                      bulles: visages.take(2).toList(),
+                    ),
+            ),
             titre: 'On y va ?',
-            detail: 'Proposer à une Table',
+            detail: 'Ce soir, ce week-end…',
             onPresse: onYVa!,
-          )
-        : onItineraire != null
-        ? _PiluleBarre(
-            devant: _RondIcone(icone: Icons.directions_rounded),
-            titre: 'Itinéraire',
-            detail: detailItineraire,
-            onPresse: onItineraire!,
-          )
-        : null;
+          );
     final fond = gardee ? c.accent : c.texte;
     final encre = gardee ? c.surAccent : c.surTexte;
     return Row(
@@ -1481,44 +1425,6 @@ class _PiluleBarre extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Les emojis de mes Tables, dans des ronds qui se chevauchent.
-class _Emojis extends StatelessWidget {
-  const _Emojis({required this.emojis});
-
-  final List<String> emojis;
-
-  @override
-  Widget build(BuildContext context) {
-    if (emojis.isEmpty) return const _RondIcone(icone: Icons.groups_rounded);
-    final c = TablCouleurs.of(context);
-    const taille = 36.0;
-    const pas = 24.0;
-    return SizedBox(
-      width: taille + pas * (emojis.length - 1),
-      height: taille,
-      child: Stack(
-        children: [
-          for (var i = emojis.length - 1; i >= 0; i--)
-            Positioned(
-              left: pas * i,
-              child: Container(
-                width: taille,
-                height: taille,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: c.tuileChaude,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c.plein, width: 2),
-                ),
-                child: Text(emojis[i], style: const TextStyle(fontSize: 17)),
-              ),
-            ),
-        ],
       ),
     );
   }

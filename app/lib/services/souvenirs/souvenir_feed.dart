@@ -80,11 +80,12 @@ class SouvenirFeed {
   /// [nombreReactions].
   final Map<String, int> reactionsParEmoji;
 
-  /// Les émojis montrés devant le nombre de réactions, les plus donnés
-  /// d'abord. Des réactions sans détail par émoji (une liste gardée par
-  /// une version d'avant) : celui des anciens j'aime.
+  /// Les émojis de la ligne des réactions : les plus donnés, le mien
+  /// compté comme les autres (le bouton le montre déjà, seul). Des
+  /// réactions sans détail par émoji (une liste gardée par une version
+  /// d'avant) : celui des anciens j'aime.
   List<String> get emojisAffiches => reactionsParEmoji.isEmpty
-      ? [if (nombreReactions > 0) emojiReactionParDefaut]
+      ? [if (nombreReactions > 0) maReaction ?? emojiReactionParDefaut]
       : emojisEnTete(reactionsParEmoji);
 
   final int nombreCommentaires;

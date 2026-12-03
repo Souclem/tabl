@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'barre_navigation.dart';
 import 'boutons.dart';
+import 'guide.dart';
 
 /// Les débuts : ce que montre un écran qui n'a encore rien (un profil sans
 /// moment, un Feed ou une carte quand on ne suit encore personne). Trois
@@ -29,6 +30,7 @@ class TablDebuts extends StatefulWidget {
     this.bulle,
     this.enDessous,
     this.reserverBarre = true,
+    this.cibleCartes,
   }) : assert(mots.length > 0);
 
   /// Le début de la phrase (« Bientôt ici, des »).
@@ -54,6 +56,10 @@ class TablDebuts extends StatefulWidget {
   /// Garde en bas la hauteur de la barre de navigation (un écran plein) ;
   /// `false` dans une page qui défile et la garde déjà.
   final bool reserverBarre;
+
+  /// Les cartes qui tombent, cible des premiers pas sous ce nom ; `null` :
+  /// aucune.
+  final String? cibleCartes;
 
   @override
   State<TablDebuts> createState() => _TablDebutsState();
@@ -94,7 +100,15 @@ class _TablDebutsState extends State<TablDebuts>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _CartesQuiTombent(chute: _chute),
+                  if (widget.cibleCartes case final id?)
+                    TablCible(
+                      id: id,
+                      rayon: 22,
+                      marge: 14,
+                      child: _CartesQuiTombent(chute: _chute),
+                    )
+                  else
+                    _CartesQuiTombent(chute: _chute),
                   const SizedBox(height: TablTokens.espaceL),
                   Text(
                     widget.debut,

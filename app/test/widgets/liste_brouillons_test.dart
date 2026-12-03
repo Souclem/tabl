@@ -1,79 +1,85 @@
+import 'dart:typed_data';
+
 import 'package:app/widgets/widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Future<int> poser(WidgetTester tester, {String? limite}) async {
-    var nouveaux = 0;
+  testWidgets('une ligne par brouillon : la toucher le reprend, la corbeille '
+      'le supprime', (tester) async {
+    final repris = <String>[];
+    final supprimes = <String>[];
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: TablListeBrouillons(
-            brouillons: const [],
-            libelleNouveau: 'Nouveau moment',
+            brouillons: [
+              (
+                id: 'b1',
+                image: MemoryImage(_pixel),
+                titre: 'Bibo',
+                detail: 'Aujourd\'hui · 2 photos',
+              ),
+            ],
             libelleSupprimer: 'Supprimer ce brouillon',
-            libelleLimite: limite,
-            onReprendre: (_) {},
-            onSupprimer: (_) {},
-            onNouveau: () => nouveaux++,
+            onReprendre: repris.add,
+            onSupprimer: supprimes.add,
           ),
         ),
       ),
     );
-    await tester.tap(find.text('Nouveau moment'));
-    await tester.pump();
-    return nouveaux;
-  }
 
-  double decalage(WidgetTester tester) => tester
-      .widget<Transform>(
-        find
-            .ancestor(
-              of: find.text('Nouveau moment'),
-              matching: find.byType(Transform),
-            )
-            .last,
-      )
-      .transform
-      .getTranslation()
-      .x;
-
-  testWidgets('possible : « Nouveau moment » commence un moment', (
-    tester,
-  ) async {
-    expect(await poser(tester), 1);
-  });
-
-  testWidgets('à la limite : rien ne commence, la ligne tremble et vibre', (
-    tester,
-  ) async {
-    final vibrations = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (appel) async {
-        if (appel.method == 'HapticFeedback.vibrate') {
-          vibrations.add(appel.arguments as String);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-
-    expect(await poser(tester, limite: 'Trois brouillons au maximum.'), 0);
-
-    await tester.pump(const Duration(milliseconds: 40));
-    expect(decalage(tester), isNot(0));
-    await tester.pumpAndSettle();
-    expect(decalage(tester), moreOrLessEquals(0));
-    expect(vibrations, [
-      'HapticFeedbackType.heavyImpact',
-      'HapticFeedbackType.heavyImpact',
-    ]);
+    expect(find.text('Nouveau moment'), findsNothing);
+    await tester.tap(find.text('Bibo'));
+    await tester.tap(find.byTooltip('Supprimer ce brouillon'));
+    expect(repris, ['b1']);
+    expect(supprimes, ['b1']);
   });
 }
+
+/// Une image d'un pixel (GIF transparent).
+final _pixel = Uint8List.fromList([
+  0x47,
+  0x49,
+  0x46,
+  0x38,
+  0x39,
+  0x61,
+  0x01,
+  0x00,
+  0x01,
+  0x00,
+  0x80,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0xff,
+  0xff,
+  0xff,
+  0x21,
+  0xf9,
+  0x04,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x2c,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x02,
+  0x02,
+  0x44,
+  0x01,
+  0x00,
+  0x3b,
+]);

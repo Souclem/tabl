@@ -222,6 +222,17 @@ class _VueConstellationState extends State<VueConstellation>
               },
               onGeste: () => setState(() => _aide = false),
             ),
+            // Le cœur du ciel, que montrent les premiers pas.
+            const IgnorePointer(
+              child: Center(
+                child: TablCible(
+                  id: 'ciel',
+                  rayon: 110,
+                  marge: 0,
+                  child: SizedBox.square(dimension: 220),
+                ),
+              ),
+            ),
             Positioned(
               left: 0,
               right: 0,

@@ -6,6 +6,7 @@ import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_accueil.dart';
 import 'package:app/ecrans/ecran_aide.dart';
+import 'package:app/ecrans/ecran_import_souvenirs.dart';
 import 'package:app/ecrans/ecran_profil.dart';
 import '../services/services_simules.dart';
 
@@ -362,10 +363,17 @@ void main() {
   });
 
   testWidgets('aucun restaurant : les places du Top 3 attendent, et '
-      'l\'invitation mène aux souvenirs', (tester) async {
+      'l\'invitation ouvre l\'import de ses repas d\'avant ; le menu reste '
+      'derrière « Ajouter un souvenir »', (tester) async {
     await _ouvrirProfil(tester, []);
 
     await tester.tap(find.text('+ Ajouter ma première adresse'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EcranImportSouvenirs), findsOneWidget);
+    Navigator.of(tester.element(find.byType(EcranImportSouvenirs))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ajouter un souvenir'));
     await tester.pumpAndSettle();
     expect(find.text('Comment retrouver vos souvenirs ?'), findsOneWidget);
   });

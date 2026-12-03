@@ -457,15 +457,6 @@ abstract final class TablTokens {
     height: 1.2,
   );
 
-  /// Le nom de l'onglet choisi, dans sa pilule de la barre de navigation.
-  static const ongletActif = TextStyle(
-    fontFamily: police,
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.1,
-    height: 1.2,
-  );
-
   /// Une rubrique, toujours en capitales.
   static const rubrique = TextStyle(
     fontFamily: police,
@@ -544,19 +535,12 @@ class TablCouleurs extends ThemeExtension<TablCouleurs> {
   /// Ce qui se relève : un champ, un menu, un message, une feuille.
   Color get plein => matiere.plein;
 
-  /// Une tuile de l'Explorer : le papier chaud, à peine teinté de l'accent
+  /// Une tuile de la fiche d'un restaurant : le papier chaud, à peine teinté de l'accent
   /// (plutôt que du blanc). Suit l'accent de la charte.
   Color get tuileChaude => Color.alphaBlend(
     accent.withValues(alpha: estSombre ? 0.05 : 0.045),
     matiere.pleinChaud,
   );
-
-  /// L'adresse en avant de l'Explorer : la même, plus teintée, pour se
-  /// détacher des tuiles ; et son bord.
-  Color get carteEnAvant =>
-      Color.alphaBlend(accent.withValues(alpha: 0.12), matiere.pleinChaud);
-  Color get bordEnAvant =>
-      accentTexte.withValues(alpha: estSombre ? 0.22 : 0.18);
 
   /// Le contour d'un champ au repos.
   Color get trait => matiere.trait;
@@ -626,6 +610,10 @@ class TablCouleurs extends ThemeExtension<TablCouleurs> {
   /// Le voile du haut d'un écran sans photo.
   Color get voileHaut => matiere.voileHaut;
 
+  /// Le voile gris des premiers pas, percé là où il faut toucher.
+  Color get voileGuide =>
+      matiere.ombre.withValues(alpha: estSombre ? 0.72 : 0.62);
+
   /// Le reflet en haut du verre.
   Color get reflet => matiere.reflet;
 
@@ -656,19 +644,6 @@ class TablCouleurs extends ThemeExtension<TablCouleurs> {
     ),
   ];
 
-  List<BoxShadow> get ombreBarre => [
-    BoxShadow(
-      color: matiere.ombre.withValues(alpha: estSombre ? 0.46 : 0.14),
-      blurRadius: estSombre ? 54 : 44,
-      offset: Offset(0, estSombre ? 22 : 18),
-    ),
-    BoxShadow(
-      color: matiere.ombre.withValues(alpha: estSombre ? 0.3 : 0.08),
-      blurRadius: estSombre ? 10 : 8,
-      offset: const Offset(0, 2),
-    ),
-  ];
-
   // --- Les styles de texte, colorés --------------------------------------
   TextStyle get titreAccueil => TablTokens.titreAccueil.copyWith(color: texte);
   TextStyle get titreEcran => TablTokens.titreEcran.copyWith(color: texte);
@@ -688,9 +663,6 @@ class TablCouleurs extends ThemeExtension<TablCouleurs> {
   TextStyle get petit => TablTokens.petit.copyWith(color: texteDetail);
   TextStyle get libelleOnglet =>
       TablTokens.libelleOnglet.copyWith(color: texteDetail);
-
-  /// « DÉCOUVERTE » : l'encre sur la bande ivoire, posée sur une photo.
-  TextStyle get ongletActif => TablTokens.ongletActif.copyWith(color: texte);
 
   /// Le texte tapé dans un champ : 16 px, sinon l'iPhone zoome.
   TextStyle get saisie => corps.copyWith(fontSize: 16);

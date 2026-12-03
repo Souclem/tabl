@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
-import 'package:app/widgets/widgets.dart';
+
+import '../navigation/fournisseur_services.dart';
 
 import 'ecran_camera.dart';
 import 'ecran_finalisation.dart';
@@ -13,14 +14,12 @@ import 'feuille_brouillons.dart';
 /// [EcranFinalisation.camera]), puis la cloche (ouverte par la
 /// finalisation).
 ///
-/// Sans brouillon en cours, « + » ouvre directement la caméra. Sinon, il
-/// propose d'abord « Brouillons » : en reprendre un (la caméra s'ouvre
-/// avec ses photos) ou, en dernier, « Nouveau moment » — au plus
-/// [nombreMaxBrouillons] brouillons.
+/// « + » ouvre toujours directement la caméra ; les brouillons en cours
+/// s'y reprennent (« Brouillons » à la place de « Publier », tant que le
+/// nouveau moment n'a pas de photo).
 ///
 /// [ouvrir] rend le [ResultatCloche] quand la cloche s'est refermée, ou
-/// `null` si l'on est sorti avant (liste fermée, caméra fermée, « Plus
-/// tard ») : le moment est alors gardé sur le téléphone.
+/// `null` si l'on est sorti avant (caméra fermée, « Plus tard ») : le moment est alors gardé sur le téléphone.
 ///
 /// Tant qu'on est dans la caméra ou la finalisation d'un brouillon, il est
 /// retenu comme « ouvert » ([BrouillonsLocaux.marquerOuvert]) : l'app,
@@ -37,6 +36,7 @@ class ParcoursCreation {
     this.rechercheLieuService,
     this.positionService,
     this.maintenant,
+    this.lieuPropose,
   });
 
   final NavigatorState navigateur;
@@ -48,6 +48,10 @@ class ParcoursCreation {
   final RechercheLieuService? rechercheLieuService;
   final PositionService? positionService;
   final DateTime Function()? maintenant;
+
+  /// Le restaurant d'où l'on vient (sa fiche), déjà choisi pour un nouveau
+  /// moment ; un brouillon repris garde le sien.
+  final LieuRestaurant? lieuPropose;
 
   BrouillonsLocaux get _brouillons => envois.brouillons;
 
@@ -63,6 +67,7 @@ class ParcoursCreation {
     RechercheLieuService? rechercheLieuService,
     PositionService? positionService,
     DateTime Function()? maintenant,
+    LieuRestaurant? lieuPropose,
   }) {
     final parcours = ParcoursCreation._(
       navigateur: Navigator.of(context),
@@ -74,9 +79,31 @@ class ParcoursCreation {
       rechercheLieuService: rechercheLieuService,
       positionService: positionService,
       maintenant: maintenant,
+      lieuPropose: lieuPropose,
     );
     unawaited(parcours._commencer(context));
     return parcours._fin.future;
+  }
+
+  /// [ouvrir], avec les services de l'app ([FournisseurServices]) : le
+  /// « + » de la barre, ou « Ajouter mon moment ici » sur la fiche d'un
+  /// restaurant ([lieuPropose]).
+  static Future<ResultatCloche?> avecLesServices(
+    BuildContext context, {
+    LieuRestaurant? lieuPropose,
+  }) {
+    final services = FournisseurServices.of(context);
+    return ouvrir(
+      context,
+      souvenirService: services.souvenirs,
+      abonnementService: services.abonnements,
+      camera: services.nouvelleCamera(),
+      envois: services.envois,
+      tableService: services.tables,
+      rechercheLieuService: services.rechercheLieu,
+      positionService: services.position,
+      lieuPropose: lieuPropose,
+    );
   }
 
   /// Rouvre [brouillon] directement, sans passer par la liste des
@@ -121,67 +148,27 @@ class ParcoursCreation {
     }
   }
 
-  /// « + » : la caméra, tout de suite ; les brouillons s'y retrouvent
-  /// (« Brouillons · 2 » à la place de « Publier »). À la limite des
-  /// brouillons, aucun nouveau moment n'est possible : la liste d'abord.
+  /// « + » : la caméra, tout de suite, toujours ; les brouillons s'y
+  /// retrouvent (« Brouillons · 2 » à la place de « Publier »). Pas de
+  /// page entre deux, même avec plusieurs brouillons (décision du
+  /// 2026-12-02) : on peut toujours commencer un moment.
   Future<void> _commencer(BuildContext context) async {
-    final enAttente = await _enAttente();
-    List<Brouillon> aReprendre;
+    var aReprendre = const <Brouillon>[];
     try {
       aReprendre = brouillonsAReprendre(
         await _brouillons.lister(),
-        enAttente: enAttente,
+        enAttente: await _enAttente(),
       );
-      final enTrop = brouillonsEnTrop(aReprendre);
-      for (final b in enTrop) {
-        await _brouillons.supprimerBrouillon(b.id);
-      }
-      if (enTrop.isNotEmpty) {
-        aReprendre = aReprendre.sublist(0, nombreMaxBrouillons);
-      }
     } catch (e) {
-      // Sans savoir combien il y a de brouillons, pas de nouveau moment :
-      // ce serait peut-être le quatrième.
+      // Sans eux, la caméra s'ouvre quand même : ils restent sur le
+      // téléphone, « + » les retrouvera.
       debugPrint('ParcoursCreation: brouillons : $e');
-      if (context.mounted) afficherErreur(context);
-      _terminer(null);
-      return;
     }
     if (!context.mounted) {
       _terminer(null);
       return;
     }
-    if (peutCommencerUnMoment(aReprendre)) {
-      _ouvrir(aReprendre: aReprendre);
-      return;
-    }
-    final choix = await ouvrirFeuilleBrouillons(
-      context,
-      brouillons: _brouillons,
-      aReprendre: aReprendre,
-      maintenant: maintenant,
-    );
-    if (choix == null || !context.mounted) {
-      _terminer(null);
-      return;
-    }
-    final brouillon = choix.brouillon;
-    if (brouillon != null) {
-      _ouvrir(brouillon: brouillon);
-      return;
-    }
-    // « Nouveau moment », une place libérée par la corbeille : les autres
-    // restent à portée, sur la caméra.
-    var restants = const <Brouillon>[];
-    try {
-      restants = brouillonsAReprendre(
-        await _brouillons.lister(),
-        enAttente: enAttente,
-      );
-    } catch (e) {
-      debugPrint('ParcoursCreation: brouillons : $e');
-    }
-    _ouvrir(aReprendre: restants);
+    _ouvrir(aReprendre: aReprendre);
   }
 
   void _terminer(ResultatCloche? resultat) {
@@ -236,6 +223,7 @@ class ParcoursCreation {
       abonnementService: abonnementService,
       brouillons: _brouillons,
       brouillon: brouillon,
+      lieuPropose: brouillon == null ? lieuPropose : null,
       envois: envois,
       tableService: tableService,
       rechercheLieuService: rechercheLieuService,
@@ -265,7 +253,6 @@ class ParcoursCreation {
       navigateur.context,
       brouillons: _brouillons,
       aReprendre: ecran.aReprendre,
-      avecNouveauMoment: false,
       maintenant: maintenant,
     );
     if (ecran.ferme) return;

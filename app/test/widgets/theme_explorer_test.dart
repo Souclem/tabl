@@ -22,17 +22,27 @@ void main() {
           TablCarteEnAvant(
             nom: 'Chez Léon',
             detail: 'Italien · 1,2 km',
-            signal: 'Emma la connaît',
+            qui: '3 proches',
+            note: '4,6',
+            titreNote: 'Note 2026',
             envie: false,
-            onPresse: () {},
+            onProposer: () {},
             onEnvie: () {},
+            onOuvrir: () {},
           ),
         ),
       );
       expect(tester.takeException(), isNull);
-      expect(_couleurDuTexte(tester, 'Chez Léon'), couleurs.texte);
-      expect(_couleurDuTexte(tester, 'Emma la connaît'), couleurs.texteDoux);
-      expect(_couleurDuTexte(tester, 'Italien · 1,2 km'), couleurs.texteDetail);
+      // De jour, les couleurs de sa maquette ; la nuit, celles de la charte.
+      final (encre, discret) = couleurs.estSombre
+          ? (couleurs.texte, couleurs.texteDetail)
+          : (const Color(0xFF15120F), const Color(0xFF6E675D));
+      for (final texte in ['Chez Léon', '4,6', '3 proches']) {
+        expect(_couleurDuTexte(tester, texte), encre);
+      }
+      for (final texte in ['Italien · 1,2 km', '/5', 'Note 2026']) {
+        expect(_couleurDuTexte(tester, texte), discret);
+      }
     });
 
     testWidgets('la feuille et le menu de tri suivent l\'apparence $nom', (

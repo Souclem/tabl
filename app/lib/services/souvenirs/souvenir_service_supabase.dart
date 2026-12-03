@@ -420,6 +420,35 @@ class SouvenirServiceSupabase implements SouvenirService {
       );
 
   @override
+  Future<List<SouvenirFeed>> visitesDuRestaurant(String restaurantId) async {
+    final lignes = await _client
+        .from('souvenirs')
+        .select(
+          'id, auteur_id, emotion, moment, date_visite, cree_le, notes, '
+          'visibilite, restaurant_id, est_souvenir, jour_connu, '
+          'restaurants($colonnesLieu), '
+          'profils!souvenirs_auteur_id_fkey(pseudo, photo_url)',
+        )
+        .eq('statut', 'publie')
+        .eq('restaurant_id', restaurantId)
+        .or(
+          conditionSouvenirsDuReseau(_monId, await mesSuivis(_client, _monId)),
+        )
+        .order('cree_le', ascending: false)
+        .limit(_maxVisitesComptees);
+    return [
+      for (final l in lignes)
+        souvenirDepuisLigne(
+          l,
+          monId: _monId,
+          complements: const ComplementsMoments(),
+          urlProfil: (chemin) =>
+              urlPhotoProfil(_client, chemin, miniature: true),
+        ),
+    ];
+  }
+
+  @override
   Future<List<SouvenirFeed>> souvenirsDuReseauEtendu(String restaurantId) =>
       _souvenirsPublies(reseauEtenduDe: restaurantId);
 

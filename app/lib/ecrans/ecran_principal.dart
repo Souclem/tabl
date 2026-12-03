@@ -51,7 +51,8 @@ class _EcranPrincipalState extends State<EcranPrincipal>
 
   TablOnglet _onglet = TablOnglet.feed;
 
-  /// La Constellation est ouverte en plein écran : la barre s'efface.
+  /// La Constellation est ouverte en plein écran, ou la liste de l'Explorer
+  /// est levée : la barre s'efface.
   bool _immersion = false;
 
   /// Un moment commencé attend d'être terminé : un point sur le « + ».
@@ -63,24 +64,44 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   /// Change à chaque moment publié : le Feed repart de zéro et le montre.
   int _versionFeed = 0;
 
-  /// La barre se tasse pendant qu'on descend dans une liste, et reprend
-  /// sa taille dès qu'on s'arrête un instant.
-  bool _barreCompacte = false;
-  Timer? _reprise;
-  double _derniereHauteur = 0;
+  /// La barre se resserre en suivant le doigt quand on descend dans une
+  /// liste, et reprend sa taille quand on remonte ; arrêtée entre les deux,
+  /// elle finit d'un côté ou de l'autre.
+  final _barre = ValueNotifier<({double tassement, bool suitLeDoigt})>((
+    tassement: 0,
+    suitLeDoigt: false,
+  ));
+  Timer? _arret;
+
+  /// Ce qu'il faut défiler pour qu'elle se resserre, et pour qu'elle
+  /// revienne.
+  static const _courseTasser = 70.0;
+  static const _courseRevenir = 40.0;
 
   bool _defilement(ScrollUpdateNotification notification) {
-    if (notification.metrics.axis != Axis.vertical) return false;
-    final y = notification.metrics.pixels;
-    final descend = y > _derniereHauteur + 2;
-    _derniereHauteur = y;
-    final compacte = descend && y > 80;
-    if (compacte != _barreCompacte) setState(() => _barreCompacte = compacte);
-    _reprise?.cancel();
-    _reprise = Timer(const Duration(milliseconds: 700), () {
-      if (mounted && _barreCompacte) setState(() => _barreCompacte = false);
+    final m = notification.metrics;
+    final dy = notification.scrollDelta ?? 0;
+    if (m.axis != Axis.vertical || dy == 0) return false;
+    var t = _barre.value.tassement;
+    if (m.pixels < 12) {
+      t = 0;
+    } else if (m.pixels <= m.maxScrollExtent) {
+      // Le rebond du bas de la liste ne compte pas.
+      t = (t + dy / (dy > 0 ? _courseTasser : _courseRevenir)).clamp(0.0, 1.0);
+    }
+    _barre.value = (tassement: t, suitLeDoigt: true);
+    _arret?.cancel();
+    _arret = Timer(const Duration(milliseconds: 150), () {
+      if (!mounted) return;
+      _barre.value = (tassement: t > 0.5 ? 1 : 0, suitLeDoigt: false);
     });
     return false;
+  }
+
+  /// Un autre onglet, une autre page : la barre reprend sa taille.
+  void _deplierBarre() {
+    _arret?.cancel();
+    _barre.value = (tassement: 0, suitLeDoigt: false);
   }
 
   /// Les notifications du téléphone : autorisées et enregistrées une
@@ -98,13 +119,22 @@ class _EcranPrincipalState extends State<EcranPrincipal>
             ? _reprendreBrouillon(touchee.brouillonId)
             : _ouvrirNotifications(),
       );
-      // Après le premier affichage : la question d'iOS arrive sur l'app,
-      // pas sur un écran blanc.
-      WidgetsBinding.instance.addPostFrameCallback((_) => systeme.activer());
     }
+    // Après le premier affichage : la question d'iOS arrive sur l'app,
+    // pas sur un écran blanc. Les premiers pas attendent sa réponse.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _demarrer());
     WidgetsBinding.instance.addObserver(this);
     // L'app avait été fermée en plein parcours : on y retourne.
     WidgetsBinding.instance.addPostFrameCallback((_) => _rouvrirBrouillon());
+  }
+
+  Future<void> _demarrer() async {
+    final services = _services;
+    services.premiersPas.arreter();
+    await services.notificationsSysteme?.activer();
+    // Déconnecté pendant la question : ce compte n'est plus là.
+    if (!mounted) return;
+    await services.premiersPas.demarrer(widget.utilisateur.id);
   }
 
   @override
@@ -163,7 +193,8 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _reprise?.cancel();
+    _arret?.cancel();
+    _barre.dispose();
     _touchees?.cancel();
     super.dispose();
   }
@@ -230,6 +261,16 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   /// Voir [EcranCarte.demandesMaCarte].
   int _demandesMaCarte = 0;
 
+  /// Voir [EcranProfil.demandesImport].
+  int _demandesImport = 0;
+
+  /// « Ajouter mes repas d'avant », dans le Fil vide : le profil, et
+  /// l'import de ses repas.
+  void _importerDesRepas() {
+    _demandesImport++;
+    _selectionnerOnglet(TablOnglet.profil);
+  }
+
   /// « Ma carte », sur la couverture du profil : l'Explorer, en
   /// Constellation.
   void _ouvrirMaCarte() {
@@ -238,6 +279,7 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   }
 
   void _selectionnerOnglet(TablOnglet onglet) {
+    _deplierBarre();
     setState(() {
       _onglet = onglet;
       _ongletsConstruits.add(onglet);
@@ -290,17 +332,70 @@ class _EcranPrincipalState extends State<EcranPrincipal>
         positionService: services.position,
       );
     }
-    return ParcoursCreation.ouvrir(
-      context,
-      souvenirService: services.souvenirs,
-      abonnementService: services.abonnements,
-      camera: services.nouvelleCamera(),
-      envois: services.envois,
-      tableService: services.tables,
-      rechercheLieuService: services.rechercheLieu,
-      positionService: services.position,
-    );
+    return ParcoursCreation.avecLesServices(context);
   }
+
+  Widget _feed(ServicesTabl services) => EcranFeed(
+    key: ValueKey(_versionFeed),
+    souvenirService: services.souvenirs,
+    abonnementService: services.abonnements,
+    instantService: services.instants,
+    notificationService: services.notifications,
+    tableService: services.tables,
+    rechercheLieuService: services.rechercheLieu,
+    positionService: services.position,
+    onMaCarte: _ouvrirMaCarte,
+    onMonProfil: () => _selectionnerOnglet(TablOnglet.profil),
+    onRepasDAvant: _importerDesRepas,
+    idMoi: widget.utilisateur.id,
+  );
+
+  Widget _tables(ServicesTabl services) =>
+      !_ongletsConstruits.contains(TablOnglet.tables)
+      ? const SizedBox.shrink()
+      : _tablesEnConstruction
+      ? const TablEnConstruction(
+          titre: 'Vos Tables',
+          message:
+              'Cette page est en construction.\n'
+              'Elle arrive bientôt.',
+        )
+      : EcranTables(
+          tableService: services.tables,
+          abonnementService: services.abonnements,
+          souvenirService: services.souvenirs,
+          estOnglet: true,
+        );
+
+  Widget _carte(ServicesTabl services) =>
+      !_ongletsConstruits.contains(TablOnglet.carte)
+      ? const SizedBox.shrink()
+      : EcranCarte(
+          carteService: services.carte,
+          positionService: services.position,
+          tableService: services.tables,
+          abonnementService: services.abonnements,
+          souvenirService: services.souvenirs,
+          avisService: services.avis,
+          demandesMaCarte: _demandesMaCarte,
+          onImmersion: (immersion) {
+            if (immersion != _immersion) {
+              _deplierBarre();
+              setState(() => _immersion = immersion);
+            }
+          },
+        );
+
+  Widget _profil(ServicesTabl services) => EcranProfil(
+    authService: services.auth,
+    abonnementService: services.abonnements,
+    souvenirService: services.souvenirs,
+    utilisateur: widget.utilisateur,
+    tableService: services.tables,
+    onMaCarte: _ouvrirMaCarte,
+    onPublier: _publier,
+    demandesImport: _demandesImport,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -314,65 +409,18 @@ class _EcranPrincipalState extends State<EcranPrincipal>
         children: [
           NotificationListener<ScrollUpdateNotification>(
             onNotification: _defilement,
+            // Hors de son onglet, un écran s'arrête (TickerMode) : ses
+            // animations, et ses premiers pas.
             child: IndexedStack(
               index: _onglet.index,
               children: [
-                EcranFeed(
-                  key: ValueKey(_versionFeed),
-                  souvenirService: services.souvenirs,
-                  abonnementService: services.abonnements,
-                  instantService: services.instants,
-                  notificationService: services.notifications,
-                  tableService: services.tables,
-                  rechercheLieuService: services.rechercheLieu,
-                  positionService: services.position,
-                  onMaCarte: _ouvrirMaCarte,
-                  onMonProfil: () => _selectionnerOnglet(TablOnglet.profil),
-                ),
-                !_ongletsConstruits.contains(TablOnglet.tables)
-                    ? const SizedBox.shrink()
-                    : _tablesEnConstruction
-                    ? const TablEnConstruction(
-                        titre: 'Vos Tables',
-                        message:
-                            'Cette page est en construction.\n'
-                            'Elle arrive bientôt.',
-                      )
-                    : EcranTables(
-                        tableService: services.tables,
-                        abonnementService: services.abonnements,
-                        souvenirService: services.souvenirs,
-                        estOnglet: true,
-                      ),
-                _ongletsConstruits.contains(TablOnglet.carte)
-                    // Hors de l'onglet, le ciel de la Constellation s'arrête.
-                    ? TickerMode(
-                        enabled: _onglet == TablOnglet.carte,
-                        child: EcranCarte(
-                          carteService: services.carte,
-                          positionService: services.position,
-                          tableService: services.tables,
-                          abonnementService: services.abonnements,
-                          souvenirService: services.souvenirs,
-                          avisService: services.avis,
-                          demandesMaCarte: _demandesMaCarte,
-                          onImmersion: (immersion) {
-                            if (immersion != _immersion) {
-                              setState(() => _immersion = immersion);
-                            }
-                          },
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-                EcranProfil(
-                  authService: services.auth,
-                  abonnementService: services.abonnements,
-                  souvenirService: services.souvenirs,
-                  utilisateur: widget.utilisateur,
-                  tableService: services.tables,
-                  onMaCarte: _ouvrirMaCarte,
-                  onPublier: _publier,
-                ),
+                for (final (onglet, ecran) in [
+                  (TablOnglet.feed, _feed(services)),
+                  (TablOnglet.tables, _tables(services)),
+                  (TablOnglet.carte, _carte(services)),
+                  (TablOnglet.profil, _profil(services)),
+                ])
+                  TickerMode(enabled: _onglet == onglet, child: ecran),
               ],
             ),
           ),
@@ -392,12 +440,16 @@ class _EcranPrincipalState extends State<EcranPrincipal>
                     child: AnimatedOpacity(
                       opacity: cachee ? 0 : 1,
                       duration: const Duration(milliseconds: 240),
-                      child: TablBarreNavigation(
-                        ongletActif: _onglet,
-                        onSelection: _selectionnerOnglet,
-                        onPublier: _publier,
-                        compacte: _barreCompacte,
-                        brouillonATerminer: _brouillonATerminer,
+                      child: ValueListenableBuilder(
+                        valueListenable: _barre,
+                        builder: (_, barre, _) => TablBarreNavigation(
+                          ongletActif: _onglet,
+                          onSelection: _selectionnerOnglet,
+                          onPublier: _publier,
+                          tassement: barre.tassement,
+                          suitLeDoigt: barre.suitLeDoigt,
+                          brouillonATerminer: _brouillonATerminer,
+                        ),
                       ),
                     ),
                   ),

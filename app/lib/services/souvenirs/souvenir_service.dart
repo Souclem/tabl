@@ -84,6 +84,11 @@ abstract interface class SouvenirService {
   /// adressés), du plus récent au plus ancien — pour sa page.
   Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId);
 
+  /// Les mêmes, sans la limite de [nombreMaxSouvenirsCharges] mais réduits
+  /// à ce qui se compte (qui, quand, le ressenti, les notes) : ni photo, ni
+  /// réactions, ni commentaires. Pour un restaurant très fréquenté.
+  Future<List<SouvenirFeed>> visitesDuRestaurant(String restaurantId);
+
   /// Les publications du réseau étendu (les abonnements de mes
   /// abonnements) sur un restaurant, seulement celles que la règle de
   /// visibilité me laisse voir (en pratique, des comptes publics), du

@@ -86,6 +86,7 @@ class StatsCouverture {
     required this.cuisines,
     required this.nombreRestaurants,
     required this.nombreExperiences,
+    this.paysLus = false,
   });
 
   static const vide = StatsCouverture(
@@ -104,6 +105,9 @@ class StatsCouverture {
 
   /// Du pays le plus visité au moins visité.
   final List<PaysVisite> pays;
+
+  /// Les pays ont été cherchés (ils arrivent après le reste).
+  final bool paysLus;
 
   /// Les restaurants différents (pas les lieux personnels).
   final int nombreRestaurants;
@@ -176,6 +180,7 @@ StatsCouverture statsCouverture(
         RangCouverture(ville, n),
     ],
     pays: [for (final (nom, _) in comptePays) pays[nom]!],
+    paysLus: paysDe != null,
     cuisines: [
       for (final (cuisine, n) in _compter(
         restaurants,

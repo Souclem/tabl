@@ -5,6 +5,7 @@ import '../theme/tokens.dart';
 import 'avatar.dart';
 import 'bouton_verre.dart';
 import 'bulles_personnes.dart';
+import 'guide.dart';
 import 'indicateur_page.dart';
 import 'note_publication.dart';
 import 'reactions_publication.dart';
@@ -36,7 +37,7 @@ enum ContextePublication {
 /// photo, qui remonte un peu dessus. Les Instants viennent dessous.
 ///
 /// Composant pur : reçoit tout déjà prêt à afficher ([dateLisible],
-/// [compteJaime]...) et renvoie chaque geste par callback.
+/// [resumeReactions]...) et renvoie chaque geste par callback.
 class TablPublication extends StatelessWidget {
   // Géométrie de la photo, publique pour qu'une vignette puisse s'animer
   // exactement jusqu'à sa place (avis qui s'agrandit sur place).
@@ -75,7 +76,7 @@ class TablPublication extends StatelessWidget {
     this.maReaction,
     this.emojisReactions = const [],
     required this.choixReactions,
-    this.compteJaime,
+    this.resumeReactions,
     this.compteCommentaires,
     this.presents = const [],
     this.libellePresents,
@@ -96,6 +97,7 @@ class TablPublication extends StatelessWidget {
     this.onOuvrirInstants,
     this.onAjouterInstant,
     this.onVoirRecette,
+    this.ciblesPremiersPas = false,
     this.visite,
     this.titreNotes = '',
     this.lignesNote = const [],
@@ -139,14 +141,16 @@ class TablPublication extends StatelessWidget {
   /// Mon émoji ; `null` : je n'ai pas réagi.
   final String? maReaction;
 
-  /// Les émojis les plus donnés, devant leur nombre (3 au plus).
+  /// Les émojis les plus donnés, le plus donné d'abord (3 au plus), dans
+  /// la ligne des réactions.
   final List<String> emojisReactions;
 
   /// Les émojis qu'on peut donner.
   final List<String> choixReactions;
 
-  /// Combien ont réagi (« 12 ») ; `null` : personne.
-  final String? compteJaime;
+  /// La ligne des réactions, après leurs émojis : « Vous et 2 autres »,
+  /// « Vous », « 12 » ; `null` : personne n'a réagi, pas de ligne.
+  final String? resumeReactions;
 
   /// Combien de commentaires (« 6 »), à côté de la bulle ; `null` : aucun.
   final String? compteCommentaires;
@@ -214,6 +218,20 @@ class TablPublication extends StatelessWidget {
   /// La pastille « Recette », en bas à droite de la photo ; `null` : le
   /// moment n'a pas de recette.
   final VoidCallback? onVoirRecette;
+
+  /// Ses gestes (le ressenti, réagir, le signet) peuvent être montrés par
+  /// les premiers pas : la publication de quelqu'un d'autre, dans le Fil.
+  final bool ciblesPremiersPas;
+
+  /// [enfant], cible des premiers pas si [ciblesPremiersPas].
+  Widget _cible(
+    String id,
+    Widget enfant, {
+    double rayon = 14,
+    double marge = 2,
+  }) => ciblesPremiersPas
+      ? TablCible(id: id, rayon: rayon, marge: marge, child: enfant)
+      : enfant;
 
   bool get _afficheEnregistrer => contexte != ContextePublication.profilPerso;
 
@@ -307,9 +325,6 @@ class _PhotoState extends State<_Photo> {
     final onOptions = p.onOptions;
     final onVoirRecette = p.onVoirRecette;
     final emoji = p.emojiEmotion;
-    final hauteurRessenti = p.visite != null || p.lignesNote.isNotEmpty
-        ? TablSceauRessenti.hauteur
-        : TablSceauRessenti.hauteurSeul;
     return ClipRRect(
       borderRadius: BorderRadius.circular(TablPublication.arrondiPhoto),
       // Sur la photo, toujours la nuit : le verre sombre et le texte
@@ -337,7 +352,7 @@ class _PhotoState extends State<_Photo> {
                   right: 12,
                   top: 12,
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: Align(
@@ -353,16 +368,21 @@ class _PhotoState extends State<_Photo> {
                       ),
                       if (emoji != null) ...[
                         const SizedBox(width: 6),
-                        TablSceauRessenti(
-                          emoji: emoji,
-                          visite: p.visite,
-                          ouvert: _detailOuvert,
-                          // Rien de noté : rien à déplier.
-                          onPresse: p.lignesNote.isEmpty
-                              ? null
-                              : () => setState(
-                                  () => _detailOuvert = !_detailOuvert,
-                                ),
+                        p._cible(
+                          'pub-ressenti',
+                          rayon: TablSceauRessenti.hauteur / 2,
+                          marge: 4,
+                          TablSceauRessenti(
+                            emoji: emoji,
+                            visite: p.visite,
+                            ouvert: _detailOuvert,
+                            // Rien de noté : rien à déplier.
+                            onPresse: p.lignesNote.isEmpty
+                                ? null
+                                : () => setState(
+                                    () => _detailOuvert = !_detailOuvert,
+                                  ),
+                          ),
                         ),
                       ],
                       if (onOptions != null) ...[
@@ -382,7 +402,7 @@ class _PhotoState extends State<_Photo> {
                   Positioned(
                     left: 12,
                     right: 12,
-                    top: 12 + hauteurRessenti + 8,
+                    top: 12 + TablSceauRessenti.hauteur + 8,
                     child: IgnorePointer(
                       ignoring: !_detailOuvert,
                       child: AnimatedSlide(
@@ -523,6 +543,17 @@ class _Bulle extends StatelessWidget {
               const SizedBox(height: 10),
               _Mot(texte: legende),
             ],
+            // Comme Facebook : ce que tout le monde a donné, au-dessus des
+            // boutons ; le bouton, lui, ne montre que ma réaction.
+            if (p.resumeReactions case final resume?) ...[
+              const SizedBox(height: 10),
+              Center(
+                child: TablResumeReactions(
+                  emojis: p.emojisReactions,
+                  texte: resume,
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Divider(height: 1, thickness: 1, color: c.bordFin),
             const SizedBox(height: 4),
@@ -532,12 +563,13 @@ class _Bulle extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Center(
-                      child: TablReactionsPublication(
-                        emojis: p.emojisReactions,
-                        compte: p.compteJaime,
-                        maReaction: p.maReaction,
-                        choix: p.choixReactions,
-                        onChoisir: p.onReagir,
+                      child: p._cible(
+                        'pub-reagir',
+                        TablReactionsPublication(
+                          maReaction: p.maReaction,
+                          choix: p.choixReactions,
+                          onChoisir: p.onReagir,
+                        ),
                       ),
                     ),
                   ),
@@ -556,15 +588,20 @@ class _Bulle extends StatelessWidget {
                     const _Separateur(),
                     Expanded(
                       child: Center(
-                        child: _ActionIcone(
-                          icone: Icon(
-                            p.enregistre
-                                ? Icons.bookmark_rounded
-                                : Icons.bookmark_border_rounded,
+                        child: p._cible(
+                          'pub-signet',
+                          _ActionIcone(
+                            icone: Icon(
+                              p.enregistre
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_border_rounded,
+                            ),
+                            libelle: p.enregistre
+                                ? 'Enregistrée'
+                                : 'Enregistrer',
+                            actif: p.enregistre,
+                            onPresse: onEnregistrer,
                           ),
-                          libelle: p.enregistre ? 'Enregistrée' : 'Enregistrer',
-                          actif: p.enregistre,
-                          onPresse: onEnregistrer,
                         ),
                       ),
                     ),
@@ -777,7 +814,8 @@ class _Voile extends StatelessWidget {
   }
 }
 
-/// Une capsule de verre posée sur la photo.
+/// Une capsule de verre posée sur la photo, du même verre que le
+/// ressenti et le « ⋯ ».
 class _Pilule extends StatelessWidget {
   const _Pilule({
     required this.child,
@@ -790,14 +828,15 @@ class _Pilule extends StatelessWidget {
   @override
   Widget build(BuildContext context) => VerreCamera(
     arrondi: TablTokens.arrondiBouton,
+    teinte: TablSurPhoto.verreRond,
     padding: padding,
     child: child,
   );
 }
 
-/// En haut de la photo : l'auteur (Feed seulement) et le mois, dans une
-/// bulle de verre ; le cadenas quand l'audience n'est pas « Tout le
-/// monde ».
+/// En haut de la photo : l'auteur (Feed seulement) et, dessous, le mois,
+/// dans une bulle de verre ; le cadenas quand l'audience n'est pas
+/// « Tout le monde ».
 class _PiluleAuteur extends StatelessWidget {
   const _PiluleAuteur({
     required this.auteurPseudo,
@@ -820,32 +859,55 @@ class _PiluleAuteur extends StatelessWidget {
       onTap: onTapAuteur,
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        height: TablTokens.hauteurPilule,
+        height: TablSceauRessenti.hauteur,
         child: _Pilule(
-          padding: const EdgeInsets.fromLTRB(6, 0, 14, 0),
+          padding: const EdgeInsets.fromLTRB(6, 0, 12, 0),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               TablAvatar(
                 pseudo: auteurPseudo,
                 photoUrl: auteurPhotoUrl,
-                rayon: 14,
+                rayon: 16,
               ),
-              const SizedBox(width: 9),
+              const SizedBox(width: 8),
+              // Le mois sous le pseudo : sur une ligne, à côté du ressenti
+              // et du « ⋯ », le pseudo n'avait plus la place.
               Flexible(
-                child: Text(
-                  auteurPseudo,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: c.nom.copyWith(height: 1.2),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      auteurPseudo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: c.nom.copyWith(height: 1.15),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (audienceRestreinte) ...[
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            size: 11,
+                            color: c.texteDoux,
+                          ),
+                          const SizedBox(width: 3),
+                        ],
+                        Text(
+                          dateLisible,
+                          maxLines: 1,
+                          style: c.petit.copyWith(
+                            color: c.texteDoux,
+                            height: 1.15,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 9),
-              if (audienceRestreinte) ...[
-                Icon(Icons.lock_outline_rounded, size: 12, color: c.texteDoux),
-                const SizedBox(width: 4),
-              ],
-              Text(dateLisible, style: c.detail.copyWith(color: c.texteDoux)),
             ],
           ),
         ),
@@ -882,20 +944,16 @@ class TablPuceImpression extends StatelessWidget {
 class TablActionsPublication extends StatelessWidget {
   const TablActionsPublication({
     super.key,
-    required this.emojisReactions,
     required this.choixReactions,
     required this.onReagir,
     required this.onCommenter,
     this.maReaction,
-    this.compteReactions,
     this.enregistre = false,
     this.onEnregistrer,
   });
 
-  final List<String> emojisReactions;
   final List<String> choixReactions;
   final String? maReaction;
-  final String? compteReactions;
   final ValueChanged<String> onReagir;
   final VoidCallback onCommenter;
   final bool enregistre;
@@ -910,8 +968,6 @@ class TablActionsPublication extends StatelessWidget {
     return Row(
       children: [
         TablReactionsPublication(
-          emojis: emojisReactions,
-          compte: compteReactions,
           maReaction: maReaction,
           choix: choixReactions,
           onChoisir: onReagir,

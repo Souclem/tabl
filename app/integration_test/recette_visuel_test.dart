@@ -66,7 +66,7 @@ void main() {
                   legende: '« Les pâtes de ma grand-mère »',
                   choixReactions: const ['😋', '😍', '🔥'],
                   emojisReactions: const ['😍'],
-                  compteJaime: '1',
+                  resumeReactions: '1',
                   onReagir: (_) {},
                   onCommenter: () {},
                   onOuvrirLieu: () {},

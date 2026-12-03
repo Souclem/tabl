@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../guide.dart';
 import '../verre.dart';
 
 /// Une vue de l'Explorer, dans la capsule de la barre du haut :
@@ -76,7 +77,12 @@ class TablBarreHautExplorer extends StatelessWidget {
                 top: 0,
                 width: _rond,
                 height: _rond,
-                child: _Filtres(actifs: filtresActifs, onPresse: onFiltres),
+                child: TablCible(
+                  id: 'filtres-explorer',
+                  rayon: TablTokens.arrondiBouton,
+                  marge: 4,
+                  child: _Filtres(actifs: filtresActifs, onPresse: onFiltres),
+                ),
               ),
               AnimatedPositioned(
                 duration: _duree,
@@ -85,10 +91,15 @@ class TablBarreHautExplorer extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: recherche,
-                child: _Recherche(
-                  largeurOuverte: grand,
-                  champ: champ,
-                  onPresse: onRechercher,
+                child: TablCible(
+                  id: 'recherche-explorer',
+                  rayon: TablTokens.arrondiBouton,
+                  marge: 4,
+                  child: _Recherche(
+                    largeurOuverte: grand,
+                    champ: champ,
+                    onPresse: onRechercher,
+                  ),
                 ),
               ),
               AnimatedPositioned(
@@ -98,12 +109,17 @@ class TablBarreHautExplorer extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: largeurVues,
-                child: _Vues(
-                  vues: vues,
-                  choisie: vueChoisie,
-                  rond: rechercheOuverte,
-                  largeur: largeurVues,
-                  onVue: onVue,
+                child: TablCible(
+                  id: 'vues-explorer',
+                  rayon: TablTokens.arrondiBouton,
+                  marge: 4,
+                  child: _Vues(
+                    vues: vues,
+                    choisie: vueChoisie,
+                    rond: rechercheOuverte,
+                    largeur: largeurVues,
+                    onVue: onVue,
+                  ),
                 ),
               ),
             ],

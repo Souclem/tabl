@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../theme/couverture.dart';
+import '../guide.dart';
 import 'drapeau.dart';
 import 'en_tete_profil.dart';
 
@@ -790,31 +791,36 @@ class _PageVide extends StatelessWidget {
         ? null
         : _Arrivee(
             retard: 500,
-            child: Semantics(
-              button: true,
-              child: GestureDetector(
-                onTap: invitation.onPresse,
-                child: Container(
-                  height: 38,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: p.affiche
-                      ? BoxDecoration(
-                          color: p.encre,
-                          borderRadius: BorderRadius.circular(19),
-                        )
-                      : BoxDecoration(
-                          borderRadius: BorderRadius.circular(19),
-                          border: Border.all(color: p.encre, width: 1.5),
+            child: TablCible(
+              id: 'ajouter-souvenir',
+              rayon: 24,
+              marge: 5,
+              child: Semantics(
+                button: true,
+                child: GestureDetector(
+                  onTap: invitation.onPresse,
+                  child: Container(
+                    height: 38,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: p.affiche
+                        ? BoxDecoration(
+                            color: p.encre,
+                            borderRadius: BorderRadius.circular(19),
+                          )
+                        : BoxDecoration(
+                            borderRadius: BorderRadius.circular(19),
+                            border: Border.all(color: p.encre, width: 1.5),
+                          ),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        invitation.libelle,
+                        style: TextStyle(
+                          fontFamily: PaletteCouverture.archivo,
+                          fontSize: 14,
+                          fontVariations: const [FontVariation('wght', 600)],
+                          color: p.affiche ? p.fond : p.encre,
                         ),
-                  child: Center(
-                    widthFactor: 1,
-                    child: Text(
-                      invitation.libelle,
-                      style: TextStyle(
-                        fontFamily: PaletteCouverture.archivo,
-                        fontSize: 14,
-                        fontVariations: const [FontVariation('wght', 600)],
-                        color: p.affiche ? p.fond : p.encre,
                       ),
                     ),
                   ),
@@ -843,50 +849,55 @@ class _PageVide extends StatelessWidget {
           ),
         ),
       );
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          entete,
-          SizedBox(
-            height: 70,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: -3,
-                  top: -8,
-                  child: _Arrivee(
-                    duree: 1000,
-                    child: Text(
-                      '1',
-                      style: _archivo(96, 900).copyWith(
-                        height: 1,
-                        foreground: Paint()
-                          ..style = PaintingStyle.stroke
-                          ..strokeWidth = 1.5
-                          ..color = p.encre.withValues(alpha: 0.22),
+      return TablCible(
+        id: 'top3',
+        rayon: 12,
+        marge: 8,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            entete,
+            SizedBox(
+              height: 70,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: -3,
+                    top: -8,
+                    child: _Arrivee(
+                      duree: 1000,
+                      child: Text(
+                        '1',
+                        style: _archivo(96, 900).copyWith(
+                          height: 1,
+                          foreground: Paint()
+                            ..style = PaintingStyle.stroke
+                            ..strokeWidth = 1.5
+                            ..color = p.encre.withValues(alpha: 0.22),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 64,
-                  right: 0,
-                  bottom: bouton == null ? 16 : 10,
-                  child: bouton == null
-                      ? LayoutBuilder(
-                          builder: (_, c) =>
-                              pointilles(c.maxWidth, opacite: 0.35),
-                        )
-                      : Align(alignment: Alignment.centerLeft, child: bouton),
-                ),
-              ],
+                  Positioned(
+                    left: 64,
+                    right: 0,
+                    bottom: bouton == null ? 16 : 10,
+                    child: bouton == null
+                        ? LayoutBuilder(
+                            builder: (_, c) =>
+                                pointilles(c.maxWidth, opacite: 0.35),
+                          )
+                        : Align(alignment: Alignment.centerLeft, child: bouton),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          ligne(2, 300),
-          ligne(3, 400),
-        ],
+            const SizedBox(height: 6),
+            ligne(2, 300),
+            ligne(3, 400),
+          ],
+        ),
       );
     }
     Widget place(int i, {required bool grand, required int retard}) => _Arrivee(
@@ -899,20 +910,25 @@ class _PageVide extends StatelessWidget {
         ],
       ),
     );
-    return Column(
-      children: [
-        entete,
-        const SizedBox(height: 6),
-        place(1, grand: true, retard: 0),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(child: place(2, grand: false, retard: 250)),
-            Expanded(child: place(3, grand: false, retard: 350)),
-          ],
-        ),
-        if (bouton != null) ...[const SizedBox(height: 16), bouton],
-      ],
+    return TablCible(
+      id: 'top3',
+      rayon: 12,
+      marge: 8,
+      child: Column(
+        children: [
+          entete,
+          const SizedBox(height: 6),
+          place(1, grand: true, retard: 0),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: place(2, grand: false, retard: 250)),
+              Expanded(child: place(3, grand: false, retard: 350)),
+            ],
+          ),
+          if (bouton != null) ...[const SizedBox(height: 16), bouton],
+        ],
+      ),
     );
   }
 }

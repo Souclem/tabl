@@ -44,6 +44,7 @@ class EcranFinalisation extends StatelessWidget {
     required this.abonnementService,
     this.brouillons,
     this.brouillon,
+    this.lieuPropose,
     this.envois,
     this.aModifier,
     this.tableService,
@@ -72,6 +73,10 @@ class EcranFinalisation extends StatelessWidget {
   /// Le moment à finaliser, tel qu'il est sur le téléphone ; `null` avec
   /// [camera] : un nouveau moment, pas encore de photo.
   final Brouillon? brouillon;
+
+  /// Un nouveau moment commencé depuis la fiche d'un restaurant : ce
+  /// restaurant, déjà choisi.
+  final LieuRestaurant? lieuPropose;
 
   /// Le moment à modifier (l'un des siens) ; `null` : en publier un.
   final SouvenirFeed? aModifier;
@@ -181,6 +186,9 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       if (brouillon.lieu == null) _chercherLieu();
     } else if (_modification) {
       _chargerMoment();
+    } else if (_ecran.lieuPropose case final propose?) {
+      lieu = propose;
+      lieuChoisi = true;
     } else {
       _chercherLieu();
     }
@@ -900,10 +908,15 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
           onPresse: _enCours ? () {} : _plusTard,
         ),
         enHautADroite: Flexible(
-          child: TablBoutonAudience(
-            libelle: _libelleAudience,
-            restreinte: _audience.mode != ModeAudience.toutLeMonde,
-            onPresse: _choisirAudience,
+          child: TablCible(
+            id: 'camera-audience',
+            rayon: 24,
+            marge: 4,
+            child: TablBoutonAudience(
+              libelle: _libelleAudience,
+              restreinte: _audience.mode != ModeAudience.toutLeMonde,
+              onPresse: _choisirAudience,
+            ),
           ),
         ),
         dessus: Stack(
@@ -916,13 +929,26 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
-                children: [_entete(), ..._avertissements(horsAudience)],
+                children: [
+                  TablCible(
+                    id: 'camera-lieu',
+                    rayon: 14,
+                    marge: 8,
+                    child: _entete(),
+                  ),
+                  ..._avertissements(horsAudience),
+                ],
               ),
             ),
             Positioned(
               right: TablTokens.margeFeuille,
               bottom: centreBas + 148,
-              child: TablRailFinalisation(actions: _actionsRail),
+              child: TablCible(
+                id: 'camera-rail',
+                rayon: 16,
+                marge: 4,
+                child: TablRailFinalisation(actions: _actionsRail),
+              ),
             ),
             // Les emojis, en petit au-dessus du déclencheur ; ils
             // grossissent sous le doigt.
@@ -930,13 +956,18 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
               left: 0,
               right: 0,
               bottom: centreBas + 46,
-              child: TablSelecteurEmotion(
-                emojis: [for (final e in Emotion.proposees) e.emoji],
-                libelles: [for (final e in Emotion.proposees) e.libelle],
-                selection: _emotion?.emoji,
-                montrerNoms: _rappelEmotion,
-                enLoupe: true,
-                onSelection: _choisirEmotion,
+              child: TablCible(
+                id: 'camera-emojis',
+                rayon: 26,
+                marge: 6,
+                child: TablSelecteurEmotion(
+                  emojis: [for (final e in Emotion.proposees) e.emoji],
+                  libelles: [for (final e in Emotion.proposees) e.libelle],
+                  selection: _emotion?.emoji,
+                  montrerNoms: _rappelEmotion,
+                  enLoupe: true,
+                  onSelection: _choisirEmotion,
+                ),
               ),
             ),
           ],
@@ -954,12 +985,19 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
               onPresse: versBrouillons,
             );
           }
-          return TablBoutonPrincipalFinalisation(
-            libelle: 'Publier',
-            grise:
-                _emotion == null || lieu == null || !peutPublierPhotos(photos),
-            enCours: _enCours,
-            onPresse: () => _publierDepuisCamera(photos, terminer),
+          return TablCible(
+            id: 'publier',
+            rayon: 28,
+            marge: 5,
+            child: TablBoutonPrincipalFinalisation(
+              libelle: 'Publier',
+              grise:
+                  _emotion == null ||
+                  lieu == null ||
+                  !peutPublierPhotos(photos),
+              enCours: _enCours,
+              onPresse: () => _publierDepuisCamera(photos, terminer),
+            ),
           );
         },
       ), _brouillonCree),

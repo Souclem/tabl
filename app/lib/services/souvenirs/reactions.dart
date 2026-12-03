@@ -19,9 +19,8 @@ const nombreMaxEmojisAffiches = 3;
 String? reactionApres(String? actuelle, String touche) =>
     actuelle == touche ? null : touche;
 
-/// Les émojis montrés devant le nombre de réactions : les plus donnés
-/// d'abord, à égalité dans l'ordre du choix, [nombreMaxEmojisAffiches]
-/// au plus.
+/// Les émojis de la ligne des réactions : les plus donnés, à égalité
+/// dans l'ordre du choix, [nombreMaxEmojisAffiches] au plus.
 List<String> emojisEnTete(Map<String, int> parEmoji) {
   final rang = {for (final (i, e) in emojisReaction.indexed) e: i};
   final donnes = [

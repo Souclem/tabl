@@ -87,3 +87,102 @@ class _Bulle extends StatelessWidget {
     );
   }
 }
+
+/// Une personne à choisir, par sa tête et son pseudo : cerclée d'accent,
+/// une coche au coin, une fois choisie.
+class TablVisageAChoisir extends StatelessWidget {
+  const TablVisageAChoisir({
+    super.key,
+    required this.pseudo,
+    required this.choisi,
+    required this.onPresse,
+    this.photoUrl,
+  });
+
+  final String pseudo;
+  final String? photoUrl;
+  final bool choisi;
+  final VoidCallback onPresse;
+
+  static const _taille = 58.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return Semantics(
+      button: true,
+      selected: choisi,
+      label: pseudo,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPresse,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: _taille + 8,
+              height: _taille + 8,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  AnimatedContainer(
+                    duration: TablTokens.dureeCourte,
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: choisi
+                            ? c.accent
+                            : c.accent.withValues(alpha: 0),
+                        width: 2.5,
+                      ),
+                    ),
+                    child: TablAvatar(
+                      pseudo: pseudo,
+                      photoUrl: photoUrl,
+                      rayon: _taille / 2 - 2,
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: AnimatedScale(
+                      duration: TablTokens.dureeCourte,
+                      scale: choisi ? 1 : 0,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: c.accent,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: c.plein, width: 2),
+                        ),
+                        child: Icon(
+                          Icons.check_rounded,
+                          size: 13,
+                          color: c.surAccent,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              pseudo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: c.petit.copyWith(
+                fontWeight: FontWeight.w700,
+                color: c.texte,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

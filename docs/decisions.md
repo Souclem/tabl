@@ -18,10 +18,13 @@ sont dans `docs/regles.md`.
   beaucoup de restos jamais mesurée.
 - **Explorer** : étape 4 (« Où explorer ») de la maquette pas encore
   faite (voir plus bas).
-- **Fiche d'un restaurant** : les labels (accès PMR, familles, terrasse
-  confirmés par les abonnements), les prix, les horaires, le site web et
-  les deux questions après une visite de la maquette « Fiche Resto v36 »
-  attendent leurs données (aucune table ne les garde) : pas faits.
+- **Fiche d'un restaurant** : les horaires et le site web des maquettes
+  attendent leurs données : pas faits (les temps de trajet sont estimés
+  depuis le 2026-12-02, voir « L'itinéraire de la fiche »).
+- **Premiers pas : les films des bulles** (l'écran tel qu'il sera, en
+  petit et animé, fait des vrais composants avec de fausses valeurs) : pas
+  encore faits. Ils ont besoin de photos d'exemple dans l'app : un dossier
+  d'assets à approuver.
 - **Deep linking** (retour dans l'app depuis un e-mail) : pas fait.
 - **Onglet Tables : « en construction »** (2026-11-14). L'écran des Tables
   (`EcranTables`) est gardé tel quel ; `_tablesEnConstruction` dans
@@ -31,6 +34,10 @@ sont dans `docs/regles.md`.
 - **À faire — « Où et quand » : chercher un restaurant sur la carte**, en
   plus de la recherche par nom et des propositions (demandé, pas encore
   fait).
+- **À faire — les moments où l'on est tagué, sur son profil** (demandé le
+  2026-12-02) : le profil de quelqu'un montre aussi les publications où il
+  a été identifié (« Avec qui »), selon la visibilité de chaque moment ;
+  un tag retiré n'y apparaît plus.
 - Catégories Foursquare : traduites côté app par `libelleCategorie`
   (table de la taxonomie « Dining and Drinking » + adjectif de cuisine pour
   « X Restaurant »). Une catégorie inconnue reste en anglais : compléter la
@@ -128,16 +135,13 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   confirmation ; pas de « Nouveau moment », on en commence déjà un).
   Reprendre un brouillon remplace le nouveau moment sur la même caméra,
   sans la rouvrir. Le bouton ne déborde jamais sur le déclencheur.
-  **Trois brouillons au maximum** : à la limite, aucun nouveau moment n'est
-  possible, donc « + » ouvre encore la feuille, avec « Nouveau moment » en
-  dernier, grisé, qui dit d'en publier ou d'en supprimer un ;
-  le toucher quand même ne crée rien : la ligne grossit, tremble et le
-  téléphone vibre. Si les brouillons ne peuvent pas être lus, « + » ne
-  crée rien non plus (un message d'erreur) : ce serait peut-être le
-  quatrième. Un
+  **Plus de page entre « + » et la caméra, ni de limite (2026-12-02)** :
+  même avec trois brouillons ou plus, « + » ouvre la caméra (la limite de
+  trois faisait encore apparaître la feuille) ; aucun brouillon n'est
+  effacé d'office. Si les brouillons ne peuvent pas être lus, la caméra
+  s'ouvre quand même. Un
   moment qui attend d'être envoyé (« Envoyer dès que possible ») n'est pas
-  proposé. S'il en reste davantage sur le téléphone (d'avant la limite), les
-  plus anciens sont effacés à l'ouverture de « + ».
+  proposé.
 - **Dix photos au plus par moment** : la caméra laisse en prendre
   davantage, mais « Publier » est grisé au-delà de 10 ; le toucher vibre et
   dit combien en retirer. Le compteur, au-dessus des emojis, le dit aussi
@@ -351,8 +355,8 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
 
 - **Commentaires façon Instagram** : feuille par-dessus le Feed, réponses sur
   un seul niveau (répondre à une réponse = même fil + « @pseudo »), repliées
-  sous « Voir les N réponses ». J'aime un commentaire = la cloche en
-  petit.
+  sous « Voir les N réponses ». J'aime un commentaire = un cœur
+  (2026-12-02, à la place de la cloche en petit).
 - **« A aimé »** : les visages de tous ceux qui ont aimé, le mien d'abord
   quand j'aime, puis les personnes que je suis, 3 au plus.
 - **Plusieurs photos** : compteur « 1/3 » en haut à droite + points sous la
@@ -361,7 +365,10 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   l'identique)** : la photo en haut ; dessus, à gauche, **l'auteur et le
   mois** dans une pilule (« Julie nov. 2026 », jamais le jour) ; à
   droite, **le ressenti** et le « ⋯ » (absent de la maquette, gardé :
-  signaler et bloquer, modifier sur les siens) ; en bas à
+  signaler et bloquer, modifier sur les siens). **Les trois à la même
+  hauteur (44 px) et du même verre** (2026-12-02) : la pilule de
+  l'auteur, celle du ressenti (un rond quand il n'a que son émoji), le
+  rond du « ⋯ » ; en bas à
   droite, « Recette » quand il y en a une. **Toucher la tête de l'auteur
   ouvre son profil** ; sur sa propre publication (ou soi dans « Qui était
   là »), l'onglet Profil.
@@ -373,15 +380,16 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   là** (« 👥 1 »), qu'on touche pour la feuille « Qui était là », avec
   leurs têtes ; puis **le mot**, seul (ni pseudo, ni guillemets), sur
   une ligne, en entier si on le touche. Sous un trait, trois gestes
-  séparés : **les réactions** (les émojis les plus donnés, leur nombre,
-  le « + »), **la bulle et le nombre de commentaires**, **le signet
+  séparés : **réagir** (voir plus bas), **la bulle et le nombre de
+  commentaires**, **le signet
   seul** (pas de « Je pique » : l'icône suffit ; absent sur son propre
   profil). Puis **le dernier commentaire**, et dessous « Voir les N
   commentaires ». Rien à zéro. Plus de phrase « Vous et 1 autre avez
   aimé » sous une publication ; elle reste sur un moment agrandi.
 - **Le ressenti en haut à droite de la photo (2026-11-30)** : **plus de
   note globale**. L'émoji de l'émotion de l'auteur (obligatoire, donc
-  toujours là) dans une pilule de verre sombre, et dessous la
+  toujours là) dans une pilule de verre sombre, et à côté (sur la même
+  ligne depuis le 2026-12-02) la
   combientième fois l'auteur mange là (**« 1ʳᵉ fois »**, « 2ᵉ fois »,
   « 10ᵉ fois » — compté parmi ses moments publiés que je peux voir, la
   RLS ne laisse rien deviner des autres ; rien hors restaurant), suivie
@@ -393,14 +401,20 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   2026-11-24 ; la fiche d'un restaurant garde « 4 ★ » sur ses cartes.)
 - **Réagir avec un émoji (2026-11-30)** : le j'aime d'un moment devient
   **un émoji parmi six, 😋 😍 🔥 🤤 👏 😂** (`emojisReaction`), un par
-  personne. Le « + » (ou mon émoji, une fois réagi) ouvre le choix
-  au-dessus ; un autre émoji remplace le mien, retoucher le mien le
-  retire. Devant le nombre, les trois émojis les plus donnés. Les j'aime
+  personne. **Comme Facebook (2026-12-03, la capsule du 2026-12-02
+  n'était pas claire)** : le bouton montre l'icône « réagir » tant que
+  je n'ai pas réagi, puis **mon émoji seul**, à sa place, jamais mêlé à
+  ceux des autres. Ce que tout le monde a donné est sur **une ligne à
+  part, au-dessus du trait** : les trois émojis les plus donnés dans de
+  petits ronds qui se chevauchent, puis **« 12 »**, ou **« Vous et 12
+  autres »** quand j'ai réagi (« Vous » seul) ; personne : pas de ligne
+  (`resumeReactions`). Toucher le bouton ouvre le choix au-dessus ; un
+  autre émoji remplace le mien, retoucher le mien le retire. Les j'aime
   d'avant, et ceux des versions installées, sont des 😍. L'auteur n'est
   prévenu que de la première réaction, jamais d'un émoji changé. En base :
   `reactions.emoji`, limité aux six (migration
   `20261130000000_reactions_emoji.sql`) ; en ajouter un demande d'abord
-  une migration. Le j'aime d'un commentaire reste la cloche en petit.
+  une migration. Le j'aime d'un commentaire est un cœur (2026-12-02).
 - **Les commentaires sous une publication (2026-11-24)** : aucun = rien.
   Sinon **le dernier** (de ceux qui répondent au moment, pas une réponse)
   avec la tête et le pseudo de son auteur, suivi de « Voir les N
@@ -409,20 +423,47 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   des commentaires, qui les montre tous. L'icône Commenter est la bulle de
   la maquette (ronde, pointe en bas à gauche).
 
-- **Les encarts (2026-11-24)** : de temps en temps, entre deux
-  publications, un encart blanc comme la bulle d'une publication. **Tous
-  dans `services/social/encarts_feed.dart`** : en ajouter ou en retirer un,
-  c'est une ligne là. Trois genres : les suggestions de personnes (leur
-  rythme ne change pas : après la 4ᵉ publication, au plus tous les 3 jours),
-  **une ou deux statistiques sur les personnes suivies** (« Cette semaine,
-  Léa a découvert 3 adresses », « Le Comptoir a la cote », avec leurs
-  photos ; calculées seulement sur les moments déjà visibles dans le Feed,
-  jamais un lieu personnel ni un souvenir), et **une astuce par jour**, à
-  tour de rôle (Constellation, Envies, souvenirs, Listes, trouver des
-  personnes). Le premier après la 4ᵉ publication, puis un toutes les 5 ; le
-  ✕ retire un encart pour de bon sur l'appareil (une statistique revient
-  la semaine ou le mois suivant). L'astuce « Vu sur TikTok ? » est écrite
-  mais éteinte : l'import depuis TikTok n'existe pas encore.
+- **Les encarts (2026-11-24, style et statistiques revus le
+  2026-12-01)** : de temps en temps, entre deux publications, un encart
+  **dans le style de la maquette « Fil 14 »** (cartes pleines cerclées
+  d'un contour sombre décalé, titres en Archivo resserrée et en
+  capitales, étiquettes en Geist Mono ; hors charte, tout dans
+  `theme/encarts_fil.dart`, cinq formes dans `widgets/encart_feed.dart`).
+  **Tous dans `services/social/encarts_feed.dart`** : en ajouter ou en
+  retirer un, c'est une ligne là. Trois genres : les suggestions de
+  personnes (leur rythme ne change pas : après la 4ᵉ publication, au plus
+  tous les 3 jours), **deux statistiques au plus sur les personnes
+  suivies**, et **une astuce par jour**, à tour de rôle (Constellation,
+  Envies, souvenirs, Listes, trouver des personnes ; fond crème). Les
+  statistiques, essayées chaque jour dans un autre ordre (un peu au
+  hasard) :
+  - **Top 3 du Fil** (jaune, podium) : les trois restaurants où le plus de
+    personnes suivies ont mangé en 30 jours, deux au moins pour le
+    premier ;
+  - **Nouvelle ville** (noir) : une personne suivie mange, ces 7 jours,
+    dans une ville où aucun de ses repas visibles ne l'avait menée, et ce
+    n'est pas sa première (« 7ᵉ ville sur la carte de Victor ») ;
+  - **À tester** (noir, liste) : des restaurants adorés (😍 ou 🤩) par deux
+    personnes suivies au moins, où je ne suis jamais allé ; « + » les
+    enregistre dans mes envies ;
+  - **Y retourne** (crème, grand chiffre) : une personne suivie revient
+    ces 7 jours dans un restaurant (« 2ᵉ fois chez Kumo ») ;
+  - **Cette semaine** (crème, grand chiffre) : la personne suivie qui a
+    découvert le plus d'adresses (premières fois) en 7 jours, deux au
+    moins.
+  Calculées seulement sur ce qu'on a le droit de voir : les moments du
+  Feed, jamais un lieu personnel ni un souvenir, et, lus en plus en un
+  seul aller-retour (`lireVisitesEncarts`, `visitesDe`), mes repas (pour
+  « jamais allé ») et ceux d'au plus deux personnes suivies (pour la
+  nouvelle ville). La note n'apparaît pas : le ressenti (émoji) la
+  remplace, comme dans les publications. Les textes de la maquette
+  changent pour le vocabulaire de l'app (jamais « cercle » ni « amis »,
+  vouvoiement : « ceux que vous suivez »). Le premier encart après la 4ᵉ
+  publication, puis un toutes les 5 ; le ✕ retire un encart pour de bon
+  sur l'appareil (une statistique revient avec la semaine, le mois ou le
+  moment suivant). L'astuce « Vu sur TikTok ? » est écrite mais éteinte :
+  l'import depuis TikTok n'existe pas encore. Pas encore repris de la
+  maquette : le « Souvenir » (« 1 an depuis Nona »).
 
 ## Les débuts, sans personne à suivre (2026-11-24)
 
@@ -435,6 +476,52 @@ ligne d'explication et une action principale (« Trouver des personnes »).
 Partagez-le avec + ». Sur son profil vide, la bulle est toujours là (hors
 repas : « Votre premier moment se publie avec + »), sans bouton : le « + »
 est juste en dessous. L'Explorer vide montre la carte floutée derrière.
+
+## Premiers pas (2026-12-01)
+
+Une fois connecté, chaque écran s'explique à sa première ouverture : un
+voile gris, percé sur l'élément dont on parle, et une bulle courte. But :
+amener à **remplir son profil avec ses repas d'avant**, sans attendre
+personne, puis à suivre des personnes et à publier (maquette « Tabl ·
+Premiers pas », v4).
+
+- **Un fil de sept étapes, toujours dans cet ordre** (« Premiers pas ·
+  3/7 ») : le Fil, son profil, l'import de ses repas d'avant, sa
+  couverture et son ciel, des personnes, l'Explorer, « Votre prochain
+  repas » sur le « + ». La dernière bulle d'un écran montre la suite
+  (« Ensuite · 5/7 »). À la fin : « Vos premiers pas sont faits ».
+- **Rien qui ne soit pas à l'écran** : une bulle sans sa cible passe. Les
+  étapes sans objet aussi (des abonnements : pas « des personnes »).
+- **« Touchez »** : la bulle attend qu'on touche l'élément lui-même, à
+  travers le voile ; ailleurs, elle tremble. Les autres passent d'un
+  toucher n'importe où. « Passer » ferme la visite de cet écran, pas
+  celles des autres ; « Plus tard », seulement cette bulle.
+- **Le ciel se referme sur l'Explorer** : le fil ramène d'abord au profil
+  (relais « Retour à votre profil »), les bulles de l'Explorer
+  attendent qu'on y revienne.
+- **Hors du fil** : les gestes d'une publication (la première de quelqu'un
+  d'autre) et la caméra (à l'arrivée, puis à la première photo).
+- **Retenu sur le téléphone, par compte** ; les comptes d'avant voient les
+  visites une fois. « Revoir les explications » (Réglages, sous « Aide et
+  contact ») les rejoue. Rien ne se montre avant la réponse à la question
+  d'iOS sur les notifications, ni avant que la caméra soit prête.
+- **Les paliers**, dits une fois, sur son profil : « Votre couverture a
+  pris vie » (un restaurant), « Votre Top 3 est complet » (trois), « Un
+  nouveau drapeau sur votre couverture » (un pays de plus). La première
+  lecture est un point de départ : un compte déjà rempli n'est félicité de
+  rien. Le palier passe d'abord, seul ; les bulles attendent qu'il soit
+  reparti. Pendant un ajout de souvenirs, elles attendent qu'ils soient
+  relus (sinon, une bulle de profil vide sur un profil rempli).
+- **Pour que rien ne paraisse vide** : le Fil vide propose « Ajouter mes
+  repas d'avant » tant qu'il n'y a aucun souvenir (« Trouver des
+  personnes » en lien dessous) ; « + Ajouter ma première adresse » ouvre
+  directement l'import (le menu à deux choix reste derrière « Ajouter un
+  souvenir »), qui dit « Commencez par vos trois restaurants préférés. » ;
+  son bilan compte aussi les pays, et ramène en haut du profil.
+- **Où** : tout (bulles, ordre, textes, ce qui est vu) est dans
+  `services/onboarding/premiers_pas.dart` ; un écran prend le mixin
+  `PremiersPasDeLEcran` (`ecrans/premiers_pas.dart`), un élément qu'on
+  montre est enveloppé de `TablCible` (`widgets/guide.dart`).
 
 ## Profil
 
@@ -512,13 +599,16 @@ Claude), dans la charte — sauf la couverture.
   de filtre par moment de la journée.
 - Le choix « Qui peut voir ? » d'une liste reprend les options de la
   feuille des moments (`TablOptionAudience`), réduites à ses deux cas.
-- **J'aime = la cloche de service** (2026-11-14, remplace les deux verres
-  qui trinquent) : au tap, le dôme se soulève, un cœur d'accent jaillit, puis
-  la cloche retombe et se remplit d'accent, le cœur gravé dedans. Retaper la
-  vide, sans animation.
+- **J'aime d'un commentaire = un cœur** (2026-12-02, remplace la cloche
+  de service du 2026-11-14) : vide au repos, plein d'accent une fois aimé,
+  il saute un peu ; le retoucher le vide.
 
 ## Carte et Explorer
 
+- **L'Explorer s'ouvre sur les abonnements ; s'ils n'ont encore aucune
+  adresse mais qu'on a les siennes, sur « Mes adresses »** (2026-12-01),
+  plutôt que sur une carte floutée ; aussi en sortant de la Constellation.
+  Toucher « Abonnements » les montre quand même.
 - La carte ne montre de base **que les restaurants où au moins une
   personne suivie est allée**. De loin, des bulles chiffrées
   (regroupement Mapbox natif, valable partout dans le monde) ; de près,
@@ -537,14 +627,16 @@ Claude), dans la charte — sauf la couverture.
     public) : tout, comme un abonnement (sa tête, la note de son emoji,
     sa photo ; sur la fiche, ses publications). Les autres (les comptes
     privés, le réglage par défaut) : le restaurant et un nombre (« 3
-    personnes de votre réseau étendu la connaissent »), ni qui, ni quand,
-    ni note. Jamais un « Seulement… », un « Sauf moi », un compte bloqué.
+    personnes »), ni qui, ni quand, ni note. Jamais un « Seulement… », un « Sauf moi », un compte bloqué.
   - Sur la carte, un point plus petit et gris ; dans la liste, une tuile
     sur le papier nu, « Réseau étendu » sous le nom. Dans l'interface,
     jamais « amis d'amis ».
   - Sa fiche : faite de ses publications visibles, « N personnes de
     votre réseau étendu y sont allées », sans « Demander leur avis »
-    (c'est à ses abonnements qu'on le demande).
+    (c'est à ses abonnements qu'on le demande). D'où qu'on ouvre une fiche
+    où mes abonnements ne sont pas allés (Fil, recherche, profil), elle
+    les demande aussi ; N est alors le nombre d'auteurs visibles
+    (2026-12-02).
 - **Explorer refait (2026-11-17, maquette « Explorer · carte et liste »)** :
   plus de bascule Carte | Grille, on est toujours sur la carte. Peu de texte :
   ni nom de ville, ni nombre d'adresses, ni titre de section.
@@ -559,26 +651,43 @@ Claude), dans la charte — sauf la couverture.
     Toucher la recherche l'allonge et range les vues en un rond (l'icône de
     la vue choisie) ; toucher ce rond ou la loupe, ou glisser vers le
     haut, referme la recherche. Les filtres actifs, en puces, dessous.
-  - **La liste est une feuille posée sur la carte, à trois crans** : repliée
-    (sa poignée seule), entrouverte (une seule adresse, en grand), ouverte
-    (le tri « Trié par », cette adresse en tête puis les autres en tuiles,
-    deux par rangée, note dans l'encoche). L'adresse en avant : celle
-    touchée sur la carte, sinon la première de la zone dans l'ordre du tri.
-    Toucher une tuile la fait monter en tête (la liste reste ouverte) ;
-    glisser l'adresse en avant de côté passe à la suivante ou à la
-    précédente, dans l'ordre du tri, en boucle (après la dernière, la
-    première) ; toucher la carte ailleurs replie la
-    liste et oublie le lieu touché.
-  - **Un restaurant n'a pas de photo** : l'adresse en avant montre son nom,
-    sa note, cuisine · distance, les visages des proches et une phrase, puis
-    Itinéraire et le marque-page ; un tap ouvre la fiche. Pas de
-    « Proposer à une Table » tant que les groupes ne sont pas faits.
-  - Couleurs : les cartes de la liste sont d'un papier chaud teinté de
-    l'accent (`tuileChaude`, `carteEnAvant`), plus le blanc.
+  - **La liste est une feuille qui flotte sur la carte, à trois crans**
+    (2026-12-01) : repliée (sa poignée seule, la barre de navigation posée
+    dessus), entrouverte (une seule adresse, en grand), ouverte (cette
+    adresse en tête, le tri « Trié par », puis les autres en tuiles, deux
+    par rangée). **La barre de navigation ne se montre que liste
+    repliée** ; dans son onglet, l'Explorer s'ouvre donc liste repliée
+    (ouvert par-dessus un autre écran, sans barre : entrouverte).
+    L'adresse en avant : celle touchée sur la carte, sinon la première de
+    la zone dans l'ordre du tri. Toucher une tuile la fait monter en tête
+    (la liste reste ouverte) ; glisser l'adresse en avant de côté passe à
+    la suivante ou à la précédente, dans l'ordre du tri, en boucle (après
+    la dernière, la première) ; toucher la carte ailleurs replie la liste
+    et oublie le lieu touché.
+  - **L'adresse en avant, exactement la maquette « 40a, du moins au plus
+    utile » (2026-12-01)** : son nom, cuisine · quartier · distance ; à
+    droite sa note, et dessous « Note 2026 » (la moyenne de l'année ;
+    « Note », toutes années, s'il n'y en a pas cette année) ; quatre
+    visages et « 12 proches » ; puis quatre boutons, de plus en plus gros
+    vers le pouce droit : Proposer (à l'une de ses Tables ; sans Table, un
+    message dit que ça arrive), Itinéraire (avec la distance), Garder
+    (noir et doré une fois gardée), Ouvrir la fiche. Toucher le nom ouvre
+    aussi la fiche (2026-12-02 ; avant, il faisait ce que fait la
+    poignée). Un restaurant n'a pas de photo.
+  - **Les tuiles** : des carrés, le même dessin en plus petit (trois
+    visages, la note sans son titre) ; un seul bouton, Garder. Touchée,
+    une tuile grandit jusqu'à la place du haut pendant que l'ancienne
+    s'efface, et les autres glissent à leur nouvelle case (rien ne bouge
+    quand l'appareil demande moins d'animations).
+  - Hors charte, comme la couverture du profil : couleurs, tailles et
+    gestes de la maquette sont dans `theme/apercu_carte.dart`. Seule la
+    police diffère (celle de l'app : la licence de Satoshi ne permet pas
+    de la déposer dans un dépôt public) ; la nuit, les mêmes rôles
+    prennent les couleurs de la charte.
 - **Un lieu qui passe en avant recentre la carte dessus** (2026-11-14,
   étendu le 2026-11-17 aux tuiles et au glissé) : au milieu de la largeur,
-  au milieu de ce qui reste visible au-dessus de la liste entrouverte. Toucher une bulle chiffrée zoome dessus jusqu'à ce qu'elle
-  s'ouvre.
+  au milieu de ce qui reste visible au-dessus de la liste entrouverte.
+  Toucher une bulle chiffrée zoome dessus jusqu'à ce qu'elle s'ouvre.
 - Filtres : feuille, une
   ligne par filtre, une seule ouverte, compte en direct
   (« Voir N adresses »). Tri : menu « Trié par » avec descriptions.
@@ -589,18 +698,20 @@ Claude), dans la charte — sauf la couverture.
   où personne n'est allé : la carte recule, centrée sur lui, jusqu'aux 3
   adresses les plus proches (à moins de 25 km ; au-delà, elle reste sur
   l'endroit et dit « rien ici »).
-- **Fiche d'un restaurant (2026-11-30, artefact « Fiche Resto v36 »)**,
-  qui remplace la fiche « Éventail ». En page, la même d'où qu'on vienne ;
+- **Fiche d'un restaurant (2026-11-30, artefact « Fiche Resto v36 » ;
+  2026-12-01, « 39a »)**, qui remplace la fiche « Éventail ». En page, la même d'où qu'on vienne ;
   depuis l'Explorer, elle se pose sur la carte en `opaque: false`. Dans
   l'ordre :
   - **Le menu** : un carton à double filet, la cuisine et la ville en
     petites capitales (Geist Mono), le nom en Instrument Serif, un
     losange d'accent — hors charte comme la couverture du profil, tout
-    dans `theme/menu_fiche.dart`. Dedans, toutes les notes :
+    dans `theme/menu_fiche.dart`, avec l'or du classement. Dedans, toutes
+    les notes :
     - **« Note 2026 »** : la moyenne des notes des moments de mes
       proches de l'année (la note d'un moment, celle de son emoji), et
       à côté « Toutes années 4,3 · 20 avis » ; aucune cette année :
-      « Note », toutes années. Mes moments n'y comptent pas.
+      « Note », toutes années. Mes moments n'y comptent pas ; sans avis
+      de proches, « Votre note », dite comme telle (2026-12-02).
     - **Les cinq catégories** du restaurant (Cuisine, Ambiance, Service,
       Lieu, Qualité-prix), moyennées sur les mêmes moments, seulement
       celles qu'au moins un proche a notées. « Cuisine » plutôt que « La
@@ -614,27 +725,203 @@ Claude), dans la charte — sauf la couverture.
       N » ouvre la liste de tous, du plus récent au plus ancien ; une
       ligne ouvre le profil de son auteur.
     - **Dernières visites** : les cinq dernières (les miennes comprises,
-      « Vous »), la plus récente à droite, sa note en encre ; dessous le
-      mois, l'année pour une autre année, « il y a 9 j » pour la dernière
-      si elle a moins de deux semaines. « En forme » (ou « En baisse ») :
+      « Vous »), **la plus récente à gauche** (ordre déchronologique) et
+      toutes pareilles (2026-12-02 : plus de note en encre pour la
+      dernière, on ne comprenait pas la différence) ; dessous
+      toujours le mois et l'année sur deux chiffres, « nov. 26 »
+      (2026-12-02 ; « nov. 2026 » ne tenait pas, plus de « il y a 9 j »). « En forme » (ou « En baisse ») :
       les trois dernières notes ont un demi-point de plus (de moins) que
       les précédentes, quatre notes au moins.
   - **Publications N** : en cartes qu'on fait défiler de côté (la photo,
     la note de l'emoji, la tête de l'auteur, le mois) ; une carte ouvre
     le moment en grand.
-  - **« Ici, c'est chez Mathieu »** (« chez vous ») : le classement des
-    habitués, mes proches et moi, par nombre de visites (à égalité, le
-    plus ancien) ; les cinq premiers, et moi plus loin ; les visites en
-    bâtons par paquets de cinq. Seulement quand quelqu'un y est allé
-    deux fois.
-  - **Infos** : l'adresse, qui ouvre l'Itinéraire (application de plans,
-    via `url_launcher` ; coordonnées si on les a, sinon nom + adresse),
-    puis « N proches y sont allés · dont N habitués » (la liste de qui y
-    est allé) et « Demander leur avis ».
+  - **Le classement** (maquette « 39a », 2026-12-01) : mes proches et moi,
+    par nombre de visites (à égalité, le plus ancien) ; les cinq premiers,
+    et moi plus loin, chacun sur sa piste. « Ici, c'est chez Mathieu »
+    (« chez vous »), dans un bloc de nuit et d'or, dès que quelqu'un y est
+    allé deux fois ; avant, tout le monde est à égalité : pas de
+    classement, sauf si une place dans l'app dit quelque chose.
+    Seuls les moments comptent : un souvenir (un repas ajouté après
+    coup) ne compte pas dans le classement, ici comme dans toute l'app,
+    ce serait de la triche (2026-12-02). Il compte pour « y sont allés ». Sous chaque nom, **sa place parmi tous ceux qui y sont
+    allés dans l'app** (« 65e · Top 1 % ») ; en bas, la mienne, « sur 48 210
+    personnes ». Le palier est le plus petit où il tient, de 1, 2, 5, 10 et
+    20 % ; les ex æquo comptent (mille personnes à une visite ne sont pas
+    « Top 1 % ») ; rien quand tout le monde est ex æquo.
+    Le compte (`classement_restaurant`) prend chaque visite que je peux voir
+    ou qui est « Tout le monde », comptes privés compris : ils ne sont qu'un
+    nombre, seuls mes abonnements et moi avons une ligne. Les comptes
+    bloqués n'y sont pas.
+  - **Le prix et ce qu'on y a vu**, dans le menu, sous les notes : « €€ » et
+    les infos sûres, cochées ; les toucher les liste, « Vu sur place ».
+    **Jamais combien de personnes les ont vues** (décision du 2026-12-03) :
+    chacun voit une info, et dit s'il est d'accord (« Je confirme »,
+    « Pas d'accord »). Sous une info, seulement mon avis s'il y en a un.
+    Voir « Ce qu'on a vu » plus bas.
+  - **« N proches y sont allés »**, dans le menu : leurs têtes, cerclées
+    d'or pour les habitués (deux visites), la liste de qui y est allé, et
+    « Demander leur avis ».
+  - **L'adresse**, sous le menu, et l'Itinéraire (application de plans, via
+    `url_launcher` ; coordonnées si on les a, sinon nom + adresse).
+  - **Peu de monde** (le lancement de l'app, 2026-12-02) : ce qui n'apprend
+    rien n'est pas montré. Pas de « Dernières visites » à une seule visite,
+    pas de « Voir les 1 », pas de note vide, pas de place quand on est seul
+    (« 1er sur 1 ») ; sans Table, l'itinéraire n'est que dans la barre.
+    Tous les cas : `integration_test/fiches_vides_visuel_test.dart`.
+  - **« Découvert par »** (maquette « Tabl · Découvert par », style
+    « ligne » choisi le 2026-12-02, au lieu du tampon) : une ligne sous le
+    losange, au nom de qui a publié le premier moment ici sur Tabl
+    (`decouverte_restaurant`) : sa tête cerclée d'accent, « Découvert par
+    **Julie** · mars 2026 » (« par **vous** »). Un souvenir ne compte pas,
+    comme dans le classement. Quelqu'un que je ne peux pas voir : un
+    drapeau, « Découvert sur Tabl · 2026 », sans nom ni mois. Personne :
+    un rond en pointillés et son « + », « Découvert par **vous** ? ».
+    Illisible : pas de ligne.
+  - **« On y va ? » (2026-12-02, maquette « 39a »)** : la barre du bas de
+    la fiche montre les têtes de deux comptes que je suis, « On y va ? » et
+    « Ce soir, ce week-end… ». La feuille : les têtes de mes abonnements
+    (ceux qui me suivent aussi d'abord), une ou plusieurs à choisir, quand
+    (Ce soir, Demain, Ce week-end, Plus tard), « Proposer · ce soir ».
+    Chacun reçoit la proposition seul, dans ses notifications (« Léa vous
+    propose d'aller chez Bibo ce soir : on y va ? », qui ouvre la fiche) et
+    en notification du téléphone. Seulement à quelqu'un que je suis, jamais
+    un lieu personnel, bloquer coupe tout, 30 par heure au plus. Pas encore
+    de réponse (« Partant ») ni de Tables : on propose à des personnes. Même
+    feuille depuis « Proposer » de l'Explorer. Le texte dit « quelqu'un »,
+    jamais « ami ».
+  - **L'itinéraire de la fiche (2026-12-02, maquette « 39a »)** : une carte
+    sous le menu : la ville en gras, la rue, la distance à droite ; dessous,
+    « à pied » ou « en voiture » avec la durée, et « Itinéraire » qui ouvre
+    Plans (ou Google Maps) dans le mode choisi. À pied d'office jusqu'à 2 km.
+    Durées estimées à vol d'oiseau ×1,3 (4,8 km/h à pied ; 25 km/h en
+    voiture, plus 2 minutes pour se garer) : l'application de plans donne
+    la vraie. Sans position, pas de distance ni de durée.
+  - **Les badges** (maquette « Tabl · Découvert par », 2026-12-02) :
+    relatifs à celui qui regarde, jamais au restaurant seul : ils se
+    comparent aux restaurants où **mes abonnements** sont allés
+    (`restaurants_de_mes_abonnements`, seulement les moments que je peux
+    voir, jamais un souvenir ni les miens). Deux sceaux ronds, un peu
+    penchés, dans les coins du haut du menu, dans le double filet ; seul,
+    il va à droite. **Mieux noté** (à gauche, encre noire) : la moyenne
+    des ressentis de mes abonnements, au moins 3 avis ici et au moins 10
+    restaurants à comparer ; « TOP 1 », 2 ou 3, sinon le plus petit
+    palier où il tient, de 1, 5, 10 et 25 % (« TOP 5 % », le « % » en petit
+    pour tenir dans le rond, 2026-12-02). **On
+    y revient** (à droite, or) : la part de mes abonnements venus ici qui
+    y sont retournés (« 4/6 »), au moins 3 venus, 10 restaurants à
+    comparer, dans les 10 % les plus hautes. Les ex æquo comptent (tout
+    le monde à égalité : personne en tête). Les toucher dit ce qu'ils
+    veulent dire. Les seuils vivent dans
+    `services/carte/fiche_restaurant.dart`.
+  - **Le menu vide** (version B, 2026-12-02) : personne n'y a publié de
+    moment sur Tabl → « Personne n'y est encore allé. », « Publiez le
+    premier moment sur Tabl : la découverte sera à votre nom. » et « Ajouter mon
+    moment ici » (la création, ce restaurant déjà choisi) ; d'autres y sont
+    allés, pas mes abonnements → le texte d'avant et le même bouton, en
+    contour. Les moments publics de n'importe qui sur Tabl : non ; ceux
+    du réseau étendu (les abonnements de mes abonnements), s'ils sont
+    publics : oui, d'où qu'on ouvre la fiche (décision du 2026-12-02).
+  - **Un restaurant très fréquenté** : seuls les 50 derniers moments sont
+    chargés en entier ; au-delà, `visitesDuRestaurant` relit toutes les
+    visites allégées, et les comptes (notes, proches, classement) sortent
+    d'elles (2026-12-02 : la carte disait 40 proches, la fiche 23).
+  - **Rien ne tourne pendant le chargement** : la page est là, la note à
+    « 0,0 », puis les notes montent jusqu'à leur valeur, les parties
+    arrivent en fondu ; le classement s'anime quand on y défile. Sans
+    animation quand l'appareil le demande.
   - En haut, le retour et la Carte en ronds de verre ; en bas, « On y
     va ? » (proposer à l'une de ses Tables, leurs emojis devant ; sans
     Table, l'Itinéraire à sa place) et « Enregistrer » (l'envie, en
     accent une fois gardée).
+- **Ce qu'on a vu dans un restaurant (2026-12-01)** : au bas de la fiche,
+  à qui y est allé (un moment publié), un formulaire en deux étapes : le
+  prix d'un plat et avec qui on y était, puis les cases à cocher. Demandé
+  une fois, puis après une nouvelle visite ; la nouvelle réponse remplace
+  l'ancienne. Une fois envoyé : « Merci ! », et il se replie.
+  - **Avec qui on y était reste sur le téléphone** : ça ne sert qu'à
+    choisir les cases montrées d'abord (fauteuil, enfants… sont des choses
+    de la vie privée).
+  - **Ce qui est assez sûr pour être affiché** (`infoSure`,
+    `services/restaurants/infos_restaurant.dart`) : il faut **tout**.
+    (1) Trois personnes au moins l'ont coché (cinq jusqu'au 2026-12-02).
+    (2) Leur part, prise
+    prudemment (borne basse de Wilson à 90 % : 5 sur 20 comptent pour
+    15 %, 300 sur 1 000 pour 28 %), atteint 10 %. La part reste faible
+    parce qu'on ne coche que ce qu'on a remarqué ; elle se compte sur
+    **ceux à qui la case a été montrée et qui ont répondu**, jamais sur
+    tous les visiteurs. 5 sur 20 : oui ; 5 sur 30 : non ; 50 sur 1 000 :
+    non. Qui n'a coché aucune case ne pèse pas contre elles. (3) Elle
+    n'est pas contestée (la fiabilité, plus bas).
+  - Quand une erreur a des conséquences (sans gluten, halal, casher,
+    accessibilité), il faut trois personnes aussi, mais 20 %.
+  - Calme et animé ne s'affichent jamais ensemble : la plus grande part.
+    Le prix est la tranche du milieu, dès trois réponses. Une réponse de
+    plus de deux ans ne compte plus.
+  - **Personne ne lit la réponse d'un autre** : la base ne rend que des
+    comptes, et rien tant que trois personnes n'ont pas coché.
+  - **La fiabilité de chacun** (idée du propriétaire, chiffres validés
+    le 2026-12-02 ; failles corrigées le 2026-12-03 à sa demande ; migration
+    `20261203010000_fiabilite.sql`, banc `scripts/tester_fiabilite_pglite.mjs`,
+    un test par faille).
+    - *Trois réponses possibles sur une case* : **oui** (cochée au
+      formulaire, ou « Je confirme »), **non** (montrée, pas cochée : un
+      non faible, on a pu ne pas y faire attention), **contre** (« Pas
+      d'accord », sur une info affichée : un non franc). « Je confirme » et
+      « Pas d'accord » sont dans la feuille « Vu sur place », sur chaque
+      info, pour ceux qui y sont allés (maquette « 39a ») : toucher une
+      info, puis l'un des deux ; le retoucher retire l'avis. Seulement
+      après avoir répondu au formulaire de la visite, sinon l'avis
+      tiendrait lieu de réponse et le formulaire ne serait plus demandé.
+    - *Y être allé* : un **moment** publié. Un souvenir (repas ajouté après
+      coup) n'ouvre pas les réponses : il les ouvrait partout, à n'importe
+      quel compte.
+    - *Chaque avis franc est gardé* (`avis_infos`) : on ajoute, on ne change
+      ni ne retire jamais. Retirer ou retourner son avis change la fiche,
+      pas le jugement : **le premier avis reste jugé tel qu'il était**. La
+      base refuse une réponse dont un oui ou un contre n'est pas gardé.
+    - *Affichée* (dans l'app) : au moins **3 personnes fiables** disent oui
+      (fiable : pas tombé sous le poids d'un nouveau venu ; trois menteurs
+      repérés ne suffisent plus) ; la part de oui, prudente (borne basse de
+      Wilson à 90 %), atteint 10 % (20 % pour les infos sensibles) ; elle
+      n'est pas **contestée** (au moins 3 contre, et au moins la moitié des
+      avis francs). Chaque réponse pèse sa fiabilité **et son âge** : elle
+      perd la moitié de son poids tous les 6 mois (le restaurant a pu
+      changer).
+    - *Verdict d'un avis* : celui que rendent **les autres** (jamais soi)
+      dans les **6 mois autour** de l'avis, chacun comptant pour un :
+      **vraie** dès 3 oui et moins de la moitié de contre ; **fausse** dès
+      3 contre et au moins la moitié ; sinon personne n'est jugé. Un avis
+      est donc jugé par ce qui était vrai à son époque : dire qu'une
+      terrasse a disparu n'est jamais puni par les « oui » de l'an passé.
+    - *Qui a eu raison* : oui sur une vraie, contre sur une fausse →
+      juste, **sauf si 3 autres l'avaient déjà dit avant** (suivre, ou
+      confirmer tout ce qui est affiché, ne rapporte rien). Oui sur une
+      fausse → faux (suivre une erreur coûte). Contre sur une vraie → faux
+      seulement presque seul (les contre, le sien compris, font au plus
+      10 % des avis francs) ; sinon pas jugé. Un non faible ne compte
+      jamais. Les **infos subjectives** (calme, animé, musique, romantique,
+      décontracté, réservation conseillée, belle carte des vins) sont
+      affichées mais jamais jugées : un midi calme et un samedi animé sont
+      vrais tous les deux.
+    - *Le score*, de 0 à 100 : (justes + 3) / (jugées + 4), 75 au départ.
+    - *Le poids* : **0,75 pour un nouveau venu** (moins de 5 réponses
+      jugées : recréer un compte ne rend pas plus fort) ; ensuite score /
+      75, entre 0,1 et 1,33.
+    - *Complices* : trois comptes qui disent la même chose ne se jugent
+      pas entre eux (sans soi, il n'en reste que deux). Il en faut quatre,
+      chacun avec un vrai moment au restaurant : le risque reste, mais
+      coûte cher.
+    - Une réponse de plus de deux ans ne compte plus, nulle part. Personne
+      ne voit la réponse ni le score d'un autre, ni combien de personnes
+      ont vu une info (2026-12-03). Pas encore d'écran « ma fiabilité ».
+    - *Calcul* : dans la base, à la lecture (`fiabilite_des`, fermée à tous
+      les comptes). Gardé chaque nuit dans `fiabilites` par la fonction
+      Edge `fiabilite` (tâche planifiée, clé de service) ; un score de plus
+      de deux jours est ignoré et la fiche recalcule elle-même.
+    - *Les nombres* se changent dans `reglages_fiabilite()` (une migration
+      qui la recrée) ; l'affichage (3 personnes, 10 %, 20 %, la moitié) en
+      haut des réglages de `services/restaurants/infos_restaurant.dart`.
+      Le 3 est aux deux endroits : les changer ensemble.
 - Reste à faire : (4) « Où explorer » (rayon Automatique/1/3/10/25 km),
   titre « Autour de moi · 1 km ».
 - **Note /5 calculée côté app, pas en SQL** : la moyenne des notes des
@@ -686,21 +973,35 @@ l'instant on garde tout ») ; rien n'a été appliqué à la base. Pour le
 reprendre : `git revert dfd6712`. Exigence : des règles valables pour le
 monde entier, jamais de liste d'exclusion à la main.
 
-## Barre de navigation (2026-11-30, maquette « Fil 14 »)
+## Barre de navigation (2026-12-01, maquette « Navigation Lab 5.0 »)
 
-Une capsule sombre qui flotte au-dessus du contenu, dans toutes les
-chartes : **Fil, Explorer, +, Tables, Profil**, dans cet ordre. L'onglet
-choisi est dans une pilule claire, son icône suivie de son nom ; les
-autres, l'icône seule (le Fil : une carte ; l'Explorer : une boussole).
-Un point d'accent sur les Tables (du nouveau) et sur le « + » (un
-brouillon à terminer).
+La maquette « Porcelaine, + au milieu », aux couleurs de la charte (son
+vert n'allait pas avec l'app) : une capsule de verre qui flotte au-dessus du contenu, **Fil, Tables, +,
+Explorer, Profil**, dans cet ordre. L'onglet choisi est dans une pilule
+d'encre, son icône suivie de son nom ; les autres, l'icône seule.
+- **Le « + » ne bouge jamais** : un disque d'accent au milieu exact de
+  l'écran. La pilule ne prend sur la place de son voisin que dans sa
+  moitié. À l'appui, « l'Auréole » : le disque s'enfonce à peine, un
+  cercle d'accent très fin se dessine autour tant que le doigt est posé.
+- **Au défilement**, elle se resserre autour du « + » en suivant le doigt
+  (le nom de l'onglet s'efface), et revient quand on remonte, en haut de
+  la page ou en changeant d'onglet.
+- De jour, le verre clair de la maquette ; la nuit, son verre sombre.
+  Verre, tailles et mouvements sont dans `theme/barre.dart`, hors charte.
+- Un point sur les Tables (d'accent, du nouveau) et sur le « + »
+  (d'encre, un brouillon à terminer).
+- Pas repris de la maquette : la couleur du « + » qui s'étend pour ouvrir
+  la caméra.
+- **Cachée dans l'Explorer quand sa liste est levée** (2026-12-01, voir
+  Carte et Explorer), et dans la Constellation.
 
 ## Le haut du Fil (2026-11-30, maquette « Fil 14 »)
 
-« Tabl. » en Instrument Sans gras, et la cloche avec **le nombre de
+« Tabl. » en Instrument Sans gras, **le bouton d'ajout d'abonnements**
+(remis le 2026-12-02, à gauche de la cloche ; un point quand des
+demandes attendent ; il ouvre Abonnés), et la cloche avec **le nombre de
 nouvelles notifications** (« 4 », « 9+ »). Plus de « Ces 30 derniers
-jours » (jamais branché) ni de bouton d'ajout d'abonnements : on trouve
-des personnes depuis le Profil, ou depuis un Fil vide.
+jours » (jamais branché).
 
 ## Apparence : une seule charte (2026-11-14)
 

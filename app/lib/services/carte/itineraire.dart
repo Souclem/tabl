@@ -4,22 +4,28 @@ import 'package:url_launcher/url_launcher.dart';
 /// Le lien qui ouvre l'application de plans vers un restaurant : avec ses
 /// coordonnées quand on les a, sinon avec son nom et son adresse. `null`
 /// quand on ne sait rien pour y aller (le bouton Itinéraire est alors
-/// masqué). [pourApple] : Plans (iPhone) ; sinon Google Maps.
+/// masqué). [pourApple] : Plans (iPhone) ; sinon Google Maps. [aPied] :
+/// le trajet à pied, sinon en voiture.
 Uri? lienItineraire({
   double? latitude,
   double? longitude,
   String? nom,
   String? adresse,
   bool pourApple = false,
+  bool aPied = false,
 }) {
   final destination =
       _coordonnees(latitude, longitude) ?? _nomEtAdresse(nom, adresse);
   if (destination == null) return null;
   return pourApple
-      ? Uri.https('maps.apple.com', '/', {'daddr': destination, 'dirflg': 'd'})
+      ? Uri.https('maps.apple.com', '/', {
+          'daddr': destination,
+          'dirflg': aPied ? 'w' : 'd',
+        })
       : Uri.https('www.google.com', '/maps/dir/', {
           'api': '1',
           'destination': destination,
+          'travelmode': aPied ? 'walking' : 'driving',
         });
 }
 
@@ -30,15 +36,50 @@ Uri? lienItineraireIci({
   double? longitude,
   String? nom,
   String? adresse,
+  bool aPied = false,
 }) => lienItineraire(
   latitude: latitude,
   longitude: longitude,
   nom: nom,
   adresse: adresse,
+  aPied: aPied,
   pourApple:
       defaultTargetPlatform == TargetPlatform.iOS ||
       defaultTargetPlatform == TargetPlatform.macOS,
 );
+
+/// Par où passe une rue plutôt qu'à vol d'oiseau : un détour d'un tiers
+/// environ, en ville.
+const _detour = 1.3;
+
+/// À pied : 4,8 km/h. En voiture, en ville : 25 km/h, plus deux minutes
+/// pour se garer.
+const _metresParMinuteAPied = 80.0;
+const _metresParMinuteEnVoiture = 420.0;
+const _minutesPourSeGarer = 2;
+
+/// Combien de temps pour y aller, à pied et en voiture, à partir de la
+/// distance à vol d'oiseau [metres] : une estimation (l'application de
+/// plans donne la vraie). « 12 min », « 1 h 05 ».
+({String aPied, String enVoiture}) dureesTrajet(double metres) {
+  final route = metres * _detour;
+  return (
+    aPied: dureeLisible((route / _metresParMinuteAPied).ceil()),
+    enVoiture: dureeLisible(
+      (route / _metresParMinuteEnVoiture).ceil() + _minutesPourSeGarer,
+    ),
+  );
+}
+
+/// « 1 min », « 45 min », « 1 h », « 2 h 05 ».
+String dureeLisible(int minutes) {
+  final m = minutes < 1 ? 1 : minutes;
+  if (m < 60) return '$m min';
+  final reste = m % 60;
+  return reste == 0
+      ? '${m ~/ 60} h'
+      : '${m ~/ 60} h ${reste.toString().padLeft(2, '0')}';
+}
 
 String? _coordonnees(double? latitude, double? longitude) {
   if (latitude == null || longitude == null) return null;
@@ -59,3 +100,11 @@ String? _nomEtAdresse(String? nom, String? adresse) {
 /// peut pas.
 Future<bool> ouvrirItineraire(Uri lien) =>
     launchUrl(lien, mode: LaunchMode.externalApplication);
+
+/// Au-delà, on y va plutôt en voiture.
+const _metresMaxAPied = 2000.0;
+
+/// Le trajet proposé d'abord : à pied jusqu'à 2 km, en voiture au-delà ;
+/// à pied quand on ne sait pas d'où je pars.
+bool aPiedParDefaut(double? metres) =>
+    metres == null || metres <= _metresMaxAPied;

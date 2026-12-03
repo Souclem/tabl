@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:app/services/services.dart';
@@ -6,6 +8,7 @@ import 'package:app/widgets/widgets.dart';
 import 'creation_moment.dart';
 import 'ecran_ajouter_souvenir.dart';
 import 'feuille_choix_restaurant.dart';
+import 'premiers_pas.dart';
 
 /// « Ajouter plusieurs de manière intelligente » : on choisit les photos
 /// de plusieurs repas, Tabl les range en repas (d'après leur date et
@@ -54,8 +57,17 @@ class _Repas {
   bool ajoute = false;
 }
 
-class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
+class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
+    with PremiersPasDeLEcran<EcranImportSouvenirs> {
   _Etape _etape = _Etape.accueil;
+
+  @override
+  EcranGuide get ecranGuide => EcranGuide.importRepas;
+
+  /// L'astuce, seulement avant de choisir.
+  @override
+  SituationGuide? get situationGuide =>
+      _etape == _Etape.accueil ? const SituationGuide() : null;
 
   /// Pendant la lecture : combien de photos lues, sur combien.
   int _lues = 0;
@@ -65,6 +77,26 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
   int _dejaImportees = 0;
   int _inexploitables = 0;
   final List<({LieuRestaurant lieu, DateSouvenir date})> _ajoutes = [];
+
+  /// Les contours du monde, pour compter les pays du bilan : lus pendant
+  /// qu'on choisit ; `null` tant qu'ils ne le sont pas.
+  PaysDe? _paysDe;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_lirePays());
+  }
+
+  Future<void> _lirePays() async {
+    try {
+      final paysDe = await chargerPaysDuMonde();
+      if (mounted) setState(() => _paysDe = paysDe);
+    } catch (e) {
+      // Sans eux, le bilan ne compte pas les pays.
+      debugPrint('EcranImportSouvenirs: pays : $e');
+    }
+  }
 
   /// Les photos déjà rangées dans des souvenirs, demandées dès
   /// l'ouverture : elles arrivent pendant qu'on choisit.
@@ -454,7 +486,22 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
             ],
           ),
           const Spacer(),
-          TablBouton(libelle: 'Choisir des photos', onPresse: _choisirPhotos),
+          // Trois suffisent pour un Top 3 complet.
+          Text(
+            'Commencez par vos trois restaurants préférés.',
+            textAlign: TextAlign.center,
+            style: c.corps.copyWith(color: c.texteDoux),
+          ),
+          const SizedBox(height: TablTokens.espaceM),
+          TablCible(
+            id: 'choisir-photos',
+            rayon: TablTokens.arrondiBouton,
+            marge: 5,
+            child: TablBouton(
+              libelle: 'Choisir des photos',
+              onPresse: _choisirPhotos,
+            ),
+          ),
           const SizedBox(height: TablTokens.espaceS),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -639,7 +686,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
   }
 
   Widget _bilan() {
-    final bilan = bilanImport(_ajoutes);
+    final bilan = bilanImport(_ajoutes, paysDe: _paysDe);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         TablTokens.margeFeuille,
@@ -664,6 +711,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs> {
                 nombre: '${bilan.restaurants}',
                 libelle: bilan.restaurants == 1 ? 'restaurant' : 'restaurants',
               ),
+              if (bilan.pays > 0) (nombre: '${bilan.pays}', libelle: 'pays'),
             ],
             periode: bilan.periode,
           ),

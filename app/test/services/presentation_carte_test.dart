@@ -51,39 +51,67 @@ void main() {
     expect(ilYA(DateTime(2024, 10, 1), maintenant), 'il y a 2 ans');
   });
 
-  test('qui la connaît : un, deux, ou deux et les autres', () {
-    expect(quiLaConnait(_lieu('A')), 'Emma la connaît');
-    expect(
-      quiLaConnait(_lieu('A', amis: 2, visages: ['Emma', 'Martin'])),
-      'Emma et Martin la connaissent',
+  test('la note d\'un lieu : celle de l\'année, sinon toutes années', () {
+    LieuCarte note(List<String> ressentis, List<DateTime?> dates) => LieuCarte(
+      nom: 'A',
+      ville: 'Liège',
+      latitude: 50.6,
+      longitude: 5.5,
+      ressentis: ressentis,
+      datesRessentis: dates,
     );
+    ({double note, String titre})? lire(LieuCarte l) =>
+        noteLieu(l, maintenant: maintenant);
+
     expect(
-      quiLaConnait(_lieu('A', amis: 5, visages: ['Emma', 'Martin', 'Louise'])),
-      'Emma, Martin +3 la connaissent',
+      lire(
+        note(
+          ['🤩', '😍', '😞'],
+          [DateTime(2026, 9, 1), DateTime(2026, 1, 1), DateTime(2025, 12, 31)],
+        ),
+      ),
+      (note: 4.5, titre: 'Note 2026'),
     );
+    // Rien cette année, ou une base qui ne dit pas les dates.
+    expect(
+      lire(note(['😍', '🙂'], [DateTime(2025, 3, 1), DateTime(2024, 3, 1)])),
+      (note: 3.5, titre: 'Note'),
+    );
+    expect(lire(note(['😍', '🙂'], const [])), (note: 3.5, titre: 'Note'));
+    expect(lire(note(const [], const [])), isNull);
   });
 
-  test('le signal doré : le cercle revient, puis les coups de cœur', () {
-    expect(
-      signalLieu(_lieu('A', revenants: 3), maintenant),
-      '3 de vos proches y retournent',
+  test('qui y est allé : combien de proches, sinon pourquoi elle est là', () {
+    expect(quiYEstAlle(_lieu('A')), '1 proche');
+    expect(quiYEstAlle(_lieu('A', amis: 12)), '12 proches');
+    LieuCarte aMoi({bool moi = false}) => LieuCarte(
+      nom: 'A',
+      ville: 'Liège',
+      latitude: 50.6,
+      longitude: 5.5,
+      visiteParMoi: moi,
+      estEnvie: !moi,
     );
-    expect(
-      signalLieu(_lieu('A', revenants: 1), maintenant),
-      'Votre cercle revient ici',
+    expect(quiYEstAlle(aMoi(moi: true)), 'Vous y êtes allé');
+    expect(quiYEstAlle(aMoi()), 'Dans vos envies');
+  });
+
+  test('sous le nom : la cuisine, le quartier et la distance', () {
+    const l = LieuCarte(
+      nom: 'A',
+      ville: 'Liège',
+      quartier: 'Le Carré',
+      latitude: 50.6,
+      longitude: 5.5,
+      categories: ['Italian Restaurant'],
+      amis: 1,
     );
-    expect(
-      signalLieu(_lieu('A', coupsDeCoeur: 1), maintenant),
-      'Un coup de cœur dans votre cercle',
-    );
-    expect(
-      signalLieu(_lieu('A', derniere: DateTime(2026, 10, 24)), maintenant),
-      'Dernière visite il y a 3 jours',
-    );
-    expect(
-      signalLieu(_lieu('A', derniere: DateTime(2026, 1, 1)), maintenant),
-      isNull,
-    );
+    expect(sousLeNom(l, metres: 150), 'Italien · Le Carré · 150 m');
+    expect(sousLeNom(l), 'Italien · Le Carré');
+    // Plus court sur une tuile ; trop loin, la distance se tait.
+    expect(sousLeNomDUneTuile(l, metres: 150), 'Italien · 150 m');
+    expect(sousLeNomDUneTuile(l, metres: 90000), 'Italien');
+    expect(sousLeNom(_lieu('Bibo')), 'Liège');
   });
 
   test('les tris', () {
@@ -128,7 +156,7 @@ void main() {
     expect(PeriodeCarte.tout.depuis(maintenant), isNull);
   });
 
-  group('les tuiles de l\'Explorer', () {
+  group('les adresses de l\'Explorer', () {
     test('leur couleur : vous d\'abord, puis ceux qui y retournent', () {
       expect(teinteLieu(_lieu('A')), TeinteLieu.cercle);
       expect(teinteLieu(_lieu('A', revenants: 1)), TeinteLieu.retour);
@@ -142,18 +170,6 @@ void main() {
         visiteParMoi: true,
       );
       expect(teinteLieu(aussiMoi), TeinteLieu.vous);
-    });
-
-    test('« +N » au-delà des visages, jamais plus de « +10 »', () {
-      expect(autresQueLesVisages(_lieu('A', amis: 1)), isNull);
-      expect(
-        autresQueLesVisages(_lieu('A', amis: 7, visages: ['E', 'M', 'L'])),
-        (texte: '+4', nombreux: false),
-      );
-      expect(
-        autresQueLesVisages(_lieu('A', amis: 25, visages: ['E', 'M', 'L'])),
-        (texte: '+10', nombreux: true),
-      );
     });
 
     test('dans la recherche : qui y va, la cuisine, la ville', () {
@@ -220,35 +236,27 @@ void main() {
           visages: [for (final v in visages) (pseudo: v, photoUrl: null)],
         );
 
-    test('des comptes privés : un nombre, sans visage', () {
+    test('des comptes privés : un nombre, sans visage ni note', () {
       final l = etendue();
       expect(l.duReseauEtendu, isTrue);
-      expect(
-        quiLaConnait(l),
-        '3 personnes de votre réseau étendu la connaissent',
-      );
-      expect(
-        quiLaConnait(etendue(personnes: 1)),
-        'Une personne de votre réseau étendu la connaît',
-      );
-      expect(autresQueLesVisages(l), isNull);
-      expect(noteSurCinq(l.ressentis), isNull);
+      expect(quiYEstAlle(l), '3 personnes');
+      expect(quiYEstAlle(etendue(personnes: 1)), '1 personne');
+      expect(noteLieu(l), isNull);
     });
 
     test('un compte public : sa tête et sa note, les autres en nombre', () {
       final l = etendue(visages: ['Léa']);
-      expect(quiLaConnait(l), 'Léa +2 la connaissent');
-      expect(autresQueLesVisages(l)?.texte, '+2');
-      expect(noteSurCinq(l.ressentis), 4);
+      expect(quiYEstAlle(l), '3 personnes');
+      expect(noteLieu(l)?.note, 4);
     });
 
-    test('sa teinte, plus discrète, et « Réseau étendu » sur sa tuile', () {
+    test('sa teinte, plus discrète, et « Réseau étendu » sous son nom', () {
       final l = etendue();
       expect(teinteLieu(l), TeinteLieu.etendu);
-      expect(signalLieu(l, DateTime(2026, 12, 1)), isNull);
-      expect(detailTuile(l), 'Réseau étendu');
+      expect(sousLeNom(l, metres: 150), 'Réseau étendu · Liège · 150 m');
+      expect(sousLeNomDUneTuile(l, metres: 150), 'Réseau étendu · 150 m');
       expect(resumeRecherche(l), 'Réseau étendu · Liège');
-      expect(detailTuile(_lieu('Bibo')), 'Liège');
+      expect(sousLeNomDUneTuile(_lieu('Bibo')), 'Liège');
     });
 
     test('sur la carte : un point à part', () {

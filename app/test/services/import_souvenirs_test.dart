@@ -113,5 +113,47 @@ void main() {
     expect(bilan.restaurants, 2);
     expect(bilan.periode, 'Mars 2019 — Août 2026');
     expect(bilanImport([]).periode, isNull);
+    expect(bilan.pays, 0, reason: 'les pays pas encore lus');
+  });
+
+  test('le bilan compte les pays, sans les lieux personnels ni les lieux '
+      'sans position', () {
+    const liege = LieuRestaurant(
+      nom: 'Bibo',
+      ville: 'Liège',
+      fsqPlaceId: 'b',
+      latitude: 50.64,
+      longitude: 5.57,
+    );
+    const namur = LieuRestaurant(
+      nom: 'Le Pot',
+      ville: 'Namur',
+      fsqPlaceId: 'p',
+      latitude: 50.46,
+      longitude: 4.86,
+    );
+    const milan = LieuRestaurant(
+      nom: 'Osteria',
+      ville: 'Milan',
+      fsqPlaceId: 'o',
+      latitude: 45.46,
+      longitude: 9.19,
+    );
+    const sansPosition = LieuRestaurant(
+      nom: 'Ailleurs',
+      ville: 'Liège',
+      fsqPlaceId: 'a',
+    );
+    const date = DateSouvenir(annee: 2024, mois: 5);
+    final bilan = bilanImport(
+      [
+        for (final lieu in [liege, namur, milan, sansPosition])
+          (lieu: lieu, date: date),
+      ],
+      paysDe: (latitude, _) =>
+          PaysVisite(nom: latitude > 48 ? 'Belgique' : 'Italie'),
+    );
+
+    expect(bilan.pays, 2);
   });
 }

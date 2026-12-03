@@ -6,6 +6,7 @@ import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_carte.dart';
 import 'package:app/ecrans/feuille_restaurant.dart';
+import 'package:app/navigation/fournisseur_services.dart';
 import '../services/services_simules.dart';
 
 /// Faux service : applique quelques filtres comme le ferait la base, et
@@ -65,6 +66,18 @@ class _FauxAbonnementService extends AbonnementServiceSimule {
       ProfilPublic(id: 'emma', pseudo: 'Emma', statut: StatutAbonnement.abonne),
     ],
   );
+}
+
+/// Garde ce qu'on propose.
+class _FicheQuiPropose extends FicheRestaurantServiceSimule {
+  final propositions = <(String, String)>[];
+
+  @override
+  Future<void> proposer(
+    String restaurantId, {
+    required List<String> a,
+    required QuandProposition quand,
+  }) async => propositions.add((restaurantId, a.join(',')));
 }
 
 /// Un restaurant où Emma est allée (à Liège, sauf [latitude] et
@@ -145,6 +158,7 @@ Future<_FauxCarteService> _ouvrir(
   SouvenirService? souvenirService,
   FiltresCarte filtres = FiltresCarte.aucun,
   ProfilPublic? personneFiltree,
+  FicheRestaurantService? fiche,
 }) async {
   tester.view.physicalSize = const Size(1000, 2200);
   tester.view.devicePixelRatio = 1.0;
@@ -154,6 +168,12 @@ Future<_FauxCarteService> _ouvrir(
   await tester.pumpWidget(
     MaterialApp(
       theme: TablTheme.nuit(),
+      builder: fiche == null
+          ? null
+          : (context, enfant) => FournisseurServices(
+              services: ServicesSimules(ficheRestaurant: fiche),
+              child: enfant!,
+            ),
       home: EcranCarte(
         carteService: service,
         abonnementService: _FauxAbonnementService(),
@@ -204,10 +224,16 @@ List<String> _liste(WidgetTester tester) => [
   ..._tuiles(tester),
 ];
 
-/// La liste, d'entrouverte à ouverte, d'un tap sur sa poignée.
-Future<void> _ouvrirListe(WidgetTester tester) async {
+/// Un tap sur la poignée : la liste monte d'un cran.
+Future<void> _leverListe(WidgetTester tester) async {
   await tester.tap(find.bySemanticsLabel('Agrandir la liste'));
   await tester.pumpAndSettle();
+}
+
+/// La liste, de repliée à ouverte.
+Future<void> _ouvrirListe(WidgetTester tester) async {
+  await _leverListe(tester);
+  await _leverListe(tester);
 }
 
 Future<void> _ouvrirFiltres(WidgetTester tester) async {
@@ -295,15 +321,77 @@ void main() {
       find.byType(TablCarteEnAvant),
     );
     expect(campus.visages.map((v) => v.pseudo), ['Emma', 'Martin']);
-    expect(campus.signal, 'Emma et Martin la connaissent');
+    expect(campus.qui, '2 proches');
+    expect(campus.detail, 'Brasserie · Carré');
+    expect((campus.note, campus.titreNote), ('3,0', 'Note'));
     // Un restaurant n'a pas de photo.
     expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('la barre de navigation revient seulement liste repliée', (
+    tester,
+  ) async {
+    final immersions = <bool>[];
+    await _ouvrir(tester, [
+      _lieu('Bibo', derniere: DateTime(2026, 10, 1)),
+      _lieu('Le Campus', derniere: DateTime(2026, 8, 1)),
+    ], onImmersion: immersions.add);
+    // Dans son onglet, l'Explorer s'ouvre la liste repliée.
+    expect(immersions, isEmpty);
+
+    await _leverListe(tester);
+    expect(immersions, [true]);
     expect(
-      tester
-          .widget<TablTuileLieu>(find.byKey(const ValueKey('tuile-Bibo')))
-          .genre,
-      GenreTuile.cercle,
+      tester.getSize(find.byType(TablFeuilleExplorer)).height -
+          tester.getTopLeft(find.byType(TablCarteEnAvant)).dy,
+      230 - 26 + 8,
     );
+    await _leverListe(tester);
+    expect(immersions, [true]);
+
+    // Rabaissée d'un cran, elle est toujours levée ; glissée jusqu'en bas,
+    // elle se replie.
+    await tester.tap(find.bySemanticsLabel('Rabaisser la liste'));
+    await tester.pumpAndSettle();
+    expect(immersions, [true]);
+    await tester.fling(
+      find.bySemanticsLabel('Agrandir la liste'),
+      const Offset(0, 400),
+      1500,
+    );
+    await tester.pumpAndSettle();
+    expect(immersions, [true, false]);
+  });
+
+  testWidgets('toucher le nom ouvre la fiche, comme « Ouvrir la fiche »', (
+    tester,
+  ) async {
+    await _ouvrir(tester, [
+      _lieu('Bibo'),
+    ], souvenirService: SouvenirServiceSimule());
+    await _leverListe(tester);
+    await tester.tap(find.text('Bibo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FicheRestaurant), findsOneWidget);
+  });
+
+  testWidgets('« Proposer » : à quelqu\'un que je suis', (tester) async {
+    final fiche = _FicheQuiPropose();
+    await _ouvrir(tester, [_lieu('Bibo')], fiche: fiche);
+    await _leverListe(tester);
+    await tester.tap(find.bySemanticsLabel('Proposer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bibo, avec qui ?'), findsOneWidget);
+
+    await tester.tap(find.text('Emma'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Proposer · ce soir'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(fiche.propositions, [('Bibo', 'emma')]);
+    expect(find.text('Proposé à Emma.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('toucher une tuile la fait monter en tête ; la liste reste '
@@ -329,6 +417,7 @@ void main() {
       _lieu('Le Campus', derniere: DateTime(2026, 8, 1)),
       _lieu('Mamma', derniere: DateTime(2026, 6, 1)),
     ]);
+    await _leverListe(tester);
     Future<void> glisser(double dx) async {
       await tester.fling(find.byType(TablCarteEnAvant), Offset(dx, 0), 1500);
       await tester.pumpAndSettle();
@@ -357,8 +446,9 @@ void main() {
     expect(_enAvant(tester), 'Bibo');
 
     // Le tri se choisit dans le menu « Trié par », liste ouverte.
-    expect(find.text('Trié par '), findsNothing);
-    await _ouvrirListe(tester);
+    await _leverListe(tester);
+    expect(find.text('Trié par ').hitTestable(), findsNothing);
+    await _leverListe(tester);
     expect(find.text('Ils y retournent'), findsNothing);
     await tester.tap(find.text('Trié par '));
     await tester.pumpAndSettle();
@@ -592,47 +682,52 @@ void main() {
       _lieu('Le Campus', derniere: DateTime(2026, 8, 1)),
     ]);
 
+    await _leverListe(tester);
     await tester.tap(find.bySemanticsLabel('Garder pour plus tard'));
     await tester.pumpAndSettle();
     expect(service.envies.single, (id: 'Bibo', envie: true));
 
-    await _ouvrirListe(tester);
-    await tester.tap(find.byTooltip('Garder pour plus tard'));
+    await _leverListe(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('tuile-Le Campus')),
+        matching: find.bySemanticsLabel('Garder pour plus tard'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(service.envies.last, (id: 'Le Campus', envie: true));
   });
 
-  testWidgets(
-    'l\'adresse en avant ouvre la fiche, posée sur l\'Explorer sans le '
-    'cacher',
-    (tester) async {
-      await _ouvrir(tester, [
-        _lieu('Bibo'),
-      ], souvenirService: SouvenirServiceSimule());
+  testWidgets('« Ouvrir la fiche » : posée sur l\'Explorer sans le cacher', (
+    tester,
+  ) async {
+    await _ouvrir(tester, [
+      _lieu('Bibo'),
+    ], souvenirService: SouvenirServiceSimule());
 
-      await tester.tap(find.text('Bibo'));
-      await tester.pumpAndSettle();
+    await _leverListe(tester);
+    await tester.tap(find.bySemanticsLabel('Ouvrir la fiche'));
+    await tester.pumpAndSettle();
 
-      expect(find.byType(FicheRestaurant), findsOneWidget);
-      expect(find.byType(TablMenuFiche), findsOneWidget);
-      final route = ModalRoute.of(
-        tester.element(find.byType(FicheRestaurant)),
-      )!;
-      expect(route.opaque, isFalse);
-      // L'Explorer reste dessiné dessous : sa carte n'est pas recréée.
-      expect(find.byType(EcranCarte, skipOffstage: false), findsOneWidget);
-      expect(find.byType(EcranCarte), findsOneWidget);
+    expect(find.byType(FicheRestaurant), findsOneWidget);
+    expect(find.byType(TablMenuFiche), findsOneWidget);
+    final route = ModalRoute.of(tester.element(find.byType(FicheRestaurant)))!;
+    expect(route.opaque, isFalse);
+    // L'Explorer reste dessiné dessous : sa carte n'est pas recréée.
+    expect(find.byType(EcranCarte, skipOffstage: false), findsOneWidget);
+    expect(find.byType(EcranCarte), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Retour'));
-      await tester.pumpAndSettle();
-      expect(find.byType(FicheRestaurant), findsNothing);
-    },
-  );
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FicheRestaurant), findsNothing);
+  });
 
   testWidgets('la Constellation, en plein écran : son ciel, son titre, et '
       'rien d\'autre que le bouton pour en sortir', (tester) async {
     final immersions = <bool>[];
     final service = await _ouvrir(tester, [
+      // Chez un abonné : l'Explorer s'ouvre sur les abonnements.
+      _lieu('Bibo'),
       LieuCarte(
         restaurantId: 'r1',
         nom: 'Le Comptoir',
@@ -676,6 +771,30 @@ void main() {
     expect(immersions, [true, false]);
     expect(find.byType(TablCielConstellation), findsNothing);
     expect(_explorerVisible(tester), isTrue);
+  });
+
+  testWidgets('sans adresse d\'abonnements mais avec les siennes : « Mes '
+      'adresses », aussi en sortant de la Constellation', (tester) async {
+    final service = await _ouvrir(tester, [
+      const LieuCarte(
+        restaurantId: 'r1',
+        nom: 'Le Comptoir',
+        ville: 'Liège',
+        latitude: 50.64,
+        longitude: 5.57,
+        visiteParMoi: true,
+        mesVisites: 1,
+      ),
+    ]);
+    expect(service.modes, [ModeExplorer.cercle, ModeExplorer.mesAdresses]);
+    expect(find.text('Mes adresses'), findsWidgets);
+
+    await tester.tap(find.bySemanticsLabel('Constellation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TablBoutonConstellation).last);
+    await tester.pumpAndSettle();
+    expect(_explorerVisible(tester), isTrue);
+    expect(find.text('Mes adresses'), findsWidgets);
   });
 
   testWidgets('les vues de la barre du haut : Envies et Mes adresses '
@@ -741,6 +860,7 @@ void main() {
     ]);
     expect(_enAvant(tester), isNull);
 
+    await _leverListe(tester);
     await tester.tap(find.text('Voir mes villes'));
     await tester.pumpAndSettle();
     expect(find.text('OÙ CHERCHEZ-VOUS ?'), findsOneWidget);

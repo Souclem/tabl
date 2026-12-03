@@ -11,6 +11,8 @@ import 'ecran_accueil.dart';
 import 'ecran_aide.dart';
 import 'ecran_abonnes.dart';
 import 'ecran_choix_souvenir.dart';
+import 'ecran_import_souvenirs.dart';
+import 'premiers_pas.dart';
 
 /// Onglet Profil : en haut, la couverture (ses chiffres, dans le style
 /// qu'on choisit) et qui on est ; dessous, ses Souvenirs, ses Restaurants
@@ -31,6 +33,7 @@ class EcranProfil extends StatefulWidget {
     this.listeService,
     this.onMaCarte,
     this.onPublier,
+    this.demandesImport = 0,
   });
 
   final AuthService authService;
@@ -63,13 +66,80 @@ class EcranProfil extends StatefulWidget {
   /// barre ; `null` : pas de bouton.
   final VoidCallback? onPublier;
 
+  /// Augmente à chaque « Ajouter mes repas d'avant » touché ailleurs (le
+  /// Fil vide) : l'import s'ouvre d'ici, et le profil se recharge au
+  /// retour.
+  final int demandesImport;
+
   @override
   State<EcranProfil> createState() => _EcranProfilState();
 }
 
 class _EcranProfilState extends State<EcranProfil>
-    with ActionsPublications<EcranProfil>, ContenuProfil<EcranProfil> {
+    with
+        ActionsPublications<EcranProfil>,
+        ContenuProfil<EcranProfil>,
+        PremiersPasDeLEcran<EcranProfil> {
   bool _enCours = false;
+
+  @override
+  EcranGuide get ecranGuide => EcranGuide.profil;
+
+  @override
+  void couvertureLue() => essayerPremiersPas();
+
+  @override
+  void essayerPremiersPas() {
+    if (mounted) _direLePalier();
+    super.essayerPremiersPas();
+  }
+
+  /// Un palier franchi (un restaurant, trois, un pays de plus), dit une
+  /// fois, quand on revient sur son profil : avant les bulles, jamais avec.
+  void _direLePalier() {
+    final s = stats;
+    if (s == null || !s.paysLus) return;
+    final palier = premiersPas?.palier(
+      restaurants: s.nombreRestaurants,
+      pays: s.pays.length,
+      dire: devant && premiersPas?.visite == null,
+    );
+    if (palier == null) return;
+    _finPalier?.cancel();
+    // Le message, puis le temps qu'il reparte.
+    _finPalier = Timer(dureeMessage(palier) + TablTokens.duree, () {
+      _finPalier = null;
+      essayerPremiersPas();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) afficherMessage(context, palier);
+    });
+  }
+
+  /// Un palier est en train d'être dit : les bulles attendent.
+  Timer? _finPalier;
+
+  /// Un ajout de souvenirs est ouvert, ou ses souvenirs pas encore relus :
+  /// on ne sait plus ce que contient le profil, les bulles attendent.
+  bool _ajoutEnCours = false;
+
+  /// Les abonnements comptés ; `null` : pas encore (ou pas pu).
+  int? _abonnements;
+  bool _compteursLus = false;
+
+  @override
+  SituationGuide? get situationGuide {
+    final moments = souvenirs;
+    // Les premiers pas attendent les moments et les chiffres.
+    if (moments == null || !_compteursLus) return null;
+    if (_ajoutEnCours || _finPalier != null) return null;
+    return SituationGuide(
+      moments: moments.length,
+      souvenirs: moments.where((m) => m.estSouvenir).length,
+      abonnements: _abonnements,
+      profilPrive: _profilPrive,
+    );
+  }
 
   @override
   String? get prenomProfil => null;
@@ -111,31 +181,87 @@ class _EcranProfilState extends State<EcranProfil>
 
   /// Le menu « Comment retrouver vos souvenirs ? » ; au retour d'un
   /// souvenir ajouté, ses souvenirs se rechargent et s'affichent.
-  Future<void> _ajouterDesSouvenirs() async {
-    final ajoutes = await Navigator.of(context).push<int>(
-      MaterialPageRoute(
-        builder: (_) => EcranChoixSouvenir(
-          souvenirService: widget.souvenirService,
-          abonnementService: widget.abonnementService,
-          tableService: _tableService,
-          rechercheLieuService:
-              rechercheLieuService ??
-              FournisseurServices.of(context).rechercheLieu,
-          positionService:
-              positionService ?? FournisseurServices.of(context).position,
-          photosRecentes: [
-            for (final s in souvenirs ?? const <SouvenirFeed>[]) ?s.photoUrl,
-          ].take(3).toList(),
-        ),
-      ),
-    );
-    if ((ajoutes ?? 0) == 0 || !mounted) return;
-    recharger();
-    setState(() => onglet = OngletProfil.souvenirs);
-    afficherMessage(
+  Future<void> _ajouterDesSouvenirs() => _ajouter(
+    () => EcranChoixSouvenir(
+      souvenirService: widget.souvenirService,
+      abonnementService: widget.abonnementService,
+      tableService: _tableService,
+      rechercheLieuService:
+          rechercheLieuService ?? FournisseurServices.of(context).rechercheLieu,
+      positionService:
+          positionService ?? FournisseurServices.of(context).position,
+      photosRecentes: [
+        for (final s in souvenirs ?? const <SouvenirFeed>[]) ?s.photoUrl,
+      ].take(3).toList(),
+    ),
+    message: true,
+  );
+
+  /// « + Ajouter ma première adresse », sur la couverture vide, et
+  /// « Ajouter mes repas d'avant », dans le Fil vide : l'import de
+  /// plusieurs repas, sans le menu. Son bilan dit déjà ce qui est ajouté.
+  Future<void> _importerDesRepas() => _ajouter(
+    () => EcranImportSouvenirs(
+      souvenirService: widget.souvenirService,
+      abonnementService: widget.abonnementService,
+      tableService: _tableService,
+      rechercheLieuService:
+          rechercheLieuService ?? FournisseurServices.of(context).rechercheLieu,
+      positionService:
+          positionService ?? FournisseurServices.of(context).position,
+    ),
+  );
+
+  /// Ouvre [ecran] ; au retour de souvenirs ajoutés, ils se rechargent et
+  /// s'affichent, la couverture en avant pour la voir remplie.
+  Future<void> _ajouter(Widget Function() ecran, {bool message = false}) async {
+    _ajoutEnCours = true;
+    final ajoutes = await Navigator.of(
       context,
-      ajoutes == 1 ? 'Souvenir ajouté.' : '$ajoutes souvenirs ajoutés.',
-    );
+    ).push<int>(MaterialPageRoute(builder: (_) => ecran()));
+    if (!mounted) return;
+    if ((ajoutes ?? 0) == 0) {
+      _ajoutEnCours = false;
+      essayerPremiersPas();
+      return;
+    }
+    final relu = (_rafraichir(), _contenu).wait;
+    setState(() => onglet = OngletProfil.souvenirs);
+    if (defilementProfil.hasClients) {
+      unawaited(
+        defilementProfil.animateTo(
+          0,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+    if (message) {
+      afficherMessage(
+        context,
+        ajoutes == 1 ? 'Souvenir ajouté.' : '$ajoutes souvenirs ajoutés.',
+      );
+    }
+    try {
+      await relu;
+    } finally {
+      _ajoutEnCours = false;
+      essayerPremiersPas();
+    }
+  }
+
+  @override
+  void didUpdateWidget(EcranProfil ancien) {
+    super.didUpdateWidget(ancien);
+    if (widget.demandesImport != ancien.demandesImport) _importerApresLImage();
+  }
+
+  /// On n'ouvre pas une page pendant que l'écran se construit.
+  void _importerApresLImage() {
+    _ajoutEnCours = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_importerDesRepas());
+    });
   }
 
   /// Remplace la photo de l'utilisateur dès qu'il en a choisi une
@@ -147,8 +273,18 @@ class _EcranProfilState extends State<EcranProfil>
   /// Trois nombres comptés par la base, en un aller-retour : les listes
   /// elles-mêmes (et les profils de chacun) ne se lisent qu'à l'ouverture
   /// des abonnés.
-  Future<CompteursProfil> _chargerCompteurs() =>
-      widget.abonnementService.compteurs(widget.utilisateur.id);
+  Future<CompteursProfil> _chargerCompteurs() async {
+    try {
+      final compteurs = await widget.abonnementService.compteurs(
+        widget.utilisateur.id,
+      );
+      _abonnements = compteurs.abonnements;
+      return compteurs;
+    } finally {
+      _compteursLus = true;
+      essayerPremiersPas();
+    }
+  }
 
   @override
   AbonnementService get abonnementService => widget.abonnementService;
@@ -157,10 +293,14 @@ class _EcranProfilState extends State<EcranProfil>
   // l'IndexedStack de EcranPrincipal), rechargé seulement sur demande
   // (tirer vers le bas, retour des commentaires ou du partage), sans
   // jamais vider la grille affichée.
-  Future<bool> _chargerSouvenirs() => chargerMoments(
-    () => widget.souvenirService.souvenirsDe(widget.utilisateur.id),
-    vue: VueMoments.de(widget.utilisateur.id),
-  );
+  Future<bool> _chargerSouvenirs() async {
+    final change = await chargerMoments(
+      () => widget.souvenirService.souvenirsDe(widget.utilisateur.id),
+      vue: VueMoments.de(widget.utilisateur.id),
+    );
+    essayerPremiersPas();
+    return change;
+  }
 
   @override
   SouvenirService get souvenirService => widget.souvenirService;
@@ -169,9 +309,12 @@ class _EcranProfilState extends State<EcranProfil>
     setState(() {
       _compteurs = _chargerCompteurs();
     });
-    chargerContenuProfil();
+    _contenu = chargerContenuProfil();
     return _chargerSouvenirs();
   }
+
+  /// La dernière lecture de la couverture.
+  late Future<void> _contenu;
 
   @override
   void recharger() => _rafraichir();
@@ -185,7 +328,15 @@ class _EcranProfilState extends State<EcranProfil>
     super.initState();
     _chargerSouvenirs();
     _chargerConfidentialite();
-    chargerContenuProfil();
+    _contenu = chargerContenuProfil();
+    // Demandé avant que le profil n'existe (son onglet jamais ouvert).
+    if (widget.demandesImport > 0) _importerApresLImage();
+  }
+
+  @override
+  void dispose() {
+    _finPalier?.cancel();
+    super.dispose();
   }
 
   Future<void> _chargerConfidentialite() async {
@@ -345,6 +496,16 @@ class _EcranProfilState extends State<EcranProfil>
                   onPresse: () {
                     Navigator.of(contexteFeuille).pop();
                     _ouvrirAide();
+                  },
+                ),
+                TablLigneFeuille(
+                  icone: Icons.lightbulb_outline_rounded,
+                  libelle: 'Revoir les explications',
+                  onPresse: () {
+                    Navigator.of(contexteFeuille).pop();
+                    // Chaque écran se réexplique à sa prochaine ouverture ;
+                    // celui-ci tout de suite.
+                    FournisseurServices.of(context).premiersPas.reinitialiser();
                   },
                 ),
                 Padding(
@@ -530,11 +691,16 @@ class _EcranProfilState extends State<EcranProfil>
                   flexibleSpace: _EnTete(
                     utilisateur: widget.utilisateur,
                     photoUrl: _photoUrl ?? widget.utilisateur.photoUrl,
-                    couverture: couverture(
-                      context,
-                      invitation: (
-                        libelle: '+ Ajouter ma première adresse',
-                        onPresse: _ajouterDesSouvenirs,
+                    couverture: TablCible(
+                      id: 'couverture',
+                      rayon: 0,
+                      marge: 0,
+                      child: couverture(
+                        context,
+                        invitation: (
+                          libelle: '+ Ajouter ma première adresse',
+                          onPresse: _importerDesRepas,
+                        ),
                       ),
                     ),
                     hauteurCouverture: hauteur,

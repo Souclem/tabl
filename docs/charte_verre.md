@@ -94,7 +94,7 @@ Constellation.
   `hauteurBouton` 50, `hauteurControle` 52 (champ), `hauteurPastille` 34
   (dans une zone de 44), une ligne de feuille 56.
 - Ombres : `ombreCarte` (posée sur d'autres), `ombreBouton`,
-  `ombreFlottant` (photo soulevée), `ombreBarre` (barre de navigation).
+  `ombreFlottant` (photo soulevée).
 
 ## 4. Le verre
 
@@ -170,6 +170,10 @@ Avant d'en écrire une, regarder `app/lib/widgets/` :
   sa maquette — six palettes, Archivo, Instrument Serif, Geist Mono, les
   drapeaux. Tout est dans `theme/couverture.dart` (`PaletteCouverture`,
   `Drapeau`), jamais ailleurs ; le reste du profil suit la charte.
+- **Exception : les encarts du Fil** gardent le style de la maquette
+  « Fil 14 » — cartes jaunes, noires ou crème au contour sombre décalé,
+  Archivo resserrée et Geist Mono. Tout est dans `theme/encarts_fil.dart`
+  (`TablEncartsFil`), jamais ailleurs.
 - Aucune couleur ni marge écrite à la main, chaque texte dans un style de
   `TablCouleurs` ? (Tout vient de `tokens.dart`.)
 - Aligné sur `margeEcran` ou `margeFeuille`, de haut en bas ?

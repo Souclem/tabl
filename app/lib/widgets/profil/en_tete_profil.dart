@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../theme/tokens.dart';
 import '../avatar.dart';
+import '../guide.dart';
 
 /// Un chiffre du haut de profil : abonnés, abonnements, restaurants,
 /// expériences.
@@ -335,7 +336,12 @@ class _Identite extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text('·', style: c.detail),
               ),
-              _Lien(compteur: abonnements),
+              TablCible(
+                id: 'compteur-abonnements',
+                rayon: 10,
+                marge: 4,
+                child: _Lien(compteur: abonnements),
+              ),
             ],
           ),
         ),

@@ -12,10 +12,13 @@ import 'instants/instant_service_supabase.dart';
 import 'notifications/notification_service.dart';
 import 'notifications/notification_service_supabase.dart';
 import 'notifications/notifications_systeme.dart';
+import 'onboarding/premiers_pas.dart';
 import 'photos/camera.dart';
 import 'photos/camera_service_appareil.dart';
 import 'position/position_service.dart';
 import 'position/position_service_geolocator.dart';
+import 'restaurants/fiche_restaurant_service.dart';
+import 'restaurants/fiche_restaurant_service_supabase.dart';
 import 'restaurants/liste_restaurants.dart';
 import 'restaurants/liste_service_supabase.dart';
 import 'restaurants/recherche_lieu_service.dart';
@@ -46,6 +49,7 @@ abstract interface class ServicesTabl {
   InstantService get instants;
   NotificationService get notifications;
   ListeService get listes;
+  FicheRestaurantService get ficheRestaurant;
 
   /// Les notifications du téléphone ; `null` : aucune (un test).
   NotificationsSysteme? get notificationsSysteme;
@@ -60,6 +64,10 @@ abstract interface class ServicesTabl {
   /// La file d'envoi des publications : une seule pour toute l'app, la
   /// cloche et la reprise partagent ses verrous.
   EnvoiPublications get envois;
+
+  /// Les premiers pas du compte connecté : les bulles déjà vues sur ce
+  /// téléphone, et celles qui viennent.
+  PremiersPas get premiersPas;
 
   /// Une caméra neuve, pour un parcours de création.
   CameraService nouvelleCamera();
@@ -97,6 +105,9 @@ class ServicesSupabase implements ServicesTabl {
   @override
   late final ListeService listes = ListeServiceSupabase(_client);
   @override
+  late final FicheRestaurantService ficheRestaurant =
+      FicheRestaurantServiceSupabase(_client);
+  @override
   late final NotificationsSysteme? notificationsSysteme =
       NotificationsSystemeSupabase(_client);
   @override
@@ -109,6 +120,10 @@ class ServicesSupabase implements ServicesTabl {
   late final RetourService retour = RetourServiceSupabase(_client);
   @override
   late final VersionAppService version = VersionAppServiceSupabase(_client);
+  @override
+  late final PremiersPas premiersPas = PremiersPas(
+    MemoirePremiersPasPreferences(),
+  );
 
   @override
   CameraService nouvelleCamera() => CameraServiceAppareil();

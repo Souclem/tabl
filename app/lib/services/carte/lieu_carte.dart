@@ -29,6 +29,7 @@ class LieuCarte {
     this.amisQuiReviennent = 0,
     this.derniereVisite,
     this.ressentis = const [],
+    this.datesRessentis = const [],
     this.cheminPhoto,
     this.visages = const [],
     this.mesVisites = 0,
@@ -74,11 +75,15 @@ class LieuCarte {
   /// Les ressentis de mes proches (emoji), du plus récent au plus ancien.
   final List<String> ressentis;
 
+  /// Quand chacun de ces ressentis a été donné, dans le même ordre ; vide :
+  /// la base ne le dit pas.
+  final List<DateTime?> datesRessentis;
+
   /// La photo la plus récente qu'on a le droit de voir : chemin dans le
   /// bucket `souvenirs`, à signer avant de l'afficher.
   final String? cheminPhoto;
 
-  /// Jusqu'à trois proches, les plus fidèles d'abord.
+  /// Quelques proches (quatre au plus), les plus fidèles d'abord.
   final List<VisageCarte> visages;
 
   final int mesVisites;
@@ -159,6 +164,7 @@ class LieuCarte {
       amisQuiReviennent: amisQuiReviennent,
       derniereVisite: derniereVisite,
       ressentis: ressentis,
+      datesRessentis: datesRessentis,
       cheminPhoto: cheminPhoto,
       visages: visages,
       mesVisites: mesVisites,

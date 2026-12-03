@@ -167,11 +167,11 @@ class _RechercheExplorerState extends State<_RechercheExplorer> {
       if (normaliserPourRecherche(l.nom).contains(q)) l,
   ].take(_maxParSection).toList();
 
-  GenreTuile _genre(LieuCarte l) => switch (teinteLieu(l)) {
-    TeinteLieu.cercle => GenreTuile.cercle,
-    TeinteLieu.retour => GenreTuile.retour,
-    TeinteLieu.vous => GenreTuile.vous,
-    TeinteLieu.etendu => GenreTuile.etendu,
+  GenreAdresse _genre(LieuCarte l) => switch (teinteLieu(l)) {
+    TeinteLieu.cercle => GenreAdresse.cercle,
+    TeinteLieu.retour => GenreAdresse.retour,
+    TeinteLieu.vous => GenreAdresse.vous,
+    TeinteLieu.etendu => GenreAdresse.etendu,
   };
 
   void _choisir(ChoixRecherche choix) => Navigator.of(context).pop(choix);

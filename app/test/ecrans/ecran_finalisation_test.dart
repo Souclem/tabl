@@ -260,6 +260,7 @@ Future<_Ouverture> _ouvrir(
   bool nouveau = false,
   List<ProfilPublic> suivis = const [],
   PositionService? positionService,
+  LieuRestaurant? lieuPropose,
 }) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3.0;
@@ -285,6 +286,7 @@ Future<_Ouverture> _ouvrir(
                   brouillon: aModifier == null && !nouveau
                       ? brouillons?.brouillon
                       : null,
+                  lieuPropose: lieuPropose,
                   envois: envois,
                   aModifier: aModifier,
                   camera: aModifier == null
@@ -429,6 +431,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(brouillons.brouillon.emotion, Emotion.inoubliable);
       expect(ouverture.envois!.envoyes, isEmpty);
+    });
+
+    testWidgets('commencé depuis la fiche d\'un restaurant : il est déjà '
+        'choisi, et rejoint le brouillon', (tester) async {
+      final brouillons = _FauxBrouillons(_brouillon());
+      await _ouvrir(
+        tester,
+        brouillons: brouillons,
+        nouveau: true,
+        lieuPropose: _comptoir,
+      );
+      expect(find.text('Le Comptoir'), findsOneWidget);
+      expect(find.text('Où étiez-vous ?'), findsNothing);
+
+      await tester.tap(find.text('photo'));
+      await tester.pumpAndSettle();
+      expect(brouillons.brouillon.lieu, _comptoir);
     });
 
     testWidgets('sans lieu : « Où étiez-vous ? », et « Publier » reste grisé', (

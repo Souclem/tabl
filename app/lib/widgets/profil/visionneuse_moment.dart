@@ -27,9 +27,7 @@ class TablVisionneuseMoment extends StatefulWidget {
     required this.restaurantNom,
     required this.details,
     this.maReaction,
-    this.emojisReactions = const [],
     required this.choixReactions,
-    this.compteReactions,
     required this.libelleReactions,
     this.bullesReactions = const [],
     required this.onReagir,
@@ -75,12 +73,8 @@ class TablVisionneuseMoment extends StatefulWidget {
   /// Mon émoji ; `null` : je n'ai pas réagi.
   final String? maReaction;
 
-  /// Les émojis les plus donnés, et les émojis qu'on peut donner.
-  final List<String> emojisReactions;
+  /// Les émojis qu'on peut donner.
   final List<String> choixReactions;
-
-  /// « 12 » ; `null` : personne.
-  final String? compteReactions;
   final String libelleReactions;
 
   /// Leurs têtes, à côté de [libelleReactions].
@@ -349,9 +343,7 @@ class _Panneau extends StatelessWidget {
           const SizedBox(height: 10),
           TablActionsPublication(
             maReaction: v.maReaction,
-            emojisReactions: v.emojisReactions,
             choixReactions: v.choixReactions,
-            compteReactions: v.compteReactions,
             onReagir: v.onReagir,
             onCommenter: v.onCommenter,
             enregistre: v.enregistre,

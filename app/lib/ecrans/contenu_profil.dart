@@ -109,6 +109,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       final paysDe = await (_paysDuMonde ??= chargerPaysDuMonde());
       if (!mounted || visites != lues) return;
       setState(() => stats = statsCouverture(lues, paysDe: paysDe));
+      couvertureLue();
     } catch (e) {
       debugPrint('ContenuProfil: couverture : $e');
       _paysDuMonde = null;
@@ -120,6 +121,9 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       });
     }
   }
+
+  /// La couverture est là, pays compris.
+  void couvertureLue() {}
 
   Future<StyleCouverture> _styleDe(String id) async {
     final service = abonnementService;
@@ -265,10 +269,11 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     }
   }
 
-  /// Charge tout ce que montre le profil en plus de ses moments.
-  void chargerContenuProfil() {
-    chargerCouverture();
+  /// Charge tout ce que montre le profil en plus de ses moments ; fini
+  /// quand la couverture est lue, pays compris.
+  Future<void> chargerContenuProfil() {
     chargerListes();
+    return chargerCouverture();
   }
 
   // ---------------------------------------------------------------
@@ -339,9 +344,14 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
             ),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: TablPiluleAjoutSouvenir(
-                libelle: 'Ajouter un souvenir',
-                onPresse: ajouter,
+              child: TablCible(
+                id: 'ajouter-souvenir',
+                rayon: TablTokens.arrondiBouton,
+                marge: 4,
+                child: TablPiluleAjoutSouvenir(
+                  libelle: 'Ajouter un souvenir',
+                  onPresse: ajouter,
+                ),
               ),
             ),
           ),
@@ -703,7 +713,6 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     longitude: longitude,
     souvenirService: souvenirService,
     abonnementService: abonnementService,
-    tableService: tableService,
   );
 
   /// Les restaurants qu'on peut mettre dans une liste : ceux où je suis
@@ -781,7 +790,6 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     longitude: r.longitude,
     souvenirService: souvenirService,
     abonnementService: abonnementService,
-    tableService: tableService,
   );
 }
 

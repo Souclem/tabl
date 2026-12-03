@@ -4,7 +4,21 @@ import '../../theme/apparence.dart';
 import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
-import 'tuile_lieu.dart';
+
+/// Ce que dit d'une adresse la couleur de son point.
+enum GenreAdresse {
+  /// Mes abonnements y sont allés.
+  cercle,
+
+  /// Mes proches y retournent.
+  retour,
+
+  /// J'y suis allé moi aussi.
+  vous,
+
+  /// Seul le réseau étendu y est allé.
+  etendu,
+}
 
 /// Le titre d'une section de la recherche (« Restaurants de votre
 /// cercle », « Ailleurs », « Vos proches »).
@@ -30,7 +44,7 @@ class TablTitreRecherche extends StatelessWidget {
   }
 }
 
-/// Une adresse trouvée : un point de la couleur de sa tuile, son nom, et
+/// Une adresse trouvée : un point de la couleur de son genre, son nom, et
 /// en dessous qui y va, la cuisine et la ville.
 class TablLigneAdresse extends StatelessWidget {
   const TablLigneAdresse({
@@ -43,7 +57,7 @@ class TablLigneAdresse extends StatelessWidget {
 
   final String nom;
   final String resume;
-  final GenreTuile genre;
+  final GenreAdresse genre;
   final VoidCallback onPresse;
 
   @override
@@ -51,10 +65,10 @@ class TablLigneAdresse extends StatelessWidget {
     final palette = PaletteExplorer.of(context);
     final c = TablCouleurs.of(context);
     final point = switch (genre) {
-      GenreTuile.cercle => palette.tuileCercle,
-      GenreTuile.retour => palette.tuileRetour,
-      GenreTuile.vous => palette.tuileVous,
-      GenreTuile.etendu => palette.tuileEtendu,
+      GenreAdresse.cercle => palette.tuileCercle,
+      GenreAdresse.retour => palette.tuileRetour,
+      GenreAdresse.vous => palette.tuileVous,
+      GenreAdresse.etendu => palette.tuileEtendu,
     };
     return InkWell(
       onTap: onPresse,
@@ -74,7 +88,7 @@ class TablLigneAdresse extends StatelessWidget {
               decoration: BoxDecoration(
                 color: point,
                 shape: BoxShape.circle,
-                border: genre == GenreTuile.vous
+                border: genre == GenreAdresse.vous
                     ? Border.all(color: palette.contourVous, width: 1.5)
                     : null,
               ),

@@ -21,6 +21,9 @@ class _Carte extends CarteServiceSimule {
   final List<Completer<List<LieuCarte>>> retenues = [];
   bool retenir = false;
 
+  /// Ce que rend un mode en particulier ; sinon, [lieux].
+  final Map<ModeExplorer, List<LieuCarte>> parMode = {};
+
   /// Ce que rendrait le réseau étendu, et chaque demande reçue.
   List<LieuCarte> etendus = const [];
   final List<({ZoneCarte zone, List<String>? categories})> demandesEtendues =
@@ -50,7 +53,7 @@ class _Carte extends CarteServiceSimule {
       retenues.add(c);
       return c.future;
     }
-    return lieux;
+    return parMode[mode] ?? lieux;
   }
 
   @override
@@ -170,6 +173,53 @@ void main() {
       carte.lieux = [_b, _c];
       await explo.charger();
       expect(explo.selection, isNull);
+    });
+  });
+
+  group('ouvrir sur les abonnements', () {
+    test('des abonnements qui ont des adresses : les leurs', () async {
+      expect(await explo.ouvrirSurLesAbonnements(), isTrue);
+      expect(explo.mode, ModeExplorer.cercle);
+      expect(carte.modes, [ModeExplorer.cercle]);
+    });
+
+    test(
+      'rien chez eux, mais ses propres adresses : « Mes adresses »',
+      () async {
+        carte.parMode[ModeExplorer.cercle] = const [];
+        expect(await explo.ouvrirSurLesAbonnements(), isTrue);
+        expect(explo.mode, ModeExplorer.mesAdresses);
+        expect(explo.lieux, hasLength(4));
+        expect(explo.debuts, isFalse);
+      },
+    );
+
+    test('rien nulle part : les débuts, sur les abonnements', () async {
+      carte.lieux = const [];
+      expect(await explo.ouvrirSurLesAbonnements(), isTrue);
+      expect(explo.mode, ModeExplorer.cercle);
+      expect(explo.debuts, isTrue);
+    });
+
+    test('en sortant de la Constellation, sans abonnements', () async {
+      carte.parMode[ModeExplorer.cercle] = const [];
+      await explo.choisirMode(ModeExplorer.maCarte);
+      final ouverture = explo.ouvrirSurLesAbonnements();
+      expect(explo.debuts, isFalse, reason: 'rien ne clignote');
+      await ouverture;
+      expect(explo.mode, ModeExplorer.mesAdresses);
+    });
+
+    test('une vue choisie entre-temps garde la main', () async {
+      carte.retenir = true;
+      final premiere = explo.ouvrirSurLesAbonnements();
+      final envies = explo.choisirMode(ModeExplorer.envies);
+      carte.retenues[1].complete([_a]);
+      await envies;
+      carte.retenues[0].complete([_b]);
+      await premiere;
+      expect(explo.mode, ModeExplorer.envies);
+      expect(explo.lieux.map((l) => l.cle), ['a']);
     });
   });
 

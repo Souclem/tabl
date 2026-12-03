@@ -25,6 +25,12 @@ class FournisseurServices extends InheritedWidget {
     return fournisseur!.services;
   }
 
+  /// Les services, s'il y en a : seulement pour ce qui sait s'en passer
+  /// (les premiers pas, muets dans le test d'un écran seul).
+  static ServicesTabl? maybeOf(BuildContext context) => context
+      .getInheritedWidgetOfExactType<FournisseurServices>()
+      ?.services;
+
   @override
   bool updateShouldNotify(FournisseurServices ancien) =>
       !identical(ancien.services, services);

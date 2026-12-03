@@ -87,7 +87,7 @@ class PaletteExplorer {
   static PaletteExplorer of(BuildContext context) =>
       TablCouleurs.of(context).estSombre ? nuit : charte;
 
-  /// Le fond de l'écran, et celui qui se voit dans l'encoche des tuiles.
+  /// Le fond de l'écran.
   Color get fond => c.fond;
   Color get texte => c.texte;
   Color get texteDetail => c.texteDetail;
@@ -110,9 +110,6 @@ class PaletteExplorer {
 
   /// Les boutons ronds de la barre flottante du bas.
   Color get barreBouton => c.bord;
-
-  /// L'étoile de la note, dans l'encoche.
-  Color get etoile => c.accentTexte;
 
   /// Les feuilles posées sur l'écran (« Qui y est allé », recherche).
   Color get surface => c.plein;

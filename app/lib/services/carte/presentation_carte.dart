@@ -23,6 +23,25 @@ double? noteSurCinq(Iterable<String> ressentis) {
   return valeurs.reduce((a, b) => a + b) / valeurs.length;
 }
 
+/// La note d'un lieu, la même partout (carte, liste, tri), et comme sur sa
+/// fiche : « Note 2026 », la moyenne des ressentis de l'année ; aucun cette
+/// année (ou des dates inconnues) : « Note », toutes années. `null` : pas de
+/// note.
+({double note, String titre})? noteLieu(
+  LieuCarte lieu, {
+  DateTime? maintenant,
+}) {
+  final annee = (maintenant ?? DateTime.now()).year;
+  final dates = lieu.datesRessentis;
+  final deLAnnee = noteSurCinq([
+    for (final (i, ressenti) in lieu.ressentis.indexed)
+      if (dates.elementAtOrNull(i)?.year == annee) ressenti,
+  ]);
+  if (deLAnnee != null) return (note: deLAnnee, titre: 'Note $annee');
+  final toutes = noteSurCinq(lieu.ressentis);
+  return toutes == null ? null : (note: toutes, titre: 'Note');
+}
+
 /// "4,6".
 String noteLisible(double note) => note.toStringAsFixed(1).replaceAll('.', ',');
 
@@ -49,51 +68,16 @@ String ilYA(DateTime date, DateTime maintenant) {
 String foisOuVousEtesAlle(int fois) =>
     fois <= 1 ? 'Vous y êtes allé une fois' : 'Vous y êtes allé $fois fois';
 
-/// "Emma la connaît", "Emma et Martin la connaissent", "Emma, Martin +2
-/// la connaissent".
-///
-/// Du réseau étendu : les comptes qui ne se montrent pas restent un
-/// nombre (« 3 personnes de votre réseau étendu la connaissent »).
-String quiLaConnait(LieuCarte lieu) {
-  final noms = [for (final v in lieu.visages) v.pseudo];
-  final etendu = lieu.duReseauEtendu;
-  final total = math.max(etendu ? lieu.etendus : lieu.amis, noms.length);
-  if (noms.isEmpty) {
-    if (etendu) {
-      return total == 1
-          ? 'Une personne de votre réseau étendu la connaît'
-          : '$total personnes de votre réseau étendu la connaissent';
-    }
-    return total == 1
-        ? 'Un proche la connaît'
-        : '$total proches la connaissent';
+/// À côté des visages : « 12 proches » ; du réseau étendu, des comptes qui
+/// ne se montrent pas forcément : « 3 personnes ». Aucun proche : ce qui
+/// vaut à l'adresse d'être là.
+String quiYEstAlle(LieuCarte lieu) {
+  if (lieu.duReseauEtendu) {
+    return lieu.etendus == 1 ? '1 personne' : '${lieu.etendus} personnes';
   }
-  if (total == 1) return '${noms.first} la connaît';
-  if (total == 2 && noms.length >= 2) {
-    return '${noms[0]} et ${noms[1]} la connaissent';
-  }
-  final deux = noms.take(2).join(', ');
-  final autres = total - math.min(2, noms.length);
-  return autres > 0 ? '$deux +$autres la connaissent' : '$deux la connaissent';
-}
-
-/// La phrase en accent qui dit pourquoi ce lieu compte : que le cercle y
-/// revient, qu'il a été un coup de cœur, ou qu'on y est passé tout
-/// récemment. `null` : rien de plus à dire que « qui la connaît ».
-///
-/// Rien pour le réseau étendu : « qui la connaît » dit d'où elle vient.
-String? signalLieu(LieuCarte lieu, DateTime maintenant) {
-  if (lieu.duReseauEtendu) return null;
-  final revenants = lieu.amisQuiReviennent;
-  if (revenants >= 2) return '$revenants de vos proches y retournent';
-  if (revenants == 1) return 'Votre cercle revient ici';
-  if (lieu.coupsDeCoeur >= 2) return '${lieu.coupsDeCoeur} coups de cœur';
-  if (lieu.coupsDeCoeur == 1) return 'Un coup de cœur dans votre cercle';
-  final derniere = lieu.derniereVisite;
-  if (derniere != null && maintenant.difference(derniere).inDays < 14) {
-    return 'Dernière visite ${ilYA(derniere, maintenant)}';
-  }
-  return null;
+  final proches = math.max(lieu.amis, lieu.visages.length);
+  if (proches > 0) return proches == 1 ? '1 proche' : '$proches proches';
+  return lieu.visiteParMoi ? 'Vous y êtes allé' : 'Dans vos envies';
 }
 
 /// Ce que dit la couleur d'une tuile de l'Explorer.
@@ -119,23 +103,23 @@ TeinteLieu teinteLieu(LieuCarte lieu) => lieu.visiteParMoi
     ? TeinteLieu.etendu
     : TeinteLieu.cercle;
 
-/// Le nombre de proches au-delà des visages montrés : "+4", jamais plus
-/// de "+10" ([nombreux] : au-delà, la pastille prend l'accent). `null` : tous
-/// les visages sont là.
-///
-/// Du réseau étendu sans aucun visage : rien (la phrase dit combien).
-({String texte, bool nombreux})? autresQueLesVisages(LieuCarte lieu) {
-  if (lieu.duReseauEtendu && lieu.visages.isEmpty) return null;
-  final autres =
-      (lieu.duReseauEtendu ? lieu.etendus : lieu.amis) - lieu.visages.length;
-  if (autres <= 0) return null;
-  return (texte: '+${math.min(autres, 10)}', nombreux: autres > 10);
-}
+/// Sous le nom de l'adresse en avant : « Italien · Carré · 150 m » ; du
+/// réseau étendu : « Réseau étendu · Italien · 150 m ».
+String sousLeNom(LieuCarte lieu, {double? metres}) => [
+  if (lieu.duReseauEtendu) ...[
+    libelleReseauEtendu,
+    ?cuisineOuLieu(lieu),
+  ] else if (cuisineEtQuartier(lieu) case final ou when ou.isNotEmpty)
+    ou,
+  ?distanceSurTuile(metres),
+].join(' · ');
 
-/// Sous le nom d'une tuile : « Réseau étendu » pour une adresse qui n'en
-/// vient que de là, sinon [cuisineOuLieu].
-String? detailTuile(LieuCarte lieu) =>
-    lieu.duReseauEtendu ? libelleReseauEtendu : cuisineOuLieu(lieu);
+/// Le même, plus court, sur une tuile : « Italien · 150 m », « Réseau
+/// étendu · 150 m ».
+String sousLeNomDUneTuile(LieuCarte lieu, {double? metres}) => [
+  if (lieu.duReseauEtendu) libelleReseauEtendu else ?cuisineOuLieu(lieu),
+  ?distanceSurTuile(metres),
+].join(' · ');
 
 /// La cuisine d'une adresse ("Japonais"), à défaut son quartier ou sa
 /// ville.
@@ -292,8 +276,8 @@ List<LieuCarte> trierLieux(
       );
     case TriCercle.mieuxNotes:
       copie.sort((a, b) {
-        final na = noteSurCinq(a.ressentis) ?? 0;
-        final nb = noteSurCinq(b.ressentis) ?? 0;
+        final na = noteLieu(a)?.note ?? 0;
+        final nb = noteLieu(b)?.note ?? 0;
         if (na != nb) return nb.compareTo(na);
         return puis(b.ressentis.length.compareTo(a.ressentis.length), a, b);
       });

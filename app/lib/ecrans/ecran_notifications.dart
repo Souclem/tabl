@@ -157,7 +157,9 @@ class _EcranNotificationsState extends State<EcranNotifications>
       return;
     }
     final restaurantId = l.restaurantId;
-    if (l.type == TypeNotification.avisRecu && restaurantId != null) {
+    if ((l.type == TypeNotification.avisRecu ||
+            l.type == TypeNotification.proposition) &&
+        restaurantId != null) {
       final lieu = await _lieu(restaurantId);
       if (!mounted) return;
       await ouvrirFeuilleRestaurant(
@@ -169,7 +171,6 @@ class _EcranNotificationsState extends State<EcranNotifications>
         longitude: lieu?.longitude,
         souvenirService: widget.souvenirService,
         abonnementService: widget.abonnementService,
-        tableService: tableService,
         avisService: widget.avisService,
       );
       return;

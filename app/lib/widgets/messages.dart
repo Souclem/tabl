@@ -27,6 +27,10 @@ void afficherMessage(
   ({String libelle, VoidCallback onPresse})? action,
 }) => _MessageFurtif.montrer(context, texte, erreur: false, action: action);
 
+/// Le temps que reste un message : plus long pour une longue phrase.
+Duration dureeMessage(String texte) =>
+    Duration(milliseconds: (1600 + 45 * texte.length).clamp(2200, 5000));
+
 /// Une erreur dite en passant : le même message, avec son signe. Sans
 /// [texte], l'erreur générique.
 void afficherErreur(
@@ -293,10 +297,13 @@ class _MessageFurtif {
     // d'encre sur le papier, ivoire dans la caméra (la nuit).
     final c = TablCouleurs.of(context);
     _retirer();
+    // La même à chaque redessin : sinon le message rejouait son entrée dès
+    // qu'autre chose s'ouvrait.
+    final cle = UniqueKey();
     late final OverlayEntry entree;
     entree = OverlayEntry(
       builder: (_) => _Capsule(
-        key: UniqueKey(),
+        key: cle,
         couleurs: c,
         texte: texte,
         erreur: erreur,
@@ -348,13 +355,10 @@ class _CapsuleState extends State<_Capsule>
   Timer? _minuteur;
   var _fermeture = false;
 
-  /// Le temps de lire : plus long pour une longue phrase, ou s'il y a un
-  /// geste à faire.
-  Duration get _duree {
-    if (widget.action != null) return const Duration(seconds: 5);
-    final ms = 1600 + 45 * widget.texte.length;
-    return Duration(milliseconds: ms.clamp(2200, 5000));
-  }
+  /// Le temps de lire, ou celui de faire le geste s'il y en a un.
+  Duration get _duree => widget.action != null
+      ? const Duration(seconds: 5)
+      : dureeMessage(widget.texte);
 
   @override
   void initState() {

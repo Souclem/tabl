@@ -207,7 +207,6 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       estEnvie: souvenir.estEnvie,
       souvenirService: souvenirService,
       abonnementService: abonnementService,
-      tableService: _tables,
     );
     if (!mounted) return;
     recharger();
@@ -558,7 +557,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       maReaction: souvenir.maReaction,
       emojisReactions: souvenir.emojisAffiches,
       choixReactions: emojisReaction,
-      compteJaime: compteLisible(souvenir.nombreReactions),
+      resumeReactions: resumeReactions(souvenir),
       compteCommentaires: compteLisible(souvenir.nombreCommentaires),
       onVoirPresents: () => voirPresents(souvenir),
       presents: [
@@ -603,6 +602,8 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       onOuvrirInstants: onOuvrirInstants,
       onAjouterInstant: onAjouterInstant,
       onVoirRecette: souvenir.aUneRecette ? () => voirRecette(souvenir) : null,
+      ciblesPremiersPas:
+          contexte == ContextePublication.feed && !souvenir.estAMoi,
     );
   }
 

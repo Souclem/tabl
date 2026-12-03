@@ -221,6 +221,26 @@ String libelleReactionsSouvenir(SouvenirFeed s) {
       : '$tete $verbe';
 }
 
+/// La ligne des réactions sous un moment du Fil, après leurs émojis,
+/// comme Facebook : « Vous et 2 autres » quand j'ai réagi (« Vous »
+/// seul), sinon combien (« 12 ») ; `null` : personne n'a réagi.
+String? resumeReactions(SouvenirFeed s) {
+  final total = s.jaiReagi
+      ? (s.nombreReactions < 1 ? 1 : s.nombreReactions)
+      : s.nombreReactions;
+  if (total <= 0) return null;
+  if (!s.jaiReagi) return compteLisible(total);
+  final autres = total - 1;
+  if (autres == 0) return 'Vous';
+  return 'Vous et ${compteLisible(autres)} autre${autres > 1 ? 's' : ''}';
+}
+
+/// « 48 210 » : les milliers séparés d'une espace insécable.
+String nombreLisible(int nombre) => '$nombre'.replaceAllMapped(
+  RegExp(r'(\d)(?=(\d{3})+$)'),
+  (m) => '${m[1]}\u00A0',
+);
+
 /// Un nombre à côté d'un geste d'une publication (j'aime, commentaires) :
 /// « 12 », « 1,2 k » ; `null` à zéro, l'icône seule suffit.
 String? compteLisible(int nombre) {

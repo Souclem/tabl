@@ -1,5 +1,6 @@
 import '../avis/avis.dart';
 import '../restaurants/lieu_restaurant.dart';
+import '../restaurants/proposition.dart';
 import '../souvenirs/presentation_souvenir.dart';
 
 /// Ce qui m'arrive, dans l'ordre où la base le dit.
@@ -32,7 +33,11 @@ enum TypeNotification {
   avisRecu('avis_recu'),
 
   /// On a publié un moment chez moi (je suis cité, jamais localisé).
-  chezVous('chez_vous');
+  chezVous('chez_vous'),
+
+  /// On me propose d'aller au restaurant (« On y va ? ») ; le texte dit
+  /// quand ([QuandProposition]).
+  proposition('proposition');
 
   const TypeNotification(this.valeur);
 
@@ -283,6 +288,10 @@ List<({String texte, bool gras})> phraseNotification(LigneNotification l) {
       if (mot != null && mot.isNotEmpty) normal(' — « $mot »');
     case TypeNotification.chezVous:
       normal(' a publié un moment chez vous.');
+    case TypeNotification.proposition:
+      final quand = QuandProposition.depuisValeur(l.texte);
+      normal(' vous propose d\'aller$ou${quand?.dansUnePhrase ?? ''}');
+      normal(' : on y va ?');
   }
   return morceaux;
 }

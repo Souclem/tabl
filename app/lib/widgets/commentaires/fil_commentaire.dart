@@ -202,7 +202,7 @@ class _LigneCommentaire extends StatelessWidget {
               ],
             ),
           ),
-          // La même cloche que sur un moment, en petit.
+          // Un cœur, comme partout ailleurs.
           TablBoutonReaction(actif: c.jaiAime, onPresse: c.onAimer, taille: 18),
         ],
       ),

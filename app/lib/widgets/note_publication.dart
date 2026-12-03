@@ -7,12 +7,13 @@ import 'souvenirs/verre_camera.dart';
 /// étoiles (1 à 5) et la note écrite (« 4,0 »).
 typedef LigneNoteAffichee = ({String libelle, int etoiles, String note});
 
-/// Le ressenti d'un moment, posé en haut à droite de sa photo : son
-/// émoji en grand dans une pilule de verre sombre et, dessous, la
-/// combientième fois l'auteur mange là (« 1ʳᵉ fois », « 2ᵉ fois » ; rien
-/// hors restaurant) suivi du signe du détail. Le toucher montre ou cache
-/// les notes données ([TablDetailNote]) ; sans [onPresse], rien à
-/// détailler, ni signe ni geste.
+/// Le ressenti d'un moment, posé en haut à droite de sa photo, sur une
+/// ligne : son émoji, la combientième fois l'auteur mange là (« 1ʳᵉ
+/// fois », « 2ᵉ fois » ; rien hors restaurant) et le signe du détail,
+/// dans une pilule de verre de la hauteur de celle de l'auteur et du
+/// « ⋯ » ([hauteur]) ; l'émoji seul, un rond de cette taille. Le toucher
+/// montre ou cache les notes données ([TablDetailNote]) ; sans
+/// [onPresse], rien à détailler, ni signe ni geste.
 ///
 /// Toujours la nuit : il est posé sur une photo.
 class TablSceauRessenti extends StatelessWidget {
@@ -24,10 +25,8 @@ class TablSceauRessenti extends StatelessWidget {
     this.ouvert = false,
   });
 
-  /// Sa hauteur avec la ligne de la visite ou le signe du détail ; sans
-  /// rien sous l'émoji, celle de la pilule de l'auteur.
-  static const double hauteur = 58;
-  static const double hauteurSeul = 40;
+  /// Celle de tout ce qui est posé en haut de la photo.
+  static const double hauteur = TablTokens.tailleRond;
 
   /// « 😍 ».
   final String emoji;
@@ -44,7 +43,7 @@ class TablSceauRessenti extends StatelessWidget {
     final c = TablCouleurs.nuit;
     final visite = this.visite;
     final detaillable = onPresse != null;
-    final dessous = visite != null || detaillable;
+    final seul = visite == null && !detaillable;
     return Semantics(
       button: detaillable,
       label: visite == null ? 'Ressenti $emoji' : 'Ressenti $emoji, $visite',
@@ -58,39 +57,34 @@ class TablSceauRessenti extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onPresse,
         child: SizedBox(
-          height: dessous ? hauteur : hauteurSeul,
+          height: hauteur,
+          width: seul ? hauteur : null,
           child: VerreCamera(
-            arrondi: dessous ? 20 : TablTokens.arrondiBouton,
+            arrondi: TablTokens.arrondiBouton,
             teinte: TablSurPhoto.verreRond,
-            padding: EdgeInsets.symmetric(horizontal: dessous ? 12 : 8),
-            child: Column(
+            padding: EdgeInsets.fromLTRB(seul ? 0 : 9, 0, seul ? 0 : 11, 0),
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(emoji, style: const TextStyle(fontSize: 24, height: 1.1)),
-                if (dessous) ...[
-                  const SizedBox(height: 2),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (visite != null)
-                        Text(
-                          visite,
-                          style: c.petit.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: c.texte,
-                            height: 1.1,
-                          ),
-                        ),
-                      if (visite != null && detaillable)
-                        const SizedBox(width: 5),
-                      if (detaillable)
-                        Icon(
-                          Icons.sort_rounded,
-                          size: 14,
-                          color: ouvert ? c.texte : c.texteDoux,
-                        ),
-                    ],
+                Text(emoji, style: const TextStyle(fontSize: 20, height: 1.1)),
+                if (visite != null) ...[
+                  const SizedBox(width: 5),
+                  Text(
+                    visite,
+                    style: c.detail.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: c.texte,
+                      height: 1.1,
+                    ),
+                  ),
+                ],
+                if (detaillable) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.sort_rounded,
+                    size: 15,
+                    color: ouvert ? c.texte : c.texteDoux,
                   ),
                 ],
               ],

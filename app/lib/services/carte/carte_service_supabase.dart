@@ -91,6 +91,9 @@ class CarteServiceSupabase implements CarteService {
       amisQuiReviennent: l['amis_qui_reviennent'] as int? ?? 0,
       derniereVisite: date(l['derniere_visite']),
       ressentis: textes(l['ressentis']),
+      datesRessentis: [
+        for (final d in l['ressentis_dates'] as List? ?? const []) date(d),
+      ],
       cheminPhoto: l['photo'] as String?,
       visages: [
         for (final (i, pseudo) in textes(l['visages_pseudos']).indexed)

@@ -5,6 +5,7 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_notifications.dart';
+import 'package:app/navigation/fournisseur_services.dart';
 import '../services/services_simules.dart';
 
 class _FauxNotificationService
@@ -119,6 +120,8 @@ Future<void> _ouvrir(
     await tester.pumpWidget(
       MaterialApp(
         theme: TablTheme.nuit(),
+        builder: (context, enfant) =>
+            FournisseurServices(services: ServicesSimules(), child: enfant!),
         home: EcranNotifications(
           notificationService: notifications,
           abonnementService: abonnements,
@@ -157,6 +160,34 @@ void main() {
     await mockNetworkImagesFor(() => tester.pumpAndSettle());
 
     expect(find.text('On y va ?'), findsOneWidget);
+    expect(find.textContaining('Rue du Pont 16'), findsWidgets);
+  });
+
+  testWidgets('une proposition ouvre la fiche du restaurant', (tester) async {
+    final notifications = _FauxNotificationService([
+      NotificationTabl(
+        type: TypeNotification.proposition,
+        acteur: (id: 'emma', pseudo: 'Emma', photoUrl: null),
+        creeLe: DateTime.now(),
+        restaurantId: 'r1',
+        restaurantNom: 'Bibo',
+        texte: 'ce_soir',
+      ),
+    ]);
+    await _ouvrir(
+      tester,
+      notifications,
+      _FauxAbonnementService(),
+      carteService: _FauxCarteService(),
+    );
+
+    expect(
+      find.textContaining('vous propose d\'aller chez Bibo ce soir'),
+      findsOneWidget,
+    );
+    await tester.tap(find.textContaining('Emma'));
+    await mockNetworkImagesFor(() => tester.pumpAndSettle());
+
     expect(find.textContaining('Rue du Pont 16'), findsWidgets);
   });
 

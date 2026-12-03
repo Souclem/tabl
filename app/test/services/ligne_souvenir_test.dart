@@ -274,4 +274,12 @@ void main() {
     expect(s.estSouvenir, isTrue);
     expect(s.jourConnu, isFalse);
   });
+
+  test('les émojis en tête : les plus donnés, à égalité dans l’ordre du '
+      'choix (le mien compté comme les autres : le bouton le montre)', () {
+    const comptes = {'😋': 1, '🔥': 4, '😍': 2, '👏': 2};
+    expect(emojisEnTete(comptes), ['🔥', '😍', '👏']);
+    expect(emojisEnTete(const {'😋': 1}), ['😋']);
+    expect(emojisEnTete(const {'😋': 0}), isEmpty);
+  });
 }

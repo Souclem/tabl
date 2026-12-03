@@ -3,28 +3,22 @@ import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
 
-/// Les réactions d'un moment : les émojis les plus donnés, serrés, leur
-/// nombre, puis un petit rond — « + » tant que je n'ai pas réagi, mon
-/// émoji ensuite. Le toucher ouvre le choix des émojis au-dessus ;
+/// Le bouton « réagir » d'un moment, comme le « J'aime » de Facebook :
+/// l'icône « réagir » tant que je n'ai pas réagi, puis mon émoji à sa
+/// place, seul (jamais mêlé à ceux des autres : on voit tout de suite
+/// lequel on a donné). Le toucher ouvre le choix des émojis au-dessus ;
 /// toucher l'un d'eux réagit, retoucher le mien le retire (l'écran en
-/// décide : ce composant ne fait que prévenir par [onChoisir]).
+/// décide : ce composant ne fait que prévenir par [onChoisir]). Ce que
+/// les autres ont donné est dit à part, par [TablResumeReactions].
 ///
 /// Composant pur : tout arrive prêt à afficher.
 class TablReactionsPublication extends StatefulWidget {
   const TablReactionsPublication({
     super.key,
-    required this.emojis,
     required this.choix,
     required this.onChoisir,
-    this.compte,
     this.maReaction,
   });
-
-  /// Les émojis les plus donnés (3 au plus) ; vide : personne n'a réagi.
-  final List<String> emojis;
-
-  /// « 12 » ; `null` : personne.
-  final String? compte;
 
   /// Mon émoji ; `null` : je n'ai pas réagi.
   final String? maReaction;
@@ -86,37 +80,40 @@ class _TablReactionsPublicationState extends State<TablReactionsPublication> {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final emojis = widget.emojis;
-    final compte = widget.compte;
     final mien = widget.maReaction;
+    final contenu = mien == null
+        ? Icon(Icons.add_reaction_outlined, size: 23, color: c.texte)
+        : Text(mien, style: const TextStyle(fontSize: 23, height: 1.1));
     return OverlayPortal(
       controller: _choixOuvert,
       overlayChildBuilder: _choix,
-      child: Semantics(
-        button: true,
-        label: mien == null ? 'Réagir' : 'Votre réaction : $mien',
-        value: compte == null
-            ? null
-            : '${emojis.join(' ')} $compte réaction${compte == '1' ? '' : 's'}',
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _choixOuvert.toggle,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (emojis.isNotEmpty) ...[
-                  _EmojisSerres(emojis: emojis),
-                  const SizedBox(width: 6),
-                ],
-                if (compte != null) ...[
-                  Text(compte, style: c.compteur),
-                  const SizedBox(width: 8),
-                ],
-                _RondReaction(maReaction: mien),
-              ],
+      child: Tooltip(
+        message: mien == null ? 'Réagir' : 'Votre réaction',
+        child: Semantics(
+          button: true,
+          label: mien == null ? 'Réagir' : 'Votre réaction : $mien',
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _choixOuvert.toggle,
+            child: SizedBox(
+              width: 48,
+              height: 44,
+              child: Center(
+                // Mon émoji arrive d'un petit bond, comme le cœur
+                // d'Instagram.
+                child: MediaQuery.disableAnimationsOf(context)
+                    ? contenu
+                    : TweenAnimationBuilder<double>(
+                        key: ValueKey(mien),
+                        tween: Tween(begin: mien == null ? 1 : 0.6, end: 1),
+                        duration: const Duration(milliseconds: 480),
+                        curve: Curves.elasticOut,
+                        builder: (context, echelle, enfant) =>
+                            Transform.scale(scale: echelle, child: enfant),
+                        child: contenu,
+                      ),
+              ),
             ),
           ),
         ),
@@ -125,77 +122,69 @@ class _TablReactionsPublicationState extends State<TablReactionsPublication> {
   }
 }
 
-/// Les émojis les plus donnés, un peu les uns sur les autres.
-class _EmojisSerres extends StatelessWidget {
-  const _EmojisSerres({required this.emojis});
+/// Ce que tout le monde a donné, comme la ligne au-dessus des boutons de
+/// Facebook : les émojis les plus donnés, dans de petits ronds un peu les
+/// uns sur les autres, puis « Vous et 2 autres » (ou « 12 »).
+class TablResumeReactions extends StatelessWidget {
+  const TablResumeReactions({
+    super.key,
+    required this.emojis,
+    required this.texte,
+  });
 
+  /// Les plus donnés, le plus donné d'abord (3 au plus).
   final List<String> emojis;
 
-  static const _taille = 16.0;
-  static const _pas = 13.0;
+  /// « Vous et 2 autres », « Vous », « 12 ».
+  final String texte;
 
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: _pas * (emojis.length - 1) + _taille + 3,
-      height: _taille + 6,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (final (i, emoji) in emojis.indexed)
-            Positioned(
-              left: _pas * i,
-              top: 0,
-              child: Text(
-                emoji,
-                style: const TextStyle(fontSize: _taille, height: 1.25),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Le petit rond au bout : « + » pour réagir, ou mon émoji, qui saute un
-/// peu quand il change.
-class _RondReaction extends StatelessWidget {
-  const _RondReaction({required this.maReaction});
-
-  final String? maReaction;
-
-  static const _diametre = 24.0;
+  static const _rond = 22.0;
+  static const _pas = 15.0;
 
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final mien = maReaction;
-    final rond = AnimatedContainer(
-      duration: TablTokens.dureeCourte,
-      width: _diametre,
-      height: _diametre,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: mien == null ? c.fond : c.accent.withValues(alpha: 0.12),
-        border: Border.all(
-          color: mien == null ? c.bordFin : c.accentTexte,
-          width: mien == null ? 1 : 1.3,
-        ),
+    return Semantics(
+      label: '${emojis.join(' ')} $texte',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (emojis.isNotEmpty) ...[
+            SizedBox(
+              width: _pas * (emojis.length - 1) + _rond,
+              height: _rond,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (final (i, emoji) in emojis.indexed.toList().reversed)
+                    Positioned(
+                      left: _pas * i,
+                      child: Container(
+                        width: _rond,
+                        height: _rond,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: c.tuileChaude,
+                          // Le fond de la carte autour : chaque rond se
+                          // détache de celui qu'il chevauche.
+                          border: Border.all(color: c.plein, width: 1.5),
+                        ),
+                        child: Text(
+                          emoji,
+                          style: const TextStyle(fontSize: 13, height: 1.15),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(texte, style: c.detail),
+        ],
       ),
-      child: mien == null
-          ? Icon(Icons.add_rounded, size: 15, color: c.texteDetail)
-          : Text(mien, style: const TextStyle(fontSize: 13, height: 1.1)),
-    );
-    if (MediaQuery.disableAnimationsOf(context)) return rond;
-    return TweenAnimationBuilder<double>(
-      key: ValueKey(mien),
-      tween: Tween(begin: mien == null ? 1 : 0.4, end: 1),
-      duration: const Duration(milliseconds: 420),
-      curve: Curves.elasticOut,
-      builder: (context, echelle, enfant) =>
-          Transform.scale(scale: echelle, child: enfant),
-      child: rond,
     );
   }
 }

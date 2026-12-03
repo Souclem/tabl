@@ -30,6 +30,14 @@ const REPONSES: Record<string, string> = {
   non: "😕 Je ne conseille pas",
 };
 
+/** Quand on propose d'y aller, comme dans l'app (`QuandProposition`). */
+const QUAND: Record<string, string> = {
+  ce_soir: " ce soir",
+  demain: " demain",
+  week_end: " ce week-end",
+  plus_tard: "",
+};
+
 type Evenement = {
   evenement?: string;
   cible?: string;
@@ -37,6 +45,7 @@ type Evenement = {
   commentaire?: string;
   demandes?: string[];
   demande?: string;
+  propositions?: string[];
 };
 
 /** Une notification à envoyer à une personne. */
@@ -303,6 +312,28 @@ async function lire(
           `${REPONSES[d.reponse] ?? "Réponse"}` +
           (mot ? ` — « ${court(mot)} »` : ""),
       }];
+    }
+    // J'ai proposé un restaurant à une ou plusieurs personnes (« On y
+    // va ? »).
+    case "proposition": {
+      const ids = (e.propositions ?? []).slice(0, 50);
+      if (ids.length === 0) return [];
+      const { data, error } = await admin
+        .from("propositions_restaurant")
+        .select("id, destinataire_id, quand, cree_le, restaurants(nom, genre)")
+        .in("id", ids)
+        .eq("auteur_id", moi);
+      if (error) throw error;
+      // deno-lint-ignore no-explicit-any
+      return (data as any[])
+        .filter((p) => recente(p.cree_le))
+        .map((p) => ({
+          cle: `proposition:${p.id}`,
+          destinataire: p.destinataire_id,
+          type: "proposition",
+          texte: `${pseudo} vous propose d'aller${chez(p.restaurants)}` +
+            `${QUAND[p.quand] ?? ""} : on y va ?`,
+        }));
     }
     default:
       return [];

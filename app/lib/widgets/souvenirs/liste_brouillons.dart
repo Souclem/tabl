@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
-import '../tremblement.dart';
 
 /// Un brouillon de la liste, prêt à l'affichage.
 typedef BrouillonAffiche = ({
@@ -18,11 +17,7 @@ typedef BrouillonAffiche = ({
 });
 
 /// Les moments en cours : les brouillons, un par ligne (toute la ligne le
-/// reprend, la corbeille le supprime), puis « Nouveau moment » en dernier
-/// quand [onNouveau] est donné (pas depuis la caméra, où l'on en commence
-/// déjà un). [libelleLimite] remplace « Nouveau moment » d'un mot
-/// d'explication quand il n'est pas possible ; le toucher quand même fait
-/// grossir et trembler la ligne, et vibrer le téléphone.
+/// reprend, la corbeille le supprime).
 ///
 /// Toujours sombre, comme la caméra où elle mène.
 class TablListeBrouillons extends StatelessWidget {
@@ -32,9 +27,6 @@ class TablListeBrouillons extends StatelessWidget {
     required this.libelleSupprimer,
     required this.onReprendre,
     required this.onSupprimer,
-    this.libelleNouveau = '',
-    this.onNouveau,
-    this.libelleLimite,
   });
 
   static const double largeurMiniature = 44;
@@ -42,26 +34,16 @@ class TablListeBrouillons extends StatelessWidget {
 
   final List<BrouillonAffiche> brouillons;
 
-  /// « Nouveau moment ».
-  final String libelleNouveau;
-
   /// Lu par les lecteurs d'écran sur la corbeille.
   final String libelleSupprimer;
-
-  /// Non nul : « Nouveau moment » est grisé, et ce texte dit pourquoi.
-  final String? libelleLimite;
 
   final ValueChanged<String> onReprendre;
 
   /// La corbeille ; la confirmation est à l'écran.
   final ValueChanged<String> onSupprimer;
 
-  /// `null` : pas de ligne « Nouveau moment ».
-  final VoidCallback? onNouveau;
-
   @override
   Widget build(BuildContext context) {
-    final limite = libelleLimite;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -73,12 +55,6 @@ class TablListeBrouillons extends StatelessWidget {
             libelleSupprimer: libelleSupprimer,
             onReprendre: () => onReprendre(b.id),
             onSupprimer: () => onSupprimer(b.id),
-          ),
-        if (onNouveau case final nouveau?)
-          _LigneNouveau(
-            libelle: libelleNouveau,
-            limite: limite,
-            onNouveau: nouveau,
           ),
       ],
     );
@@ -167,97 +143,6 @@ class _LigneBrouillon extends StatelessWidget {
                 color: c.texteDetail,
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// « Nouveau moment ». Grisé ([limite] non nul), un toucher ne crée rien :
-/// la ligne grossit, tremble de gauche à droite et le téléphone vibre, pour
-/// dire que ce n'est pas possible — l'explication est juste dessous.
-class _LigneNouveau extends StatefulWidget {
-  const _LigneNouveau({
-    required this.libelle,
-    required this.limite,
-    required this.onNouveau,
-  });
-
-  final String libelle;
-  final String? limite;
-  final VoidCallback onNouveau;
-
-  @override
-  State<_LigneNouveau> createState() => _LigneNouveauState();
-}
-
-class _LigneNouveauState extends State<_LigneNouveau> {
-  var _refus = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    const c = TablCouleurs.nuit;
-    final limite = widget.limite;
-    final libelleNouveau = widget.libelle;
-    return Semantics(
-      button: true,
-      enabled: limite == null,
-      child: InkWell(
-        onTap: limite == null
-            ? widget.onNouveau
-            : () => setState(() => _refus++),
-        child: TablTremblement(
-          refus: _refus,
-          alignement: Alignment.centerLeft,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: TablListeBrouillons.largeurMiniature,
-                  height: TablListeBrouillons.hauteurMiniature,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: limite == null ? c.accent : c.bordFin,
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    child: Icon(
-                      Icons.add_rounded,
-                      size: 24,
-                      color: limite == null ? c.surAccent : c.texteIndication,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        libelleNouveau,
-                        style: TablTokens.policeCreation.copyWith(
-                          fontSize: 15,
-                          color: limite == null ? c.texte : c.texteIndication,
-                        ),
-                      ),
-                      if (limite != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          limite,
-                          style: TablTokens.policeCreation.copyWith(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w400,
-                            color: c.texteDetail,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

@@ -1,3 +1,4 @@
+import '../carte/pays_du_monde.dart';
 import '../restaurants/distance.dart';
 import '../restaurants/lieu_restaurant.dart';
 import 'date_souvenir.dart';
@@ -144,6 +145,7 @@ class BilanImport {
   const BilanImport({
     required this.souvenirs,
     required this.restaurants,
+    this.pays = 0,
     this.periode,
   });
 
@@ -151,14 +153,20 @@ class BilanImport {
   final int souvenirs;
   final int restaurants;
 
+  /// Les pays de ces restaurants (0 : inconnus, ou pas encore lus).
+  final int pays;
+
   /// "Mars 2019 — Août 2026", ou "Mars 2023" pour un seul mois ; `null`
   /// sans souvenir.
   final String? periode;
 }
 
+/// [paysDe] : le pays d'une position (les contours du monde, lents à
+/// lire) ; sans lui, pas de pays.
 BilanImport bilanImport(
-  List<({LieuRestaurant lieu, DateSouvenir date})> ajoutes,
-) {
+  List<({LieuRestaurant lieu, DateSouvenir date})> ajoutes, {
+  PaysDe? paysDe,
+}) {
   if (ajoutes.isEmpty) {
     return const BilanImport(souvenirs: 0, restaurants: 0);
   }
@@ -166,9 +174,17 @@ BilanImport bilanImport(
   String mois(DateTime d) => '${majuscule(nomDuMois(d.month))} ${d.year}';
   final debut = mois(dates.first);
   final fin = mois(dates.last);
+  final pays = <String>{
+    if (paysDe != null)
+      for (final a in ajoutes)
+        if (!a.lieu.personnel)
+          if ((a.lieu.latitude, a.lieu.longitude) case (final lat?, final lon?))
+            ?paysDe(lat, lon)?.nom,
+  };
   return BilanImport(
     souvenirs: ajoutes.length,
     restaurants: {for (final a in ajoutes) a.lieu.cle}.length,
+    pays: pays.length,
     periode: debut == fin ? debut : '$debut — $fin',
   );
 }

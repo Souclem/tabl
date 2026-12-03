@@ -50,6 +50,22 @@ void main() {
       expect(find.text('Compte débloqué.'), findsOneWidget);
     });
 
+    testWidgets('une page ou un voile qui s’ouvre ne le fait pas rejouer', (
+      tester,
+    ) async {
+      await demarrer(tester);
+      afficherMessage(ecran, 'Votre Top 3 est complet');
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 2500));
+      final voile = OverlayEntry(builder: (_) => const SizedBox());
+      addTearDown(voile.dispose);
+      Overlay.of(ecran, rootOverlay: true).insert(voile);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(find.text('Votre Top 3 est complet'), findsNothing);
+      voile.remove();
+    });
+
     testWidgets('un toucher le ferme', (tester) async {
       await demarrer(tester);
       afficherMessage(ecran, 'Flash auto');

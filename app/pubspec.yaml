@@ -62,6 +62,7 @@ flutter:
     # La couverture-statistiques du profil garde le style de sa maquette,
     # hors charte (docs/decisions.md, Profil) : Archivo (largeur variable),
     # Instrument Serif et Geist Mono, licences OFL dans assets/polices/.
+    # Les encarts du Fil aussi (Archivo, Geist Mono : theme/encarts_fil.dart).
     - family: Archivo
       fonts:
         - asset: assets/polices/Archivo-Variable.ttf

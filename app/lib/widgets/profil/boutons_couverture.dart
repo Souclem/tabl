@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../theme/couverture.dart';
 import '../../theme/tokens.dart';
 import '../feuille_menu.dart';
+import '../guide.dart';
 import 'en_tete_profil.dart';
 
 /// La capsule posée en haut à droite de la couverture : « Ma carte » |
@@ -81,10 +82,15 @@ class TablBoutonsCouverture extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (onMaCarte != null)
-                    bouton(
-                      libelleCarte,
-                      Icon(Icons.place_outlined, size: 19, color: encre),
-                      (_) => onMaCarte!(),
+                    TablCible(
+                      id: 'ma-carte',
+                      rayon: TablTokens.arrondiBouton,
+                      marge: 3,
+                      child: bouton(
+                        libelleCarte,
+                        Icon(Icons.place_outlined, size: 19, color: encre),
+                        (_) => onMaCarte!(),
+                      ),
                     ),
                   if (onMaCarte != null && onPlus != null)
                     Container(

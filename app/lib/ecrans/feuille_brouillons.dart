@@ -2,21 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
-/// Le choix fait dans « Brouillons » : le [brouillon] à reprendre, ou
-/// `null` pour un nouveau moment.
+/// Le choix fait dans « Brouillons » : le [brouillon] à reprendre.
 typedef ChoixBrouillon = ({Brouillon? brouillon});
 
-/// La feuille « Brouillons » (sombre, comme la caméra) : les [aReprendre],
-/// puis « Nouveau moment » (grisé à [nombreMaxBrouillons]) si
-/// [avecNouveauMoment] — « + » à la limite des brouillons ; depuis la
-/// caméra, on en commence déjà un. La corbeille d'une ligne supprime le
+/// La feuille « Brouillons » (sombre, comme la caméra), ouverte depuis la
+/// caméra : les [aReprendre]. La corbeille d'une ligne supprime le
 /// brouillon, après confirmation. Rend `null` si la feuille est fermée sans
 /// choix.
 Future<ChoixBrouillon?> ouvrirFeuilleBrouillons(
   BuildContext context, {
   required BrouillonsLocaux brouillons,
   required List<Brouillon> aReprendre,
-  bool avecNouveauMoment = true,
   DateTime Function()? maintenant,
 }) {
   const c = TablCouleurs.nuit;
@@ -30,7 +26,6 @@ Future<ChoixBrouillon?> ouvrirFeuilleBrouillons(
     builder: (_) => _FeuilleBrouillons(
       brouillons: brouillons,
       aReprendre: aReprendre,
-      avecNouveauMoment: avecNouveauMoment,
       maintenant: maintenant ?? DateTime.now,
     ),
   );
@@ -40,13 +35,11 @@ class _FeuilleBrouillons extends StatefulWidget {
   const _FeuilleBrouillons({
     required this.brouillons,
     required this.aReprendre,
-    required this.avecNouveauMoment,
     required this.maintenant,
   });
 
   final BrouillonsLocaux brouillons;
   final List<Brouillon> aReprendre;
-  final bool avecNouveauMoment;
   final DateTime Function() maintenant;
 
   @override
@@ -119,18 +112,11 @@ class _FeuilleBrouillonsState extends State<_FeuilleBrouillons> {
                         detail: detailBrouillon(b, maintenant: maintenant),
                       ),
                   ],
-                  libelleNouveau: 'Nouveau moment',
                   libelleSupprimer: 'Supprimer ce brouillon',
-                  libelleLimite: peutCommencerUnMoment(_liste)
-                      ? null
-                      : libelleLimiteBrouillons,
                   onReprendre: (id) => Navigator.of(
                     context,
                   ).pop((brouillon: _liste.firstWhere((b) => b.id == id))),
                   onSupprimer: _supprimer,
-                  onNouveau: widget.avecNouveauMoment
-                      ? () => Navigator.of(context).pop((brouillon: null))
-                      : null,
                 ),
               ),
             ),

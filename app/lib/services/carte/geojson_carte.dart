@@ -24,8 +24,8 @@ String geojsonLieux(Iterable<LieuCarte> lieux, {String? cleChoisie}) {
             // La couleur de sa tuile : cercle, retour ou vous.
             'teinte': teinteLieu(lieu).name,
             // « ★ 4,0 », dans une pastille de cette couleur, de près.
-            if (noteSurCinq(lieu.ressentis) case final note?)
-              'etiquette': '★ ${noteLisible(note)}',
+            if (noteLieu(lieu) case final n?)
+              'etiquette': '★ ${noteLisible(n.note)}',
             // Le lieu dont l'aperçu est ouvert : point agrandi.
             if (lieu.cle == cleChoisie) 'choisi': true,
           },
