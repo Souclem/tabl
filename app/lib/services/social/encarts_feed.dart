@@ -675,6 +675,21 @@ List<EncartFeed> encartsDuFeed({
   ];
 }
 
+/// Les encarts qu'on fait glisser de côté à la place du [k]-ième de
+/// [encarts] (2026-12-03) : le sien d'abord, puis les autres statistiques
+/// et l'astuce, à tour de rôle, dans les deux sens. Les suggestions
+/// restent seules : leurs personnes défilent déjà de côté.
+List<EncartFeed> encartsAGlisser(List<EncartFeed> encarts, int k) {
+  final encart = encarts[k];
+  if (encart.genre == GenreEncart.suggestions) return [encart];
+  final autres = [
+    for (final e in encarts)
+      if (e.genre != GenreEncart.suggestions) e,
+  ];
+  final i = autres.indexOf(encart);
+  return [...autres.skip(i), ...autres.take(i)];
+}
+
 // --- Ce qui a été fermé ----------------------------------------------------
 
 /// Les encarts fermés sur cet appareil. Une erreur de lecture vaut

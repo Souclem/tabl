@@ -216,7 +216,17 @@ interdite aussi.
 - **Actions d'un moment : icônes sans libellé.**
 - **Toute UI de visibilité passe par la feuille « Qui peut voir ? ».**
 - **Mapbox** : une couleur dans une expression = chaîne `rgba(…)`, jamais un
-  entier ARGB.
+  entier ARGB. `clair` est obligatoire sur `TablCarteMapbox` : l'écran
+  dit toujours son style (l'Explorer suit l'apparence, `!c.estSombre` ;
+  la carte où l'on choisit un restaurant est toujours blanche). Une carte
+  de nuit par défaut dans l'app de jour rendait les restaurants
+  invisibles, points sombres sur sombre. Une pastille étirée autour d'un
+  texte (`iconTextFit`) n'a jamais d'`iconOffset` : il la décale par
+  rapport au texte (les noms et les notes collés au bas de leur
+  pastille) ; on place le texte (`textOffset`), elle suit. Une carte
+  dans une feuille qui monte n'est créée qu'une fois la feuille posée
+  (`CarteChoixRestaurant`) : créée pendant, elle figeait l'écran et la
+  feuille sautait en haut sans glisser.
 - **Premiers pas** : une bulle, son ordre, ses conditions et son texte
   vivent dans `services/onboarding/premiers_pas.dart`, jamais dans un
   écran. Un élément montré est enveloppé de `TablCible`, avec le nom de

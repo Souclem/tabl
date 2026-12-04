@@ -146,4 +146,33 @@ class PaletteExplorer {
 
   /// Le lieu choisi, ma position : l'accent.
   Color get accent => c.accent;
+
+  // --- La carte où l'on choisit un restaurant ------------------------------
+
+  /// Un restaurant à choisir : un point de l'accent, cerclé de papier.
+  Color get pointChoix => c.accent;
+
+  /// Son nom, dans une pastille de papier à peine cerclée et ombrée.
+  Color get pastilleNom => c.plein;
+  Color get contourPastilleNom => c.bord;
+  Color get texteNom => c.texte;
+
+  /// Celui qu'on a touché : sa pastille passe à l'accent, comme une
+  /// pastille choisie.
+  Color get pastilleNomChoisi => c.accent;
+  Color get texteNomChoisi => c.surAccent;
+
+  /// L'ombre légère des pastilles de nom.
+  Color get ombrePastille =>
+      c.texte.withValues(alpha: c.estSombre ? 0.4 : 0.18);
+
+  /// Des restaurants à choisir trop serrés : une bulle de l'accent, cerclée
+  /// de papier, leur nombre dessus.
+  Color get groupeChoix => c.accent;
+  Color get groupeChoixContour => c.plein;
+  Color get groupeChoixTexte => c.surAccent;
+
+  /// Le fond le temps que la carte dessine ses rues, de la couleur de la
+  /// carte claire.
+  Color get attenteCarte => c.plein;
 }

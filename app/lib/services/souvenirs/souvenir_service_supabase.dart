@@ -413,6 +413,10 @@ class SouvenirServiceSupabase implements SouvenirService {
       _souvenirsPublies(auteurId: _monId, avecPresent: profilId);
 
   @override
+  Future<List<SouvenirFeed>> momentsOuTague(String profilId) =>
+      _souvenirsPublies(ouTague: profilId);
+
+  @override
   Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId) =>
       _retenir(
         VueMoments.restaurant(restaurantId),
@@ -459,8 +463,11 @@ class SouvenirServiceSupabase implements SouvenirService {
   /// [sansSouvenirs] : sans les repas passés ajoutés après coup (Feed).
   /// [reseauEtenduDe] : ceux du réseau étendu sur ce restaurant, choisis
   /// par la base (`moments_reseau_etendu`).
+  /// [ouTague] : ceux d'autres personnes où ce profil est tagué (l'onglet
+  /// des tags), choisis par la base (`moments_ou_tague`).
   Future<List<SouvenirFeed>> _souvenirsPublies({
     String? auteurId,
+    String? ouTague,
     String? restaurantId,
     String? reseauEtenduDe,
     String? avecPresent,
@@ -489,7 +496,14 @@ class SouvenirServiceSupabase implements SouvenirService {
     // haut du Fil), même fait de photos anciennes ; le profil le range
     // ensuite au mois du repas.
     final List<Map<String, dynamic>> lignes;
-    if (reseauEtenduDe != null) {
+    if (ouTague != null) {
+      // Les tags du profil d'abord, puis la visibilité : la même demande
+      // en requête vérifiait chaque moment ouvert de la base (~800 ms).
+      lignes = await _client
+          .rpc<List<dynamic>>('moments_ou_tague', params: {'p_profil': ouTague})
+          .select(colonnes)
+          .order('cree_le', ascending: false);
+    } else if (reseauEtenduDe != null) {
       lignes = await _client
           .rpc<List<dynamic>>(
             'moments_reseau_etendu',

@@ -9,21 +9,26 @@ import 'feuille_restaurant.dart';
 import 'feuille_nouvelle_liste.dart';
 import 'page_publications.dart';
 
-/// Les onglets d'un profil.
+/// Les onglets d'un profil, dans l'ordre des autres apps (maquette « G »,
+/// 2026-12-03) : ses moments, ceux où il est tagué, puis ses restaurants
+/// et ses listes. Une icône chacun ; le nom pour les lecteurs d'écran.
 enum OngletProfil {
-  souvenirs('Souvenirs'),
-  restaurants('Restaurants'),
-  listes('Listes');
+  souvenirs('Souvenirs', TablIconeOnglet.grille),
+  tags('Tags', TablIconeOnglet.mention),
+  restaurants('Restaurants', TablIconeOnglet.couverts),
+  listes('Listes', TablIconeOnglet.signet);
 
-  const OngletProfil(this.libelle);
+  const OngletProfil(this.libelle, this.icone);
   final String libelle;
+  final TablIconeOnglet icone;
 }
 
 /// Ce que partagent son profil et celui des autres : la couverture (ses
 /// chiffres, dans le style choisi par le propriétaire du profil) et, sous
-/// l'en-tête, trois onglets — les Souvenirs (les moments, mois par mois,
-/// qui se déplient sur place), les Restaurants (cherchés, triés) et les
-/// Listes (ses listes, puis ses guides par ville).
+/// l'en-tête, quatre onglets — les Souvenirs (les moments, mois par mois,
+/// qui se déplient sur place), les Tags (les moments publiés par d'autres
+/// où il est tagué), les Restaurants (cherchés, triés) et les Listes (ses
+/// listes, puis ses guides par ville).
 mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   OngletProfil onglet = OngletProfil.souvenirs;
 
@@ -52,9 +57,6 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
 
   /// Le menu « ⋯ » d'un moment ; `null` : aucun.
   void Function(SouvenirFeed)? get optionsMoment => null;
-
-  /// « Ajouter un souvenir » (son propre profil) ; `null` : aucun.
-  VoidCallback? get onAjouterSouvenir => null;
 
   /// « Publier un moment » sur son profil encore vide ; `null` : aucun.
   VoidCallback? get onPublierMoment => null;
@@ -277,6 +279,32 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   }
 
   // ---------------------------------------------------------------
+  //  Les tags
+  // ---------------------------------------------------------------
+
+  /// Les moments publiés par d'autres où il est tagué ; `null` : pas
+  /// encore lus (ils le sont à la première ouverture de l'onglet).
+  List<SouvenirFeed>? momentsTague;
+  bool _tagsDemandes = false;
+
+  Future<void> _chargerTags() async {
+    _tagsDemandes = true;
+    try {
+      final lus = await souvenirService.momentsOuTague(idProfil);
+      if (mounted) setState(() => momentsTague = lus);
+    } catch (e) {
+      debugPrint('ContenuProfil: tags : $e');
+      _tagsDemandes = false;
+      if (mounted) setState(() => momentsTague ??= const []);
+    }
+  }
+
+  void _choisirOnglet(OngletProfil choisi) {
+    setState(() => onglet = choisi);
+    if (choisi == OngletProfil.tags && !_tagsDemandes) _chargerTags();
+  }
+
+  // ---------------------------------------------------------------
   //  Les onglets
   // ---------------------------------------------------------------
 
@@ -306,11 +334,14 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       SliverPersistentHeader(
         pinned: true,
         delegate: TablDelegueHauteurFixe(
-          hauteur: TablOngletsTexte.hauteur,
-          child: TablOngletsTexte(
-            libelles: [for (final o in OngletProfil.values) o.libelle],
+          hauteur: TablOngletsIcones.hauteur,
+          child: TablOngletsIcones(
+            onglets: [
+              for (final o in OngletProfil.values)
+                (icone: o.icone, libelle: o.libelle),
+            ],
             index: onglet.index,
-            onChoisir: (i) => setState(() => onglet = OngletProfil.values[i]),
+            onChoisir: (i) => _choisirOnglet(OngletProfil.values[i]),
           ),
         ),
       ),
@@ -324,6 +355,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
             ),
           ..._slivresSouvenirs(momentsADeux ?? tous),
         ],
+        OngletProfil.tags => _slivresTags(),
         OngletProfil.restaurants => _slivresRestaurants(),
         OngletProfil.listes => _slivresListes(),
       },
@@ -331,31 +363,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   }
 
   List<Widget> _slivresSouvenirs(List<SouvenirFeed> souvenirs) {
-    final ajouter = onAjouterSouvenir;
     return [
-      if (ajouter != null && momentsADeux == null)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              TablTokens.margeEcran,
-              TablTokens.espaceM,
-              TablTokens.margeEcran,
-              TablTokens.espaceXs,
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TablCible(
-                id: 'ajouter-souvenir',
-                rayon: TablTokens.arrondiBouton,
-                marge: 4,
-                child: TablPiluleAjoutSouvenir(
-                  libelle: 'Ajouter un souvenir',
-                  onPresse: ajouter,
-                ),
-              ),
-            ),
-          ),
-        ),
       // Son profil encore vide : les débuts, plutôt qu'une phrase.
       if (souvenirs.isEmpty && momentsADeux == null)
         if (onPublierMoment != null)
@@ -384,12 +392,35 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     ];
   }
 
+  /// Les moments où il est tagué, dans le même album que les siens, la
+  /// tête de qui les a publiés sur chaque photo.
+  List<Widget> _slivresTags() {
+    final tags = momentsTague;
+    if (tags == null) return const [SliverToBoxAdapter(child: SizedBox())];
+    if (tags.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: _MessageDiscret(
+            texte: switch (prenomProfil) {
+              null =>
+                'Quand quelqu’un vous tague dans un moment, il '
+                    'arrive ici.',
+              final prenom => 'Personne n’a encore tagué $prenom.',
+            },
+          ),
+        ),
+      ];
+    }
+    return [_album(tags, avecAuteur: true)];
+  }
+
   /// L'album, comme celui de l'iPhone : une seule grille, la période de la
-  /// rangée du haut sur un voile ([voilePeriode]).
-  Widget _album(List<SouvenirFeed> souvenirs) {
+  /// rangée du haut sur un voile ([voilePeriode]). [avecAuteur] : la tête
+  /// de qui a publié chaque moment, sur sa photo (l'onglet des tags).
+  Widget _album(List<SouvenirFeed> souvenirs, {bool avecAuteur = false}) {
     final album = albumProfil(souvenirs);
     return TablAlbumMoments(
-      key: ValueKey('album-${momentsADeux != null}'),
+      key: ValueKey('album-${momentsADeux != null}-$avecAuteur'),
       periodes: album.periodes,
       onPeriodeEnHaut: (p) => periodeAlbum.value = p,
       tuiles: [
@@ -398,6 +429,9 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
             photoUrl: s.photoUrl,
             libelle: libelleTuileMoment(s),
             plusieursPhotos: aPlusieursPhotos(s),
+            auteur: avecAuteur
+                ? (pseudo: s.auteurPseudo, photoUrl: s.auteurPhotoUrl)
+                : null,
             onPresse: () => ouvrirMoment(s, album.souvenirs),
           ),
       ],
@@ -417,7 +451,9 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     child: ValueListenableBuilder<String?>(
       valueListenable: periodeAlbum,
       builder: (context, periode, _) => TablVoilePeriode(
-        periode: onglet == OngletProfil.souvenirs ? periode : null,
+        periode: onglet == OngletProfil.souvenirs || onglet == OngletProfil.tags
+            ? periode
+            : null,
       ),
     ),
   );
@@ -457,7 +493,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   double hautVoilePeriode(BuildContext context) =>
       MediaQuery.paddingOf(context).top +
       kToolbarHeight +
-      TablOngletsTexte.hauteur;
+      TablOngletsIcones.hauteur;
 
   /// Les moments de la grille ([grille], dans son ordre) comme dans le
   /// Feed, ouverts sur [s] ; on revient au profil en glissant vers la
@@ -492,19 +528,26 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   SouvenirFeed _momentAJour(SouvenirFeed m) =>
       souvenirs?.where((s) => s.id == m.id).firstOrNull ??
       momentsADeux?.where((s) => s.id == m.id).firstOrNull ??
+      momentsTague?.where((s) => s.id == m.id).firstOrNull ??
       m;
 
-  /// Les moments à deux sont une liste à part : un moment mis à jour l'est
-  /// aussi là.
+  /// Les moments à deux et ceux où il est tagué sont des listes à part :
+  /// un moment mis à jour l'est aussi là.
   @override
   void remplacer(SouvenirFeed souvenir) {
-    final aDeux = momentsADeux;
-    if (aDeux != null && aDeux.any((s) => s.id == souvenir.id)) {
+    List<SouvenirFeed>? remplace(List<SouvenirFeed>? liste) =>
+        liste != null && liste.any((s) => s.id == souvenir.id)
+        ? [
+            for (final s in liste)
+              if (s.id == souvenir.id) souvenir else s,
+          ]
+        : null;
+    final aDeux = remplace(momentsADeux);
+    final tague = remplace(momentsTague);
+    if (aDeux != null || tague != null) {
       setState(() {
-        momentsADeux = [
-          for (final s in aDeux)
-            if (s.id == souvenir.id) souvenir else s,
-        ];
+        momentsADeux = aDeux ?? momentsADeux;
+        momentsTague = tague ?? momentsTague;
       });
     }
     super.remplacer(souvenir);

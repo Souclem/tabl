@@ -1142,7 +1142,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
                               ),
                             ),
                             const SizedBox(width: 10),
-                            // L'audience garde toujours de quoi se lire.
+                            // L'audience (une icône) garde toujours sa place.
                             ConstrainedBox(
                               constraints: BoxConstraints(
                                 maxWidth: math.max(128, rangee.maxWidth - 130),

@@ -592,8 +592,14 @@ class _EcranFeedState extends State<EcranFeed>
     var k = 0;
     for (var i = 0; i <= souvenirs.length; i++) {
       while (k < places.length && places[k] == i) {
-        final encart = encarts[k++];
-        elements.add(() => _encart(encart, carte));
+        // Le sien, et les autres qu'on fait glisser de côté.
+        final pages = encartsAGlisser(encarts, k++);
+        elements.add(
+          () => TablPagesGlissantes(
+            key: ValueKey([for (final e in pages) e.id].join(' ')),
+            pages: [for (final e in pages) _encart(e, carte)],
+          ),
+        );
       }
       if (i < souvenirs.length) {
         final souvenir = souvenirs[i];

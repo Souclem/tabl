@@ -506,41 +506,40 @@ class _EcranCameraState extends State<EcranCamera>
                     right: 14,
                     top: disposition.haut,
                     height: hauteurHautCamera,
-                    child: Row(
+                    // Le flash (pas en selfie) au milieu, comme l'appareil
+                    // photo de l'iPhone ; « Plus tard » à gauche, qui peut
+                    // voir à droite (il se réduit si la place manque).
+                    child: Stack(
+                      alignment: Alignment.center,
                       children: [
-                        widget.pieces.enHautAGauche,
-                        const SizedBox(width: 12),
-                        // Le flash (pas en selfie) puis qui peut voir, serrés
-                        // à droite ; qui peut voir se réduit si la place
-                        // manque.
-                        Expanded(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              ValueListenableBuilder<EtatCamera>(
-                                valueListenable: widget.camera.etat,
-                                builder: (context, _, _) =>
-                                    widget.camera.objectif.aUnFlash
-                                    ? BoutonIconeCamera(
-                                        icone: switch (_flash) {
-                                          ModeFlash.auto =>
-                                            Icons.flash_auto_rounded,
-                                          ModeFlash.active =>
-                                            Icons.flash_on_rounded,
-                                          ModeFlash.desactive =>
-                                            Icons.flash_off_rounded,
-                                        },
-                                        libelle:
-                                            'Flash : ${_libelleFlash(_flash)}',
-                                        enAccent: _flash == ModeFlash.active,
-                                        onPresse: _changerFlash,
-                                      )
-                                    : const SizedBox.shrink(),
+                        Row(
+                          children: [
+                            widget.pieces.enHautAGauche,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [widget.pieces.enHautADroite],
                               ),
-                              const SizedBox(width: 4),
-                              widget.pieces.enHautADroite,
-                            ],
-                          ),
+                            ),
+                          ],
+                        ),
+                        ValueListenableBuilder<EtatCamera>(
+                          valueListenable: widget.camera.etat,
+                          builder: (context, _, _) =>
+                              widget.camera.objectif.aUnFlash
+                              ? BoutonIconeCamera(
+                                  icone: switch (_flash) {
+                                    ModeFlash.auto => Icons.flash_auto_rounded,
+                                    ModeFlash.active => Icons.flash_on_rounded,
+                                    ModeFlash.desactive =>
+                                      Icons.flash_off_rounded,
+                                  },
+                                  libelle: 'Flash : ${_libelleFlash(_flash)}',
+                                  enAccent: _flash == ModeFlash.active,
+                                  onPresse: _changerFlash,
+                                )
+                              : const SizedBox.shrink(),
                         ),
                       ],
                     ),

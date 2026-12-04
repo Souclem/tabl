@@ -174,9 +174,6 @@ class _EcranProfilState extends State<EcranProfil>
   PositionService? get positionService => widget.positionService;
 
   @override
-  VoidCallback get onAjouterSouvenir => _ajouterDesSouvenirs;
-
-  @override
   VoidCallback? get onPublierMoment => widget.onPublier;
 
   /// Le menu « Comment retrouver vos souvenirs ? » ; au retour d'un
@@ -712,6 +709,7 @@ class _EcranProfilState extends State<EcranProfil>
                     onAbonnes: () => _allerVersAbonnes(ongletAbonnes: true),
                     onAbonnements: () =>
                         _allerVersAbonnes(ongletAbonnes: false),
+                    onAjouterSouvenir: _ajouterDesSouvenirs,
                     boutons: (surCouverture) => TablBoutonsCouverture(
                       palette: surCouverture ? paletteCouverture : null,
                       onMaCarte: onMaCarte,
@@ -771,6 +769,7 @@ class _EnTete extends StatelessWidget {
     required this.onModifier,
     required this.onAbonnes,
     required this.onAbonnements,
+    required this.onAjouterSouvenir,
     required this.boutons,
   });
 
@@ -785,6 +784,7 @@ class _EnTete extends StatelessWidget {
   final VoidCallback onModifier;
   final VoidCallback onAbonnes;
   final VoidCallback onAbonnements;
+  final VoidCallback onAjouterSouvenir;
   final Widget Function(bool surCouverture) boutons;
 
   @override
@@ -816,6 +816,16 @@ class _EnTete extends StatelessWidget {
               onPresse: onAbonnements,
             ),
             chiffres: chiffres,
+            coin: TablCible(
+              id: 'ajouter-souvenir',
+              rayon: TablPiluleAjoutSouvenir.hauteur / 2,
+              marge: 4,
+              child: TablPiluleAjoutSouvenir(
+                libelle: 'Souvenir',
+                semantique: 'Ajouter un souvenir',
+                onPresse: onAjouterSouvenir,
+              ),
+            ),
             boutons: boutons,
           ),
         );

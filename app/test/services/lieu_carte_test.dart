@@ -148,7 +148,12 @@ void main() {
         'type': 'Point',
         'coordinates': [5.5802, 50.6471],
       });
-      expect(dessines.single['properties'], {'cle': 'r1'});
+      // La teinte de la charte, et le nom (pas une note).
+      expect(dessines.single['properties'], {
+        'cle': 'r1',
+        'teinte': 'choix',
+        'nom': 'Bibo',
+      });
     });
 
     test('les endroits des photos : des repères à part, sans clé', () {
@@ -162,6 +167,20 @@ void main() {
       expect((dessines.single['geometry'] as Map)['coordinates'], [
         5.57,
         50.64,
+      ]);
+    });
+
+    test('un groupe de la base : une bulle chiffrée, sans nom', () {
+      final dessines = points(
+        geojsonChoixLieux(
+          const [],
+          groupes: const [(latitude: 50.645, longitude: 5.573, nombre: 14)],
+        ),
+      );
+      expect(dessines.single['properties'], {'nombre': 14, 'teinte': 'choix'});
+      expect((dessines.single['geometry'] as Map)['coordinates'], [
+        5.573,
+        50.645,
       ]);
     });
 

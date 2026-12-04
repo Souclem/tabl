@@ -228,6 +228,11 @@ const styleCarteTabl = 'mapbox://styles/clemlon/cmvfdwxja009q01pl6rox6613';
 /// monde. Un point marqué `repere` (l'endroit d'une photo) est un rond
 /// clair cerclé d'accent, qu'on ne touche pas.
 ///
+/// La carte où l'on choisit un restaurant (teinte `choix`) suit la charte :
+/// un point de l'accent cerclé de papier, son nom (`nom`) centré dans une
+/// pastille de papier au-dessus ; celui qu'on a touché passe à l'accent,
+/// comme une pastille choisie ; ses groupes sont des bulles de l'accent.
+///
 /// Composant pur : reçoit les lieux déjà choisis (au format GeoJSON) et
 /// renvoie le tap sur un lieu ([onTapLieu], avec sa clé), la zone
 /// visible après chaque déplacement ([onZoneVisible]) et le début et la
@@ -247,13 +252,18 @@ class TablCarteMapbox extends StatefulWidget {
     this.margeBas = 0,
     this.avecMaPosition = true,
     this.dansUneFeuille = false,
-    this.clair = false,
+    this.entreeDouce = false,
+    required this.clair,
   });
 
   /// Aucun point.
   static const geojsonVide = '{"type":"FeatureCollection","features":[]}';
 
-  /// Le style clair (voir plus haut) ; sinon, celui de nuit.
+  /// Le style clair (voir plus haut) ; sinon, celui de nuit. Toujours
+  /// dit par l'écran (l'Explorer suit l'apparence, `!c.estSombre` ; la
+  /// carte où l'on choisit un restaurant est toujours claire) : une carte
+  /// de nuit par défaut dans l'app de jour rendait ses points invisibles
+  /// (sombres sur sombre).
   final bool clair;
 
   final String geojsonLieux;
@@ -295,6 +305,12 @@ class TablCarteMapbox extends StatefulWidget {
   /// fermerait la feuille au lieu de déplacer la carte).
   final bool dansUneFeuille;
 
+  /// S'ouvre en douceur : cachée le temps de dessiner ses rues, puis elle
+  /// apparaît en fondu en descendant d'un cran vers [zoomInitial] (rien
+  /// d'animé quand on a réduit les animations). Sinon, elle se montre
+  /// telle qu'elle se dessine.
+  final bool entreeDouce;
+
   @override
   State<TablCarteMapbox> createState() => _TablCarteMapboxState();
 }
@@ -307,6 +323,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   static const _coucheToucher = 'tabl-lieux-toucher';
   static const _coucheHalo = 'tabl-lieux-halo';
   static const _coucheNotes = 'tabl-lieux-notes';
+  static const _coucheNoms = 'tabl-lieux-noms';
   static const _coucheRepere = 'tabl-repere';
 
   /// Distance à l'écran (pt) sous laquelle des lieux se regroupent.
@@ -322,7 +339,22 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   /// En deçà, pas de notes : des points seulement.
   static const _zoomNotes = 13.5;
 
-  static const List<Object> _estUnGroupe = ['has', 'point_count'];
+  /// En deçà, les restaurants à choisir sans leur nom : des points.
+  static const _zoomNoms = 14.5;
+
+  /// L'entrée douce part de si loin, et dure tant.
+  static const _reculEntree = 1.0;
+  static const _dureeEntree = Duration(milliseconds: 900);
+  static const _dureeFondu = Duration(milliseconds: 450);
+
+  /// Un groupe : formé par Mapbox (`point_count`), ou déjà compté par la
+  /// base (`nombre`, la carte où l'on choisit un restaurant : elle ne
+  /// charge pas tous les lieux).
+  static const List<Object> _estUnGroupe = [
+    'any',
+    ['has', 'point_count'],
+    ['has', 'nombre'],
+  ];
   static const List<Object> _estUnLieu = [
     'all',
     [
@@ -331,8 +363,20 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     ],
     [
       '!',
+      ['has', 'nombre'],
+    ],
+    [
+      '!',
       ['has', 'repere'],
     ],
+  ];
+
+  /// Combien de lieux dans un groupe : ceux comptés par la base, en
+  /// additionnant ceux que Mapbox regroupe encore (voir la source).
+  static const List<Object> _nombre = [
+    'coalesce',
+    ['get', 'nombre'],
+    ['get', 'point_count'],
   ];
   static const List<Object> _estChoisi = [
     'all',
@@ -346,6 +390,31 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   ];
   static const List<Object> _estUnRepere = ['has', 'repere'];
 
+  /// Un restaurant à choisir (teinte `choix`), son nom au-dessus.
+  static const List<Object> _aUnNom = [
+    'all',
+    _estUnLieu,
+    ['has', 'nom'],
+  ];
+  static const List<Object> _estAChoisir = [
+    '==',
+    ['get', 'teinte'],
+    'choix',
+  ];
+
+  /// Un groupe de restaurants à choisir : compté par la base (teinte
+  /// `choix`), ou formé par Mapbox avec eux (`choix` vaut 1, voir la
+  /// source).
+  static const List<Object> _groupeAChoisir = [
+    'any',
+    _estAChoisir,
+    [
+      '==',
+      ['get', 'choix'],
+      1,
+    ],
+  ];
+
   static const List<Object> _choisiExpression = [
     'to-boolean',
     ['get', 'choisi'],
@@ -354,6 +423,13 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   MapboxMap? _carte;
   bool _styleCharge = false;
   Timer? _attenteCamera;
+
+  /// L'entrée douce, décidée au premier dessin ; la carte se montre une
+  /// fois ses rues dessinées (ou, au plus tard, après [_attenteEntree]).
+  bool? _entree;
+  bool _ruesDessinees = false;
+  bool _montree = false;
+  Timer? _attenteEntree;
 
   /// Les doigts posés sur la carte : la caméra qui bouge alors, c'est
   /// qu'on la déplace (et non l'app qui la recentre).
@@ -368,14 +444,28 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     center: Point(
       coordinates: Position(widget.longitudeInitiale, widget.latitudeInitiale),
     ),
-    zoom: widget.zoomInitial,
+    zoom: widget.zoomInitial - (_entree == true ? _reculEntree : 0),
   );
 
   @override
   void dispose() {
     _attenteCamera?.cancel();
     _finDeplacement?.cancel();
+    _attenteEntree?.cancel();
     super.dispose();
+  }
+
+  /// Les rues dessinées et nos couches posées : la carte se montre, en
+  /// descendant vers [TablCarteMapbox.zoomInitial].
+  void _entrerSiPrete() {
+    final carte = _carte;
+    if (_montree || carte == null || !_styleCharge || !_ruesDessinees) return;
+    _attenteEntree?.cancel();
+    setState(() => _montree = true);
+    carte.easeTo(
+      CameraOptions(zoom: widget.zoomInitial),
+      MapAnimationOptions(duration: _dureeEntree.inMilliseconds),
+    );
   }
 
   /// La zone visible est signalée après chaque mouvement de caméra, une
@@ -454,6 +544,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     _rgba(_palette.tuileVous),
     'etendu',
     _rgba(_palette.tuileEtendu),
+    'choix',
+    _rgba(_palette.pointChoix),
     _rgba(_palette.tuileCercle),
   ];
 
@@ -475,12 +567,9 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     }
   }
 
-  /// Les pastilles des notes, une par teinte : un rectangle arrondi
-  /// dessiné ici, étiré par Mapbox autour du texte.
+  /// Les pastilles des notes, une par teinte, et celles des noms à
+  /// choisir (papier, ou l'accent pour celui qu'on a touché).
   Future<void> _ajouterPastilles(MapboxMap carte) async {
-    const echelle = 3.0;
-    const largeur = 40.0;
-    const hauteur = 26.0;
     final teintes = {
       'cercle': _palette.tuileCercle,
       'retour': _palette.tuileRetour,
@@ -488,54 +577,103 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
       'etendu': _palette.pastilleEtendu,
     };
     for (final MapEntry(key: teinte, value: couleur) in teintes.entries) {
-      final enregistreur = ui.PictureRecorder();
-      final toile = Canvas(enregistreur)..scale(echelle);
-      final forme = RRect.fromRectAndRadius(
-        const Rect.fromLTWH(1, 1, largeur - 2, hauteur - 2),
-        const Radius.circular(12),
+      await _ajouterPastille(
+        carte,
+        'tabl-pastille-$teinte',
+        fond: couleur,
+        contour: teinte == 'vous' && _palette.contourVous.a > 0
+            ? _palette.contourVous
+            : null,
       );
-      toile.drawRRect(forme, Paint()..color = couleur);
-      if (teinte == 'vous' && _palette.contourVous.a > 0) {
-        toile.drawRRect(
-          forme,
-          Paint()
-            ..color = _palette.contourVous
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.4,
-        );
-      }
-      final image = await enregistreur.endRecording().toImage(
-        (largeur * echelle).round(),
-        (hauteur * echelle).round(),
+    }
+    await _ajouterPastille(
+      carte,
+      'tabl-pastille-nom',
+      fond: _palette.pastilleNom,
+      contour: _palette.contourPastilleNom,
+      epaisseur: 1,
+      ombre: _palette.ombrePastille,
+    );
+    await _ajouterPastille(
+      carte,
+      'tabl-pastille-nom-choisi',
+      fond: _palette.pastilleNomChoisi,
+      ombre: _palette.ombrePastille,
+    );
+  }
+
+  /// Une pastille : un rectangle arrondi dessiné ici (une ombre dessous,
+  /// s'il en a une), étiré par Mapbox autour du texte. Sa zone de texte
+  /// est au milieu, à égale distance des bords : le texte y est centré.
+  Future<void> _ajouterPastille(
+    MapboxMap carte,
+    String id, {
+    required Color fond,
+    Color? contour,
+    double epaisseur = 1.4,
+    Color? ombre,
+  }) async {
+    const echelle = 3.0;
+    const largeur = 38.0;
+    const hauteur = 24.0;
+    // La place de l'ombre autour (elle compte dans la place que prend la
+    // pastille : petite, pour laisser voir plus de noms).
+    final marge = ombre == null ? 1.0 : 4.0;
+    final enregistreur = ui.PictureRecorder();
+    final toile = Canvas(enregistreur)..scale(echelle);
+    final forme = RRect.fromRectAndRadius(
+      Rect.fromLTWH(marge, marge, largeur, hauteur),
+      const Radius.circular(12),
+    );
+    if (ombre != null) {
+      toile.drawRRect(
+        forme.shift(const Offset(0, 1.2)),
+        Paint()
+          ..color = ombre
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.3),
       );
-      try {
-        await carte.addImage(
-          'tabl-pastille-$teinte',
-          echelle,
-          await StyleImage.fromImage(image),
-          // En pixels de l'image (dessinée à l'échelle 3).
-          stretchX: [
-            ImageStretches(
-              first: 14 * echelle,
-              second: (largeur - 14) * echelle,
-            ),
-          ],
-          stretchY: [
-            ImageStretches(
-              first: 11 * echelle,
-              second: (hauteur - 11) * echelle,
-            ),
-          ],
-          content: ImageContent(
-            left: 10 * echelle,
-            top: 4 * echelle,
-            right: (largeur - 10) * echelle,
-            bottom: (hauteur - 4) * echelle,
+    }
+    toile.drawRRect(forme, Paint()..color = fond);
+    if (contour != null) {
+      toile.drawRRect(
+        forme.deflate(epaisseur / 2),
+        Paint()
+          ..color = contour
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = epaisseur,
+      );
+    }
+    final image = await enregistreur.endRecording().toImage(
+      ((largeur + 2 * marge) * echelle).round(),
+      ((hauteur + 2 * marge) * echelle).round(),
+    );
+    try {
+      await carte.addImage(
+        id,
+        echelle,
+        await StyleImage.fromImage(image),
+        // En pixels de l'image (dessinée à l'échelle 3).
+        stretchX: [
+          ImageStretches(
+            first: (marge + 13) * echelle,
+            second: (marge + largeur - 13) * echelle,
           ),
-        );
-      } catch (e) {
-        debugPrint('TablCarteMapbox: pastille $teinte : $e');
-      }
+        ],
+        stretchY: [
+          ImageStretches(
+            first: (marge + 10) * echelle,
+            second: (marge + hauteur - 10) * echelle,
+          ),
+        ],
+        content: ImageContent(
+          left: (marge + 9) * echelle,
+          top: (marge + 3) * echelle,
+          right: (marge + largeur - 9) * echelle,
+          bottom: (marge + hauteur - 3) * echelle,
+        ),
+      );
+    } catch (e) {
+      debugPrint('TablCarteMapbox: pastille $id : $e');
     }
   }
 
@@ -550,6 +688,24 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         cluster: true,
         clusterRadius: _rayonGroupes,
         clusterMaxZoom: _zoomMaxGroupes,
+        // Un groupe de Mapbox additionne ce qu'il contient : un lieu
+        // compte pour un, un groupe de la base pour son `nombre`.
+        clusterProperties: {
+          'nombre': [
+            '+',
+            [
+              'coalesce',
+              ['get', 'nombre'],
+              1,
+            ],
+          ],
+          // 1 s'il réunit des restaurants à choisir : une bulle de
+          // l'accent.
+          'choix': [
+            'max',
+            ['case', _estAChoisir, 1, 0],
+          ],
+        },
       ),
     );
 
@@ -560,10 +716,15 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         id: _coucheGroupes,
         sourceId: _source,
         filter: _estUnGroupe,
-        circleColor: _palette.groupe.toARGB32(),
+        circleColorExpression: [
+          'case',
+          _groupeAChoisir,
+          _rgba(_palette.groupeChoix),
+          _rgba(_palette.groupe),
+        ],
         circleRadiusExpression: [
           'step',
-          ['get', 'point_count'],
+          _nombre,
           14.0,
           10,
           17.0,
@@ -572,8 +733,13 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
           200,
           26.0,
         ],
-        circleStrokeColor: _palette.groupeContour.toARGB32(),
-        circleStrokeWidth: 1.2,
+        circleStrokeColorExpression: [
+          'case',
+          _groupeAChoisir,
+          _rgba(_palette.groupeChoixContour),
+          _rgba(_palette.groupeContour),
+        ],
+        circleStrokeWidthExpression: ['case', _groupeAChoisir, 2.0, 1.2],
       ),
     );
     await carte.addLayer(
@@ -581,18 +747,31 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         id: _coucheNombres,
         sourceId: _source,
         filter: _estUnGroupe,
-        textFieldExpression: ['get', 'point_count_abbreviated'],
-        textFont: _police,
-        textSizeExpression: [
-          'step',
-          ['get', 'point_count'],
-          12.5,
-          50,
-          14.0,
-          200,
-          16.0,
+        // « 1 234 » ferait déborder la bulle : « 1 k » au-delà de mille.
+        textFieldExpression: [
+          'case',
+          ['>=', _nombre, 1000],
+          [
+            'concat',
+            [
+              'to-string',
+              [
+                'floor',
+                ['/', _nombre, 1000],
+              ],
+            ],
+            ' k',
+          ],
+          ['to-string', _nombre],
         ],
-        textColor: _palette.groupeTexte.toARGB32(),
+        textFont: _police,
+        textSizeExpression: ['step', _nombre, 12.5, 50, 14.0, 200, 16.0],
+        textColorExpression: [
+          'case',
+          _groupeAChoisir,
+          _rgba(_palette.groupeChoixTexte),
+          _rgba(_palette.groupeTexte),
+        ],
         textAllowOverlap: true,
         textIgnorePlacement: true,
       ),
@@ -644,18 +823,32 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
           4.0,
           5.0,
         ],
+        // Choisi : cerclé d'accent ; à choisir, déjà de l'accent : cerclé
+        // de papier, plus large.
         circleStrokeColorExpression: [
           'case',
-          _choisiExpression,
+          [
+            'all',
+            _choisiExpression,
+            ['!', _estAChoisir],
+          ],
           _rgba(_palette.accent),
           _rgba(_palette.contourPoint),
         ],
-        circleStrokeWidthExpression: ['case', _choisiExpression, 3.0, 1.6],
+        circleStrokeWidthExpression: [
+          'case',
+          _choisiExpression,
+          3.0,
+          _estAChoisir,
+          2.0,
+          1.6,
+        ],
       ),
     );
 
     // De près, sa note dans une pastille de la même couleur, posée
-    // au-dessus du point.
+    // au-dessus du point. Le texte se place, la pastille l'entoure : sans
+    // décalage à elle, il est centré dedans.
     await carte.addLayer(
       SymbolLayer(
         id: _coucheNotes,
@@ -677,7 +870,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
           _rgba(_palette.texteSurTuile('cercle')),
         ],
         textAnchor: TextAnchor.BOTTOM,
-        textOffset: [0, -0.9],
+        textOffset: [0, -1.35],
         iconImageExpression: [
           'concat',
           'tabl-pastille-',
@@ -685,8 +878,52 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         ],
         iconTextFit: IconTextFit.BOTH,
         iconTextFitPadding: [4, 9, 4, 9],
-        iconAnchor: IconAnchor.BOTTOM,
-        iconOffset: [0, -6],
+      ),
+    );
+
+    // Un restaurant à choisir : son nom centré dans sa pastille, posée
+    // au-dessus du point ; celui qu'on a touché passe devant les autres.
+    await carte.addLayer(
+      SymbolLayer(
+        id: _coucheNoms,
+        sourceId: _source,
+        filter: _aUnNom,
+        minZoom: _zoomNoms,
+        symbolSortKeyExpression: ['case', _choisiExpression, 0, 1],
+        textFieldExpression: ['get', 'nom'],
+        textFont: _police,
+        textSize: 12.5,
+        textMaxWidth: 10.0,
+        textColorExpression: [
+          'case',
+          _choisiExpression,
+          _rgba(_palette.texteNomChoisi),
+          _rgba(_palette.texteNom),
+        ],
+        textAnchor: TextAnchor.BOTTOM,
+        // Celui qu'on a touché a un point plus gros : sa pastille monte
+        // d'autant.
+        textOffsetExpression: [
+          'case',
+          _choisiExpression,
+          [
+            'literal',
+            [0.0, -1.75],
+          ],
+          [
+            'literal',
+            [0.0, -1.4],
+          ],
+        ],
+        iconImageExpression: [
+          'case',
+          _choisiExpression,
+          'tabl-pastille-nom-choisi',
+          'tabl-pastille-nom',
+        ],
+        iconTextFit: IconTextFit.BOTH,
+        iconTextFitPadding: [4, 9, 4, 9],
+        iconPadding: 0,
       ),
     );
 
@@ -706,7 +943,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     carte.addInteraction(
       TapInteraction.onMap((_) => widget.onTapCarte?.call()),
     );
-    for (final couche in [_coucheNotes, _coucheToucher]) {
+    for (final couche in [_coucheNotes, _coucheNoms, _coucheToucher]) {
       carte.addInteraction(
         TapInteraction(FeaturesetDescriptor(layerId: couche), (lieu, _) {
           final cle = lieu.properties['cle'];
@@ -726,11 +963,23 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     _styleCharge = true;
     widget.controleur?._carteChargee(carte);
     _mettreAJour(widget.geojsonLieux);
-    _signalerZone();
+    if (_entree == true) {
+      // Les lieux de l'arrivée, demandés pendant qu'elle descend : là, il
+      // n'y a plus rien à recharger.
+      _signalerZone(zoomArrivee: widget.zoomInitial);
+      _attenteEntree = Timer(const Duration(milliseconds: 1600), () {
+        _ruesDessinees = true;
+        _entrerSiPrete();
+      });
+      _entrerSiPrete();
+    } else {
+      _signalerZone();
+    }
   }
 
   /// Zoome sur le groupe touché, juste assez pour qu'il s'ouvre (le zoom
-  /// que Mapbox indique ; deux crans de plus s'il ne le dit pas).
+  /// que Mapbox indique ; deux crans de plus s'il ne le dit pas, ou pour
+  /// un groupe compté par la base : elle le redécoupe au nouveau zoom).
   Future<void> _ouvrirGroupe(FeaturesetFeature groupe) async {
     final carte = _carte;
     final coordonnees = groupe.geometry['coordinates'];
@@ -739,15 +988,17 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     }
     final camera = await carte.getCameraState();
     var zoom = camera.zoom + 2;
-    try {
-      final ouverture = await carte.getGeoJsonClusterExpansionZoom(_source, {
-        'type': 'Feature',
-        'geometry': groupe.geometry,
-        'properties': groupe.properties,
-      });
-      zoom = double.tryParse(ouverture.value ?? '') ?? zoom;
-    } catch (e) {
-      debugPrint('TablCarteMapbox: ouverture du groupe : $e');
+    if (groupe.properties.containsKey('point_count')) {
+      try {
+        final ouverture = await carte.getGeoJsonClusterExpansionZoom(_source, {
+          'type': 'Feature',
+          'geometry': groupe.geometry,
+          'properties': groupe.properties,
+        });
+        zoom = double.tryParse(ouverture.value ?? '') ?? zoom;
+      } catch (e) {
+        debugPrint('TablCarteMapbox: ouverture du groupe : $e');
+      }
     }
     await carte.easeTo(
       CameraOptions(
@@ -760,14 +1011,17 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     );
   }
 
-  Future<void> _signalerZone() async {
+  /// [zoomArrivee] : la zone qu'elle montrera à ce zoom (l'entrée douce
+  /// y descend), plutôt que celle d'à présent.
+  Future<void> _signalerZone({double? zoomArrivee}) async {
     final carte = _carte;
     if (carte == null) return;
     final camera = await carte.getCameraState();
+    final zoom = zoomArrivee ?? camera.zoom;
     final zone = await carte.coordinateBoundsForCamera(
       CameraOptions(
         center: camera.center,
-        zoom: camera.zoom,
+        zoom: zoom,
         bearing: camera.bearing,
         pitch: camera.pitch,
       ),
@@ -777,7 +1031,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
       zone.southwest.coordinates.lng.toDouble(),
       zone.northeast.coordinates.lat.toDouble(),
       zone.northeast.coordinates.lng.toDouble(),
-      camera.zoom,
+      zoom,
     );
   }
 
@@ -805,9 +1059,11 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
 
   @override
   Widget build(BuildContext context) {
+    final entree = _entree ??=
+        widget.entreeDouce && !MediaQuery.disableAnimationsOf(context);
     // Compter les doigts n'arrête aucun geste : la carte les reçoit
     // toujours.
-    return Listener(
+    final carte = Listener(
       onPointerDown: (_) => _doigts++,
       onPointerUp: _doigtLeve,
       onPointerCancel: _doigtLeve,
@@ -817,11 +1073,35 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         viewport: _vueInitiale,
         onMapCreated: _creee,
         onStyleLoadedListener: _styleChargeListener,
+        onMapLoadedListener: entree
+            ? (_) {
+                _ruesDessinees = true;
+                _entrerSiPrete();
+              }
+            : null,
         onCameraChangeListener: (_) => _cameraBouge(),
         gestureRecognizers: widget.dansUneFeuille
             ? {Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new)}
             : null,
       ),
+    );
+    if (!entree) return carte;
+    // Un voile de la couleur de la carte, qui s'efface quand elle est
+    // prête (la vue de Mapbox elle-même n'est jamais rendue transparente).
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        carte,
+        IgnorePointer(
+          ignoring: _montree,
+          child: AnimatedOpacity(
+            opacity: _montree ? 0 : 1,
+            duration: _dureeFondu,
+            curve: Curves.easeOut,
+            child: ColoredBox(color: _palette.attenteCarte),
+          ),
+        ),
+      ],
     );
   }
 }

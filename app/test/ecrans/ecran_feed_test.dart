@@ -255,6 +255,15 @@ void _agrandirSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
+/// Les encarts fermés, retenus ici plutôt que sur l'appareil.
+class _MemoireEncarts implements MemoireEncarts {
+  final fermes_ = <String>[];
+  @override
+  Future<Set<String>> fermes() async => {...fermes_};
+  @override
+  Future<void> fermer(String id) async => fermes_.add(id);
+}
+
 void main() {
   testWidgets('taper sur l\'auteur ouvre son profil, pas sur le sien', (
     tester,
@@ -369,6 +378,106 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(EcranProfilAutre), findsOneWidget);
+  });
+
+  testWidgets('les encarts glissent de côté, dans les deux sens ; la croix '
+      'en retire un pour de bon', (tester) async {
+    _agrandirSurface(tester);
+    // Léa et Hugo ont mangé chez Bibo cette semaine : le Top 3 du Fil,
+    // et l'astuce du jour.
+    final hier = DateTime.now().subtract(const Duration(days: 1));
+    SouvenirFeed moment(String id, String auteur, String resto) => SouvenirFeed(
+      id: id,
+      photoUrl: null,
+      legende: '',
+      restaurantNom: resto,
+      ville: 'Liège',
+      moment: 'soir',
+      dateVisite: hier,
+      auteurPseudo: auteur,
+      auteurId: '$auteur-id',
+      restaurantId: resto,
+      nombreReactions: 0,
+      nombreCommentaires: 0,
+    );
+    final memoire = _MemoireEncarts();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EcranFeed(
+          souvenirService: _FauxSouvenirService(
+            souvenirs: [
+              moment('1', 'lea', 'Bibo'),
+              moment('2', 'hugo', 'Bibo'),
+              moment('3', 'lea', 'Kumo'),
+              moment('4', 'tom', 'Forno'),
+              moment('5', 'hugo', 'Kumo'),
+              moment('6', 'tom', 'Bibo'),
+            ],
+          ),
+          abonnementService: _FauxAbonnementService(),
+          memoireEncarts: memoire,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final carrousel = find.byType(TablPagesGlissantes);
+    await tester.scrollUntilVisible(
+      carrousel,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // Au milieu de l'écran, loin de la barre du haut.
+    unawaited(
+      Scrollable.ensureVisible(tester.element(carrousel), alignment: 0.5),
+    );
+    await tester.pumpAndSettle();
+    final points = find.descendant(
+      of: carrousel,
+      matching: find.byType(TablIndicateurPage),
+    );
+    final total = tester.widget<TablIndicateurPage>(points).total;
+    expect(total, greaterThanOrEqualTo(2));
+    // L'encart à l'écran, lu à ses textes.
+    String visible() => [
+      for (final t in tester.widgetList<Text>(
+        find.descendant(of: carrousel, matching: find.byType(Text)),
+      ))
+        t.data ?? '',
+    ].join(' ');
+    final premier = visible();
+
+    // Vers la gauche : l'encart suivant ; vers la droite : retour.
+    await tester.fling(carrousel, const Offset(-400, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TablIndicateurPage>(points).index, 1);
+    expect(visible(), isNot(premier));
+    await tester.fling(carrousel, const Offset(400, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TablIndicateurPage>(points).index, 0);
+    expect(visible(), premier);
+    // Encore vers la droite : le dernier (on ne bute jamais).
+    await tester.fling(carrousel, const Offset(400, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TablIndicateurPage>(points).index, total - 1);
+
+    // La croix de celui-ci : retenu, et il ne revient plus.
+    final ferme = visible();
+    await tester.tap(
+      find.descendant(
+        of: carrousel,
+        matching: find.bySemanticsLabel('Ne plus afficher'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(memoire.fermes_, hasLength(1));
+    expect(find.text(ferme), findsNothing);
+    final reste = find.byType(TablIndicateurPage);
+    if (total > 2) {
+      expect(tester.widget<TablIndicateurPage>(reste.first).total, total - 1);
+    } else {
+      expect(reste, findsNothing);
+    }
   });
 
   testWidgets('feed rempli : affiche le contenu de chaque souvenir', (

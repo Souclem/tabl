@@ -16,8 +16,6 @@ sont dans `docs/regles.md`.
 - **Constellation** : globe 3D essayé dans un prototype seulement ; plan des
   villes (rues, eau, parcs) pas fait ; performance sur un vrai iPhone avec
   beaucoup de restos jamais mesurée.
-- **Explorer** : étape 4 (« Où explorer ») de la maquette pas encore
-  faite (voir plus bas).
 - **Fiche d'un restaurant** : les horaires et le site web des maquettes
   attendent leurs données : pas faits (les temps de trajet sont estimés
   depuis le 2026-12-02, voir « L'itinéraire de la fiche »).
@@ -31,13 +29,6 @@ sont dans `docs/regles.md`.
   `ecran_principal.dart` le rallume. Les autres accès aux Tables
   (« On y va ? » sur une fiche, filtre « Une Table », audience d'un moment)
   restent ouverts.
-- **À faire — « Où et quand » : chercher un restaurant sur la carte**, en
-  plus de la recherche par nom et des propositions (demandé, pas encore
-  fait).
-- **À faire — les moments où l'on est tagué, sur son profil** (demandé le
-  2026-12-02) : le profil de quelqu'un montre aussi les publications où il
-  a été identifié (« Avec qui »), selon la visibilité de chaque moment ;
-  un tag retiré n'y apparaît plus.
 - Catégories Foursquare : traduites côté app par `libelleCategorie`
   (table de la taxonomie « Dining and Drinking » + adjectif de cuisine pour
   « X Restaurant »). Une catégorie inconnue reste en anglais : compléter la
@@ -102,7 +93,11 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   **La création tient sur un seul écran, posée sur le viseur (2026-11-24,
   `EcranFinalisation.camera`)** : plus de « Continuer » ni de page qui
   monte, rien ne glisse par-dessus la caméra. En haut, « Plus tard » à
-  gauche ; à droite, le flash puis « Qui peut voir » (« Tout le monde »).
+  gauche, **le flash au milieu** (2026-12-04, comme l'appareil photo de
+  l'iPhone) ; à droite, « Qui peut voir » : une icône seule
+  (2026-12-03, comme Facebook), le globe pour « Tout le monde », le
+  cadenas en accent pour une audience choisie ; le détail est dans la
+  feuille.
   Sous « Plus tard », le lieu proposé (dès l'ouverture, d'après la position
   du téléphone ; d'après la photo quand la première est importée), la date
   et le mot. Le rail à droite (Ajouter un mot, Ce qui ressort, Avec qui, La
@@ -175,9 +170,13 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   - **La feuille « Où et quand »** : le restaurant d'abord, la majorité des
     cas. Le plus probable (photos, sinon position du téléphone, qui ne sert
     qu'à trier) est **déjà coché, sans question** (plus de « Étiez-vous
-    chez X ? » ni de pastille « à confirmer ») ; toucher une autre ligne la
-    coche et **replie la liste** sur ce choix (« Voir les autres
-    restaurants », ou retoucher le choix, la rouvre) ; « OK » ferme. La
+    chez X ? » ni de pastille « à confirmer »). **Plus de « OK »
+    (2026-12-04)** : toucher un restaurant (liste, recherche, carte,
+    « Ajouter ») le choisit et ferme la feuille aussitôt, comme une
+    suggestion côté maison ou « OK » du clavier dans « Chez qui, ou
+    où ? » ; le moment du repas change sans fermer. Fermée autrement
+    (glissée, touchée à côté), elle garde ce qui a changé (le repas, un
+    lieu écrit valable, un « Pas dans Tabl » complet). La
     liste va jusqu'à 20 restaurants autour des photos et défile, le moment
     du repas restant fixe en bas. La maison s'anime (petit rebond, listes
     en fondu). **Tout se passe dans la feuille** (2026-11-14) :
@@ -186,20 +185,52 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
     de la recherche, ville, « Placer sur la carte » pour l'épingle). À
     droite de la recherche, **une maison** : touchée, le verre se
     réchauffe et la maison prend l'accent, sans texte d'explication.
+    **Entre la recherche et la maison, une carte** (2026-12-03, maquette
+    « A ») : un rond cerclé d'accent, côté restaurants seulement. Il ouvre
+    la même carte que « Quel restaurant ? » (`CarteChoixRestaurant`) : les
+    restaurants près des photos, puis ceux de la zone regardée. **Aux
+    couleurs de la charte (2026-12-04)** : un point de l'accent cerclé de
+    papier, le nom centré dans une pastille de papier au-dessus, les
+    groupes en bulles de l'accent ; celui qu'on touche passe à l'accent,
+    comme une pastille choisie (plus de noir et blanc, et le texte n'est
+    plus collé au bas de sa pastille — les notes de l'Explorer non plus).
+    On en touche un, « Choisir ce restaurant » : c'est le lieu, la carte
+    et « Où et quand » se ferment. **Elle arrive en douceur** : la
+    feuille monte (420 ms), la carte n'est créée qu'une fois la feuille
+    posée (créée pendant, elle figeait l'écran et la feuille sautait en
+    haut), puis elle apparaît en fondu en descendant d'un cran vers le
+    zoom 17 ; de la liste à la carte de « Quel restaurant ? », un fondu.
+    **Toujours blanche**, même l'app en sombre (2026-12-03), comme
+    la carte où l'on place l'épingle. **Chargée comme l'Explorer** (2026-12-03) : la zone
+    regardée, élargie de moitié, en une demande (`lieux_zone`),
+    redemandée seulement quand on en sort ou qu'on change de cran de
+    zoom ; chaque réponse remplace la précédente. **Les lieux serrés en
+    bulles chiffrées**, comptées par la base (l'app ne charge jamais
+    tout : ~100 lignes par demande, ~25 ms) : des cases de ~96 points
+    d'écran, posées sur la Terre (un groupe ne bouge pas quand on
+    déplace la carte) ; plus de deux lieux dans une case, une bulle ; on
+    la touche, la carte se rapproche de deux crans et la base redécoupe.
+    S'ouvre au zoom 17 ; en deçà du zoom 13, rien n'est demandé
+    (« Rapprochez-vous » : Bruxelles au zoom 12, 860 ms). Elle part de
+    l'endroit des photos, sinon de là où l'on est (attendu un instant si
+    le téléphone ne l'a pas encore), sinon du restaurant choisi. Un
+    bouton retour en haut à gauche (la carte prend les gestes de la
+    feuille), comme sur la carte où l'on place l'épingle. Logique dans
+    `services/carte/choix_sur_carte.dart`, testée sans carte.
     **Un seul champ, « Chez qui, ou où ? » (2026-11-25)** : on y écrit le
     lieu, ou une suggestion l'écrit. Suggestions : une **rangée de ronds
     qui défile de côté** (Chez moi, toutes les personnes que l'on suit —
     photo et pseudo, celles qui étaient à table d'abord —, mes « chez »),
     puis des pastilles (Pique-nique, Au travail, En voyage, Une fête, mes
     autres lieux), sans titre. Toucher écrit « Chez moi », « Chez
-    @martin », « Chez Mamie », « Pique-nique » ; écrire filtre les
-    suggestions. Ce qui est écrit devient le lieu : « Chez @pseudo » de
+    @martin », « Chez Mamie », « Pique-nique » (et ferme la feuille,
+    2026-12-04) ; écrire filtre les suggestions. Ce qui est écrit devient le lieu : « Chez @pseudo » de
     quelqu'un qu'on suit = lui ; « Chez … » = quelqu'un hors Tabl ; le
     reste = ailleurs (« Au bord du lac »). Plus de « Chez… », d'« Autre »
     ni de rubrique « Chez personne ». Vider le champ revient au
     restaurant. La feuille garde sa hauteur quel que soit le nombre
-    d'abonnements : les pastilles, le moment du repas (en pied, toujours
-    visible) et « OK » restent à l'écran. Le bureau est « ailleurs »
+    d'abonnements : les pastilles et le moment du repas (en pied, toujours
+    visible) restent à l'écran. Le bureau est « ailleurs »
     exprès : un lieu de travail répété est aussi sensible qu'un domicile.
   - **Chez moi** se lit « Chez vous » pour soi, « Chez Léa » (le
     pseudo de l'auteur) pour les autres.
@@ -459,7 +490,13 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   remplace, comme dans les publications. Les textes de la maquette
   changent pour le vocabulaire de l'app (jamais « cercle » ni « amis »,
   vouvoiement : « ceux que vous suivez »). Le premier encart après la 4ᵉ
-  publication, puis un toutes les 5 ; le ✕ retire un encart pour de bon
+  publication, puis un toutes les 5. **On les fait glisser de côté**
+  (2026-12-03), dans les deux sens et sans buter (après le dernier
+  revient le premier) : à chaque place, le sien d'abord, puis les autres
+  statistiques et l'astuce (`encartsAGlisser`) ; des points dessous en
+  disent le nombre, chaque carte garde sa hauteur
+  (`widgets/pages_glissantes.dart`). Les suggestions restent seules :
+  leurs personnes défilent déjà de côté. Le ✕ retire un encart pour de bon
   sur l'appareil (une statistique revient avec la semaine, le mois ou le
   moment suivant). L'astuce « Vu sur TikTok ? » est écrite mais éteinte :
   l'import depuis TikTok n'existe pas encore. Pas encore repris de la
@@ -550,6 +587,11 @@ Claude), dans la charte — sauf la couverture.
   style secret ni payant.
 - Sans aucun restaurant (son profil) : les places du Top 3 en pointillés et
   « + Ajouter ma première adresse ».
+- **« + Souvenir » en haut à droite de la page (2026-12-04)**, son profil :
+  sous la couverture, à côté de la photo, au-dessus du prénom et
+  d'abonnés · abonnements (plus en tête de l'album, où il faisait tache) ;
+  il s'efface avec les chiffres quand on défile. Il ouvre « Comment
+  retrouver vos souvenirs ? ».
 - Sur la couverture, son profil : une capsule **« Ma carte » | « ⋯ »**
   (la Constellation de l'Explorer ; Personnaliser ma couverture, Réglages).
   Le menu du « ⋯ » s'ouvre **juste sous le bouton**, depuis son coin,
@@ -563,11 +605,33 @@ Claude), dans la charte — sauf la couverture.
   jamais remplacés : la même photo glisse et rétrécit jusqu'à la barre
   compacte, le prénom la suit à sa droite. Les bandes épinglées (onglets,
   mois du journal) ont le même flou (`TablTokens.flouBandeau`).
-- En dessous : photo de profil qui mord sur la couverture, dans un anneau
-  sobre de la couleur de la page (pas d'anneau d'accent), prénom,
-  **abonnés · abonnements** (à toucher), **restaurants · expériences**.
-  **Ni ville ni bio** : une personne n'est pas reliée à une ville. Pas de
-  « sur Tabl depuis », pas de bouton Partager.
+- **En dessous, comme Instagram** (maquette « G », 2026-12-03, remplace
+  la photo centrée du 2026-11-17) : la photo de profil à gauche, dans un
+  anneau sobre de la couleur de la page ; à sa droite, **quatre chiffres
+  en ligne, le nombre au-dessus de son mot** : restaurants, expériences,
+  abonnés, abonnements (ces deux-là à toucher) ; le prénom dessous, puis
+  le bouton (« Suivre »…). **Ni ville ni bio** : une personne n'est pas
+  reliée à une ville. Pas de « sur Tabl depuis », pas de bouton Partager.
+- **Les onglets sans un mot, comme Instagram** (2026-12-03) : une icône au
+  trait chacun, un trait sous celui qu'on regarde ; le nom reste pour les
+  lecteurs d'écran. **Dans l'ordre des autres apps** : Souvenirs (une
+  grille), **Tags** (une tête et un @), Restaurants (fourchette et
+  couteau), Listes (un signet).
+- **Tags (2026-12-03, demandé le 2026-12-02)** : les moments publiés par
+  d'autres où la personne a été identifiée (« Avec qui »), dans le même
+  album que ses Souvenirs, **la tête de qui l'a publié en bas à gauche de
+  chaque photo**, sans texte. **Seulement les moments d'un auteur au
+  profil public, visibles par « Tout le monde »** (décision du
+  2026-12-03 : on ne voit pas qui a un profil privé, alors ce qu'un compte
+  privé réserve à ses abonnés ne se retrouve jamais sur le profil d'un
+  autre, même pour qui le suit ; ni « Tout le monde sauf… », ni
+  « Seulement… »). Les mêmes pour tous, son propre profil compris : on y
+  voit ce que les autres voient de soi. Un tag retiré n'y est plus ; un
+  profil privé que je ne suis pas reste fermé, Tags compris. Lus à la
+  première ouverture de l'onglet (`momentsOuTague`), choisis par la base
+  (`moments_ou_tague` : les tags du profil d'abord, puis
+  `peut_voir_souvenir` ; ~7 ms, contre ~800 ms en requête simple,
+  mesuré le 2026-12-04), 50 au plus.
 - Onglets : **Souvenirs** (les photos, **comme l'album Photos** depuis le
   2026-11-24 : une seule grille 3 × 3, sans coupure ; la période de la
   rangée du haut — « Octobre 2026 », « Juin – août 2026 » — apparaît sur un
@@ -798,7 +862,9 @@ Claude), dans la charte — sauf la couverture.
     la vraie. Sans position, pas de distance ni de durée.
   - **Les badges** (maquette « Tabl · Découvert par », 2026-12-02) :
     relatifs à celui qui regarde, jamais au restaurant seul : ils se
-    comparent aux restaurants où **mes abonnements** sont allés
+    comparent aux restaurants où **mes abonnements** sont allés (les gens
+    que je suis, pas mes abonnés : confirmé par le propriétaire le
+    2026-12-03)
     (`restaurants_de_mes_abonnements`, seulement les moments que je peux
     voir, jamais un souvenir ni les miens). Deux sceaux ronds, un peu
     penchés, dans les coins du haut du menu, dans le double filet ; seul,
@@ -918,12 +984,15 @@ Claude), dans la charte — sauf la couverture.
       les comptes). Gardé chaque nuit dans `fiabilites` par la fonction
       Edge `fiabilite` (tâche planifiée, clé de service) ; un score de plus
       de deux jours est ignoré et la fiche recalcule elle-même.
+      La tâche planifiée n'est pas encore créée (2026-12-03 : inutile tant
+      qu'il y a peu de monde, la fiche recalcule et rien ne se voit).
     - *Les nombres* se changent dans `reglages_fiabilite()` (une migration
       qui la recrée) ; l'affichage (3 personnes, 10 %, 20 %, la moitié) en
       haut des réglages de `services/restaurants/infos_restaurant.dart`.
       Le 3 est aux deux endroits : les changer ensemble.
-- Reste à faire : (4) « Où explorer » (rayon Automatique/1/3/10/25 km),
-  titre « Autour de moi · 1 km ».
+- **Pas de « Où explorer »** (étape 4 de la maquette, rayon
+  Automatique/1/3/10/25 km) : maquetté puis écarté par le propriétaire
+  le 2026-12-03. La liste reste celle de ce que montre la carte.
 - **Note /5 calculée côté app, pas en SQL** : la moyenne des notes des
   moments (😞 1, 😕 2, 🙂 3, 😍 4, 🤩 5), partout (fiche, Explorer,
   pastilles de la carte). Jusqu'au 2026-11-30, 😍 valait 5 et 🙂 3,5.

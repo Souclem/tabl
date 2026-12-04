@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/services/services.dart';
+import 'package:app/widgets/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:app/ecrans/ecran_connexion.dart';
 import 'package:app/ecrans/ecran_onboarding.dart';
@@ -38,6 +40,60 @@ class _FauxEtatOnboarding implements EtatOnboarding {
 }
 
 void main() {
+  testWidgets('le réglage Apparence change toute l\'app, tout de suite', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final apparence = ValueNotifier(Apparence.clair);
+    await tester.pumpWidget(
+      TablApp(
+        services: ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: _FauxAbonnementService(),
+        ),
+        apparence: apparence,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final ecran = find.byType(EcranOnboarding);
+    expect(ecran, findsOneWidget);
+    expect(TablCouleurs.of(tester.element(ecran)), TablCouleurs.charte);
+
+    // Comme le réglage du profil : depuis un écran.
+    TablApparence.choisir(tester.element(ecran), Apparence.sombre);
+    await tester.pumpAndSettle();
+    expect(TablCouleurs.of(tester.element(ecran)), TablCouleurs.nuit);
+
+    TablApparence.choisir(tester.element(ecran), Apparence.clair);
+    await tester.pumpAndSettle();
+    expect(TablCouleurs.of(tester.element(ecran)), TablCouleurs.charte);
+  });
+
+  testWidgets('avec un autre premier écran (la démo remplie), le même '
+      'réglage Apparence', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final apparence = ValueNotifier(Apparence.automatique);
+    await tester.pumpWidget(
+      TablApp(
+        services: ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: _FauxAbonnementService(),
+        ),
+        apparence: apparence,
+        accueil: const Scaffold(body: Text('Démo')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final ecran = find.text('Démo');
+    expect(ecran, findsOneWidget);
+    expect(find.byType(EcranOnboarding), findsNothing);
+
+    TablApparence.choisir(tester.element(ecran), Apparence.sombre);
+    await tester.pumpAndSettle();
+    expect(apparence.value, Apparence.sombre);
+    expect(TablCouleurs.of(tester.element(ecran)), TablCouleurs.nuit);
+  });
+
   testWidgets(
     'EcranDemarrage affiche EcranOnboarding quand le parcours n\'a jamais été vu',
     (tester) async {

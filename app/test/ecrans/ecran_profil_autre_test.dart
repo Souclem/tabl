@@ -40,6 +40,16 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
   @override
   Future<List<SouvenirFeed>> mesMomentsAvec(String profilId) async =>
       mesMomentsAvecElle;
+
+  /// Les moments d'autres où elle est taguée, et pour qui on les a lus.
+  List<SouvenirFeed> ouElleEstTaguee = const [];
+  final List<String> tagsDemandes = [];
+
+  @override
+  Future<List<SouvenirFeed>> momentsOuTague(String profilId) async {
+    tagsDemandes.add(profilId);
+    return ouElleEstTaguee;
+  }
 }
 
 class _FauxAbonnementService extends AbonnementServiceSimule {
@@ -109,6 +119,7 @@ SouvenirFeed _publication(
   String id,
   String restaurant, {
   List<PersonnePresente> presents = const [],
+  String auteur = 'emma',
 }) => SouvenirFeed(
   id: id,
   presents: presents,
@@ -118,8 +129,8 @@ SouvenirFeed _publication(
   ville: 'Liège',
   moment: 'soir',
   dateVisite: DateTime(2026, 9, 12),
-  auteurPseudo: 'emma',
-  auteurId: 'emma-id',
+  auteurPseudo: auteur,
+  auteurId: '$auteur-id',
   nombreReactions: 0,
   nombreCommentaires: 0,
 );
@@ -244,6 +255,59 @@ void main() {
     semantique.dispose();
   });
 
+  testWidgets('Tags : les moments d’autres où elle est taguée, lus à la '
+      'première ouverture, la tête de qui les a publiés', (tester) async {
+    final semantique = tester.ensureSemantics();
+    final souvenirs = _FauxSouvenirService([_publication('1', 'Bibo')])
+      ..ouElleEstTaguee = [_publication('t1', 'Kumo', auteur: 'hugo')];
+    await _ouvrir(
+      tester,
+      abonnements: _FauxAbonnementService(
+        estPrive: false,
+        statut: StatutAbonnement.abonne,
+      ),
+      souvenirs: souvenirs,
+    );
+    expect(souvenirs.tagsDemandes, isEmpty);
+    expect(_tuile('Kumo'), findsNothing);
+
+    await tester.ensureVisible(find.byTooltip('Tags'));
+    await tester.tap(find.byTooltip('Tags'));
+    await tester.pumpAndSettle();
+
+    expect(souvenirs.tagsDemandes, ['emma-id']);
+    expect(_tuile('Kumo'), findsOneWidget);
+    expect(_tuile('Bibo'), findsNothing);
+    // La tête de hugo sur sa photo (son initiale, sans photo).
+    expect(
+      find.descendant(of: _tuile('Kumo'), matching: find.byType(TablAvatar)),
+      findsOneWidget,
+    );
+
+    // On revient : déjà lus, pas relus.
+    await tester.tap(find.byTooltip('Souvenirs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tags'));
+    await tester.pumpAndSettle();
+    expect(souvenirs.tagsDemandes, ['emma-id']);
+    semantique.dispose();
+  });
+
+  testWidgets('Tags : personne ne l’a encore taguée', (tester) async {
+    await _ouvrir(
+      tester,
+      abonnements: _FauxAbonnementService(
+        estPrive: false,
+        statut: StatutAbonnement.abonne,
+      ),
+      souvenirs: _FauxSouvenirService([_publication('1', 'Bibo')]),
+    );
+    await tester.ensureVisible(find.byTooltip('Tags'));
+    await tester.tap(find.byTooltip('Tags'));
+    await tester.pumpAndSettle();
+    expect(find.text('Personne n’a encore tagué emma.'), findsOneWidget);
+  });
+
   testWidgets('ses listes publiques : « Liste de emma », à enregistrer', (
     tester,
   ) async {
@@ -257,8 +321,8 @@ void main() {
       souvenirs: _FauxSouvenirService([_publication('1', 'Bibo')]),
       listes: listes,
     );
-    await tester.ensureVisible(find.text('Listes'));
-    await tester.tap(find.text('Listes'));
+    await tester.ensureVisible(find.byTooltip('Listes'));
+    await tester.tap(find.byTooltip('Listes'));
     await tester.pumpAndSettle();
 
     // Pas de « Nouvelle liste » chez un autre.

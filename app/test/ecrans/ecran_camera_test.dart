@@ -301,6 +301,13 @@ void main() {
     await ouvrir(tester);
     expect(find.text('1×'), findsOneWidget);
     expect(find.byTooltip('Flash : automatique'), findsOneWidget);
+    // Le flash, au milieu de l'écran.
+    final largeur =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(
+      tester.getCenter(find.byTooltip('Flash : automatique')).dx,
+      closeTo(largeur / 2, 0.5),
+    );
 
     await tester.tap(find.text('0,5'));
     await attendre(tester);

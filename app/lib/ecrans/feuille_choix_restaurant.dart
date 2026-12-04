@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
@@ -100,15 +100,6 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
 
   bool _surLaCarte = false;
 
-  /// Les restaurants de la carte : ceux près des photos, puis ceux de la
-  /// zone regardée.
-  late List<LieuRestaurant> _lieuxCarte = _sansDoublon([
-    for (final proches in widget.prochesParEndroit) ...proches,
-    ?widget.choisi,
-  ]);
-  late LieuRestaurant? _toucheSurCarte = widget.choisi;
-  int _derniereZone = 0;
-
   @override
   void initState() {
     super.initState();
@@ -154,9 +145,6 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
     ).pop(existant.firstOrNull ?? LieuRestaurant.personnel(nom: nom));
   }
 
-  static List<LieuRestaurant> _sansDoublon(Iterable<LieuRestaurant> lieux) =>
-      {for (final l in lieux) l.cle: l}.values.toList();
-
   /// Sa distance à l'endroit le plus proche, quand il y en a.
   LieuRestaurant _aDistance(LieuRestaurant lieu) => widget.endroits.isEmpty
       ? lieu
@@ -194,54 +182,24 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
 
   Future<void> _placerEpingle() async {
     FocusScope.of(context).unfocus();
+    // Là où l'épingle est déjà, sinon comme la carte des restaurants :
+    // les photos, puis là où l'on est (attendu un instant), jamais
+    // Bruxelles parce que la position n'est pas encore arrivée.
+    final depart =
+        _epingle ??
+        await departChoixSurCarte(
+          endroits: widget.endroits,
+          position: position,
+          positionService: positionService,
+        );
+    if (!mounted) return;
     final placee = await placerEpingle(
       context,
       nom: _nom.text,
-      depart: departEpingle(
-        epingle: _epingle,
-        endroits: widget.endroits,
-        position: position,
-      ),
+      depart: depart,
       reperes: widget.endroits,
     );
     if (placee != null && mounted) setState(() => _epingle = placee);
-  }
-
-  /// La carte a bougé : les restaurants de la zone regardée s'ajoutent.
-  Future<void> _zoneVisible(
-    double sud,
-    double ouest,
-    double nord,
-    double est,
-    double zoom,
-  ) async {
-    final service = widget.rechercheLieuService;
-    // De trop loin, les plus proches du centre ne disent rien.
-    if (service == null || zoom < 13) return;
-    final latitude = (sud + nord) / 2;
-    final longitude = (ouest + est) / 2;
-    final rayon = math.min(
-      distanceEnMetres(latitude, longitude, nord, est),
-      1500.0,
-    );
-    final demande = ++_derniereZone;
-    try {
-      final autour = await service.lieuxProches(
-        latitude: latitude,
-        longitude: longitude,
-        rayonM: rayon,
-        limite: 20,
-      );
-      if (!mounted || demande != _derniereZone) return;
-      setState(() {
-        _lieuxCarte = _sansDoublon([
-          ..._lieuxCarte,
-          for (final l in autour) _aDistance(l),
-        ]);
-      });
-    } catch (e) {
-      debugPrint('EcranAjouterSouvenir: carte : $e');
-    }
   }
 
   @override
@@ -279,14 +237,41 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
                 ],
               ),
             ),
+            // De la liste à la carte (et retour) : un fondu, la carte
+            // entre ensuite en douceur.
             Expanded(
-              child: _nouveauLieuPersonnel
-                  ? _vueLieuPersonnel()
-                  : _aLaMain
-                  ? _vueALaMain()
-                  : _surLaCarte
-                  ? _vueCarte()
-                  : _vueListe(),
+              child: AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 320),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (enfant, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween(begin: 0.97, end: 1.0).animate(animation),
+                    child: enfant,
+                  ),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey(
+                    _nouveauLieuPersonnel
+                        ? 'lieu-personnel'
+                        : _aLaMain
+                        ? 'a-la-main'
+                        : _surLaCarte
+                        ? 'carte'
+                        : 'liste',
+                  ),
+                  child: _nouveauLieuPersonnel
+                      ? _vueLieuPersonnel()
+                      : _aLaMain
+                      ? _vueALaMain()
+                      : _surLaCarte
+                      ? _vueCarte()
+                      : _vueListe(),
+                ),
+              ),
             ),
           ],
         ),
@@ -478,80 +463,280 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
     );
   }
 
-  Widget _vueCarte() {
-    final centre =
-        widget.endroits.firstOrNull ??
-        position ??
-        // Bruxelles, faute de mieux.
-        (latitude: 50.8467, longitude: 4.3525);
-    final touche = _toucheSurCarte;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: TablCarteMapbox(
-            geojsonLieux: geojsonChoixLieux(
-              _lieuxCarte,
-              reperes: widget.endroits,
-              cleChoisie: touche?.cle,
-            ),
-            latitudeInitiale: centre.latitude,
-            longitudeInitiale: centre.longitude,
-            zoomInitial: 16,
-            onTapLieu: (cle) => setState(() {
-              _toucheSurCarte = _lieuxCarte
-                  .where((l) => l.cle == cle)
-                  .firstOrNull;
-            }),
-            onTapCarte: () => setState(() => _toucheSurCarte = null),
-            onZoneVisible: _zoneVisible,
-            avecMaPosition: widget.endroits.isEmpty,
-            dansUneFeuille: true,
+  Widget _vueCarte() => CarteChoixRestaurant(
+    rechercheLieuService: widget.rechercheLieuService,
+    position: position,
+    positionService: widget.positionService,
+    endroits: widget.endroits,
+    prochesParEndroit: widget.prochesParEndroit,
+    repere: widget.repere,
+    choisi: widget.choisi,
+    onChoisir: (lieu) => Navigator.of(context).pop(lieu),
+  );
+}
+
+/// Choisir un restaurant en le touchant sur une carte, dans une feuille
+/// à part (« Où et quand ») : la même carte que « Quel restaurant ? ».
+/// `null` : fermée sans choisir.
+Future<LieuRestaurant?> choisirSurLaCarte(
+  BuildContext context, {
+  required RechercheLieuService? rechercheLieuService,
+  required Coordonnees? position,
+  required PositionService? positionService,
+  List<Coordonnees> endroits = const [],
+  List<List<LieuRestaurant>> prochesParEndroit = const [],
+  RepereDistance repere = RepereDistance.photo,
+  LieuRestaurant? choisi,
+}) => _feuilleCarte<LieuRestaurant>(
+  context,
+  (contexteFeuille) => CarteChoixRestaurant(
+    rechercheLieuService: rechercheLieuService,
+    position: position,
+    positionService: positionService,
+    endroits: endroits,
+    prochesParEndroit: prochesParEndroit,
+    repere: repere,
+    choisi: choisi,
+    onChoisir: (lieu) => Navigator.of(contexteFeuille).pop(lieu),
+  ),
+);
+
+/// Une feuille presque plein écran qui n'est qu'une carte : la carte
+/// prend les gestes (glisser vers le bas ne la ferme pas), d'où le
+/// bouton retour en haut à gauche. Elle monte en douceur, un peu plus
+/// lentement qu'une feuille ordinaire, et la carte y entre ensuite.
+Future<T?> _feuilleCarte<T>(
+  BuildContext context,
+  Widget Function(BuildContext contexteFeuille) carte,
+) {
+  final c = TablCouleurs.of(context);
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: c.plein,
+    showDragHandle: true,
+    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: Duration(milliseconds: 420),
+            curve: Curves.easeOutCubic,
+            reverseDuration: Duration(milliseconds: 260),
+            reverseCurve: Curves.easeInCubic,
           ),
-        ),
-        if (widget.endroits.isNotEmpty && touche == null)
+    builder: (contexteFeuille) => SizedBox(
+      height: MediaQuery.sizeOf(contexteFeuille).height * 0.85,
+      child: Stack(
+        children: [
+          Positioned.fill(child: carte(contexteFeuille)),
           Positioned(
+            top: TablTokens.espaceM,
             left: TablTokens.espaceM,
-            right: TablTokens.espaceM,
-            bottom: TablTokens.espaceL,
-            child: Center(
-              child: TablPiluleVerre(
-                icone: Icons.circle_outlined,
-                libelle: widget.repere == RepereDistance.vous
-                    ? 'Rond blanc : là où vous êtes'
-                    : widget.endroits.length > 1
-                    ? 'Ronds blancs : les endroits de vos photos'
-                    : 'Rond blanc : l\'endroit de vos photos',
+            child: TablBoutonRetour(
+              onPresse: () => Navigator.of(contexteFeuille).pop(),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// La carte où l'on touche un restaurant, puis « Choisir ce
+/// restaurant » ([onChoisir]) : ceux près des [endroits] (un par liste
+/// de [prochesParEndroit]), puis ceux de la zone regardée, chargés comme
+/// l'Explorer ([ChoixSurCarte]). Les endroits des photos y sont des ronds
+/// blancs ; [choisi], s'il y en a un, ressort.
+class CarteChoixRestaurant extends StatefulWidget {
+  const CarteChoixRestaurant({
+    super.key,
+    required this.rechercheLieuService,
+    required this.position,
+    required this.positionService,
+    required this.endroits,
+    required this.prochesParEndroit,
+    required this.repere,
+    required this.choisi,
+    required this.onChoisir,
+  });
+
+  final RechercheLieuService? rechercheLieuService;
+
+  /// Là où l'on est, si on le sait déjà ; sinon demandé à
+  /// [positionService] : la carte s'ouvre là ([departChoixSurCarte]).
+  final Coordonnees? position;
+  final PositionService? positionService;
+  final List<Coordonnees> endroits;
+  final List<List<LieuRestaurant>> prochesParEndroit;
+  final RepereDistance repere;
+  final LieuRestaurant? choisi;
+  final ValueChanged<LieuRestaurant> onChoisir;
+
+  @override
+  State<CarteChoixRestaurant> createState() => _CarteChoixRestaurantState();
+}
+
+class _CarteChoixRestaurantState extends State<CarteChoixRestaurant> {
+  /// Ce que la carte montre et quand elle le demande, comme l'Explorer.
+  late final _choix = ChoixSurCarte(
+    recherche: widget.rechercheLieuService,
+    endroits: widget.endroits,
+    proches: [for (final proches in widget.prochesParEndroit) ...proches],
+    choisi: widget.choisi,
+  );
+
+  /// Là où la carte s'ouvre ; `null` le court instant où l'on attend la
+  /// position du téléphone.
+  Coordonnees? _centre;
+
+  /// La feuille posée (ou le fondu depuis la liste fini) : la carte peut
+  /// se créer. Créée pendant le mouvement, elle le figeait un instant (la
+  /// feuille sautait en haut au lieu de monter).
+  bool _posee = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final depart = departChoixSurCarte(
+      endroits: widget.endroits,
+      position: widget.position,
+      positionService: widget.positionService,
+      lieux: [
+        ?widget.choisi,
+        for (final proches in widget.prochesParEndroit) ...proches,
+      ],
+    );
+    if (depart is Future<Coordonnees>) {
+      depart.then((centre) {
+        if (mounted) setState(() => _centre = centre);
+      });
+    } else {
+      _centre = depart;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await _apresLeMouvement(context);
+      if (mounted) setState(() => _posee = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _choix.dispose();
+    super.dispose();
+  }
+
+  String _detail(LieuRestaurant lieu) => detailLieuSouvenir(
+    lieu,
+    repere: widget.endroits.isEmpty ? null : widget.repere,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final centre = _centre;
+    // En attendant la position : le fond de la carte, puis la carte en
+    // fondu par-dessus (elle-même entre en douceur).
+    return AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
+      child: centre == null || !_posee
+          ? ColoredBox(
+              key: const ValueKey('attente'),
+              color: PaletteExplorer.charte.attenteCarte,
+              // La roue seulement si l'on attend la position : pendant le
+              // mouvement, le fond seul.
+              child: centre == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : null,
+            )
+          : KeyedSubtree(key: const ValueKey('carte'), child: _carte(centre)),
+    );
+  }
+
+  Widget _carte(Coordonnees centre) {
+    return ListenableBuilder(
+      listenable: _choix,
+      builder: (context, _) {
+        final touche = _choix.touche;
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: TablCarteMapbox(
+                geojsonLieux: geojsonChoixLieux(
+                  _choix.lieux,
+                  groupes: _choix.groupes,
+                  reperes: widget.endroits,
+                  cleChoisie: touche?.cle,
+                ),
+                latitudeInitiale: centre.latitude,
+                longitudeInitiale: centre.longitude,
+                // Quelques rues : les noms autour de soi, les rues
+                // serrées en bulles.
+                zoomInitial: 17,
+                onTapLieu: _choix.toucherLieu,
+                onTapCarte: _choix.toucherCarte,
+                onZoneVisible: (sud, ouest, nord, est, zoom) => _choix.voirZone(
+                  ZoneCarte(sud: sud, ouest: ouest, nord: nord, est: est),
+                  zoom,
+                ),
+                avecMaPosition: widget.endroits.isEmpty,
+                dansUneFeuille: true,
+                entreeDouce: true,
+                // Toujours blanche, même l'app en sombre (décision du
+                // 2026-12-03).
+                clair: true,
               ),
             ),
-          ),
-        if (touche != null)
-          Positioned(
-            left: TablTokens.espaceM,
-            right: TablTokens.espaceM,
-            bottom: TablTokens.espaceL,
-            child: TablCarteChoixLieu(
-              nom: touche.nom,
-              detail: _detail(touche),
-              libelleBouton: 'Choisir ce restaurant',
-              onChoisir: () => Navigator.of(context).pop(touche),
-            ),
-          ),
-      ],
+            // Une demande en route : un fil en haut, la carte reste
+            // utilisable.
+            if (_choix.chargement)
+              const Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+            if (touche == null)
+              Positioned(
+                left: TablTokens.espaceM,
+                right: TablTokens.espaceM,
+                bottom: TablTokens.espaceL,
+                child: Center(
+                  child: _choix.tropLoin
+                      ? const TablPiluleVerre(
+                          icone: Icons.zoom_in_rounded,
+                          libelle: 'Rapprochez-vous pour voir les restaurants',
+                        )
+                      : widget.endroits.isNotEmpty
+                      ? TablPiluleVerre(
+                          icone: Icons.circle_outlined,
+                          libelle: widget.repere == RepereDistance.vous
+                              ? 'Rond blanc : là où vous êtes'
+                              : widget.endroits.length > 1
+                              ? 'Ronds blancs : les endroits de vos photos'
+                              : 'Rond blanc : l\'endroit de vos photos',
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            if (touche != null)
+              Positioned(
+                left: TablTokens.espaceM,
+                right: TablTokens.espaceM,
+                bottom: TablTokens.espaceL,
+                child: TablCarteChoixLieu(
+                  nom: touche.nom,
+                  detail: _detail(touche),
+                  libelleBouton: 'Choisir ce restaurant',
+                  onChoisir: () => widget.onChoisir(touche),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
-
-/// D'où part la carte de l'épingle : l'épingle déjà placée, l'endroit des
-/// photos, là où l'on est, ou Bruxelles faute de mieux.
-Coordonnees departEpingle({
-  Coordonnees? epingle,
-  List<Coordonnees> endroits = const [],
-  Coordonnees? position,
-}) =>
-    epingle ??
-    endroits.firstOrNull ??
-    position ??
-    (latitude: 50.8467, longitude: 4.3525);
 
 /// Placer soi-même un restaurant qui n'est pas dans Tabl : une carte,
 /// l'épingle fixe au centre, on déplace la carte dessous (les [reperes] :
@@ -563,54 +748,103 @@ Future<Coordonnees?> placerEpingle(
   required Coordonnees depart,
   List<Coordonnees> reperes = const [],
 }) {
-  final c = TablCouleurs.of(context);
   // Le centre après le dernier déplacement (gardé hors de la construction).
   Coordonnees? centre;
   final titre = nom.trim();
-  return showModalBottomSheet<Coordonnees>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: c.plein,
-    showDragHandle: true,
-    builder: (contexteFeuille) {
-      return SizedBox(
-        height: MediaQuery.sizeOf(contexteFeuille).height * 0.85,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: TablCarteMapbox(
-                geojsonLieux: geojsonChoixLieux(
-                  const <LieuRestaurant>[],
-                  reperes: reperes,
-                ),
-                latitudeInitiale: depart.latitude,
-                longitudeInitiale: depart.longitude,
-                zoomInitial: 17,
-                onTapLieu: (_) {},
-                onZoneVisible: (sud, ouest, nord, est, _) => centre = (
-                  latitude: (sud + nord) / 2,
-                  longitude: (ouest + est) / 2,
-                ),
-                avecMaPosition: reperes.isEmpty,
-                dansUneFeuille: true,
+  return _feuilleCarte<Coordonnees>(
+    context,
+    (contexteFeuille) => Stack(
+      children: [
+        Positioned.fill(
+          child: _ApresLeMouvement(
+            carte: () => TablCarteMapbox(
+              geojsonLieux: geojsonChoixLieux(
+                const <LieuRestaurant>[],
+                reperes: reperes,
               ),
-            ),
-            const Positioned.fill(child: TablEpingleCentre()),
-            Positioned(
-              left: TablTokens.espaceM,
-              right: TablTokens.espaceM,
-              bottom: TablTokens.espaceL,
-              child: TablCarteChoixLieu(
-                nom: titre.isEmpty ? 'Votre restaurant' : titre,
-                detail: 'Ce lieu sera visible sur la carte par vos abonnés.',
-                libelleBouton: 'Placer ici',
-                onChoisir: () =>
-                    Navigator.of(contexteFeuille).pop(centre ?? depart),
+              latitudeInitiale: depart.latitude,
+              longitudeInitiale: depart.longitude,
+              zoomInitial: 17,
+              onTapLieu: (_) {},
+              onZoneVisible: (sud, ouest, nord, est, _) => centre = (
+                latitude: (sud + nord) / 2,
+                longitude: (ouest + est) / 2,
               ),
+              avecMaPosition: reperes.isEmpty,
+              dansUneFeuille: true,
+              entreeDouce: true,
+              // Blanche, comme la carte où l'on choisit un restaurant.
+              clair: true,
             ),
-          ],
+          ),
         ),
-      );
-    },
+        const Positioned.fill(child: TablEpingleCentre()),
+        Positioned(
+          left: TablTokens.espaceM,
+          right: TablTokens.espaceM,
+          bottom: TablTokens.espaceL,
+          child: TablCarteChoixLieu(
+            nom: titre.isEmpty ? 'Votre restaurant' : titre,
+            detail: 'Ce lieu sera visible sur la carte par vos abonnés.',
+            libelleBouton: 'Placer ici',
+            onChoisir: () =>
+                Navigator.of(contexteFeuille).pop(centre ?? depart),
+          ),
+        ),
+      ],
+    ),
   );
+}
+
+/// Attend la fin du mouvement qui amène la carte : la feuille qui monte
+/// (l'animation de sa route), ou le fondu depuis la liste — au moins le
+/// temps de celui-ci. Rien à attendre quand on a réduit les animations.
+Future<void> _apresLeMouvement(BuildContext context) async {
+  if (MediaQuery.disableAnimationsOf(context)) return;
+  final animation = ModalRoute.of(context)?.animation;
+  final fondu = Future<void>.delayed(const Duration(milliseconds: 340));
+  if (animation != null && !animation.isCompleted) {
+    final posee = Completer<void>();
+    void suivre(AnimationStatus statut) {
+      if (statut != AnimationStatus.forward && !posee.isCompleted) {
+        posee.complete();
+      }
+    }
+
+    animation.addStatusListener(suivre);
+    await Future.wait([posee.future, fondu]);
+    animation.removeStatusListener(suivre);
+  } else {
+    await fondu;
+  }
+}
+
+/// La carte de l'épingle, créée une fois la feuille posée (voir
+/// [_apresLeMouvement]) ; le fond de la carte en attendant.
+class _ApresLeMouvement extends StatefulWidget {
+  const _ApresLeMouvement({required this.carte});
+
+  final Widget Function() carte;
+
+  @override
+  State<_ApresLeMouvement> createState() => _ApresLeMouvementState();
+}
+
+class _ApresLeMouvementState extends State<_ApresLeMouvement> {
+  bool _posee = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await _apresLeMouvement(context);
+      if (mounted) setState(() => _posee = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => _posee
+      ? widget.carte()
+      : ColoredBox(color: PaletteExplorer.charte.attenteCarte);
 }

@@ -55,11 +55,12 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Pas au restaurant'));
     await _pause(tester, 'maison_1_vide');
 
-    await tester.tap(find.bySemanticsLabel('Chez martin'));
-    await _pause(tester, 'maison_2_martin');
-
     await tester.enterText(find.byType(TextField).first, 'pi');
-    await _pause(tester, 'maison_3_filtre');
+    await _pause(tester, 'maison_2_filtre');
+
+    // Une suggestion touchée : c'est le lieu, la feuille se ferme.
+    await tester.tap(find.text('Pique-nique'));
+    await _pause(tester, 'maison_3_choisi');
   });
 
   testWidgets('la grille : le signe « plusieurs photos »', (tester) async {

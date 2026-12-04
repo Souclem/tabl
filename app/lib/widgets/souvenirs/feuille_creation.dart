@@ -300,19 +300,12 @@ class TablBoutonMaisonCreation extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          width: 44,
-          height: 44,
-          margin: const EdgeInsets.only(bottom: 4),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: actif ? _c.accent : _c.bordFin,
-            border: Border.all(color: actif ? _c.accent : _c.bordFort),
-          ),
+        child: _RondRecherche(
+          fond: actif ? _c.accent : _c.bordFin,
+          bord: actif ? _c.accent : _c.bordFort,
           // La maison change avec un petit rebond (pleine quand elle est
           // touchée).
-          child: AnimatedSwitcher(
+          enfant: AnimatedSwitcher(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 320),
@@ -335,6 +328,58 @@ class TablBoutonMaisonCreation extends StatelessWidget {
       ),
     );
   }
+}
+
+/// La carte, entre la recherche d'« Où et quand » et la maison : choisir
+/// le restaurant en le touchant sur une carte. Cerclée d'accent.
+class TablBoutonCarteCreation extends StatelessWidget {
+  const TablBoutonCarteCreation({super.key, required this.onPresse});
+
+  final VoidCallback onPresse;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Choisir sur la carte',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onPresse,
+        child: _RondRecherche(
+          fond: _c.accent.withValues(alpha: 0.16),
+          bord: _c.accent,
+          enfant: Icon(Icons.map_outlined, size: 20, color: _c.accentTexte),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un rond à droite de la recherche d'« Où et quand ».
+class _RondRecherche extends StatelessWidget {
+  const _RondRecherche({
+    required this.fond,
+    required this.bord,
+    required this.enfant,
+  });
+
+  final Color fond;
+  final Color bord;
+  final Widget enfant;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 250),
+    width: 44,
+    height: 44,
+    margin: const EdgeInsets.only(bottom: 4),
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: fond,
+      border: Border.all(color: bord),
+    ),
+    child: enfant,
+  );
 }
 
 /// Un choix en rond, dans une rangée qui défile de côté (« Chez qui ? ») :

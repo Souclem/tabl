@@ -265,8 +265,8 @@ Future<_FauxSouvenirService> _ouvrirProfil(
 
 /// Ouvre un onglet du profil.
 Future<void> _allerA(WidgetTester tester, String onglet) async {
-  await tester.ensureVisible(find.text(onglet));
-  await tester.tap(find.text(onglet));
+  await tester.ensureVisible(find.byTooltip(onglet));
+  await tester.tap(find.byTooltip(onglet));
   await tester.pumpAndSettle();
 }
 
@@ -373,7 +373,7 @@ void main() {
     Navigator.of(tester.element(find.byType(EcranImportSouvenirs))).pop();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ajouter un souvenir'));
+    await tester.tap(find.bySemanticsLabel('Ajouter un souvenir'));
     await tester.pumpAndSettle();
     expect(find.text('Comment retrouver vos souvenirs ?'), findsOneWidget);
   });
@@ -736,13 +736,54 @@ void main() {
     expect(find.text(messageErreurGenerique), findsOneWidget);
   });
 
-  testWidgets('« Ajouter un souvenir » en tête de ses souvenirs', (
-    tester,
-  ) async {
+  testWidgets('« + Souvenir » en haut à droite de la page du profil, à '
+      'côté de la photo ; plus en tête des souvenirs', (tester) async {
     await _ouvrirProfil(tester, [_monSouvenir('1', 'Bibo')]);
 
-    await tester.tap(find.text('Ajouter un souvenir'));
+    final bouton = find.bySemanticsLabel('Ajouter un souvenir');
+    expect(bouton, findsOneWidget);
+    expect(find.byType(TablPiluleAjoutSouvenir), findsOneWidget);
+    final zone = tester.getRect(bouton);
+    final largeur =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    // Calé à droite, dans la page (sous la couverture), au-dessus du
+    // prénom : à côté de la photo.
+    expect(zone.right, closeTo(largeur - TablTokens.margeEcran, 0.5));
+    final nom = tester.getRect(find.text(_moi.pseudo).first);
+    expect(zone.bottom, lessThan(nom.top + 4));
+    final photo = tester.getRect(find.byType(TablAvatar).first);
+    expect(zone.left, greaterThan(photo.right));
+    expect(zone.top, greaterThan(photo.top));
+    // Ni dans les onglets ni sur la grille.
+    final onglets = tester.getRect(find.byType(TablOngletsIcones));
+    expect(zone.bottom, lessThan(onglets.top));
+
+    await tester.tap(bouton);
     await tester.pumpAndSettle();
     expect(find.text('Comment retrouver vos souvenirs ?'), findsOneWidget);
+  });
+
+  testWidgets('« + Souvenir » s\'efface avec les chiffres quand la page '
+      'défile', (tester) async {
+    await _ouvrirProfil(tester, [
+      for (var i = 0; i < 30; i++) _monSouvenir('$i', 'Bibo $i'),
+    ]);
+    double opacite() => tester
+        .widget<Opacity>(
+          find
+              .ancestor(
+                of: find.byType(TablPiluleAjoutSouvenir),
+                matching: find.byType(Opacity),
+              )
+              .first,
+        )
+        .opacity;
+    expect(opacite(), 1);
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -900),
+    );
+    await tester.pumpAndSettle();
+    expect(opacite(), 0);
   });
 }

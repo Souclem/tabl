@@ -250,16 +250,25 @@ class TablMethodeSouvenir extends StatelessWidget {
   }
 }
 
-/// Le petit bouton « ☾ Ajouter un souvenir » en tête de ses souvenirs.
+/// Le petit bouton « + Souvenir », en haut à droite de son profil, à côté
+/// de la photo.
 class TablPiluleAjoutSouvenir extends StatelessWidget {
   const TablPiluleAjoutSouvenir({
     super.key,
     required this.libelle,
+    required this.semantique,
     required this.onPresse,
   });
 
+  /// Ce qui s'affiche (« Souvenir »), après le « + ».
   final String libelle;
+
+  /// Ce que lit le lecteur d'écran (« Ajouter un souvenir »).
+  final String semantique;
   final VoidCallback onPresse;
+
+  /// Sa hauteur.
+  static const double hauteur = 36;
 
   @override
   Widget build(BuildContext context) {
@@ -267,25 +276,26 @@ class TablPiluleAjoutSouvenir extends StatelessWidget {
     return Semantics(
       button: true,
       excludeSemantics: true,
-      label: libelle,
+      label: semantique,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onPresse,
         child: Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceM),
+          height: hauteur,
+          padding: const EdgeInsets.only(left: 10, right: 14),
           decoration: BoxDecoration(
             color: c.pleinBas,
-            borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
+            borderRadius: BorderRadius.circular(hauteur / 2),
             border: Border.all(color: c.bord),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.nightlight_round, size: 15, color: c.texte),
-              const SizedBox(width: TablTokens.espaceS),
+              Icon(Icons.add_rounded, size: 18, color: c.accentTexte),
+              const SizedBox(width: 4),
               Text(
                 libelle,
-                style: c.corps.copyWith(fontSize: 14, color: c.texte),
+                style: c.pastille.copyWith(fontWeight: FontWeight.w600),
               ),
             ],
           ),

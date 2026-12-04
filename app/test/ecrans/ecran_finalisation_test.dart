@@ -359,7 +359,14 @@ void main() {
         brouillons: _FauxBrouillons(_brouillon(lieu: _comptoir)),
       );
 
-      expect(find.text('Tout le monde'), findsOneWidget);
+      // Une icône seule : le libellé est lu, pas écrit.
+      expect(find.text('Tout le monde'), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is TablBoutonAudience && w.libelle == 'Tout le monde',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Comment c\'était ?'), findsNothing);
       expect(
         tester
@@ -572,7 +579,8 @@ void main() {
     expect(find.text('Où et quand'), findsOneWidget);
     await tester.tap(find.text('Dîner'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    // Pas de « OK » : la feuille fermée à côté garde le repas.
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
     expect(brouillons.brouillon.priseLe, DateTime(2026, 8, 20, 20));
@@ -603,8 +611,6 @@ void main() {
       await versLaMaison(tester);
       await tester.tap(find.text('Chez moi'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
 
       expect(find.text('Chez vous'), findsOneWidget);
       final lieu = brouillons.brouillon.lieu!;
@@ -622,8 +628,6 @@ void main() {
         await versLaMaison(tester);
         await tester.tap(find.bySemanticsLabel('Chez emma'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('OK'));
-        await tester.pumpAndSettle();
 
         expect(find.text('Chez emma'), findsOneWidget);
         expect(brouillons.brouillon.lieu!.hoteId, 'emma');
@@ -633,8 +637,6 @@ void main() {
         await tester.tap(find.text('Chez emma'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Chez moi'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('OK'));
         await tester.pumpAndSettle();
         expect(brouillons.brouillon.avecQuiIds, isEmpty);
       },
@@ -662,8 +664,6 @@ void main() {
       );
       await tester.enterText(find.widgetWithText(TextField, 'Ville'), 'Gand');
       await tester.tap(find.text('Ajouter'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('🙂'));
       await tester.pumpAndSettle();

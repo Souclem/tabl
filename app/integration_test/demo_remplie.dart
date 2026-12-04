@@ -17,11 +17,10 @@ import 'dart:math';
 
 import 'package:app/config_mapbox.dart';
 import 'package:app/ecrans/ecran_principal.dart';
-import 'package:app/navigation/fournisseur_services.dart';
+import 'package:app/main.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart'
     show MapboxOptions;
 
@@ -319,8 +318,28 @@ void _visiter(_Resto r, int visites, Random h, DateTime aujourdhui) {
       1,
       5,
     );
+    // Qui était là : sans tirer au sort, pour garder la même démo. De
+    // temps en temps moi (l'onglet des tags de mon profil), ou un autre
+    // abonnement (celui de son profil).
+    final autre = _gens[(r.n * 7 + i) % _gens.length];
+    final presents = [
+      if (qui != null && (r.n * 31 + i) % 5 == 0)
+        PersonnePresente(
+          id: _moi.id,
+          pseudo: _moi.pseudo,
+          photoUrl: _portrait(72),
+          estMoi: true,
+        ),
+      if ((r.n * 17 + i) % 4 == 0 && autre != qui)
+        PersonnePresente(
+          id: autre.id,
+          pseudo: autre.pseudo,
+          photoUrl: autre.photo,
+        ),
+    ];
     return SouvenirFeed(
       id: '${r.id}-$i',
+      presents: presents,
       auteurId: qui?.id ?? _moi.id,
       auteurPseudo: qui?.pseudo ?? _moi.pseudo,
       auteurPhotoUrl: qui?.photo ?? _portrait(72),
@@ -450,6 +469,16 @@ class _Souvenirs extends SouvenirServiceSimule {
   @override
   Future<List<SouvenirFeed>> souvenirsDe(String auteurId) =>
       _reseau(_derniers(_tous.where((m) => m.auteurId == auteurId)));
+
+  @override
+  Future<List<SouvenirFeed>> momentsOuTague(String profilId) => _reseau(
+    _derniers(
+      _tous.where(
+        (m) =>
+            m.auteurId != profilId && m.presents.any((p) => p.id == profilId),
+      ),
+    ),
+  );
 
   @override
   Future<List<VisiteProfil>> visitesDe(String auteurId) => _reseau([
@@ -786,7 +815,10 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   MapboxOptions.setAccessToken(ConfigMapbox.token);
   runApp(
-    FournisseurServices(
+    // La vraie app (son réglage Apparence compris), sur des services
+    // simulés et remplis.
+    TablApp(
+      apparence: ValueNotifier(Apparence.automatique),
       services: ServicesSimules(
         auth: const AuthServiceSimule(),
         souvenirs: const _Souvenirs(),
@@ -800,28 +832,17 @@ void main() {
         retour: RetourServiceSimule(),
         envois: EnvoiPublicationsSimule(),
       ),
-      child: MaterialApp(
-        title: 'Tabl (démo)',
-        theme: TablTheme.charte(),
-        darkTheme: TablTheme.nuit(),
-        debugShowCheckedModeBanner: false,
-        builder: (context, ecran) => AnnotatedRegion<SystemUiOverlayStyle>(
-          value: TablCouleurs.of(context).barreEtat,
-          child: ecran ?? const SizedBox(),
-        ),
-        home: EcranPrincipal(
-          utilisateur: _moi,
-          // La création demande la caméra et les brouillons du
-          // téléphone, que la démo n'a pas : elle le dit, au lieu de ne
-          // rien faire.
-          ouvrirParcours: (context, _) async {
-            afficherMessage(
-              context,
-              'Pas de nouveau moment dans la démo : essayez sur l\'app.',
-            );
-            return null;
-          },
-        ),
+      accueil: EcranPrincipal(
+        utilisateur: _moi,
+        // La création demande la caméra et les brouillons du téléphone,
+        // que la démo n'a pas : elle le dit, au lieu de ne rien faire.
+        ouvrirParcours: (context, _) async {
+          afficherMessage(
+            context,
+            'Pas de nouveau moment dans la démo : essayez sur l\'app.',
+          );
+          return null;
+        },
       ),
     ),
   );

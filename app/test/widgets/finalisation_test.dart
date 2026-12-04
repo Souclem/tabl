@@ -12,6 +12,63 @@ void main() {
   const emojis = ['😞', '😕', '🙂', '😍', '🤩'];
   const noms = ['Déçu', 'Bof', 'Bien', 'J\'adore', 'Exceptionnel'];
 
+  group('TablBoutonAudience', () {
+    testWidgets('une icône seule : le globe pour tout le monde, lu par les '
+        'lecteurs d\'écran ; un tap ouvre le choix', (tester) async {
+      final semantique = tester.ensureSemantics();
+      var ouvert = 0;
+      await _poser(
+        tester,
+        TablBoutonAudience(
+          libelle: 'Tout le monde',
+          restreinte: false,
+          onPresse: () => ouvert++,
+        ),
+      );
+      expect(find.text('Tout le monde'), findsNothing);
+      expect(find.byIcon(Icons.public_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.lock_rounded), findsNothing);
+      expect(
+        find.bySemanticsLabel('Qui peut voir ? Tout le monde'),
+        findsOneWidget,
+      );
+      // Petite : bien moins large que l'ancien « Tout le monde ⌄ ».
+      expect(
+        tester.getSize(find.byType(TablBoutonAudience)).width,
+        lessThan(70),
+      );
+      // Mais assez grande pour le doigt.
+      expect(
+        tester.getSize(find.byType(TablBoutonAudience)).height,
+        greaterThanOrEqualTo(40),
+      );
+      await tester.tap(find.byType(TablBoutonAudience));
+      expect(ouvert, 1);
+      semantique.dispose();
+    });
+
+    testWidgets('une audience choisie : le cadenas, le détail lu', (
+      tester,
+    ) async {
+      final semantique = tester.ensureSemantics();
+      await _poser(
+        tester,
+        TablBoutonAudience(
+          libelle: 'Seulement Léa, Hugo',
+          restreinte: true,
+          onPresse: () {},
+        ),
+      );
+      expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+      expect(find.text('Seulement Léa, Hugo'), findsNothing);
+      expect(
+        find.bySemanticsLabel('Qui peut voir ? Seulement Léa, Hugo'),
+        findsOneWidget,
+      );
+      semantique.dispose();
+    });
+  });
+
   group('TablSelecteurEmotion étendu', () {
     testWidgets('glisser d\'un visage à l\'autre change le choix', (
       tester,

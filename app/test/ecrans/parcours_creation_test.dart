@@ -237,7 +237,12 @@ void main() {
     expect(find.byType(EcranCamera), findsOneWidget);
     expect(find.byType(EcranFinalisation), findsOneWidget);
     expect(find.text('Plus tard'), findsOneWidget);
-    expect(find.text('Tout le monde'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is TablBoutonAudience && w.libelle == 'Tout le monde',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Publier'), findsOneWidget);
     expect(find.text('Importer'), findsOneWidget);
   });

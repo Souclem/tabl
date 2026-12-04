@@ -67,6 +67,7 @@ export 'fond_heros.dart';
 export 'guide.dart';
 export 'image_reseau.dart';
 export 'indicateur_page.dart';
+export 'pages_glissantes.dart';
 export 'instants/bouton_ajouter_instant.dart';
 export 'instants/entete_viewer_instant.dart';
 export 'instants/ligne_a_table_maintenant.dart';

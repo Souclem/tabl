@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../avatar.dart';
 import '../image_reseau.dart';
 
 /// Une photo de la grille.
@@ -12,6 +13,7 @@ class TuileMoment {
     required this.libelle,
     required this.onPresse,
     this.plusieursPhotos = false,
+    this.auteur,
   });
 
   final String? photoUrl;
@@ -23,6 +25,10 @@ class TuileMoment {
   /// D'autres photos derrière celle-ci : deux carrés superposés dans le
   /// coin, comme un carrousel sur Instagram.
   final bool plusieursPhotos;
+
+  /// Publié par quelqu'un d'autre que la personne du profil (l'onglet de
+  /// ses tags) : sa tête, en bas à gauche de la photo. `null` : rien.
+  final ({String pseudo, String? photoUrl})? auteur;
 }
 
 /// L'album d'un profil, comme celui de l'iPhone : une seule grille de trois
@@ -179,11 +185,42 @@ class _Tuile extends StatelessWidget {
                     right: 7,
                     child: TablSignePlusieursPhotos(),
                   ),
+                if (tuile.auteur case final auteur?)
+                  Positioned(
+                    left: 6,
+                    bottom: 6,
+                    child: _TeteAuteur(
+                      pseudo: auteur.pseudo,
+                      photoUrl: auteur.photoUrl,
+                    ),
+                  ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// La tête de qui a publié la photo, cerclée de blanc pour se détacher
+/// de n'importe quelle photo.
+class _TeteAuteur extends StatelessWidget {
+  const _TeteAuteur({required this.pseudo, required this.photoUrl});
+
+  final String pseudo;
+  final String? photoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final nuit = TablCouleurs.nuit;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: nuit.texte, width: 2),
+        boxShadow: nuit.ombreCarte,
+      ),
+      child: TablAvatar(pseudo: pseudo, photoUrl: photoUrl, rayon: 12),
     );
   }
 }

@@ -26,6 +26,7 @@ export 'carte/lieu_carte.dart';
 export 'carte/presentation_carte.dart';
 export 'carte/pays_du_monde.dart';
 export 'carte/presentation_filtres.dart';
+export 'carte/choix_sur_carte.dart';
 export 'carte/recherche_endroit.dart';
 export 'instants/instant_affichable.dart';
 export 'instants/instant_service.dart';

@@ -388,6 +388,23 @@ void main() {
       );
     });
 
+    test('à glisser de côté : le sien d’abord, puis les autres à tour de '
+        'rôle ; les suggestions seules', () {
+      const sugg = EncartFeed(id: 's', genre: GenreEncart.suggestions);
+      const a = EncartFeed(id: 'a', genre: GenreEncart.statistique);
+      const b = EncartFeed(id: 'b', genre: GenreEncart.astuce);
+      const c = EncartFeed(id: 'c', genre: GenreEncart.statistique);
+      final encarts = [sugg, a, b, c];
+      List<String> ids(int k) => [
+        for (final e in encartsAGlisser(encarts, k)) e.id,
+      ];
+      expect(ids(0), ['s']);
+      expect(ids(1), ['a', 'b', 'c']);
+      expect(ids(2), ['b', 'c', 'a']);
+      expect(ids(3), ['c', 'a', 'b']);
+      expect(encartsAGlisser([a], 0).single.id, 'a');
+    });
+
     test('une astuce fermée ou éteinte ne revient pas', () {
       final actives = astucesFeed.where((a) => a.active).toList();
       for (var jour = 0; jour < 10; jour++) {

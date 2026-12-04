@@ -51,7 +51,12 @@ Future<void> main() async {
 }
 
 class TablApp extends StatelessWidget {
-  const TablApp({super.key, required this.services, this.apparence});
+  const TablApp({
+    super.key,
+    required this.services,
+    this.apparence,
+    this.accueil,
+  });
 
   /// Les services de l'app, posés au-dessus de tous les écrans
   /// ([FournisseurServices]).
@@ -60,6 +65,11 @@ class TablApp extends StatelessWidget {
   /// Clair, sombre ou comme le téléphone (voir [TablApparence]) ; `null` :
   /// comme le téléphone.
   final ValueNotifier<Apparence>? apparence;
+
+  /// Le premier écran ; `null` : le démarrage (présentation, connexion ou
+  /// accueil). La démo remplie y pose le sien : elle reste la même app
+  /// (le réglage Apparence, la barre d'état…), pas une copie.
+  final Widget? accueil;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +97,7 @@ class TablApp extends StatelessWidget {
         if (reglage == null) return corps;
         return TablApparence(reglage: reglage, child: corps);
       },
-      home: EcranDemarrage(etatOnboarding: etatOnboarding),
+      home: accueil ?? EcranDemarrage(etatOnboarding: etatOnboarding),
     );
 
     return FournisseurServices(

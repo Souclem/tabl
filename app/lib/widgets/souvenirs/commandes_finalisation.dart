@@ -51,7 +51,10 @@ class TablBoutonTexteSurPhoto extends StatelessWidget {
 }
 
 /// Qui verra ce moment, posé sur la photo sans fond derrière ; un tap ouvre
-/// la feuille « Qui peut voir ? ».
+/// la feuille « Qui peut voir ? ». Une icône seule (2026-12-03), comme
+/// Facebook : le globe, tout le monde ; le cadenas en accent, une audience
+/// choisie. Le détail ([libelle]) est lu par les lecteurs d'écran et dit
+/// par la feuille.
 class TablBoutonAudience extends StatelessWidget {
   const TablBoutonAudience({
     super.key,
@@ -60,6 +63,7 @@ class TablBoutonAudience extends StatelessWidget {
     required this.onPresse,
   });
 
+  /// « Tout le monde », « Seulement Léa, Hugo »… : lu, pas écrit.
   final String libelle;
   final bool restreinte;
   final VoidCallback onPresse;
@@ -75,44 +79,27 @@ class TablBoutonAudience extends StatelessWidget {
       child: GestureDetector(
         onTap: onPresse,
         behavior: HitTestBehavior.opaque,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 200),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: SizedBox(
-              height: _hauteurCommande,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    restreinte
-                        ? Icons.lock_outline_rounded
-                        : Icons.public_rounded,
-                    size: 19,
-                    color: restreinte ? c.accentTexte : c.texte,
-                    shadows: ombre,
-                  ),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: Text(
-                      libelle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TablTokens.policeCreation.copyWith(
-                        fontSize: 16,
-                        shadows: ombre,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: c.texte,
-                    shadows: ombre,
-                  ),
-                ],
-              ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: SizedBox(
+            height: _hauteurCommande,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  restreinte ? Icons.lock_rounded : Icons.public_rounded,
+                  size: 24,
+                  color: restreinte ? c.accentTexte : c.texte,
+                  shadows: ombre,
+                ),
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 20,
+                  color: c.texte,
+                  shadows: ombre,
+                ),
+              ],
             ),
           ),
         ),

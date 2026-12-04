@@ -79,6 +79,16 @@ abstract interface class SouvenirService {
   /// moments à deux ».
   Future<List<SouvenirFeed>> mesMomentsAvec(String profilId);
 
+  /// Les moments publiés par d'autres où [profilId] est tagué (l'onglet
+  /// de ses tags, maquette « G » du 2026-12-03), du plus récent au plus
+  /// ancien. **Seulement ceux d'un auteur au profil public, visibles par
+  /// « Tout le monde »** (décision du 2026-12-03 : on ne voit pas qui a un
+  /// profil privé, alors ce qu'un compte privé réserve à ses abonnés ne
+  /// se retrouve jamais sur le profil d'un autre) ; les mêmes pour tous,
+  /// son propre profil compris. La RLS garde le
+  /// reste (blocages) ; un tag retiré n'y est plus.
+  Future<List<SouvenirFeed>> momentsOuTague(String profilId);
+
   /// Les avis de mon réseau sur un restaurant (même réseau que le Feed :
   /// les miens, ceux des personnes que je suis, ceux qui m'ont été
   /// adressés), du plus récent au plus ancien — pour sa page.

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../position/position_service.dart';
 import '../restaurants/lieu_restaurant.dart';
+import '../restaurants/recherche_lieu_service.dart' show GroupeLieux;
 import 'lieu_carte.dart';
 import 'presentation_carte.dart';
 
@@ -34,11 +35,18 @@ String geojsonLieux(Iterable<LieuCarte> lieux, {String? cleChoisie}) {
   });
 }
 
-/// Les restaurants parmi lesquels choisir celui d'un souvenir, et les
+/// La teinte des restaurants à choisir : un point et des bulles de
+/// l'accent, le nom dans une pastille de papier.
+const teinteChoix = 'choix';
+
+/// Les restaurants parmi lesquels choisir celui d'un souvenir (teinte
+/// `choix` : les couleurs de la charte), chacun avec son nom (`nom`), les
+/// [groupes] de lieux trop serrés (une bulle chiffrée : `nombre`) et les
 /// endroits des photos ([reperes]) : des points à part, qu'on ne touche
 /// pas.
 String geojsonChoixLieux(
   Iterable<LieuRestaurant> lieux, {
+  List<GroupeLieux> groupes = const [],
   List<Coordonnees> reperes = const [],
   String? cleChoisie,
 }) {
@@ -55,6 +63,12 @@ String geojsonChoixLieux(
           'geometry': point(repere.latitude, repere.longitude),
           'properties': {'repere': true},
         },
+      for (final groupe in groupes)
+        {
+          'type': 'Feature',
+          'geometry': point(groupe.latitude, groupe.longitude),
+          'properties': {'nombre': groupe.nombre, 'teinte': teinteChoix},
+        },
       for (final lieu in lieux)
         if (lieu.latitude != null && lieu.longitude != null)
           {
@@ -62,6 +76,8 @@ String geojsonChoixLieux(
             'geometry': point(lieu.latitude!, lieu.longitude!),
             'properties': {
               'cle': lieu.cle,
+              'teinte': teinteChoix,
+              'nom': lieu.nom,
               if (lieu.cle == cleChoisie) 'choisi': true,
             },
           },

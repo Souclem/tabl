@@ -1,11 +1,13 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../carte/lieu_carte.dart';
 import 'lieu_restaurant.dart';
 import 'recherche_lieu_service.dart';
 
 /// Recherche adossée aux fonctions `rechercher_lieux` (migration
-/// `20261017000000_annuaire_restaurants.sql`) et `lieux_proches`
-/// (`20261026010000_lieux_proches.sql`).
+/// `20261017000000_annuaire_restaurants.sql`), `lieux_proches`
+/// (`20261026010000_lieux_proches.sql`) et `lieux_zone`
+/// (`20261203030000_lieux_zone_groupes.sql`).
 class RechercheLieuServiceSupabase implements RechercheLieuService {
   RechercheLieuServiceSupabase(this._client);
 
@@ -46,6 +48,35 @@ class RechercheLieuServiceSupabase implements RechercheLieuService {
       },
     );
     return _lieux(lignes);
+  }
+
+  @override
+  Future<LieuxDeZone> lieuxDansZone(ZoneCarte zone, {required int zoom}) async {
+    final lignes = await _client.rpc<List<dynamic>>(
+      'lieux_zone',
+      params: {
+        'p_sud': zone.sud,
+        'p_ouest': zone.ouest,
+        'p_nord': zone.nord,
+        'p_est': zone.est,
+        'p_zoom': zoom,
+      },
+    );
+    final seuls = <dynamic>[];
+    final groupes = <GroupeLieux>[];
+    for (final ligne in lignes.cast<Map<String, dynamic>>()) {
+      final nombre = (ligne['nombre'] as num?)?.toInt() ?? 1;
+      if (nombre <= 1) {
+        seuls.add(ligne);
+        continue;
+      }
+      groupes.add((
+        latitude: (ligne['latitude'] as num).toDouble(),
+        longitude: (ligne['longitude'] as num).toDouble(),
+        nombre: nombre,
+      ));
+    }
+    return (lieux: _lieux(seuls), groupes: groupes);
   }
 
   @override

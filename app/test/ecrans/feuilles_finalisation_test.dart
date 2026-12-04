@@ -1,8 +1,18 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:app/ecrans/feuille_avec_qui.dart';
+import 'package:app/ecrans/feuille_choix_restaurant.dart';
 import 'package:app/ecrans/feuille_ou_et_quand.dart';
 import 'package:app/services/services.dart';
+import 'package:app/widgets/widgets.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+// La carte native n'existe pas hors d'un appareil : une carte factice.
+// ignore: depend_on_referenced_packages, implementation_imports
+import 'package:mapbox_maps_flutter_platform_interface/mapbox_maps_flutter_platform_interface_internal.dart';
 import '../services/services_simules.dart';
 
 Future<void> _poser(
@@ -99,9 +109,15 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('le restaurant proposé est déjà coché : « OK » le garde', (
-      tester,
-    ) async {
+    /// Fermer la feuille sans choisir de lieu : toucher à côté.
+    Future<void> fermerAcote(WidgetTester tester) async {
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('le restaurant proposé est déjà coché ; pas de « OK », et '
+        'fermer sans rien toucher ne change rien', (tester) async {
+      var rendu = false;
       ResultatOuEtQuand? resultat;
       await ouvrir(
         tester,
@@ -109,22 +125,25 @@ void main() {
         proches: [
           [comptoir, chezZoe],
         ],
-        surResultat: (r) => resultat = r,
+        surResultat: (r) {
+          rendu = true;
+          resultat = r;
+        },
       );
 
-      // Pas de question à répondre.
+      // Pas de question à répondre, ni de bouton pour valider.
       expect(find.textContaining('Étiez-vous'), findsNothing);
+      expect(find.text('OK'), findsNothing);
       coche(tester, 'Le Comptoir', true);
       coche(tester, 'Chez Zoé', false);
 
-      await toucher(tester, 'OK');
-      expect(resultat!.lieu, comptoir);
-      expect(resultat!.moment, 'midi');
+      await fermerAcote(tester);
+      expect(rendu, isTrue);
+      expect(resultat, isNull);
     });
 
-    testWidgets('toucher une autre ligne la coche, sans fermer', (
-      tester,
-    ) async {
+    testWidgets('toucher un restaurant le choisit : la feuille se ferme '
+        'aussitôt avec lui', (tester) async {
       ResultatOuEtQuand? resultat;
       await ouvrir(
         tester,
@@ -136,34 +155,27 @@ void main() {
       );
 
       await toucher(tester, 'Chez Zoé');
-      expect(resultat, isNull);
-      coche(tester, 'Chez Zoé', true);
-      // La liste se replie sur le choix…
-      expect(find.text('Le Comptoir'), findsNothing);
-      expect(find.text('VOTRE CHOIX'), findsOneWidget);
-
-      // … et se rouvre à la demande, le choix toujours coché.
-      await toucher(tester, 'Voir les autres restaurants');
-      coche(tester, 'Chez Zoé', true);
-      coche(tester, 'Le Comptoir', false);
-
-      await toucher(tester, 'OK');
+      expect(find.text('Où et quand'), findsNothing);
       expect(resultat!.lieu, chezZoe);
+      expect(resultat!.moment, 'midi');
     });
 
-    testWidgets('retoucher le choix replié rouvre la liste', (tester) async {
+    testWidgets('retoucher celui déjà coché ferme aussi, avec lui', (
+      tester,
+    ) async {
+      ResultatOuEtQuand? resultat;
       await ouvrir(
         tester,
         lieu: comptoir,
         proches: [
           [comptoir, chezZoe],
         ],
+        surResultat: (r) => resultat = r,
       );
 
       await toucher(tester, 'Le Comptoir');
-      expect(find.text('Chez Zoé'), findsNothing);
-      await toucher(tester, 'Le Comptoir');
-      expect(find.text('Chez Zoé'), findsOneWidget);
+      expect(find.text('Où et quand'), findsNothing);
+      expect(resultat!.lieu, comptoir);
     });
 
     testWidgets('beaucoup de restaurants : la liste défile, le repas reste', (
@@ -187,8 +199,8 @@ void main() {
       final ecran = tester.view.physicalSize / tester.view.devicePixelRatio;
       // Le dernier est plus bas, à atteindre en faisant défiler…
       expect(find.text('Resto 19', skipOffstage: false), findsOneWidget);
-      // … pendant que le moment du repas et « OK » restent à l'écran.
-      for (final texte in ['Dîner', 'OK']) {
+      // … pendant que le moment du repas reste à l'écran.
+      for (final texte in ['Dîner']) {
         expect(
           tester.getRect(find.text(texte)).bottom,
           lessThanOrEqualTo(ecran.height),
@@ -201,18 +213,37 @@ void main() {
       expect(tester.getRect(find.text('Dîner')), avant);
     });
 
-    testWidgets('Déjeuner / Dîner / Petit-déjeuner se choisissent', (
-      tester,
-    ) async {
+    testWidgets('Déjeuner / Dîner / Petit-déjeuner se choisissent sans '
+        'fermer ; fermer la feuille garde le moment', (tester) async {
       ResultatOuEtQuand? resultat;
       await ouvrir(tester, lieu: comptoir, surResultat: (r) => resultat = r);
 
       await toucher(tester, 'Dîner');
       await toucher(tester, 'Petit-déjeuner');
-      await toucher(tester, 'OK');
+      expect(find.text('Où et quand'), findsOneWidget);
+      expect(resultat, isNull);
 
+      await fermerAcote(tester);
       expect(resultat!.moment, 'matin');
       expect(resultat!.lieu, comptoir);
+    });
+
+    testWidgets('le moment choisi d\'abord, puis le restaurant : les deux '
+        'reviennent', (tester) async {
+      ResultatOuEtQuand? resultat;
+      await ouvrir(
+        tester,
+        lieu: comptoir,
+        proches: [
+          [comptoir, chezZoe],
+        ],
+        surResultat: (r) => resultat = r,
+      );
+
+      await toucher(tester, 'Dîner');
+      await toucher(tester, 'Chez Zoé');
+      expect(resultat!.moment, 'soir');
+      expect(resultat!.lieu, chezZoe);
     });
 
     testWidgets('un moment publié n\'offre pas le moment du repas', (
@@ -241,8 +272,7 @@ void main() {
       expect(find.text('Quel restaurant ?'), findsNothing);
       expect(find.text('Où et quand'), findsOneWidget);
       await toucher(tester, 'Chez Zoé');
-      coche(tester, 'Chez Zoé', true);
-      await toucher(tester, 'OK');
+      expect(find.text('Où et quand'), findsNothing);
       expect(resultat!.lieu, chezZoe);
     });
 
@@ -265,8 +295,9 @@ void main() {
       expect(find.text('Quel restaurant ?'), findsNothing);
       expect(find.text('Placer sur la carte'), findsOneWidget);
       await tester.enterText(find.widgetWithText(TextField, 'Ville'), 'Gand');
+      // « Ajouter » : c'est le lieu, la feuille se ferme.
       await toucher(tester, 'Ajouter');
-      await toucher(tester, 'OK');
+      expect(find.text('Où et quand'), findsNothing);
 
       final lieu = resultat!.lieu!;
       expect(lieu.nom, 'Le Truck');
@@ -287,10 +318,326 @@ void main() {
         find.widgetWithText(TextField, 'Nom du restaurant'),
         'Le Truck',
       );
-      await toucher(tester, 'OK');
+      await toucher(tester, 'Ajouter');
 
       expect(find.text('Entrez la ville.'), findsOneWidget);
+      expect(find.text('Où et quand'), findsOneWidget);
       expect(resultat, isNull);
+    });
+
+    testWidgets('« Pas dans Tabl ? » complet mais pas ajouté : fermer la '
+        'feuille le garde ; incomplet, il n\'est pas pris', (tester) async {
+      ResultatOuEtQuand? resultat;
+      await ouvrir(tester, lieu: comptoir, surResultat: (r) => resultat = r);
+      await toucher(tester, 'Pas dans Tabl ?');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nom du restaurant'),
+        'Le Truck',
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Ville'), 'Gand');
+      await fermerAcote(tester);
+      expect(resultat!.lieu!.nom, 'Le Truck');
+      expect(resultat!.lieu!.estManuel, isTrue);
+
+      resultat = null;
+      await tester.pumpWidget(const SizedBox());
+      await ouvrir(tester, lieu: comptoir, surResultat: (r) => resultat = r);
+      await toucher(tester, 'Pas dans Tabl ?');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nom du restaurant'),
+        'Le Truck',
+      );
+      await fermerAcote(tester);
+      expect(resultat, isNull);
+    });
+
+    group('la carte (choisir en touchant)', () {
+      setUpAll(() => MapboxMapsFlutterPlatform.instance = _CarteFactice());
+
+      Future<void> ouvrirOuEtQuand(
+        WidgetTester tester, {
+        List<Coordonnees> endroits = const [],
+        PositionService? position,
+        RechercheLieuService? recherche,
+        ThemeMode mode = ThemeMode.light,
+        void Function(ResultatOuEtQuand?)? surResultat,
+      }) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: TablTheme.charte(),
+            darkTheme: TablTheme.nuit(),
+            themeMode: mode,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Center(
+                  child: TextButton(
+                    onPressed: () => ouvrirFeuilleOuEtQuand(
+                      context,
+                      lieu: null,
+                      moment: 'soir',
+                      endroits: endroits,
+                      prochesParEndroit: const [],
+                      repere: endroits.isEmpty
+                          ? RepereDistance.vous
+                          : RepereDistance.photo,
+                      rechercheLieuService: recherche,
+                      positionService: position,
+                    ).then((r) => surResultat?.call(r)),
+                    child: const Text('Ouvrir'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Ouvrir'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      Future<void> ouvrirAvecCarte(
+        WidgetTester tester, {
+        List<Coordonnees> endroits = const [],
+        PositionService? position,
+        RechercheLieuService? recherche,
+        ThemeMode mode = ThemeMode.light,
+        void Function(ResultatOuEtQuand?)? surResultat,
+      }) async {
+        await ouvrirOuEtQuand(
+          tester,
+          endroits: endroits,
+          position: position,
+          recherche: recherche,
+          mode: mode,
+          surResultat: surResultat,
+        );
+        await tester.tap(find.bySemanticsLabel('Choisir sur la carte'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      TablCarteMapbox carte(WidgetTester tester) =>
+          tester.widget<TablCarteMapbox>(find.byType(TablCarteMapbox));
+
+      /// Ce que la carte dessine, lu dans son GeoJSON.
+      List<Map<String, dynamic>> dessines(WidgetTester tester) => [
+        for (final f
+            in (jsonDecode(carte(tester).geojsonLieux) as Map)['features']
+                as List)
+          ((f as Map)['properties'] as Map).cast<String, dynamic>(),
+      ];
+
+      testWidgets('la feuille monte d\'abord, la carte n\'est créée qu\'une '
+          'fois posée, puis entre en douceur', (tester) async {
+        await ouvrirOuEtQuand(
+          tester,
+          endroits: const [(latitude: 50.6, longitude: 5.5)],
+          recherche: _BaseZone(),
+        );
+        await tester.tap(find.bySemanticsLabel('Choisir sur la carte'));
+        await tester.pump();
+        // En train de monter : le fond de la carte seul.
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.byType(CarteChoixRestaurant), findsOneWidget);
+        expect(find.byType(TablCarteMapbox), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        // Posée : la carte, qui entre en douceur.
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(carte(tester).entreeDouce, isTrue);
+      });
+
+      testWidgets('le retour la ferme, « Où et quand » reste', (tester) async {
+        await ouvrirAvecCarte(
+          tester,
+          endroits: const [(latitude: 50.6, longitude: 5.5)],
+        );
+        expect(find.byType(TablCarteMapbox), findsOneWidget);
+        await tester.tap(find.byType(TablBoutonRetour));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(TablCarteMapbox), findsNothing);
+        expect(find.text('Où et quand'), findsOneWidget);
+      });
+
+      testWidgets('elle part de l\'endroit des photos, tout de suite, et '
+          'reste blanche l\'app en sombre', (tester) async {
+        await ouvrirAvecCarte(
+          tester,
+          endroits: const [(latitude: 50.6, longitude: 5.5)],
+          mode: ThemeMode.dark,
+        );
+        expect(carte(tester).latitudeInitiale, 50.6);
+        expect(carte(tester).longitudeInitiale, 5.5);
+        expect(carte(tester).zoomInitial, 17);
+        expect(carte(tester).clair, isTrue);
+      });
+
+      testWidgets('sans photo localisée : elle attend là où l\'on est, pas '
+          'Bruxelles', (tester) async {
+        final position = Completer<Coordonnees?>();
+        await ouvrirAvecCarte(tester, position: _PositionLente(position));
+        expect(find.byType(TablCarteMapbox), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+        position.complete((latitude: 50.6455, longitude: 5.5733));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(carte(tester).latitudeInitiale, 50.6455);
+        expect(carte(tester).avecMaPosition, isTrue);
+      });
+
+      testWidgets('les lieux de la zone, au cran de zoom : les épars avec '
+          'leur nom, les serrés en bulles ; en choisir un le coche', (
+        tester,
+      ) async {
+        final base = _BaseZone();
+        ResultatOuEtQuand? resultat;
+        await ouvrirAvecCarte(
+          tester,
+          endroits: const [(latitude: 50.6, longitude: 5.5)],
+          recherche: base,
+          surResultat: (r) => resultat = r,
+        );
+        carte(tester).onZoneVisible(50.599, 5.499, 50.601, 5.501, 17.4);
+        await tester.pump();
+        expect(base.zooms, [17]);
+        // La zone regardée, élargie de moitié de chaque côté.
+        expect(
+          base.zones.single.nord - base.zones.single.sud,
+          closeTo(0.004, 1e-9),
+        );
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+
+        final proprietes = dessines(tester);
+        expect(proprietes.where((p) => p['repere'] == true), hasLength(1));
+        expect(proprietes.where((p) => p['nom'] == 'Bibo'), hasLength(1));
+        expect(proprietes.where((p) => p['nombre'] == 12), hasLength(1));
+
+        // Bouger un peu, zoomer sans changer de cran : rien de plus.
+        carte(tester).onZoneVisible(50.5992, 5.4992, 50.6012, 5.5012, 17.9);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(base.zooms, [17]);
+        // Un cran plus près : redemandé.
+        carte(tester).onZoneVisible(50.5995, 5.4995, 50.6005, 5.5005, 18.1);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(base.zooms, [17, 18]);
+
+        // Le doigt sur Bibo : sa carte, puis « Choisir ce restaurant ».
+        carte(tester).onTapLieu(base.bibo.cle);
+        await tester.pump();
+        expect(find.text('Choisir ce restaurant'), findsOneWidget);
+        // Choisi : la carte se ferme, et « Où et quand » avec elle.
+        await tester.tap(find.text('Choisir ce restaurant'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(TablCarteMapbox), findsNothing);
+        expect(find.text('Où et quand'), findsNothing);
+        expect(resultat?.lieu?.nom, 'Bibo');
+      });
+
+      testWidgets('l\'épingle d\'un lieu pas dans Tabl : elle attend là où '
+          'l\'on est ; le retour ferme sans rien placer', (tester) async {
+        final position = Completer<Coordonnees?>();
+        await ouvrirOuEtQuand(tester, position: _PositionLente(position));
+        await tester.tap(find.text('Pas dans Tabl ?'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.enterText(find.byType(TextField).first, 'Chez Toni');
+        await tester.tap(find.text('Placer sur la carte'));
+        await tester.pump(const Duration(milliseconds: 100));
+        // La position n'est pas encore là : pas de carte sur Bruxelles.
+        expect(find.byType(TablCarteMapbox), findsNothing);
+
+        position.complete((latitude: 50.6455, longitude: 5.5733));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(carte(tester).latitudeInitiale, 50.6455);
+        expect(carte(tester).clair, isTrue);
+        expect(find.text('Chez Toni'), findsWidgets);
+
+        await tester.tap(find.byType(TablBoutonRetour));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(TablCarteMapbox), findsNothing);
+        expect(find.text('Placer sur la carte'), findsOneWidget);
+
+        // Rouverte (la position est connue : tout de suite), « Placer ici ».
+        await tester.tap(find.text('Placer sur la carte'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(find.text('Placer ici'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('Sur la carte'), findsOneWidget);
+      });
+
+      testWidgets('« Quel restaurant ? », onglet Carte : la même carte, '
+          'partie des photos', (tester) async {
+        final base = _BaseZone();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => choisirRestaurant(
+                    context,
+                    rechercheLieuService: base,
+                    positionService: null,
+                    endroits: const [(latitude: 50.6, longitude: 5.5)],
+                  ),
+                  child: const Text('Ouvrir'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Ouvrir'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(find.text('Carte'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        // Le temps du fondu, le fond seul : la carte, lourde à créer, ne
+        // le fige pas.
+        expect(find.byType(CarteChoixRestaurant), findsOneWidget);
+        expect(find.byType(TablCarteMapbox), findsNothing);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(carte(tester).latitudeInitiale, 50.6);
+        expect(carte(tester).entreeDouce, isTrue);
+        carte(tester).onZoneVisible(50.599, 5.499, 50.601, 5.501, 16.2);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(base.zooms, [16]);
+        expect(dessines(tester).where((p) => p['nombre'] == 12), hasLength(1));
+        // Retour à la liste : en fondu, la carte s'efface.
+        await tester.tap(find.text('Liste'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(find.byType(CarteChoixRestaurant), findsOneWidget);
+        expect(find.text('Chercher un restaurant'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(CarteChoixRestaurant), findsNothing);
+      });
+
+      testWidgets('de trop loin : « Rapprochez-vous », rien de demandé', (
+        tester,
+      ) async {
+        final base = _BaseZone();
+        await ouvrirAvecCarte(
+          tester,
+          endroits: const [(latitude: 50.6, longitude: 5.5)],
+          recherche: base,
+        );
+        carte(tester).onZoneVisible(50.4, 5.3, 50.8, 5.7, 12.4);
+        await tester.pump();
+        expect(base.zooms, isEmpty);
+        expect(
+          find.text('Rapprochez-vous pour voir les restaurants'),
+          findsOneWidget,
+        );
+      });
     });
 
     group('la maison', () {
@@ -328,15 +675,32 @@ void main() {
         expect(find.text('Le Comptoir'), findsOneWidget);
       });
 
-      testWidgets('« Chez moi » : le champ l\'écrit, sans adresse ni '
+      testWidgets('la carte, à côté de la maison, seulement côté '
+          'restaurants', (tester) async {
+        await ouvrir(
+          tester,
+          lieu: comptoir,
+          proches: [
+            [comptoir],
+          ],
+        );
+        expect(find.bySemanticsLabel('Choisir sur la carte'), findsOneWidget);
+
+        await versLaMaison(tester);
+        expect(find.bySemanticsLabel('Choisir sur la carte'), findsNothing);
+
+        await versLaMaison(tester);
+        expect(find.bySemanticsLabel('Choisir sur la carte'), findsOneWidget);
+      });
+
+      testWidgets('« Chez moi » : choisi aussitôt, sans adresse ni '
           'position', (tester) async {
         ResultatOuEtQuand? resultat;
         await ouvrir(tester, lieu: comptoir, surResultat: (r) => resultat = r);
 
         await versLaMaison(tester);
         await toucher(tester, 'Chez moi');
-        expect(ecrit(tester), 'Chez moi');
-        await toucher(tester, 'OK');
+        expect(find.text('Où et quand'), findsNothing);
 
         final lieu = resultat!.lieu!;
         expect(lieu.genre, GenreLieu.domicile);
@@ -359,8 +723,8 @@ void main() {
         expect(find.text('Pique-nique'), findsOneWidget);
       });
 
-      testWidgets('toucher une personne écrit « Chez @emma » : liée par son '
-          'profil', (tester) async {
+      testWidgets('toucher une personne : « Chez emma », liée par son '
+          'profil, choisi aussitôt', (tester) async {
         ResultatOuEtQuand? resultat;
         await ouvrir(
           tester,
@@ -372,10 +736,7 @@ void main() {
         await versLaMaison(tester);
         await tester.tap(find.bySemanticsLabel('Chez emma'));
         await tester.pumpAndSettle();
-        expect(ecrit(tester), 'Chez @emma');
-        // Les autres suggestions restent là, pour changer d'avis.
-        expect(find.bySemanticsLabel('Chez martin'), findsOneWidget);
-        await toucher(tester, 'OK');
+        expect(find.text('Où et quand'), findsNothing);
 
         final lieu = resultat!.lieu!;
         expect(lieu.genre, GenreLieu.chez);
@@ -399,9 +760,8 @@ void main() {
         expect(find.text('En voyage'), findsNothing);
       });
 
-      testWidgets('« Chez @martin » écrit à la main : lié à son profil', (
-        tester,
-      ) async {
+      testWidgets('« Chez @martin » écrit à la main, puis « OK » du '
+          'clavier : lié à son profil, la feuille se ferme', (tester) async {
         ResultatOuEtQuand? resultat;
         await ouvrir(
           tester,
@@ -412,8 +772,10 @@ void main() {
 
         await versLaMaison(tester);
         await ecrire(tester, 'Chez @martin');
-        await toucher(tester, 'OK');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
 
+        expect(find.text('Où et quand'), findsNothing);
         expect(resultat!.lieu!.hoteId, 'martin');
       });
 
@@ -432,10 +794,10 @@ void main() {
         );
         await versLaMaison(tester);
 
-        // La rangée défile de côté : les suggestions, le moment du repas et
-        // « OK » restent à l'écran sans faire défiler la feuille.
+        // La rangée défile de côté : les suggestions et le moment du repas
+        // restent à l'écran sans faire défiler la feuille.
         final ecran = tester.view.physicalSize / tester.view.devicePixelRatio;
-        for (final texte in ['Pique-nique', 'Une fête', 'Dîner', 'OK']) {
+        for (final texte in ['Pique-nique', 'Une fête', 'Dîner']) {
           expect(
             tester.getRect(find.text(texte)).bottom,
             lessThanOrEqualTo(ecran.height),
@@ -451,9 +813,10 @@ void main() {
         ResultatOuEtQuand? resultat;
         await ouvrir(tester, lieu: null, surResultat: (r) => resultat = r);
 
+        // Écrit, puis la feuille fermée à côté : il est gardé.
         await versLaMaison(tester);
         await ecrire(tester, 'chez Mamie');
-        await toucher(tester, 'OK');
+        await fermerAcote(tester);
 
         final lieu = resultat!.lieu!;
         expect(lieu.nom, 'Chez Mamie');
@@ -469,22 +832,25 @@ void main() {
 
         await versLaMaison(tester);
         await ecrire(tester, 'chez ');
-        await toucher(tester, 'OK');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
 
         expect(find.text('Donnez-lui un nom.'), findsOneWidget);
+        expect(find.text('Où et quand'), findsOneWidget);
+        expect(resultat, isNull);
+
+        // Fermée quand même : rien de valable, rien ne change.
+        await fermerAcote(tester);
         expect(resultat, isNull);
       });
 
-      testWidgets('toucher « Pique-nique » l\'écrit dans le champ', (
-        tester,
-      ) async {
+      testWidgets('toucher « Pique-nique » : choisi aussitôt', (tester) async {
         ResultatOuEtQuand? resultat;
         await ouvrir(tester, lieu: null, surResultat: (r) => resultat = r);
 
         await versLaMaison(tester);
         await toucher(tester, 'Pique-nique');
-        expect(ecrit(tester), 'Pique-nique');
-        await toucher(tester, 'OK');
+        expect(find.text('Où et quand'), findsNothing);
 
         expect(resultat!.lieu!.genre, GenreLieu.ailleurs);
         expect(resultat!.lieu!.nom, 'Pique-nique');
@@ -498,14 +864,16 @@ void main() {
 
         await versLaMaison(tester);
         await ecrire(tester, 'Au bord du lac');
-        await toucher(tester, 'OK');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
 
         expect(resultat!.lieu!.genre, GenreLieu.ailleurs);
         expect(resultat!.lieu!.nom, 'Au bord du lac');
         expect(resultat!.lieu!.latitude, isNull);
       });
 
-      testWidgets('vider le champ : on revient au restaurant', (tester) async {
+      testWidgets('vider le champ : on revient au restaurant (rien n\'a '
+          'changé)', (tester) async {
         ResultatOuEtQuand? resultat;
         await ouvrir(
           tester,
@@ -519,9 +887,9 @@ void main() {
         await versLaMaison(tester);
         await ecrire(tester, 'Pique');
         await ecrire(tester, '');
-        await toucher(tester, 'OK');
+        await fermerAcote(tester);
 
-        expect(resultat!.lieu!.nom, 'Le Comptoir');
+        expect(resultat, isNull);
       });
     });
 
@@ -705,4 +1073,60 @@ class _FausseRecherche extends RechercheLieuServiceSimule {
       ).contains(normaliserPourRecherche(texte)))
         l,
   ];
+}
+
+/// Une position qui arrive quand le test le décide.
+class _PositionLente implements PositionService {
+  _PositionLente(this.reponse);
+  final Completer<Coordonnees?> reponse;
+  @override
+  Future<Coordonnees?> positionActuelle() => reponse.future;
+}
+
+/// La base de la carte : Bibo seul, et douze lieux serrés en une bulle.
+class _BaseZone extends RechercheLieuServiceSimule {
+  final zones = <ZoneCarte>[];
+  final zooms = <int>[];
+  final bibo = const LieuRestaurant(
+    nom: 'Bibo',
+    ville: 'Liège',
+    restaurantId: 'bibo',
+    latitude: 50.6004,
+    longitude: 5.5003,
+  );
+
+  @override
+  Future<LieuxDeZone> lieuxDansZone(ZoneCarte zone, {required int zoom}) async {
+    zones.add(zone);
+    zooms.add(zoom);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    return (
+      lieux: [bibo],
+      groupes: [(latitude: 50.5996, longitude: 5.4998, nombre: 12)],
+    );
+  }
+}
+
+/// Mapbox sans vue native : la place de la carte, vide. Le test appelle
+/// lui-même ce que la carte signalerait (zone, tap).
+final class _CarteFactice extends MapboxMapsFlutterPlatform {
+  @override
+  Widget buildView({
+    required String styleUri,
+    PlatformMapCreatedCallback? onMapCreated,
+    ViewportState? viewport,
+    ViewportTransition? viewportTransition,
+    void Function(bool)? viewportTransitionCompletion,
+    void Function(MapEvent)? onMapEvent,
+    MapOptions? mapOptions,
+    bool? textureView,
+    // ignore: experimental_member_use
+    required AndroidPlatformViewHostingMode androidHostingMode,
+    Set<Factory<OneSequenceGestureRecognizer>>? gestureRecognizers,
+    bool? isOpaque = true,
+  }) => const SizedBox.expand();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('carte factice');
 }

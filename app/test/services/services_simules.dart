@@ -67,6 +67,9 @@ class SouvenirServiceSimule implements SouvenirService {
   Future<List<SouvenirFeed>> mesMomentsAvec(String profilId) async => const [];
 
   @override
+  Future<List<SouvenirFeed>> momentsOuTague(String profilId) async => const [];
+
+  @override
   Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId) async =>
       const [];
 
@@ -554,6 +557,12 @@ class RechercheLieuServiceSimule implements RechercheLieuService {
     double rayonM = 250,
     int limite = 8,
   }) async => const [];
+
+  @override
+  Future<LieuxDeZone> lieuxDansZone(
+    ZoneCarte zone, {
+    required int zoom,
+  }) async => (lieux: const <LieuRestaurant>[], groupes: const <GroupeLieux>[]);
 
   @override
   Future<List<LieuRestaurant>> mesLieuxPersonnels() async => const [];

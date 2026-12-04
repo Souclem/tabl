@@ -55,6 +55,7 @@ class TablEnTeteProfil extends StatelessWidget {
     this.photoUrl,
     this.onModifier,
     this.action,
+    this.coin,
     this.boutons,
     this.avecRetour = false,
   });
@@ -83,6 +84,10 @@ class TablEnTeteProfil extends StatelessWidget {
   /// Sous les chiffres (« Suivre », « Abonné »…).
   final Widget? action;
 
+  /// Posé en haut à droite de la page, à côté de la photo (« + Souvenir »
+  /// sur son propre profil) ; s'efface avec les chiffres en défilant.
+  final Widget? coin;
+
   /// Les boutons posés en haut à droite (« Ma carte », « ⋯ ») ;
   /// `surCouverture` : encore sur la couverture, pas sur la barre rangée.
   final Widget Function(bool surCouverture)? boutons;
@@ -105,6 +110,9 @@ class TablEnTeteProfil extends StatelessWidget {
 
   /// La hauteur des boutons posés en haut à droite.
   static const double hauteurBoutons = 38;
+
+  /// Le [coin], sous le haut de la page.
+  static const double _hautCoin = 14;
   static const double _hauteurAction = TablTokens.hauteurBouton + 16;
   static const double _margeBas = 18;
 
@@ -286,6 +294,15 @@ class TablEnTeteProfil extends StatelessWidget {
               ),
             ),
           ),
+          if (coin != null)
+            Positioned(
+              top: hautPage - replie + _hautCoin,
+              right: TablTokens.margeEcran,
+              child: Opacity(
+                opacity: (1 - t * 1.6).clamp(0.0, 1.0),
+                child: IgnorePointer(ignoring: t > 0.5, child: coin),
+              ),
+            ),
           if (boutons != null)
             Positioned(
               top: haut + (kToolbarHeight - hauteurBoutons) / 2,
