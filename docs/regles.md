@@ -206,9 +206,9 @@ interdite aussi.
   casse alors la compilation (« no longer required … since AGP 9.0 ») :
   le mettre à jour (`sign_in_with_apple` 8.2, 2026-12-10). Vérifier par
   `flutter build apk --debug` après chaque nouveau paquet.
-- **La langue du téléphone, même dans ce que Flutter et iOS écrivent
-  eux-mêmes** : `supportedLocales`, `localizationsDelegates` et
-  `localeListResolutionCallback` du `MaterialApp` (Copier, Coller, les
+- **La langue de l'app, même dans ce que Flutter et iOS écrivent
+  eux-mêmes** : `locale` (posée par `SelonLaLangue`), `supportedLocales`
+  et `localizationsDelegates` du `MaterialApp` (Copier, Coller, les
   sélecteurs, VoiceOver) ; `CFBundleLocalizations` et un
   `InfoPlist.strings` par langue pour les demandes d'autorisation d'iOS.
 - **Une autorisation refusée a toujours son chemin vers les réglages** :
@@ -281,8 +281,25 @@ interdite aussi.
   (décision du propriétaire, 2026-12-10 ; guide : `docs/traduction.md`).
   Un pluriel s'écrit `{n, plural, …}`, jamais `'s'` dans le code ; une
   valeur gardée en base n'est jamais traduite, seulement son affichage.
+  Les guillemets, les ordinaux, les milliers, un libellé mis en
+  minuscules changent aussi avec la langue : `tr.entreGuillemets`,
+  `ordinal`, `nombreLisible`, `aLaSuite` (« Abendessen » garde sa
+  capitale).
+  Un texte se traduit en sachant où il s'affiche (titre, bouton, état,
+  voix), jamais depuis sa seule ligne : « Publication d'un souvenir »,
+  un titre, était devenu « Publicando un recuerdo ».
   Vérifié par `test/architecture/textes_traduits_test.dart`.
-- **Vouvoiement** partout, sauf l'onglet Bilan du profil (« tu »).
+- **Ce qui s'enregistre pour tout le monde ne dépend pas de la langue du
+  téléphone** : Google est toujours interrogé en français (la ville d'un
+  restaurant va sur `restaurants`), et un écran qui montre une ville passe
+  par `nomVilleLisible` (sinon un téléphone néerlandais enregistrait
+  « Parijs » pour tous). Un message que l'app écrit pour d'autres (la
+  discussion d'une sortie, un signalement pour l'équipe) se garde en
+  français (`trReference`) et se redit dans la langue de chacun
+  (`messageDeSortieLisible`).
+- **Vouvoiement** partout en français, sauf l'onglet Bilan du profil
+  (« tu ») ; dans les autres langues, le ton d'Instagram (« je », « du »,
+  « tú », « tu »).
 - **Vocabulaire Instagram** : abonnés, abonnements, « Tout le monde ». Jamais
   « cercle », « amis », « connexion » dans l'interface (seuls les textes
   d'accueil, d'inscription et de connexion peuvent dire « entre amis »,

@@ -12,7 +12,8 @@ const modesBarreExplorer = [
 ];
 
 /// Ce que la barre du haut montre de chaque vue : son nom et son icône.
-final List<VueBarreExplorer> vuesBarreExplorer = [
+/// Relu à chaque fois : le nom suit la langue.
+List<VueBarreExplorer> get vuesBarreExplorer => [
   for (final mode in modesBarreExplorer)
     (
       libelle: mode.libelle,

@@ -9,6 +9,7 @@ import 'package:app/ecrans/ecran_onboarding.dart';
 import 'package:app/ecrans/ecran_principal.dart';
 import 'package:app/main.dart';
 import 'package:app/navigation/fournisseur_services.dart';
+import 'package:app/navigation/langue_de_l_app.dart';
 import 'services/services_simules.dart';
 
 class _FauxAuthService extends AuthServiceSimule {
@@ -45,7 +46,12 @@ void main() {
   for (final (telephone, langue, copier, bienvenue) in [
     (const Locale('fr', 'BE'), const Locale('fr'), 'Copier', 'Bienvenue'),
     (const Locale('en', 'US'), const Locale('en'), 'Copy', 'Welcome'),
-    (const Locale('de', 'DE'), const Locale('en'), 'Copy', 'Welcome'),
+    (const Locale('nl', 'BE'), const Locale('nl'), 'Kopiëren', 'Welkom'),
+    (const Locale('de', 'DE'), const Locale('de'), 'Kopieren', 'Willkommen'),
+    (const Locale('es', 'ES'), const Locale('es'), 'Copiar', '¡Hola!'),
+    (const Locale('it', 'IT'), const Locale('it'), 'Copia', 'Ciao!'),
+    (const Locale('pt', 'PT'), const Locale('pt'), 'Copiar', 'Olá!'),
+    (const Locale('sv', 'SE'), const Locale('en'), 'Copy', 'Welcome'),
   ]) {
     testWidgets('un téléphone en $telephone : Tabl en $langue', (tester) async {
       tester.platformDispatcher.localesTestValue = [telephone];
@@ -67,6 +73,63 @@ void main() {
       expect(find.text(bienvenue), findsOneWidget);
     });
   }
+
+  testWidgets('le réglage Langue : toute l\'app repart dans la langue choisie, '
+      'puis dans celle du téléphone', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final langue = LangueChoisie(null);
+    await tester.pumpWidget(
+      TablApp(
+        services: ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: _FauxAbonnementService(),
+        ),
+        langue: langue,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Bienvenue'), findsOneWidget);
+    final ecran = find.byType(EcranOnboarding);
+
+    TablLangue.choisir(tester.element(ecran), const Locale('de'));
+    await tester.pumpAndSettle();
+    expect(langue.value, const Locale('de'));
+    expect(find.text('Willkommen'), findsOneWidget);
+    expect(find.text('Bienvenue'), findsNothing);
+    expect(
+      MaterialLocalizations.of(tester.element(ecran)).copyButtonLabel,
+      'Kopieren',
+    );
+
+    // Le téléphone change : la langue choisie reste.
+    tester.platformDispatcher.localesTestValue = const [Locale('nl', 'BE')];
+    await tester.pumpAndSettle();
+    expect(find.text('Willkommen'), findsOneWidget);
+
+    TablLangue.choisir(tester.element(ecran), null);
+    await tester.pumpAndSettle();
+    expect(find.text('Welkom'), findsOneWidget);
+  });
+
+  testWidgets('la langue du téléphone change pendant que l\'app tourne : '
+      'elle la suit', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      TablApp(
+        services: ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: _FauxAbonnementService(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Bienvenue'), findsOneWidget);
+
+    tester.platformDispatcher.localesTestValue = const [Locale('es')];
+    await tester.pumpAndSettle();
+    expect(find.text('¡Hola!'), findsOneWidget);
+    expect(find.text('Bienvenue'), findsNothing);
+  });
 
   testWidgets('le réglage Apparence change toute l\'app, tout de suite', (
     tester,

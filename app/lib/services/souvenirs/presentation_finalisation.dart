@@ -178,7 +178,7 @@ String dateLisibleMomentPublie(
   DateTime? maintenant,
 }) {
   final ref = maintenant ?? DateTime.now();
-  final repas = (libelleMomentRepas(moment) ?? tr.dinerMajuscule).toLowerCase();
+  final repas = aLaSuite(libelleMomentRepas(moment) ?? tr.dinerMajuscule);
   return '${_jourLisible(dateVisite, ref)} · $repas';
 }
 
@@ -199,10 +199,8 @@ String dateLisibleModification(
     jourConnu: date.jour != null,
     maintenant: maintenant,
   );
-  final repas = moment == null
-      ? null
-      : libelleMomentRepas(moment)?.toLowerCase();
-  return repas == null ? jour : '$jour · $repas';
+  final repas = moment == null ? null : libelleMomentRepas(moment);
+  return repas == null ? jour : '$jour · ${aLaSuite(repas)}';
 }
 
 /// Ce que le bouton principal de la finalisation propose : publier (ou

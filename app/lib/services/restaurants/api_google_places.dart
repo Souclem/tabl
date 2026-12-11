@@ -9,6 +9,7 @@ import 'distance.dart';
 import 'lieu_restaurant.dart';
 
 import '../../l10n/textes.dart';
+import '../carte/noms_villes.dart';
 
 /// Un appel à Google Places : la méthode (« places:searchText »), le
 /// corps de la requête et les champs demandés. Remplacé dans les tests.
@@ -58,6 +59,12 @@ class ApiGooglePlaces implements ApiLieux {
       'places.location,places.types,places.primaryType,'
       'places.addressComponents';
 
+  /// Toujours la même, quelle que soit celle du téléphone : la ville d'un
+  /// restaurant s'enregistre pour tout le monde (« Anvers », jamais
+  /// « Antwerpen » selon qui l'a ajouté), et chacun la lit dans sa langue
+  /// ([nomVilleLisible]).
+  static final _langue = langueDeReference.languageCode;
+
   /// Les types de lieux où l'on mange ou boit, pour la recherche autour
   /// d'un point (types de la « table A » de Google).
   static const typesOuLOnMange = [
@@ -88,7 +95,7 @@ class ApiGooglePlaces implements ApiLieux {
     if (q.length < 2 || _cle.isEmpty) return const [];
     final reponse = await _appel('places:searchText', {
       'textQuery': q,
-      'languageCode': tr.localeName,
+      'languageCode': _langue,
       'pageSize': 10,
       if (latitude != null && longitude != null)
         'locationBias': _cercle(latitude, longitude, rayonBiaisM),
@@ -112,7 +119,7 @@ class ApiGooglePlaces implements ApiLieux {
       'includedTypes': typesOuLOnMange,
       'maxResultCount': limite.clamp(1, 20),
       'rankPreference': 'DISTANCE',
-      'languageCode': tr.localeName,
+      'languageCode': _langue,
       'locationRestriction': _cercle(
         latitude,
         longitude,
@@ -136,7 +143,7 @@ class ApiGooglePlaces implements ApiLieux {
       'includedTypes': typesOuLOnMange,
       'maxResultCount': 20,
       'rankPreference': 'POPULARITY',
-      'languageCode': tr.localeName,
+      'languageCode': _langue,
       'locationRestriction': _cercle(lat, lng, math.max(rayon, 1)),
     }, champs);
     return lieuxDepuisGoogle(reponse);

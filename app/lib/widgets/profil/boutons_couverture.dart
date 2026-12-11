@@ -164,46 +164,56 @@ class _RouteMenu<T> extends PopupRoute<T> {
         Positioned(
           top: ancre.bottom + 6,
           right: largeurEcran - ancre.right - 4,
-          width: 256,
-          child: FadeTransition(
-            opacity: a,
-            child: ScaleTransition(
-              alignment: Alignment.topRight,
-              scale: Tween(begin: 0.97, end: 1.0).animate(a),
-              child: SlideTransition(
-                position: Tween(
-                  begin: const Offset(0, 0.03),
-                  end: Offset.zero,
-                ).animate(a),
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: c.plein,
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: c.ombreFlottant,
-                  ),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (var i = 0; i < options.length; i++) ...[
-                          if (i > 0)
-                            Container(
-                              height: 1,
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 2,
+          // 256 px, ou ce qu'il faut pour lire l'option la plus longue
+          // (« Personnaliser ma couverture » s'y coupait).
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: 256,
+              maxWidth: largeurEcran - 2 * TablTokens.margeEcran,
+            ),
+            child: IntrinsicWidth(
+              child: FadeTransition(
+                opacity: a,
+                child: ScaleTransition(
+                  alignment: Alignment.topRight,
+                  scale: Tween(begin: 0.97, end: 1.0).animate(a),
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, 0.03),
+                      end: Offset.zero,
+                    ).animate(a),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: c.plein,
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: c.ombreFlottant,
+                      ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < options.length; i++) ...[
+                              if (i > 0)
+                                Container(
+                                  height: 1,
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 2,
+                                  ),
+                                  color: c.trait,
+                                ),
+                              _Option(
+                                option: options[i],
+                                onPresse: () => Navigator.of(
+                                  context,
+                                ).pop(options[i].valeur),
                               ),
-                              color: c.trait,
-                            ),
-                          _Option(
-                            option: options[i],
-                            onPresse: () =>
-                                Navigator.of(context).pop(options[i].valeur),
-                          ),
-                        ],
-                      ],
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

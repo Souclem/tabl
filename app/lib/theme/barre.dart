@@ -148,6 +148,9 @@ class TablStyleBarre {
 
   static const ecartNom = 7.0;
 
+  /// Jusqu'où le nom se resserre pour tenir dans la pilule.
+  static const reductionMaxNom = 0.8;
+
   /// Le nom de l'onglet choisi.
   static const nom = TextStyle(
     fontFamily: TablTokens.police,

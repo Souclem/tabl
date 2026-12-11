@@ -1,6 +1,7 @@
 import '../carte/lieu_carte.dart';
 
 import '../../l10n/textes.dart';
+import '../carte/noms_villes.dart';
 
 /// Le nom d'une liste : 60 caractères au plus (la base en accepte 80).
 const longueurMaxNomListe = 60;
@@ -60,10 +61,10 @@ class ListeRestaurants {
     final n = restaurants.length;
     final villes = <String>[];
     for (final r in restaurants) {
-      final v = r.ville.trim();
+      final v = nomVilleLisible(r.ville.trim());
       if (v.isNotEmpty && !villes.contains(v)) villes.add(v);
     }
-    final compte = '$n ${n > 1 ? 'restaurants' : 'restaurant'}';
+    final compte = tr.nbRestaurants(n);
     return villes.isEmpty ? compte : '$compte · ${villes.take(3).join(', ')}';
   }
 

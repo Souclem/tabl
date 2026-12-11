@@ -304,7 +304,7 @@ class _VisiteEnCoursState extends State<_VisiteEnCours>
           ? null
           : (visite.derniere ? tr.compris : tr.suivant),
       onSuivant: toucher ? null : () => _apres(_p.suivant()),
-      indice: etape.indice,
+      indice: etape.indice?.call(),
     );
     return AnimatedOpacity(
       opacity: _voile ? 1 : 0,

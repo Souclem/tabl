@@ -72,10 +72,6 @@ String dateDeSortie(DateTime date) => tr.dateCourteJourSemaine(
   moisCourt(date.month),
 );
 
-/// Dans un message de la Table : « lundi 12 », « Monday 12 ».
-String jourDeSortie(DateTime date) =>
-    tr.dateJourSemaine(nomsDesJours[date.weekday - 1], date.day);
-
 /// La date d'un repas dans « Notre histoire » : « 12 mars 2026 ».
 String dateDeRepasDeTable(DateTime date) =>
     tr.dateJourMoisAnnee(date.day, moisCourt(date.month), date.year);
@@ -84,3 +80,64 @@ String dateDeRepasDeTable(DateTime date) =>
 /// « 20h05 » en français.
 String heureDeSortie(String heure) =>
     tr.localeName == 'fr' ? heure.replaceFirst(':', 'h') : heure;
+
+// Ce que l'app écrit elle-même dans la discussion d'une sortie. Toute la
+// Table le lit, chacun dans sa langue : gardé en français en base, puis
+// redit par [messageDeSortieLisible].
+
+/// « Date confirmée : lundi 12. »
+String messageDateConfirmee(DateTime date) => trReference.dateConfirmeeValeur(
+  trReference.dateJourSemaine(
+    nomsDesJoursEn(trReference)[date.weekday - 1],
+    date.day,
+  ),
+);
+
+/// « Heure fixée : 20h05. » ([heure] : « 20:05 »).
+String messageHeureFixee(String heure) =>
+    trReference.heureFixeeValeur(heure.replaceFirst(':', 'h'));
+
+/// « Emma a lancé une nouvelle recherche de dates. »
+String messageNouvellesDates(String pseudo) =>
+    trReference.pseudoALanceUneNouvelle(pseudo);
+
+/// « La sortie a été annulée. »
+String get messageSortieAnnulee => trReference.laSortieAEteAnnulee;
+
+/// Un message de la discussion, prêt à lire : celui que l'app a écrit,
+/// dans la langue du téléphone ; celui d'une personne, tel quel.
+String messageDeSortieLisible(String contenu) {
+  if (contenu == messageSortieAnnulee) return tr.laSortieAEteAnnulee;
+
+  final date = _valeurDans(contenu, trReference.dateConfirmeeValeur);
+  if (date != null) {
+    final [jour, ...reste] = date.split(' ');
+    final rang = nomsDesJoursEn(trReference).indexOf(jour);
+    final numero = int.tryParse(reste.join());
+    if (rang < 0 || numero == null) return contenu;
+    return tr.dateConfirmeeValeur(
+      tr.dateJourSemaine(nomsDesJours[rang], numero),
+    );
+  }
+
+  final heure = _valeurDans(contenu, trReference.heureFixeeValeur);
+  if (heure != null) {
+    return tr.heureFixeeValeur(heureDeSortie(heure.replaceFirst('h', ':')));
+  }
+
+  final pseudo = _valeurDans(contenu, trReference.pseudoALanceUneNouvelle);
+  if (pseudo != null) return tr.pseudoALanceUneNouvelle(pseudo);
+  return contenu;
+}
+
+/// Ce que [phrase] a reçu pour donner [contenu] ; `null` : ce n'est pas
+/// elle.
+String? _valeurDans(String contenu, String Function(Object) phrase) {
+  const ici = '\u0000';
+  final [avant, apres] = phrase(ici).split(ici);
+  return contenu.length > avant.length + apres.length &&
+          contenu.startsWith(avant) &&
+          contenu.endsWith(apres)
+      ? contenu.substring(avant.length, contenu.length - apres.length)
+      : null;
+}

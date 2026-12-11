@@ -636,7 +636,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
               key: ValueKey(r.cle),
               nom: r.nom,
               detail: [
-                if (r.ville.trim().isNotEmpty) r.ville,
+                if (r.ville.trim().isNotEmpty) nomVilleLisible(r.ville),
                 '${r.visites} ${uniteVisites(r.visites)}',
               ].join(' · '),
               derniereVisite: tr.derniereVisiteLeValeur(
@@ -741,10 +741,9 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
           children: [
             for (final g in guides)
               TablLigneGuide(
-                ville: g.ville,
+                ville: nomVilleLisible(g.ville),
                 detail: [
-                  '${g.restaurants.length} '
-                      '${g.restaurants.length > 1 ? 'adresses' : 'adresse'}',
+                  tr.nbAdresses(g.restaurants.length),
                   g.restaurants.take(3).map((r) => r.nom).join(', '),
                 ].join(' · '),
                 onPresse: () => _ouvrirGuide(g.ville, g.restaurants),
@@ -765,7 +764,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   }) => ouvrirFeuilleRestaurant(
     context,
     nom: nom,
-    sousTitre: ville,
+    sousTitre: nomVilleLisible(ville),
     restaurantId: restaurantId,
     latitude: latitude,
     longitude: longitude,
@@ -818,7 +817,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranListe.guide(
-          ville: ville,
+          ville: nomVilleLisible(ville),
           restaurants: [
             for (final r in restaurants)
               if (r.restaurantId != null)
@@ -842,7 +841,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   ) => ouvrirFeuilleRestaurant(
     contexte,
     nom: r.nom,
-    sousTitre: r.ville,
+    sousTitre: nomVilleLisible(r.ville),
     restaurantId: r.restaurantId,
     latitude: r.latitude,
     longitude: r.longitude,

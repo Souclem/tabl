@@ -3,6 +3,8 @@ import 'presentation_souvenir.dart';
 import 'souvenir_feed.dart';
 
 import '../../l10n/textes.dart';
+import '../carte/noms_villes.dart';
+import 'date_souvenir.dart';
 
 /// "Toi" pour le compte courant, son pseudo sinon.
 String nomPersonne(PersonnePresente personne) =>
@@ -11,12 +13,12 @@ String nomPersonne(PersonnePresente personne) =>
 /// Sous le nom du restaurant d'un moment agrandi : "Liège · 16 octobre
 /// 2026 · Dîner".
 String detailsMoment(SouvenirFeed s) => [
-  if (s.ville.isNotEmpty) s.ville,
-  [
-    if (s.jourConnu) s.dateVisite.day,
-    nomDuMois(s.dateVisite.month),
-    s.dateVisite.year,
-  ].join(' '),
+  if (s.ville.isNotEmpty) nomVilleLisible(s.ville),
+  DateSouvenir(
+    annee: s.dateVisite.year,
+    mois: s.dateVisite.month,
+    jour: s.jourConnu ? s.dateVisite.day : null,
+  ).libelle,
   ?libelleMomentRepas(s.moment),
 ].join(' · ');
 
@@ -72,13 +74,10 @@ AlbumProfil albumProfil(List<SouvenirFeed> souvenirs) {
 String periode(List<DateTime> dates) {
   final debut = dates.reduce((a, b) => a.isBefore(b) ? a : b);
   final fin = dates.reduce((a, b) => a.isAfter(b) ? a : b);
-  final moisDebut = majuscule(nomDuMois(debut.month));
-  if (debut.year == fin.year && debut.month == fin.month) {
-    return '$moisDebut ${fin.year}';
-  }
-  final moisFin = nomDuMois(fin.month);
-  if (debut.year == fin.year) return '$moisDebut – $moisFin ${fin.year}';
-  return '$moisDebut ${debut.year} – $moisFin ${fin.year}';
+  String mois(DateTime d) => tr.dateMoisAnnee(nomDuMois(d.month), d.year);
+  if (debut.year != fin.year) return '${majuscule(mois(debut))} – ${mois(fin)}';
+  if (debut.month == fin.month) return majuscule(mois(fin));
+  return '${majuscule(nomDuMois(debut.month))} – ${mois(fin)}';
 }
 
 /// Plusieurs photos à faire défiler derrière celle de la grille.

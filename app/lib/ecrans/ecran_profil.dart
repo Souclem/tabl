@@ -5,6 +5,7 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import '../navigation/fournisseur_services.dart';
+import '../navigation/langue_de_l_app.dart';
 import 'actions_publications.dart';
 import 'contenu_profil.dart';
 import 'ecran_accueil.dart';
@@ -496,6 +497,22 @@ class _EcranProfilState extends State<EcranProfil>
                     },
                   ),
                   TablLigneFeuille(
+                    icone: Icons.translate_rounded,
+                    libelle: tr.langue,
+                    detail: switch (TablLangue.of(context)) {
+                      null => tr.automatique,
+                      final langue => nomDeLangue(langue),
+                    },
+                    fin: Icon(
+                      Icons.chevron_right_rounded,
+                      color: c.texteDetail,
+                    ),
+                    onPresse: () {
+                      Navigator.of(contexteFeuille).pop();
+                      _choisirLangue();
+                    },
+                  ),
+                  TablLigneFeuille(
                     icone: Icons.block_rounded,
                     libelle: tr.comptesBloques,
                     fin: Icon(
@@ -600,6 +617,33 @@ class _EcranProfilState extends State<EcranProfil>
       ],
     );
     if (choix != null && mounted) TablApparence.choisir(context, choix);
+  }
+
+  /// Comme le téléphone, ou une des langues de Tabl : l'app repart alors
+  /// de son premier écran, dans cette langue ([SelonLaLangue]).
+  Future<void> _choisirLangue() async {
+    final actuelle = TablLangue.of(context);
+    final choix = await TablFeuilleMenu.ouvrir<({Locale? langue})>(
+      context,
+      titre: tr.langue,
+      options: [
+        OptionFeuilleMenu(
+          valeur: (langue: null),
+          icone: Icons.smartphone_rounded,
+          libelle: tr.automatique,
+          detail: tr.commeVotreTelephone,
+          choisie: actuelle == null,
+        ),
+        for (final langue in languesDeTabl)
+          OptionFeuilleMenu(
+            valeur: (langue: langue),
+            emoji: langue.languageCode.toUpperCase(),
+            libelle: nomDeLangue(langue),
+            choisie: langue == actuelle,
+          ),
+      ],
+    );
+    if (choix != null && mounted) TablLangue.choisir(context, choix.langue);
   }
 
   Future<void> _modifierProfil() async {

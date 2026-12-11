@@ -172,7 +172,8 @@ BilanImport bilanImport(
     return const BilanImport(souvenirs: 0, restaurants: 0);
   }
   final dates = ajoutes.map((a) => a.date.date).toList()..sort();
-  String mois(DateTime d) => '${majuscule(nomDuMois(d.month))} ${d.year}';
+  String mois(DateTime d) =>
+      majuscule(tr.dateMoisAnnee(nomDuMois(d.month), d.year));
   final debut = mois(dates.first);
   final fin = mois(dates.last);
   final pays = <String>{

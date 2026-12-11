@@ -87,6 +87,17 @@ const _nomsFrancais = {
   'new york city': 'New York',
   'ciudad de mexico': 'Mexico',
   'mexico city': 'Mexico',
+  'barcelona': 'Barcelone',
+  'rijsel': 'Lille',
+  'luxemburg': 'Luxembourg',
+  'hamburg': 'Hambourg',
+  'frankfurt am main': 'Francfort',
+  'francfort-sur-le-main': 'Francfort',
+  'edinburgh': 'Édimbourg',
+  'bologna': 'Bologne',
+  'verona': 'Vérone',
+  'palermo': 'Palerme',
+  'trier': 'Trèves',
   // Les noms anglais (un annuaire interrogé en anglais).
   'antwerp': 'Anvers',
   'genoa': 'Gênes',
@@ -102,8 +113,12 @@ const _nomsFrancais = {
   'warsaw': 'Varsovie',
 };
 
-/// Le nom d'une ville, rendu par [nomFrancaisVille], dans la langue de
-/// l'app : « Bruxelles », « Brussels ».
+/// Le nom français d'une ville (celui qu'on enregistre, et que rend
+/// [nomFrancaisVille]), dans la langue de l'app : « Bruxelles »,
+/// « Brussels », « Brussel ». Tout écran qui montre une ville passe par
+/// ici. Une ville que l'annuaire écrit autrement reste telle quelle :
+/// « Bergen » peut être Mons, ou la Norvège. « Saint-Nicolas » aussi
+/// (Sint-Niklaas, ou près de Liège).
 String nomVilleLisible(String nomFrancais) => switch (nomFrancais) {
   'Anvers' => tr.villeAnvers,
   'Bruxelles' => tr.villeBruxelles,
@@ -115,7 +130,6 @@ String nomVilleLisible(String nomFrancais) => switch (nomFrancais) {
   'Ypres' => tr.villeYpres,
   'Tongres' => tr.villeTongres,
   'Ostende' => tr.villeOstende,
-  'Saint-Nicolas' => tr.villeSaintNicolas,
   'Alost' => tr.villeAlost,
   'Lierre' => tr.villeLierre,
   'Menin' => tr.villeMenin,
@@ -173,5 +187,28 @@ String nomVilleLisible(String nomFrancais) => switch (nomFrancais) {
   'Moscou' => tr.villeMoscou,
   'New York' => tr.villeNewYork,
   'Mexico' => tr.villeMexico,
+  'Paris' => tr.villeParis,
+  'Barcelone' => tr.villeBarcelone,
+  'Berlin' => tr.villeBerlin,
+  'Lille' => tr.villeLille,
+  'Strasbourg' => tr.villeStrasbourg,
+  'Marseille' => tr.villeMarseille,
+  'Nice' => tr.villeNice,
+  'Bordeaux' => tr.villeBordeaux,
+  'Luxembourg' => tr.villeLuxembourg,
+  'Hambourg' => tr.villeHambourg,
+  'Francfort' => tr.villeFrancfort,
+  'Dublin' => tr.villeDublin,
+  'Édimbourg' => tr.villeEdimbourg,
+  'Istanbul' => tr.villeIstanbul,
+  'Tokyo' => tr.villeTokyo,
+  'Stockholm' => tr.villeStockholm,
+  'Marrakech' => tr.villeMarrakech,
+  'Dunkerque' => tr.villeDunkerque,
+  'Amsterdam' => tr.villeAmsterdam,
+  'Bologne' => tr.villeBologne,
+  'Vérone' => tr.villeVerone,
+  'Palerme' => tr.villePalerme,
+  'Trèves' => tr.villeTreves,
   _ => nomFrancais,
 };

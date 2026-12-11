@@ -147,9 +147,7 @@ String? texteLegende(String? legende) {
 String? legendeAffichee(String? legende) {
   final texte = texteLegende(legende);
   if (texte == null) return null;
-  // Espaces insécables : les guillemets ne se retrouvent jamais seuls en
-  // bout de ligne.
-  return '«\u00A0$texte\u00A0»';
+  return tr.entreGuillemets(texte);
 }
 
 /// "Aucun moment", "1 moment", "12 moments" — en-tête d'un profil.
@@ -181,10 +179,10 @@ String libelleReactionsSouvenir(SouvenirFeed s) {
 String? compteReactions(SouvenirFeed s) =>
     compteLisible(s.jaiReagi && s.nombreReactions < 1 ? 1 : s.nombreReactions);
 
-/// « 48 210 » : les milliers séparés d'une espace insécable.
+/// « 48 210 » : les milliers séparés comme dans la langue.
 String nombreLisible(int nombre) => '$nombre'.replaceAllMapped(
   RegExp(r'(\d)(?=(\d{3})+$)'),
-  (m) => '${m[1]}${tr.localeName == 'fr' ? '\u00A0' : ','}',
+  (m) => '${m[1]}$separateurDesMilliers',
 );
 
 /// Un nombre à côté d'un geste d'une publication (j'aime, commentaires) :

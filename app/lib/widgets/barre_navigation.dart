@@ -617,9 +617,14 @@ class _OngletState extends State<_Onglet> {
     )..layout();
     final largeurNom = mesure.width.ceilToDouble();
     mesure.dispose();
-    final tient =
-        TablStyleBarre.icone + TablStyleBarre.ecartNom + largeurNom + 8 <=
-        widget.place;
+    // Un nom un peu long (« Entdecken ») se resserre pour tenir ; au-delà,
+    // l'icône seule.
+    final libre =
+        widget.place - TablStyleBarre.icone - TablStyleBarre.ecartNom - 8;
+    final reduction = largeurNom <= libre
+        ? 1.0
+        : ((libre - 6) / largeurNom).clamp(0.0, 1.0);
+    final tient = reduction >= TablStyleBarre.reductionMaxNom;
     // Tassée, le nom s'efface avant d'être à l'étroit.
     final montre = tient
         ? widget.actif * (1 - widget.tassement * 1.6).clamp(0.0, 1.0)
@@ -677,15 +682,19 @@ class _OngletState extends State<_Onglet> {
                       alignment: Alignment.centerLeft,
                       widthFactor: montre,
                       child: SizedBox(
-                        width: largeurNom,
-                        child: Text(
-                          nom,
-                          maxLines: 1,
-                          softWrap: false,
-                          textScaler: echelle,
-                          style: TablStyleBarre.nom.copyWith(
-                            color: couleur.withValues(
-                              alpha: couleur.a * montre,
+                        width: largeurNom * reduction,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            nom,
+                            maxLines: 1,
+                            softWrap: false,
+                            textScaler: echelle,
+                            style: TablStyleBarre.nom.copyWith(
+                              color: couleur.withValues(
+                                alpha: couleur.a * montre,
+                              ),
                             ),
                           ),
                         ),

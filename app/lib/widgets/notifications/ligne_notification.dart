@@ -52,6 +52,14 @@ class TablLigneNotification extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     final style = c.corps.copyWith(height: 1.35, color: c.texteDoux);
+    // « Accepter » et « Refuser » passent sous la phrase : à sa droite, ils
+    // la serraient sur quatre lignes de quelques lettres.
+    final deuxReponses = onAccepter != null && onRefuser != null;
+    final accepter = TablPetitBouton(
+      libelle: libelleAccepter ?? tr.accepter,
+      plein: true,
+      onPresse: onAccepter,
+    );
     return InkWell(
       onTap: onPresse,
       child: Padding(
@@ -89,29 +97,49 @@ class TablLigneNotification extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    for (final m in phrase)
-                      TextSpan(
-                        text: m.texte,
-                        style: m.gras
-                            ? style.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: c.texte,
-                              )
-                            : null,
-                      ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text.rich(
                     TextSpan(
-                      // La date ne se coupe jamais en deux lignes.
-                      text: '  ${quand.replaceAll(' ', '\u00A0')}',
-                      style: c.petit.copyWith(color: c.texteDetail),
+                      children: [
+                        for (final m in phrase)
+                          TextSpan(
+                            text: m.texte,
+                            style: m.gras
+                                ? style.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: c.texte,
+                                  )
+                                : null,
+                          ),
+                        TextSpan(
+                          // La date ne se coupe jamais en deux lignes.
+                          text: '  ${quand.replaceAll(' ', '\u00A0')}',
+                          style: c.petit.copyWith(color: c.texteDetail),
+                        ),
+                      ],
+                    ),
+                    style: style,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (deuxReponses) ...[
+                    const SizedBox(height: TablTokens.espaceS),
+                    Wrap(
+                      spacing: TablTokens.espaceS,
+                      runSpacing: TablTokens.espaceS,
+                      children: [
+                        accepter,
+                        TablPetitBouton(
+                          libelle: tr.refuser,
+                          onPresse: onRefuser,
+                        ),
+                      ],
                     ),
                   ],
-                ),
-                style: style,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
+                ],
               ),
             ),
             if (nouvelle) ...[
@@ -125,17 +153,9 @@ class TablLigneNotification extends StatelessWidget {
                 ),
               ),
             ],
-            if (onAccepter != null) ...[
+            if (onAccepter != null && !deuxReponses) ...[
               const SizedBox(width: 12),
-              TablPetitBouton(
-                libelle: libelleAccepter ?? tr.accepter,
-                plein: true,
-                onPresse: onAccepter,
-              ),
-              if (onRefuser != null) ...[
-                const SizedBox(width: TablTokens.espaceS),
-                TablPetitBouton(libelle: tr.refuser, onPresse: onRefuser),
-              ],
+              accepter,
             ] else if (vignetteUrl != null) ...[
               const SizedBox(width: 12),
               ClipRRect(

@@ -577,19 +577,17 @@ class TablBulleGuide extends StatelessWidget {
               if (tete) ...[
                 Row(
                   children: [
-                    if (etiquette case final etiquette?)
-                      Flexible(
-                        child: Text(
-                          etiquette.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: c.rubrique.copyWith(
-                            color: c.accentTexte,
-                            fontWeight: FontWeight.w700,
-                          ),
+                    Expanded(
+                      child: Text(
+                        etiquette?.toUpperCase() ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: c.rubrique.copyWith(
+                          color: c.accentTexte,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    const Spacer(),
+                    ),
                     if (points > 1) _Points(nombre: points, actif: point),
                   ],
                 ),

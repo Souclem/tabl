@@ -919,6 +919,12 @@
   "ensuite": "Ensuite",
   "ensuiteLExplorer": "Ensuite, l’Explorer",
   "entreeSansMarche": "Entrée sans marche",
+  "entreGuillemets": "« {texte} »",
+  "@entreGuillemets": {
+    "placeholders": {
+      "texte": {}
+    }
+  },
   "entreTonAdresseEMail": "Entre ton adresse e-mail.",
   "entreTonMotDePasse": "Entre ton mot de passe.",
   "entreUnMotDePasse": "Entre un mot de passe.",
@@ -1156,6 +1162,12 @@
   "jourLundi": "lundi",
   "jourMardi": "mardi",
   "jourMercredi": "mercredi",
+  "jourPasse": "{jour}, date passée",
+  "@jourPasse": {
+    "placeholders": {
+      "jour": {}
+    }
+  },
   "jourSamedi": "samedi",
   "jourVendredi": "vendredi",
   "laCameraNEstPas": "La caméra n'est pas disponible",
@@ -1164,6 +1176,7 @@
   "laCuisine": "La cuisine",
   "laDateConfirmeeSeraRetiree": "La date confirmée sera retirée et un nouveau sondage de dates commencera.",
   "lancezLaConversation": "Lancez la conversation.",
+  "langue": "Langue",
   "laOuLePlusDe": "Là où le plus de proches retournent",
   "laOuLePlusDeProches": "Là où le plus de proches sont allés",
   "laOuLOnRevient": "Là où l'on revient",
@@ -1479,6 +1492,14 @@
       }
     }
   },
+  "nbRestaurants": "{n, plural, one{{n} restaurant} other{{n} restaurants}}",
+  "@nbRestaurants": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "nbSouvenirs": "{n, plural, one{{n} souvenir} other{{n} souvenirs}}",
   "@nbSouvenirs": {
     "placeholders": {
@@ -1596,6 +1617,7 @@
       "nombreMembresActifs": {}
     }
   },
+  "nomDeLaLangue": "Français",
   "nomDuLieu": "Nom du lieu",
   "nomDUnRestaurant": "Nom d’un restaurant",
   "nomDuRestaurant": "Nom du restaurant",
@@ -2596,6 +2618,12 @@
     }
   },
   "suivezQuelquUnPourLui": "Suivez quelqu'un pour lui proposer une adresse.",
+  "suiviDe": " : « {texte} »",
+  "@suiviDe": {
+    "placeholders": {
+      "texte": {}
+    }
+  },
   "suiviParFirst": "Suivi par {first}",
   "@suiviParFirst": {
     "placeholders": {
@@ -2863,13 +2891,18 @@
   "ville": "Ville",
   "villeAixLaChapelle": "Aix-la-Chapelle",
   "villeAlost": "Alost",
+  "villeAmsterdam": "Amsterdam",
   "villeAnvers": "Anvers",
   "villeArlon": "Arlon",
   "villeAthenes": "Athènes",
   "villeAudenarde": "Audenarde",
   "villeAuderghem": "Auderghem",
   "villeBale": "Bâle",
+  "villeBarcelone": "Barcelone",
   "villeBerchemSainteAgathe": "Berchem-Sainte-Agathe",
+  "villeBerlin": "Berlin",
+  "villeBologne": "Bologne",
+  "villeBordeaux": "Bordeaux",
   "villeBruges": "Bruges",
   "villeBruxelles": "Bruxelles",
   "villeCologne": "Cologne",
@@ -2877,22 +2910,32 @@
   "villeCourtrai": "Courtrai",
   "villeCracovie": "Cracovie",
   "villeDixmude": "Dixmude",
+  "villeDublin": "Dublin",
+  "villeDunkerque": "Dunkerque",
+  "villeEdimbourg": "Édimbourg",
   "villeFlorence": "Florence",
   "villeForest": "Forest",
+  "villeFrancfort": "Francfort",
   "villeFurnes": "Furnes",
   "villeGand": "Gand",
   "villeGenes": "Gênes",
   "villeGeneve": "Genève",
   "villeGrammont": "Grammont",
   "villeHal": "Hal",
+  "villeHambourg": "Hambourg",
+  "villeIstanbul": "Istanbul",
   "villeIxelles": "Ixelles",
   "villeLaHaye": "La Haye",
   "villeLiege": "Liège",
   "villeLierre": "Lierre",
+  "villeLille": "Lille",
   "villeLisbonne": "Lisbonne",
   "villeLondres": "Londres",
   "villeLouvain": "Louvain",
+  "villeLuxembourg": "Luxembourg",
   "villeMalines": "Malines",
+  "villeMarrakech": "Marrakech",
+  "villeMarseille": "Marseille",
   "villeMenin": "Menin",
   "villeMexico": "Mexico",
   "villeMilan": "Milan",
@@ -2903,8 +2946,11 @@
   "villeNamur": "Namur",
   "villeNaples": "Naples",
   "villeNewYork": "New York",
+  "villeNice": "Nice",
   "villeNivelles": "Nivelles",
   "villeOstende": "Ostende",
+  "villePalerme": "Palerme",
+  "villeParis": "Paris",
   "villePrague": "Prague",
   "villeProposeParProposePar": "{ville} · Proposé par {proposePar}",
   "@villeProposeParProposePar": {
@@ -2927,18 +2973,22 @@
   "villeRome": "Rome",
   "villeSaintGilles": "Saint-Gilles",
   "villeSaintJosseTenNoode": "Saint-Josse-ten-Noode",
-  "villeSaintNicolas": "Saint-Nicolas",
   "villeSaintTrond": "Saint-Trond",
   "villeSchaerbeek": "Schaerbeek",
   "villeSeville": "Séville",
+  "villeStockholm": "Stockholm",
+  "villeStrasbourg": "Strasbourg",
   "villeTermonde": "Termonde",
   "villeTirlemont": "Tirlemont",
+  "villeTokyo": "Tokyo",
   "villeTongres": "Tongres",
   "villeTournai": "Tournai",
+  "villeTreves": "Trèves",
   "villeTurin": "Turin",
   "villeUccle": "Uccle",
   "villeVarsovie": "Varsovie",
   "villeVenise": "Venise",
+  "villeVerone": "Vérone",
   "villeVienne": "Vienne",
   "villeVilvorde": "Vilvorde",
   "villeWatermaelBoitsfort": "Watermael-Boitsfort",

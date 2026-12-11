@@ -2066,6 +2066,11 @@ class TraductionsFr extends Traductions {
   String get entreeSansMarche => 'Entrée sans marche';
 
   @override
+  String entreGuillemets(Object texte) {
+    return '« $texte »';
+  }
+
+  @override
   String get entreTonAdresseEMail => 'Entre ton adresse e-mail.';
 
   @override
@@ -2526,6 +2531,11 @@ class TraductionsFr extends Traductions {
   String get jourMercredi => 'mercredi';
 
   @override
+  String jourPasse(Object jour) {
+    return '$jour, date passée';
+  }
+
+  @override
   String get jourSamedi => 'samedi';
 
   @override
@@ -2550,6 +2560,9 @@ class TraductionsFr extends Traductions {
 
   @override
   String get lancezLaConversation => 'Lancez la conversation.';
+
+  @override
+  String get langue => 'Langue';
 
   @override
   String get laOuLePlusDe => 'Là où le plus de proches retournent';
@@ -3200,6 +3213,17 @@ class TraductionsFr extends Traductions {
   }
 
   @override
+  String nbRestaurants(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n restaurants',
+      one: '$n restaurant',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String nbSouvenirs(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -3338,6 +3362,9 @@ class TraductionsFr extends Traductions {
   String nombreMembresActifsPersonnes(Object nombreMembresActifs) {
     return '$nombreMembresActifs personnes';
   }
+
+  @override
+  String get nomDeLaLangue => 'Français';
 
   @override
   String get nomDuLieu => 'Nom du lieu';
@@ -5346,6 +5373,11 @@ class TraductionsFr extends Traductions {
       'Suivez quelqu\'un pour lui proposer une adresse.';
 
   @override
+  String suiviDe(Object texte) {
+    return ' : « $texte »';
+  }
+
+  @override
   String suiviParFirst(Object first) {
     return 'Suivi par $first';
   }
@@ -5851,6 +5883,9 @@ class TraductionsFr extends Traductions {
   String get villeAlost => 'Alost';
 
   @override
+  String get villeAmsterdam => 'Amsterdam';
+
+  @override
   String get villeAnvers => 'Anvers';
 
   @override
@@ -5869,7 +5904,19 @@ class TraductionsFr extends Traductions {
   String get villeBale => 'Bâle';
 
   @override
+  String get villeBarcelone => 'Barcelone';
+
+  @override
   String get villeBerchemSainteAgathe => 'Berchem-Sainte-Agathe';
+
+  @override
+  String get villeBerlin => 'Berlin';
+
+  @override
+  String get villeBologne => 'Bologne';
+
+  @override
+  String get villeBordeaux => 'Bordeaux';
 
   @override
   String get villeBruges => 'Bruges';
@@ -5893,10 +5940,22 @@ class TraductionsFr extends Traductions {
   String get villeDixmude => 'Dixmude';
 
   @override
+  String get villeDublin => 'Dublin';
+
+  @override
+  String get villeDunkerque => 'Dunkerque';
+
+  @override
+  String get villeEdimbourg => 'Édimbourg';
+
+  @override
   String get villeFlorence => 'Florence';
 
   @override
   String get villeForest => 'Forest';
+
+  @override
+  String get villeFrancfort => 'Francfort';
 
   @override
   String get villeFurnes => 'Furnes';
@@ -5917,6 +5976,12 @@ class TraductionsFr extends Traductions {
   String get villeHal => 'Hal';
 
   @override
+  String get villeHambourg => 'Hambourg';
+
+  @override
+  String get villeIstanbul => 'Istanbul';
+
+  @override
   String get villeIxelles => 'Ixelles';
 
   @override
@@ -5929,6 +5994,9 @@ class TraductionsFr extends Traductions {
   String get villeLierre => 'Lierre';
 
   @override
+  String get villeLille => 'Lille';
+
+  @override
   String get villeLisbonne => 'Lisbonne';
 
   @override
@@ -5938,7 +6006,16 @@ class TraductionsFr extends Traductions {
   String get villeLouvain => 'Louvain';
 
   @override
+  String get villeLuxembourg => 'Luxembourg';
+
+  @override
   String get villeMalines => 'Malines';
+
+  @override
+  String get villeMarrakech => 'Marrakech';
+
+  @override
+  String get villeMarseille => 'Marseille';
 
   @override
   String get villeMenin => 'Menin';
@@ -5971,10 +6048,19 @@ class TraductionsFr extends Traductions {
   String get villeNewYork => 'New York';
 
   @override
+  String get villeNice => 'Nice';
+
+  @override
   String get villeNivelles => 'Nivelles';
 
   @override
   String get villeOstende => 'Ostende';
+
+  @override
+  String get villePalerme => 'Palerme';
+
+  @override
+  String get villeParis => 'Paris';
 
   @override
   String get villePrague => 'Prague';
@@ -6005,9 +6091,6 @@ class TraductionsFr extends Traductions {
   String get villeSaintJosseTenNoode => 'Saint-Josse-ten-Noode';
 
   @override
-  String get villeSaintNicolas => 'Saint-Nicolas';
-
-  @override
   String get villeSaintTrond => 'Saint-Trond';
 
   @override
@@ -6017,16 +6100,28 @@ class TraductionsFr extends Traductions {
   String get villeSeville => 'Séville';
 
   @override
+  String get villeStockholm => 'Stockholm';
+
+  @override
+  String get villeStrasbourg => 'Strasbourg';
+
+  @override
   String get villeTermonde => 'Termonde';
 
   @override
   String get villeTirlemont => 'Tirlemont';
 
   @override
+  String get villeTokyo => 'Tokyo';
+
+  @override
   String get villeTongres => 'Tongres';
 
   @override
   String get villeTournai => 'Tournai';
+
+  @override
+  String get villeTreves => 'Trèves';
 
   @override
   String get villeTurin => 'Turin';
@@ -6039,6 +6134,9 @@ class TraductionsFr extends Traductions {
 
   @override
   String get villeVenise => 'Venise';
+
+  @override
+  String get villeVerone => 'Vérone';
 
   @override
   String get villeVienne => 'Vienne';

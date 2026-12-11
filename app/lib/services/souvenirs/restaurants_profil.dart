@@ -3,6 +3,7 @@ import 'couverture_profil.dart';
 import '../../l10n/textes.dart';
 
 import '../recherche_texte.dart';
+import '../carte/noms_villes.dart';
 
 /// Un restaurant de l'onglet Restaurants d'un profil : combien de fois on
 /// y est allé, et quand pour la dernière fois.
@@ -60,7 +61,8 @@ List<RestaurantDuProfil> restaurantsDuProfil(
     for (final groupe in parLieu.values)
       if (q.isEmpty ||
           normaliserPourRecherche(
-            '${groupe.first.nom} ${groupe.first.ville}',
+            '${groupe.first.nom} ${groupe.first.ville} '
+            '${nomVilleLisible(groupe.first.ville)}',
           ).contains(q))
         RestaurantDuProfil(
           restaurantId: groupe.first.restaurantId,

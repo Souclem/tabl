@@ -293,7 +293,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
                   Text(detail.restaurantNom, style: c.titreEcran),
                   Text(
                     tr.villeProposeParProposePar(
-                      detail.ville,
+                      nomVilleLisible(detail.ville),
                       detail.proposePar,
                     ),
                     style: c.detail.copyWith(color: c.texteDetail),
@@ -544,13 +544,14 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     final c = TablCouleurs.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: TablTokens.espaceXs),
-      child: Row(
+      // La date, et le bouton dessous s'il ne tient pas à sa droite.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(
-            child: Text(
-              '${dateDeSortie(candidat.date)} · ${candidat.disponibles}/${candidat.eligibles}',
-              style: c.corps,
-            ),
+          Text(
+            '${dateDeSortie(candidat.date)} · ${candidat.disponibles}/${candidat.eligibles}',
+            style: c.corps,
           ),
           if (detail.parMoi)
             TablBoutonTexte(
@@ -623,13 +624,14 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
       ),
       if (detail.parMoi) ...[
         const SizedBox(height: TablTokens.espaceS),
-        Row(
+        // L'un sous l'autre quand les deux ne tiennent pas côte à côte.
+        Wrap(
+          spacing: TablTokens.espaceM,
           children: [
             TablBoutonTexte(
               libelle: tr.replanifierSeul,
               onPresse: _replanifier,
             ),
-            const SizedBox(width: TablTokens.espaceM),
             TablBoutonTexte(
               libelle: tr.annulerLaSortieSeul,
               onPresse: _annuler,

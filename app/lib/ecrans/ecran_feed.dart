@@ -511,7 +511,7 @@ class _EcranFeedState extends State<EcranFeed>
                 experienceId: c.souvenir.id,
                 auteurPseudo: c.souvenir.auteurPseudo,
                 restaurantNom: c.souvenir.restaurantNom,
-                ville: c.souvenir.ville,
+                ville: nomVilleLisible(c.souvenir.ville),
               ),
           ],
           indexInitial: index,

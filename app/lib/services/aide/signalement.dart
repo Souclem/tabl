@@ -31,12 +31,17 @@ enum MotifSignalement {
   usurpation,
   autre;
 
-  String get libelle => switch (this) {
-    choquant => tr.contenuChoquantOuInapproprie,
-    harcelement => tr.harcelementOuProposHaineux,
-    spam => tr.spamOuArnaque,
-    usurpation => tr.fauxCompteOuUsurpation,
-    autre => tr.autreChose,
+  String get libelle => _libelleEn(tr);
+
+  /// Pour l'équipe, qui lit tous les signalements : en français.
+  String get libelleEquipe => _libelleEn(trReference);
+
+  String _libelleEn(Traductions textes) => switch (this) {
+    choquant => textes.contenuChoquantOuInapproprie,
+    harcelement => textes.harcelementOuProposHaineux,
+    spam => textes.spamOuArnaque,
+    usurpation => textes.fauxCompteOuUsurpation,
+    autre => textes.autreChose,
   };
 }
 
@@ -63,7 +68,7 @@ String texteSignalement({
       ? '${texte.substring(0, longueurExtraitSignale)}…'
       : texte;
   return [
-    'Signalement : ${motif.libelle}',
+    'Signalement : ${motif.libelleEquipe}',
     objet == ObjetSignale.compte
         ? 'Compte $pseudo ($id)'
         : '${objet.libelle} de $pseudo ($id)',

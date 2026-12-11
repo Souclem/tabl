@@ -9,6 +9,8 @@ import 'package:app/ecrans/ecran_aide.dart';
 import 'package:app/ecrans/ecran_comptes_bloques.dart';
 import 'package:app/ecrans/ecran_import_souvenirs.dart';
 import 'package:app/ecrans/ecran_profil.dart';
+import 'package:app/l10n/textes.dart';
+import 'package:app/navigation/langue_de_l_app.dart';
 import '../services/services_simules.dart';
 
 /// Ce que le Profil lit et écrit, retenu pour les vérifications ; le
@@ -214,6 +216,7 @@ Future<_FauxSouvenirService> _ouvrirProfil(
   RetourService? retourService,
   _FauxAuthService? authService,
   ValueNotifier<Apparence>? apparence,
+  LangueChoisie? langue,
   ListeService? listeService,
   List<VisiteProfil>? visites,
   VoidCallback? onMaCarte,
@@ -225,21 +228,24 @@ Future<_FauxSouvenirService> _ouvrirProfil(
   final service = _FauxSouvenirService(souvenirs)..visites = visites;
   await mockNetworkImagesFor(() async {
     await tester.pumpWidget(
-      TablApparence(
-        reglage: apparence ?? ValueNotifier(Apparence.automatique),
-        child: MaterialApp(
-          theme: TablTheme.nuit(),
-          home: EcranProfil(
-            authService: authService ?? _FauxAuthService(),
-            abonnementService: abonnementService ?? _FauxAbonnementService(),
-            souvenirService: service,
-            utilisateur: _moi,
-            tableService: _FauxTableService(),
-            retourService: retourService,
-            rechercheLieuService: const RechercheLieuServiceSimule(),
-            positionService: const PositionServiceSimule(),
-            listeService: listeService ?? _FauxListeService(),
-            onMaCarte: onMaCarte,
+      TablLangue(
+        reglage: langue ?? LangueChoisie(null),
+        child: TablApparence(
+          reglage: apparence ?? ValueNotifier(Apparence.automatique),
+          child: MaterialApp(
+            theme: TablTheme.nuit(),
+            home: EcranProfil(
+              authService: authService ?? _FauxAuthService(),
+              abonnementService: abonnementService ?? _FauxAbonnementService(),
+              souvenirService: service,
+              utilisateur: _moi,
+              tableService: _FauxTableService(),
+              retourService: retourService,
+              rechercheLieuService: const RechercheLieuServiceSimule(),
+              positionService: const PositionServiceSimule(),
+              listeService: listeService ?? _FauxListeService(),
+              onMaCarte: onMaCarte,
+            ),
           ),
         ),
       ),
@@ -703,6 +709,34 @@ void main() {
     await tester.tap(find.text('Sombre'));
     await tester.pumpAndSettle();
     expect(apparence.value, Apparence.sombre);
+  });
+
+  testWidgets('Réglages → « Langue » : chaque langue par son nom, le choix en '
+      'cours coché', (tester) async {
+    final langue = LangueChoisie(null);
+    await _ouvrirProfil(tester, [], langue: langue);
+
+    await _menu(tester, 'Réglages');
+    await tester.tap(find.text('Langue'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.text('Comme votre téléphone'), findsOneWidget);
+    for (final l in languesDeTabl) {
+      expect(find.text(nomDeLangue(l)), findsOneWidget);
+    }
+
+    await tester.tap(find.text('Nederlands'));
+    await tester.pumpAndSettle();
+    expect(langue.value, const Locale('nl'));
+
+    // La ligne dit la langue choisie ; « Automatique » revient au téléphone.
+    await _menu(tester, 'Réglages');
+    expect(find.text('Nederlands'), findsOneWidget);
+    await tester.tap(find.text('Langue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Automatique'));
+    await tester.pumpAndSettle();
+    expect(langue.value, isNull);
   });
 
   testWidgets('Réglages : passer le profil en public demande confirmation', (

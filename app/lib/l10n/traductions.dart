@@ -5,8 +5,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'traductions_de.dart';
 import 'traductions_en.dart';
+import 'traductions_es.dart';
 import 'traductions_fr.dart';
+import 'traductions_it.dart';
+import 'traductions_nl.dart';
+import 'traductions_pt.dart';
 
 // ignore_for_file: type=lint
 
@@ -94,8 +99,13 @@ abstract class Traductions {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
+    Locale('de'),
     Locale('en'),
+    Locale('es'),
     Locale('fr'),
+    Locale('it'),
+    Locale('nl'),
+    Locale('pt'),
   ];
 
   /// No description provided for @aAccepteVotreDemandeDe.
@@ -3866,6 +3876,12 @@ abstract class Traductions {
   /// **'Entrée sans marche'**
   String get entreeSansMarche;
 
+  /// No description provided for @entreGuillemets.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {texte} »'**
+  String entreGuillemets(Object texte);
+
   /// No description provided for @entreTonAdresseEMail.
   ///
   /// In fr, this message translates to:
@@ -4676,6 +4692,12 @@ abstract class Traductions {
   /// **'mercredi'**
   String get jourMercredi;
 
+  /// No description provided for @jourPasse.
+  ///
+  /// In fr, this message translates to:
+  /// **'{jour}, date passée'**
+  String jourPasse(Object jour);
+
   /// No description provided for @jourSamedi.
   ///
   /// In fr, this message translates to:
@@ -4723,6 +4745,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Lancez la conversation.'**
   String get lancezLaConversation;
+
+  /// No description provided for @langue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Langue'**
+  String get langue;
 
   /// No description provided for @laOuLePlusDe.
   ///
@@ -5756,6 +5784,12 @@ abstract class Traductions {
   /// **'{n, plural, one{{n} photo} other{{n} photos}}'**
   String nbPhotos(int n);
 
+  /// No description provided for @nbRestaurants.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, one{{n} restaurant} other{{n} restaurants}}'**
+  String nbRestaurants(int n);
+
   /// No description provided for @nbSouvenirs.
   ///
   /// In fr, this message translates to:
@@ -5908,6 +5942,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'{nombreMembresActifs} personnes'**
   String nombreMembresActifsPersonnes(Object nombreMembresActifs);
+
+  /// No description provided for @nomDeLaLangue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Français'**
+  String get nomDeLaLangue;
 
   /// No description provided for @nomDuLieu.
   ///
@@ -9402,6 +9442,12 @@ abstract class Traductions {
   /// **'Suivez quelqu\'un pour lui proposer une adresse.'**
   String get suivezQuelquUnPourLui;
 
+  /// No description provided for @suiviDe.
+  ///
+  /// In fr, this message translates to:
+  /// **' : « {texte} »'**
+  String suiviDe(Object texte);
+
   /// No description provided for @suiviParFirst.
   ///
   /// In fr, this message translates to:
@@ -10230,6 +10276,12 @@ abstract class Traductions {
   /// **'Alost'**
   String get villeAlost;
 
+  /// No description provided for @villeAmsterdam.
+  ///
+  /// In fr, this message translates to:
+  /// **'Amsterdam'**
+  String get villeAmsterdam;
+
   /// No description provided for @villeAnvers.
   ///
   /// In fr, this message translates to:
@@ -10266,11 +10318,35 @@ abstract class Traductions {
   /// **'Bâle'**
   String get villeBale;
 
+  /// No description provided for @villeBarcelone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Barcelone'**
+  String get villeBarcelone;
+
   /// No description provided for @villeBerchemSainteAgathe.
   ///
   /// In fr, this message translates to:
   /// **'Berchem-Sainte-Agathe'**
   String get villeBerchemSainteAgathe;
+
+  /// No description provided for @villeBerlin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Berlin'**
+  String get villeBerlin;
+
+  /// No description provided for @villeBologne.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bologne'**
+  String get villeBologne;
+
+  /// No description provided for @villeBordeaux.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bordeaux'**
+  String get villeBordeaux;
 
   /// No description provided for @villeBruges.
   ///
@@ -10314,6 +10390,24 @@ abstract class Traductions {
   /// **'Dixmude'**
   String get villeDixmude;
 
+  /// No description provided for @villeDublin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dublin'**
+  String get villeDublin;
+
+  /// No description provided for @villeDunkerque.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dunkerque'**
+  String get villeDunkerque;
+
+  /// No description provided for @villeEdimbourg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Édimbourg'**
+  String get villeEdimbourg;
+
   /// No description provided for @villeFlorence.
   ///
   /// In fr, this message translates to:
@@ -10325,6 +10419,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Forest'**
   String get villeForest;
+
+  /// No description provided for @villeFrancfort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Francfort'**
+  String get villeFrancfort;
 
   /// No description provided for @villeFurnes.
   ///
@@ -10362,6 +10462,18 @@ abstract class Traductions {
   /// **'Hal'**
   String get villeHal;
 
+  /// No description provided for @villeHambourg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hambourg'**
+  String get villeHambourg;
+
+  /// No description provided for @villeIstanbul.
+  ///
+  /// In fr, this message translates to:
+  /// **'Istanbul'**
+  String get villeIstanbul;
+
   /// No description provided for @villeIxelles.
   ///
   /// In fr, this message translates to:
@@ -10386,6 +10498,12 @@ abstract class Traductions {
   /// **'Lierre'**
   String get villeLierre;
 
+  /// No description provided for @villeLille.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lille'**
+  String get villeLille;
+
   /// No description provided for @villeLisbonne.
   ///
   /// In fr, this message translates to:
@@ -10404,11 +10522,29 @@ abstract class Traductions {
   /// **'Louvain'**
   String get villeLouvain;
 
+  /// No description provided for @villeLuxembourg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Luxembourg'**
+  String get villeLuxembourg;
+
   /// No description provided for @villeMalines.
   ///
   /// In fr, this message translates to:
   /// **'Malines'**
   String get villeMalines;
+
+  /// No description provided for @villeMarrakech.
+  ///
+  /// In fr, this message translates to:
+  /// **'Marrakech'**
+  String get villeMarrakech;
+
+  /// No description provided for @villeMarseille.
+  ///
+  /// In fr, this message translates to:
+  /// **'Marseille'**
+  String get villeMarseille;
 
   /// No description provided for @villeMenin.
   ///
@@ -10470,6 +10606,12 @@ abstract class Traductions {
   /// **'New York'**
   String get villeNewYork;
 
+  /// No description provided for @villeNice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nice'**
+  String get villeNice;
+
   /// No description provided for @villeNivelles.
   ///
   /// In fr, this message translates to:
@@ -10481,6 +10623,18 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Ostende'**
   String get villeOstende;
+
+  /// No description provided for @villePalerme.
+  ///
+  /// In fr, this message translates to:
+  /// **'Palerme'**
+  String get villePalerme;
+
+  /// No description provided for @villeParis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paris'**
+  String get villeParis;
 
   /// No description provided for @villePrague.
   ///
@@ -10530,12 +10684,6 @@ abstract class Traductions {
   /// **'Saint-Josse-ten-Noode'**
   String get villeSaintJosseTenNoode;
 
-  /// No description provided for @villeSaintNicolas.
-  ///
-  /// In fr, this message translates to:
-  /// **'Saint-Nicolas'**
-  String get villeSaintNicolas;
-
   /// No description provided for @villeSaintTrond.
   ///
   /// In fr, this message translates to:
@@ -10554,6 +10702,18 @@ abstract class Traductions {
   /// **'Séville'**
   String get villeSeville;
 
+  /// No description provided for @villeStockholm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stockholm'**
+  String get villeStockholm;
+
+  /// No description provided for @villeStrasbourg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Strasbourg'**
+  String get villeStrasbourg;
+
   /// No description provided for @villeTermonde.
   ///
   /// In fr, this message translates to:
@@ -10566,6 +10726,12 @@ abstract class Traductions {
   /// **'Tirlemont'**
   String get villeTirlemont;
 
+  /// No description provided for @villeTokyo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tokyo'**
+  String get villeTokyo;
+
   /// No description provided for @villeTongres.
   ///
   /// In fr, this message translates to:
@@ -10577,6 +10743,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Tournai'**
   String get villeTournai;
+
+  /// No description provided for @villeTreves.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trèves'**
+  String get villeTreves;
 
   /// No description provided for @villeTurin.
   ///
@@ -10601,6 +10773,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Venise'**
   String get villeVenise;
+
+  /// No description provided for @villeVerone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérone'**
+  String get villeVerone;
 
   /// No description provided for @villeVienne.
   ///
@@ -11368,8 +11546,15 @@ class _TraductionsDelegate extends LocalizationsDelegate<Traductions> {
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'fr'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'de',
+    'en',
+    'es',
+    'fr',
+    'it',
+    'nl',
+    'pt',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_TraductionsDelegate old) => false;
@@ -11378,10 +11563,20 @@ class _TraductionsDelegate extends LocalizationsDelegate<Traductions> {
 Traductions lookupTraductions(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'de':
+      return TraductionsDe();
     case 'en':
       return TraductionsEn();
+    case 'es':
+      return TraductionsEs();
     case 'fr':
       return TraductionsFr();
+    case 'it':
+      return TraductionsIt();
+    case 'nl':
+      return TraductionsNl();
+    case 'pt':
+      return TraductionsPt();
   }
 
   throw FlutterError(

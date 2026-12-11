@@ -19,9 +19,30 @@ Traductions _tr = lookupTraductions(langueDeReference);
 /// La langue des fichiers de référence (`textes_fr.arb`).
 const langueDeReference = Locale('fr');
 
+/// Les textes en français, quel que soit le téléphone : pour ce qui part
+/// vers d'autres personnes (un message écrit par l'app, un signalement).
+/// Jamais à l'écran.
+final Traductions trReference = lookupTraductions(langueDeReference);
+
 /// La langue des téléphones réglés dans une langue que Tabl ne parle pas
 /// encore.
 const langueParDefaut = Locale('en');
+
+/// Les langues que Tabl parle, dans l'ordre où les Réglages les
+/// proposent : leur nom, dans leur langue.
+List<Locale> get languesDeTabl =>
+    [...Traductions.supportedLocales]
+      ..sort((a, b) => nomDeLangue(a).compareTo(nomDeLangue(b)));
+
+/// « Français », « Deutsch » : chaque langue par son propre nom, pour
+/// qu'on retrouve la sienne même dans une app qu'on ne sait pas lire.
+String nomDeLangue(Locale langue) => lookupTraductions(langue).nomDeLaLangue;
+
+/// La langue d'un code gardé (« de ») ; `null` : aucun, ou une langue que
+/// cette version de Tabl ne parle pas.
+Locale? langueDepuisCode(String? code) => Traductions.supportedLocales
+    .where((l) => l.languageCode == code)
+    .firstOrNull;
 
 /// La première langue du téléphone que Tabl parle, sinon
 /// [langueParDefaut]. La pose aussi pour [tr].
@@ -40,7 +61,8 @@ Locale? _langueParlee(List<Locale>? langues) {
   return null;
 }
 
-/// « 1er », « 2e », « 1re » ([feminin]) ; « 1st », « 2nd », « 3rd »…
+/// « 1er », « 2e », « 1re » ([feminin]) ; « 1st », « 2nd », « 3rd » ;
+/// « 1e » ; « 1. » ; « 1.º », « 1.ª » ; « 1º », « 1ª ».
 /// [exposant] : la fin en lettres supérieures (« 2ᵉ ») là où la langue
 /// en a. [chiffres] : le nombre déjà écrit (« 1 234 »).
 String ordinal(
@@ -59,6 +81,14 @@ String finOrdinale(int n, {bool feminin = false}) {
   switch (tr.localeName) {
     case 'fr':
       return n == 1 ? (feminin ? 're' : 'er') : 'e';
+    case 'nl':
+      return 'e';
+    case 'de':
+      return '.';
+    case 'es' || 'pt':
+      return feminin ? '.ª' : '.º';
+    case 'it':
+      return feminin ? 'ª' : 'º';
     default:
       final dizaine = n % 100;
       if (dizaine >= 11 && dizaine <= 13) return 'th';
@@ -71,15 +101,39 @@ String finOrdinale(int n, {bool feminin = false}) {
   }
 }
 
+/// Un ordinal en deux morceaux, la fin en petit au-dessus : « 2 » et
+/// « e », « 2 » et « nd ». En allemand, le point reste en bas (« 2. »).
+(String nombre, String? exposant) ordinalEnDeux(int n, {bool feminin = false}) {
+  final fin = finOrdinale(n, feminin: feminin);
+  return switch (tr.localeName) {
+    'de' => ('$n$fin', null),
+    'es' || 'pt' => ('$n', fin.substring(1)),
+    _ => ('$n', fin),
+  };
+}
+
 String _exposants(String fin) =>
     fin.split('').map((c) => const {'e': 'ᵉ', 'r': 'ʳ'}[c] ?? c).join();
 
-/// Un nombre à virgule écrit comme dans la langue : « 1,5 » en français,
-/// « 1.5 » en anglais.
+/// Un nombre à virgule écrit comme dans la langue : « 1,5 », et « 1.5 »
+/// en anglais.
 String nombreDecimal(double valeur, int decimales) {
   final texte = valeur.toStringAsFixed(decimales);
-  return tr.localeName == 'fr' ? texte.replaceAll('.', ',') : texte;
+  return tr.localeName == 'en' ? texte : texte.replaceAll('.', ',');
 }
+
+/// Ce qui sépare les milliers : « 48 210 », « 48,210 », « 48.210 ».
+String get separateurDesMilliers => switch (tr.localeName) {
+  'fr' => '\u00A0',
+  'en' => ',',
+  _ => '.',
+};
+
+/// Un libellé à la suite d'un autre (« Hier · dîner ») : en minuscules,
+/// sauf en allemand, où un nom garde sa capitale (« Gestern ·
+/// Abendessen »).
+String aLaSuite(String libelle) =>
+    tr.localeName == 'de' ? libelle : libelle.toLowerCase();
 
 /// « janvier » … « décembre » (« January »…), dans l'ordre de l'année.
 List<String> get nomsDesMois => [
@@ -114,14 +168,17 @@ List<String> get nomsCourtsDesMois => [
 ];
 
 /// « lundi » … « dimanche », du lundi au dimanche (`DateTime.weekday` - 1).
-List<String> get nomsDesJours => [
-  tr.jourLundi,
-  tr.jourMardi,
-  tr.jourMercredi,
-  tr.jourJeudi,
-  tr.jourVendredi,
-  tr.jourSamedi,
-  tr.jourDimanche,
+List<String> get nomsDesJours => nomsDesJoursEn(tr);
+
+/// Les mêmes, dans la langue de [textes].
+List<String> nomsDesJoursEn(Traductions textes) => [
+  textes.jourLundi,
+  textes.jourMardi,
+  textes.jourMercredi,
+  textes.jourJeudi,
+  textes.jourVendredi,
+  textes.jourSamedi,
+  textes.jourDimanche,
 ];
 
 /// « lun. » … « dim. ».

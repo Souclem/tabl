@@ -11,6 +11,7 @@ import '../souvenirs/souvenir_service.dart';
 import 'suggestions_feed.dart';
 
 import '../../l10n/textes.dart';
+import '../carte/noms_villes.dart';
 
 // LES ENCARTS DU FEED — tous ici.
 //
@@ -353,7 +354,7 @@ EncartFeed? nouvelleVille(DonneesEncarts d) {
     if (premiere == null || premiere.isBefore(_jour(s.dateVisite))) continue;
     final rang = premieres.values.where((j) => !j.isAfter(premiere)).length;
     if (rang < 2) continue;
-    final nom = s.ville.trim();
+    final nom = nomVilleLisible(s.ville.trim());
     final emotion = s.emotion;
     return EncartFeed(
       id: 'stat_ville_${auteur}_$ville',
@@ -469,14 +470,15 @@ EncartFeed? retourALaTable(DonneesEncarts d) {
       continue;
     }
     final emotion = s.emotion;
+    final (chiffre, exposant) = ordinalEnDeux(rang, feminin: true);
     return EncartFeed(
       id: 'stat_retour_${s.id}',
       genre: GenreEncart.statistique,
       forme: EncartChiffre(
         etiquette: tr.auteurPseudoYRetourne(s.auteurPseudo),
         coin: moisCourt(s.dateVisite.month),
-        chiffre: '$rang',
-        exposant: finOrdinale(rang, feminin: true),
+        chiffre: chiffre,
+        exposant: exposant,
         mots: tr.foisChezRestaurantNom(s.restaurantNom),
         texte: [
           majuscule(_quand(s.dateVisite, d.maintenant)),

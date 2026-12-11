@@ -18,6 +18,11 @@
 	<array>
 		<string>fr</string>
 		<string>en</string>
+		<string>nl</string>
+		<string>de</string>
+		<string>es</string>
+		<string>it</string>
+		<string>pt</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>app</string>

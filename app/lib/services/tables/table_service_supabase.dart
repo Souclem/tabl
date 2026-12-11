@@ -866,10 +866,7 @@ class TableServiceSupabase implements TableService {
         .eq('id', propositionId);
 
     final date = DateTime.parse(candidat['date_locale'] as String);
-    await _messageSysteme(
-      propositionId,
-      tr.dateConfirmeeValeur(jourDeSortie(date)),
-    );
+    await _messageSysteme(propositionId, messageDateConfirmee(date));
   }
 
   @override
@@ -878,10 +875,7 @@ class TableServiceSupabase implements TableService {
         .from('confirmations_proposition')
         .update({'heure_confirmee': '$heure:00'})
         .eq('proposition_id', propositionId);
-    await _messageSysteme(
-      propositionId,
-      tr.heureFixeeValeur(heureDeSortie(heure)),
-    );
+    await _messageSysteme(propositionId, messageHeureFixee(heure));
   }
 
   @override
@@ -902,7 +896,7 @@ class TableServiceSupabase implements TableService {
         .eq('id', propositionId);
 
     final pseudo = await _monPseudo();
-    await _messageSysteme(propositionId, tr.pseudoALanceUneNouvelle(pseudo));
+    await _messageSysteme(propositionId, messageNouvellesDates(pseudo));
   }
 
   @override
@@ -914,7 +908,7 @@ class TableServiceSupabase implements TableService {
           'maj_le': DateTime.now().toIso8601String(),
         })
         .eq('id', propositionId);
-    await _messageSysteme(propositionId, tr.laSortieAEteAnnulee);
+    await _messageSysteme(propositionId, messageSortieAnnulee);
   }
 
   @override
@@ -933,7 +927,7 @@ class TableServiceSupabase implements TableService {
         id: l['id'] as String,
         auteurId: l['auteur_id'] as String,
         auteurPseudo: auteur?['pseudo'] as String? ?? '',
-        contenu: l['contenu'] as String,
+        contenu: messageDeSortieLisible(l['contenu'] as String),
         creeLe: DateTime.parse(l['cree_le'] as String),
         parMoi: l['auteur_id'] == _monId,
       );

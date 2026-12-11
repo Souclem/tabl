@@ -227,7 +227,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     await ouvrirFeuilleRestaurant(
       context,
       nom: souvenir.restaurantNom,
-      sousTitre: souvenir.ville,
+      sousTitre: nomVilleLisible(souvenir.ville),
       restaurantId: souvenir.restaurantId,
       estEnvie: souvenir.estEnvie,
       souvenirService: souvenirService,
@@ -555,7 +555,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       photoUrl: souvenir.photoUrl,
       autresPhotosUrls: souvenir.autresPhotosUrls,
       restaurantNom: souvenir.restaurantNom,
-      ville: souvenir.lieuPersonnel ? '' : souvenir.ville,
+      ville: souvenir.lieuPersonnel ? '' : nomVilleLisible(souvenir.ville),
       onVoirSurLaCarte: switch (souvenir.restaurantId) {
         final id? when !souvenir.lieuPersonnel => () => voirSurLaCarte(id),
         _ => null,

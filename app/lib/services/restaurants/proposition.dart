@@ -45,7 +45,7 @@ enum QuandProposition {
 /// Le bouton de la feuille : « Proposer · ce soir », ou ce qu'il manque.
 String libelleProposer(int choisis, QuandProposition quand) => choisis == 0
     ? tr.choisissezAuMoinsUnePersonne
-    : tr.proposerValeur(quand.libelle.toLowerCase());
+    : tr.proposerValeur(aLaSuite(quand.libelle));
 
 /// Le message une fois envoyé : « Proposé à Léa. », « Proposé à Léa et
 /// Tom. », « Proposé à Léa, Tom et 2 autres. ».

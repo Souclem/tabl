@@ -133,7 +133,7 @@ class _JourCase extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selectionne,
-      label: '$jour${desactive ? ', date passée' : ''}',
+      label: desactive ? tr.jourPasse(jour) : '$jour',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),

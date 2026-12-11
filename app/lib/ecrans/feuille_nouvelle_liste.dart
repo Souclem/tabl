@@ -287,7 +287,9 @@ class _ChoixRestaurantsState extends State<_ChoixRestaurants> {
     final affiches = [
       for (final r in widget.restaurants)
         if (q.isEmpty ||
-            normaliserPourRecherche('${r.nom} ${r.ville}').contains(q))
+            normaliserPourRecherche(
+              '${r.nom} ${r.ville} ${nomVilleLisible(r.ville)}',
+            ).contains(q))
           r,
     ];
     return SafeArea(
@@ -358,7 +360,9 @@ class _ChoixRestaurantsState extends State<_ChoixRestaurants> {
                       );
                       return TablLigneFeuille(
                         libelle: r.nom,
-                        detail: r.ville.trim().isEmpty ? null : r.ville,
+                        detail: r.ville.trim().isEmpty
+                            ? null
+                            : nomVilleLisible(r.ville),
                         fin: rang < 0
                             ? Icon(
                                 Icons.radio_button_unchecked_rounded,

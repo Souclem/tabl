@@ -6,6 +6,7 @@ import 'date_souvenir.dart';
 import 'metadonnees_photo.dart';
 
 import '../../l10n/textes.dart';
+import '../carte/noms_villes.dart';
 
 /// Ce que les photos d'un repas laissent deviner : le jour, le moment et
 /// l'endroit. Ce ne sont que des propositions, toutes modifiables.
@@ -180,7 +181,7 @@ String detailLieuSouvenir(LieuRestaurant lieu, {RepereDistance? repere}) {
   final distance = lieu.distanceM;
   return [
     if (lieu.categories.isNotEmpty) libelleCategorie(lieu.categories.first),
-    if (lieu.ville.isNotEmpty) lieu.ville,
+    if (lieu.ville.isNotEmpty) nomVilleLisible(lieu.ville),
     if (repere != null && distance != null)
       tr.aValeurLibelle(distanceLisible(distance), repere.libelle),
   ].join(' · ');

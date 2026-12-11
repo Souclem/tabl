@@ -185,8 +185,7 @@ class _EcranListeState extends State<EcranListe> {
     final restaurants = _modification ? _brouillon : _restaurants;
     final surLaCarte = lieuxDeListe(_restaurants).isNotEmpty;
     final meta = liste == null
-        ? '${restaurants.length} '
-              '${restaurants.length > 1 ? 'adresses' : 'adresse'}'
+        ? tr.nbAdresses(restaurants.length)
         : [
             if (!liste.estAMoi) tr.listeDeAuteurPseudo(liste.auteurPseudo),
             liste.resume,
@@ -312,7 +311,7 @@ class _EcranListeState extends State<EcranListe> {
                   key: ValueKey(r.restaurantId),
                   rang: i + 1,
                   nom: r.nom,
-                  ville: r.ville,
+                  ville: nomVilleLisible(r.ville),
                   onPresse: _modification
                       ? null
                       : () => widget.onOuvrirRestaurant(context, r),

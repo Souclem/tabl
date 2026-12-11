@@ -9,6 +9,7 @@ import '../../l10n/textes.dart';
 import 'presentation_filtres.dart' show libelleReseauEtendu;
 
 import '../recherche_texte.dart';
+import 'noms_villes.dart';
 
 /// Ce que vaut chaque ressenti sur 5 : la note d'un moment
 /// ([noteDuMoment] : 😞 1, 😕 2, 🙂 3, 😍 4, 🤩 5), pour que la note
@@ -149,7 +150,7 @@ String? cuisineOuLieu(LieuCarte lieu) {
   }
   final quartier = lieu.quartier?.trim();
   if (quartier != null && quartier.isNotEmpty) return quartier;
-  return lieu.ville.isEmpty ? null : lieu.ville;
+  return lieu.ville.isEmpty ? null : nomVilleLisible(lieu.ville);
 }
 
 /// Au-delà, la distance ne dit plus rien d'utile sur une tuile
@@ -229,7 +230,7 @@ String resumeRecherche(LieuCarte lieu) {
   return [
     ?qui,
     if (lieu.categories.isNotEmpty) libelleCategorie(lieu.categories.first),
-    if (lieu.ville.isNotEmpty) lieu.ville,
+    if (lieu.ville.isNotEmpty) nomVilleLisible(lieu.ville),
   ].join(' · ');
 }
 
@@ -241,7 +242,7 @@ String cuisineEtQuartier(LieuCarte lieu) {
     if (quartier != null && quartier.isNotEmpty)
       quartier
     else if (lieu.ville.isNotEmpty)
-      lieu.ville,
+      nomVilleLisible(lieu.ville),
   ].join(' · ');
 }
 
@@ -366,7 +367,7 @@ List<VilleCercle> villesDuCercle(Iterable<LieuCarte> lieux) {
   final villes = [
     for (final MapEntry(key: cle, value: ici) in parVille.entries)
       VilleCercle(
-        nom: noms[cle]!,
+        nom: nomVilleLisible(noms[cle]!),
         compte: ici.length,
         zone: ZoneCarte(
           sud: ici.map((l) => l.latitude).reduce(math.min),

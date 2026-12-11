@@ -78,12 +78,28 @@ sont dans `docs/regles.md`.
   « X Restaurant »). Une catégorie inconnue reste en anglais : compléter la
   table au besoin.
 
-## Langues (2026-12-10)
+## Langues (2026-12-10, 2026-12-11)
 
-Tabl parle français et anglais, la langue du téléphone ; l'anglais pour
-toute autre langue (à confirmer par le propriétaire : un téléphone en
-néerlandais ou en allemand). Pas de choix dans l'app : iOS en propose un
-par app dans ses Réglages. Le guide : `docs/traduction.md`.
+- Tabl parle français, anglais, néerlandais, allemand, espagnol, italien
+  et portugais (du Portugal) : la langue du téléphone, l'anglais pour
+  toute autre. Le guide : `docs/traduction.md`.
+- **La langue se choisit dans Réglages › Langue, et appartient au compte**
+  (décision du propriétaire, 2026-12-11) : table `preferences`, lue par
+  son seul propriétaire, jamais une colonne de `profils` (tout le monde la
+  lit). On la retrouve sur un autre téléphone. Rien de choisi, ou
+  « Automatique » : celle du téléphone. Une copie reste sur l'appareil
+  (`LangueChoisie`) pour s'ouvrir dans la bonne langue sans réseau ; un
+  choix fait hors ligne part à la session suivante. En changer fait
+  repartir l'app de son premier écran (`SelonLaLangue`).
+- **Le ton est celui d'Instagram dans chaque langue** (le vouvoiement ne
+  vaut que pour le français) : « je », « du », « tú », « tu ».
+- Une ville s'enregistre en français, quel que soit le téléphone (elle est
+  à tout le monde), et se lit dans la langue de chacun : « Anvers »,
+  « Antwerpen », « Amberes ».
+- Pas encore de langue à plus de deux formes de pluriel (polonais, russe,
+  arabe…) : l'app écrit certains nombres à côté d'un mot fixe
+  (« 2 visites », « 5 proches »), qu'il faudrait d'abord passer en
+  `{n, plural, …}`.
 
 ## Social
 

@@ -54,7 +54,10 @@ class TablLigneDecouverte extends StatelessWidget {
           const SizedBox(height: 2),
           Text(connaisseursTexte, style: c.detail),
           const SizedBox(height: TablTokens.espaceS),
-          Row(
+          // L'un sous l'autre quand les deux ne tiennent pas côte à côte.
+          Wrap(
+            spacing: TablTokens.espaceS,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               OutlinedButton(
                 onPressed: () => onBasculerGarder(!dejaGarde),
@@ -64,7 +67,6 @@ class TablLigneDecouverte extends StatelessWidget {
                 ),
                 child: Text(dejaGarde ? tr.garde : tr.garder),
               ),
-              const SizedBox(width: TablTokens.espaceS),
               TextButton(
                 onPressed: onVoirSurLaCarte,
                 child: Text(tr.voirSurLaCarte),

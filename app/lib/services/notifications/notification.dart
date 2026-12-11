@@ -266,19 +266,19 @@ List<({String texte, bool gras})> phraseNotification(LigneNotification l) {
     case TypeNotification.commentaire:
       final texte = l.texte?.trim();
       normal(tr.aCommenteVotreMomentOu(ou));
-      normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
+      normal(texte == null || texte.isEmpty ? '.' : tr.suiviDe(texte));
     case TypeNotification.reponseCommentaire:
       final texte = l.texte?.trim();
       normal(tr.aReponduAVotreCommentaire);
-      normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
+      normal(texte == null || texte.isEmpty ? '.' : tr.suiviDe(texte));
     case TypeNotification.reactionCommentaire:
       final texte = l.texte?.trim();
       normal(plusieurs ? tr.ontAimeVotreCommentaire : tr.aAimeVotreCommentaire);
-      normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
+      normal(texte == null || texte.isEmpty ? '.' : tr.suiviDe(texte));
     case TypeNotification.demandeAvis:
       final texte = l.texte?.trim();
       normal(tr.vousDemandeVotreAvisOu(ou));
-      normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
+      normal(texte == null || texte.isEmpty ? '.' : tr.suiviDe(texte));
     case TypeNotification.avisRecu:
       final reponse = l.reponse;
       final mot = l.texte?.trim();
@@ -286,7 +286,9 @@ List<({String texte, bool gras})> phraseNotification(LigneNotification l) {
       gras(
         reponse == null ? tr.reponse : '${reponse.emoji} ${reponse.libelle}',
       );
-      if (mot != null && mot.isNotEmpty) normal(' — « $mot »');
+      if (mot != null && mot.isNotEmpty) {
+        normal(' — ${tr.entreGuillemets(mot)}');
+      }
     case TypeNotification.chezVous:
       normal(tr.aPublieUnMomentChez);
     case TypeNotification.proposition:

@@ -115,25 +115,31 @@ class TablFeuilleCarnet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
             child: Row(
               children: [
-                Flexible(
-                  child: TextButton(
-                    onPressed: onToutEffacer,
-                    style: TextButton.styleFrom(foregroundColor: c.texteDetail),
-                    child: Text(
-                      tr.toutEffacer,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: c.corps.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: onToutEffacer == null
-                            ? c.texteEteint
-                            : c.texteDetail,
+                // Toute la place que « Voir… » laisse : avec un `Spacer` à
+                // côté, il n'en avait que la moitié, et se coupait.
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: onToutEffacer,
+                      style: TextButton.styleFrom(
+                        foregroundColor: c.texteDetail,
+                      ),
+                      child: Text(
+                        tr.toutEffacer,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: c.corps.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: onToutEffacer == null
+                              ? c.texteEteint
+                              : c.texteDetail,
+                        ),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(width: TablTokens.espaceS),
-                const Spacer(),
                 FilledButton(
                   onPressed: onVoir,
                   style: FilledButton.styleFrom(

@@ -1,6 +1,7 @@
 import '../restaurants/categories_lieu.dart';
 
 import '../../l10n/textes.dart';
+import 'noms_villes.dart';
 
 /// Un proche mis en avant sur un lieu : sa tête et son pseudo.
 typedef VisageCarte = ({String pseudo, String? photoUrl});
@@ -123,7 +124,7 @@ class LieuCarte {
   String get description {
     final morceaux = [
       if (categories.isNotEmpty) libelleCategorie(categories.first),
-      [?adresse, if (ville.isNotEmpty) ville].join(', '),
+      [?adresse, if (ville.isNotEmpty) nomVilleLisible(ville)].join(', '),
     ];
     return morceaux.where((m) => m.isNotEmpty).join(' · ');
   }

@@ -219,17 +219,26 @@ class TablPetitBouton extends StatelessWidget {
             child: Container(
               height: 32,
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: plein ? c.accent : c.plein,
                 borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
                 border: plein ? null : Border.all(color: c.bord),
               ),
-              child: Text(
-                libelle,
-                style: c.detail.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: plein ? c.surAccent : c.texte,
+              // Large comme son texte, sauf si on l'étire ; un mot trop long
+              // pour sa place (« Richiesta inviata » sur une suggestion) se
+              // resserre au lieu de passer sur une ligne qu'on ne voit pas.
+              child: Center(
+                widthFactor: 1,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    libelle,
+                    maxLines: 1,
+                    style: c.detail.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: plein ? c.surAccent : c.texte,
+                    ),
+                  ),
                 ),
               ),
             ),

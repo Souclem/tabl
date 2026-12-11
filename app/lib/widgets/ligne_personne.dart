@@ -17,6 +17,7 @@ class TablLignePersonne extends StatelessWidget {
     this.photoUrl,
     this.precision,
     this.actions = const [],
+    this.actionsDessous = false,
   });
 
   final String pseudo;
@@ -30,6 +31,10 @@ class TablLignePersonne extends StatelessWidget {
 
   /// Des [TablPetitBouton], de gauche à droite.
   final List<Widget> actions;
+
+  /// Sous le pseudo plutôt qu'à sa droite : deux boutons (« Accepter »,
+  /// « Refuser ») ne laissaient au pseudo que quelques lettres.
+  final bool actionsDessous;
 
   @override
   Widget build(BuildContext context) {
@@ -69,13 +74,22 @@ class TablLignePersonne extends StatelessWidget {
                       style: c.petit.copyWith(color: c.texteDetail),
                     ),
                   ],
+                  if (actionsDessous && actions.isNotEmpty) ...[
+                    const SizedBox(height: TablTokens.espaceS),
+                    Wrap(
+                      spacing: TablTokens.espaceS,
+                      runSpacing: TablTokens.espaceS,
+                      children: actions,
+                    ),
+                  ],
                 ],
               ),
             ),
-            for (final action in actions) ...[
-              const SizedBox(width: TablTokens.espaceS),
-              action,
-            ],
+            if (!actionsDessous)
+              for (final action in actions) ...[
+                const SizedBox(width: TablTokens.espaceS),
+                action,
+              ],
           ],
         ),
       ),

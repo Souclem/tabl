@@ -103,6 +103,11 @@
 		FE327BF41E6721F532CFBD02 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		048F602B333708DCA1363A95 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		25312942DD0D06516DCC69B7 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		3A7C5E1F9B2D4C6088AA0001 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		3A7C5E1F9B2D4C6088AA0002 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		3A7C5E1F9B2D4C6088AA0003 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		3A7C5E1F9B2D4C6088AA0004 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		3A7C5E1F9B2D4C6088AA0005 /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -332,6 +337,11 @@
 			knownRegions = (
 				en,
 				fr,
+				nl,
+				de,
+				es,
+				it,
+				pt,
 				Base,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
@@ -523,6 +533,11 @@
 			children = (
 				048F602B333708DCA1363A95 /* en */,
 				25312942DD0D06516DCC69B7 /* fr */,
+				3A7C5E1F9B2D4C6088AA0001 /* nl */,
+				3A7C5E1F9B2D4C6088AA0002 /* de */,
+				3A7C5E1F9B2D4C6088AA0003 /* es */,
+				3A7C5E1F9B2D4C6088AA0004 /* it */,
+				3A7C5E1F9B2D4C6088AA0005 /* pt */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";

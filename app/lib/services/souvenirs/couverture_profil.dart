@@ -1,6 +1,7 @@
 import '../restaurants/categories_lieu.dart';
 
 import '../../l10n/textes.dart';
+import '../carte/noms_villes.dart';
 
 /// Un repas publié d'un profil, réduit à ce qu'en disent la couverture et
 /// l'onglet Restaurants : son lieu et sa date. Lu pour tous les repas du
@@ -183,7 +184,7 @@ StatsCouverture statsCouverture(
         restaurants,
         (v) => v.ville.trim().isEmpty ? null : v.ville.trim(),
       ).take(3))
-        RangCouverture(ville, n),
+        RangCouverture(nomVilleLisible(ville), n),
     ],
     pays: [for (final (nom, _) in comptePays) pays[nom]!],
     paysLus: paysDe != null,

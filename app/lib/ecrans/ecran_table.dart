@@ -377,7 +377,7 @@ class _EcranTableState extends State<EcranTable> {
           TablLigneExperienceHistoire(
             photoUrl: e.photoUrl,
             restaurantNom: e.restaurantNom,
-            ville: e.ville,
+            ville: nomVilleLisible(e.ville),
             dateLisible: dateDeRepasDeTable(e.dateVisite),
             auteurPseudo: e.auteurPseudo,
             emoji: e.emotion?.emoji,
@@ -416,7 +416,7 @@ class _EcranTableState extends State<EcranTable> {
                     for (final p in _propositions)
                       TablLigneProposition(
                         restaurantNom: p.restaurantNom,
-                        ville: p.ville,
+                        ville: nomVilleLisible(p.ville),
                         proposePar: p.proposePar,
                         etatTexte: p.etatTexte,
                         active: p.active,
@@ -448,8 +448,8 @@ class _EcranTableState extends State<EcranTable> {
         return TablLigneDecouverte(
           restaurantNom: d.restaurantNom,
           sousTitreLieu: d.quartier == null
-              ? d.ville
-              : '${d.quartier} · ${d.ville}',
+              ? nomVilleLisible(d.ville)
+              : '${d.quartier} · ${nomVilleLisible(d.ville)}',
           connaisseursTexte: connaisseursDeLAdresse(d.pseudosConnaisseurs),
           emotions: d.emotionsRepresentatives,
           dejaGarde: d.dejaGardeParMoi,

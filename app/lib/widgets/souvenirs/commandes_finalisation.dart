@@ -118,14 +118,17 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
                   )
                 : AnimatedSwitcher(
                     duration: const Duration(milliseconds: 160),
-                    child: Text(
-                      libelle,
+                    // Un mot plus long dans une autre langue se resserre.
+                    child: FittedBox(
                       key: ValueKey(libelle),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TablTokens.policeCreation.copyWith(
-                        fontSize: 16,
-                        color: texte,
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        libelle,
+                        maxLines: 1,
+                        style: TablTokens.policeCreation.copyWith(
+                          fontSize: 16,
+                          color: texte,
+                        ),
                       ),
                     ),
                   ),

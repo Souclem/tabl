@@ -107,7 +107,7 @@ void main() {
     );
     expect(
       _phrase(ligne(TypeNotification.commentaire, ['Emma'], texte: 'Trop bon')),
-      'Emma a commenté votre moment chez Bibo : « Trop bon »',
+      'Emma a commenté votre moment chez Bibo : «\u00A0Trop bon\u00A0»',
     );
     expect(
       _phrase(
@@ -115,7 +115,7 @@ void main() {
           'Martin',
         ], texte: 'Tu me conseilles ?'),
       ),
-      'Martin vous demande votre avis chez Bibo : « Tu me conseilles ? »',
+      'Martin vous demande votre avis chez Bibo : «\u00A0Tu me conseilles ?\u00A0»',
     );
     expect(
       _phrase(
@@ -129,7 +129,7 @@ void main() {
           texte: 'La burrata',
         ),
       ),
-      'Emma a répondu chez Bibo : 😍 Oui, vas-y — « La burrata »',
+      'Emma a répondu chez Bibo : 😍 Oui, vas-y — «\u00A0La burrata\u00A0»',
     );
     // Les noms en gras.
     expect(
@@ -178,9 +178,9 @@ void main() {
     expect(
       [for (final l in r.autres) _phrase(l)],
       [
-        'Emma et Martin ont aimé votre commentaire : « Superbe »',
-        'Louise a répondu à votre commentaire : « Je confirme »',
-        'Arthur a aimé votre commentaire : « Bof »',
+        'Emma et Martin ont aimé votre commentaire : «\u00A0Superbe\u00A0»',
+        'Louise a répondu à votre commentaire : «\u00A0Je confirme\u00A0»',
+        'Arthur a aimé votre commentaire : «\u00A0Bof\u00A0»',
       ],
     );
   });

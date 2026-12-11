@@ -1,0 +1,7 @@
+/* Les demandes d'autorisation d'iOS, en allemand. */
+"NSCameraUsageDescription" = "Tabl braucht die Kamera, um den Moment einer Erinnerung festzuhalten.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Tabl nutzt deinen Standort, um Restaurants in deiner Nähe vorzuschlagen und die Karte zu zentrieren.";
+"NSLocationAlwaysUsageDescription" = "Tabl nutzt deinen Standort, um Restaurants in deiner Nähe vorzuschlagen und die Karte zu zentrieren.";
+"NSLocationWhenInUseUsageDescription" = "Tabl nutzt deinen Standort, um Restaurants in deiner Nähe vorzuschlagen und die Karte zu zentrieren.";
+"NSMicrophoneUsageDescription" = "Tabl nutzt das Mikrofon für den Ton der Videos, die du aufnimmst.";
+"NSPhotoLibraryUsageDescription" = "Tabl braucht Zugriff auf deine Fotos, um eines für eine Erinnerung auszuwählen.";

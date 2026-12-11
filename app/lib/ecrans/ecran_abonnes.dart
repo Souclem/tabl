@@ -313,6 +313,7 @@ class _EcranAbonnesState extends State<EcranAbonnes>
               pseudo: demande.pseudo,
               photoUrl: demande.photoUrl,
               precision: tr.veutVousSuivre,
+              actionsDessous: true,
               onPresse: () => _ouvrirProfil(demande.suiveurId, demande.pseudo),
               actions: [
                 TablPetitBouton(

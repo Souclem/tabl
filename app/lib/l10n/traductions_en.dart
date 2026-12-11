@@ -1213,7 +1213,7 @@ class TraductionsEn extends Traductions {
   String get chezQuelquUnMinuscule => 'at someone’s';
 
   @override
-  String get chezQuiOuOu => 'At whose place, or where?';
+  String get chezQuiOuOu => 'Whose place, or where?';
 
   @override
   String chezValeurAtS(Object valeur) {
@@ -2026,7 +2026,7 @@ class TraductionsEn extends Traductions {
   String get enGroupe => 'In a group';
 
   @override
-  String get enPhoto => 'In a photo';
+  String get enPhoto => 'As a photo';
 
   @override
   String get enregistre => 'Saved';
@@ -2058,6 +2058,11 @@ class TraductionsEn extends Traductions {
 
   @override
   String get entreeSansMarche => 'Step-free entrance';
+
+  @override
+  String entreGuillemets(Object texte) {
+    return '“$texte”';
+  }
 
   @override
   String get entreTonAdresseEMail => 'Enter your email address.';
@@ -2232,7 +2237,7 @@ class TraductionsEn extends Traductions {
 
   @override
   String foisChezRestaurantNom(Object restaurantNom) {
-    return 'times at\n$restaurantNom';
+    return 'time at\n$restaurantNom';
   }
 
   @override
@@ -2247,10 +2252,10 @@ class TraductionsEn extends Traductions {
   String get fondPapier => 'Paper background';
 
   @override
-  String get garde => 'Kept ✓';
+  String get garde => 'Saved ✓';
 
   @override
-  String get garder => 'Keep';
+  String get garder => 'Save';
 
   @override
   String get garderEnBrouillon => 'Keep as draft';
@@ -2517,6 +2522,11 @@ class TraductionsEn extends Traductions {
   String get jourMercredi => 'Wednesday';
 
   @override
+  String jourPasse(Object jour) {
+    return '$jour, past date';
+  }
+
+  @override
   String get jourSamedi => 'Saturday';
 
   @override
@@ -2541,6 +2551,9 @@ class TraductionsEn extends Traductions {
 
   @override
   String get lancezLaConversation => 'Start the conversation.';
+
+  @override
+  String get langue => 'Language';
 
   @override
   String get laOuLePlusDe => 'Where the most people close to you go back';
@@ -2981,7 +2994,7 @@ class TraductionsEn extends Traductions {
   String get moisSuivant => 'Next month';
 
   @override
-  String get moment => 'Moment';
+  String get moment => 'Meal';
 
   @override
   String get momentSupprime => 'Moment deleted.';
@@ -3196,6 +3209,17 @@ class TraductionsEn extends Traductions {
   }
 
   @override
+  String nbRestaurants(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n restaurants',
+      one: '$n restaurant',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String nbSouvenirs(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -3334,6 +3358,9 @@ class TraductionsEn extends Traductions {
   String nombreMembresActifsPersonnes(Object nombreMembresActifs) {
     return '$nombreMembresActifs people';
   }
+
+  @override
+  String get nomDeLaLangue => 'English';
 
   @override
   String get nomDuLieu => 'Place name';
@@ -4736,7 +4763,7 @@ class TraductionsEn extends Traductions {
   }
 
   @override
-  String get publicationDUnSouvenir => 'Posting a memory';
+  String get publicationDUnSouvenir => 'Post a memory';
 
   @override
   String get publicationEnCours => 'Posting in progress';
@@ -4850,7 +4877,7 @@ class TraductionsEn extends Traductions {
   String get quiYEstAlle => 'Who has been there';
 
   @override
-  String get rabaisserLaListe => 'Lower the list';
+  String get rabaisserLaListe => 'Collapse the list';
 
   @override
   String get raconteNousTonIdeeQu =>
@@ -5337,6 +5364,11 @@ class TraductionsEn extends Traductions {
   @override
   String get suivezQuelquUnPourLui =>
       'Follow someone to suggest a place to them.';
+
+  @override
+  String suiviDe(Object texte) {
+    return ': “$texte”';
+  }
 
   @override
   String suiviParFirst(Object first) {
@@ -5846,6 +5878,9 @@ class TraductionsEn extends Traductions {
   String get villeAlost => 'Aalst';
 
   @override
+  String get villeAmsterdam => 'Amsterdam';
+
+  @override
   String get villeAnvers => 'Antwerp';
 
   @override
@@ -5864,7 +5899,19 @@ class TraductionsEn extends Traductions {
   String get villeBale => 'Basel';
 
   @override
+  String get villeBarcelone => 'Barcelona';
+
+  @override
   String get villeBerchemSainteAgathe => 'Berchem-Sainte-Agathe';
+
+  @override
+  String get villeBerlin => 'Berlin';
+
+  @override
+  String get villeBologne => 'Bologna';
+
+  @override
+  String get villeBordeaux => 'Bordeaux';
 
   @override
   String get villeBruges => 'Bruges';
@@ -5888,10 +5935,22 @@ class TraductionsEn extends Traductions {
   String get villeDixmude => 'Diksmuide';
 
   @override
+  String get villeDublin => 'Dublin';
+
+  @override
+  String get villeDunkerque => 'Dunkirk';
+
+  @override
+  String get villeEdimbourg => 'Edinburgh';
+
+  @override
   String get villeFlorence => 'Florence';
 
   @override
   String get villeForest => 'Forest';
+
+  @override
+  String get villeFrancfort => 'Frankfurt';
 
   @override
   String get villeFurnes => 'Veurne';
@@ -5912,6 +5971,12 @@ class TraductionsEn extends Traductions {
   String get villeHal => 'Halle';
 
   @override
+  String get villeHambourg => 'Hamburg';
+
+  @override
+  String get villeIstanbul => 'Istanbul';
+
+  @override
   String get villeIxelles => 'Ixelles';
 
   @override
@@ -5924,6 +5989,9 @@ class TraductionsEn extends Traductions {
   String get villeLierre => 'Lier';
 
   @override
+  String get villeLille => 'Lille';
+
+  @override
   String get villeLisbonne => 'Lisbon';
 
   @override
@@ -5933,7 +6001,16 @@ class TraductionsEn extends Traductions {
   String get villeLouvain => 'Leuven';
 
   @override
+  String get villeLuxembourg => 'Luxembourg';
+
+  @override
   String get villeMalines => 'Mechelen';
+
+  @override
+  String get villeMarrakech => 'Marrakesh';
+
+  @override
+  String get villeMarseille => 'Marseille';
 
   @override
   String get villeMenin => 'Menen';
@@ -5966,10 +6043,19 @@ class TraductionsEn extends Traductions {
   String get villeNewYork => 'New York';
 
   @override
+  String get villeNice => 'Nice';
+
+  @override
   String get villeNivelles => 'Nivelles';
 
   @override
   String get villeOstende => 'Ostend';
+
+  @override
+  String get villePalerme => 'Palermo';
+
+  @override
+  String get villeParis => 'Paris';
 
   @override
   String get villePrague => 'Prague';
@@ -6006,9 +6092,6 @@ class TraductionsEn extends Traductions {
   String get villeSaintJosseTenNoode => 'Saint-Josse-ten-Noode';
 
   @override
-  String get villeSaintNicolas => 'Sint-Niklaas';
-
-  @override
   String get villeSaintTrond => 'Sint-Truiden';
 
   @override
@@ -6018,16 +6101,28 @@ class TraductionsEn extends Traductions {
   String get villeSeville => 'Seville';
 
   @override
+  String get villeStockholm => 'Stockholm';
+
+  @override
+  String get villeStrasbourg => 'Strasbourg';
+
+  @override
   String get villeTermonde => 'Dendermonde';
 
   @override
   String get villeTirlemont => 'Tienen';
 
   @override
+  String get villeTokyo => 'Tokyo';
+
+  @override
   String get villeTongres => 'Tongeren';
 
   @override
   String get villeTournai => 'Tournai';
+
+  @override
+  String get villeTreves => 'Trier';
 
   @override
   String get villeTurin => 'Turin';
@@ -6040,6 +6135,9 @@ class TraductionsEn extends Traductions {
 
   @override
   String get villeVenise => 'Venice';
+
+  @override
+  String get villeVerone => 'Verona';
 
   @override
   String get villeVienne => 'Vienna';
@@ -6464,7 +6562,7 @@ class TraductionsEn extends Traductions {
   String get vousYEtesAlleUne => 'You’ve been there once';
 
   @override
-  String get vousYEtiezComment => 'How were you there?';
+  String get vousYEtiezComment => 'What kind of visit was it?';
 
   @override
   String get vousYRetournez => 'You go back there';

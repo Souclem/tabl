@@ -13,6 +13,7 @@ import 'ecrans/ecran_mise_a_jour.dart';
 import 'ecrans/ecran_onboarding.dart';
 import 'ecrans/ecran_principal.dart';
 import 'navigation/fournisseur_services.dart';
+import 'navigation/langue_de_l_app.dart';
 
 import 'l10n/textes.dart';
 
@@ -64,6 +65,12 @@ Future<void> main() async {
   final apparence = ValueNotifier(await preferenceApparence.lire());
   apparence.addListener(() => preferenceApparence.ecrire(apparence.value));
 
+  // La langue aussi, dès le premier écran ; celle du compte la suit.
+  final langue = await LangueChoisie.ouvrir(
+    memoire: MemoireLanguePreferences(),
+    compte: LangueDuCompteSupabase(TablBackend.client),
+  );
+
   runApp(
     TablApp(
       // Le seul endroit où l'app se branche sur Supabase : les écrans ne
@@ -74,6 +81,7 @@ Future<void> main() async {
         annuaire: annuaire,
       ),
       apparence: apparence,
+      langue: langue,
     ),
   );
 }
@@ -83,6 +91,7 @@ class TablApp extends StatelessWidget {
     super.key,
     required this.services,
     this.apparence,
+    this.langue,
     this.accueil,
   });
 
@@ -94,6 +103,10 @@ class TablApp extends StatelessWidget {
   /// comme le téléphone.
   final ValueNotifier<Apparence>? apparence;
 
+  /// La langue choisie dans les Réglages (voir [TablLangue]) ; `null` :
+  /// celle du téléphone.
+  final LangueChoisie? langue;
+
   /// Le premier écran ; `null` : le démarrage (présentation, connexion ou
   /// accueil). La démo remplie y pose le sien : elle reste la même app
   /// (le réglage Apparence, la barre d'état…), pas une copie.
@@ -104,15 +117,15 @@ class TablApp extends StatelessWidget {
     final etatOnboarding = EtatOnboardingPreferences();
     final reglage = apparence;
 
-    MaterialApp application(Apparence choix) => MaterialApp(
+    MaterialApp application(Apparence choix, Locale langue) => MaterialApp(
       title: 'Tabl',
       debugShowCheckedModeBanner: false,
-      // La langue du téléphone si Tabl la parle (lib/l10n, voir
-      // `choisirLangue`), jusque dans ce que Flutter écrit lui-même
-      // (Copier, Coller, les sélecteurs, ce que lit VoiceOver).
+      // La langue choisie, ou celle du téléphone si Tabl la parle
+      // (lib/l10n, voir [SelonLaLangue]), jusque dans ce que Flutter écrit
+      // lui-même (Copier, Coller, les sélecteurs, ce que lit VoiceOver).
+      locale: langue,
       supportedLocales: Traductions.supportedLocales,
       localizationsDelegates: Traductions.localizationsDelegates,
-      localeListResolutionCallback: (langues, _) => choisirLangue(langues),
       // Le jour, la charte (`TablCharte`) ; la nuit, la même teinte sur
       // fond de nuit. Le réglage Apparence choisit (voir `TablTheme.mode`).
       theme: TablTheme.charte(),
@@ -136,15 +149,18 @@ class TablApp extends StatelessWidget {
 
     return FournisseurServices(
       services: services,
-      child: reglage == null
-          ? application(Apparence.automatique)
-          // Le thème suit le réglage Apparence : un changement ne rebâtit
-          // que le MaterialApp (le navigateur et ses écrans gardent leur
-          // état), et les couleurs fondent d'un thème à l'autre.
-          : ValueListenableBuilder<Apparence>(
-              valueListenable: reglage,
-              builder: (context, choix, _) => application(choix),
-            ),
+      child: SelonLaLangue(
+        reglage: langue,
+        builder: (langue) => reglage == null
+            ? application(Apparence.automatique, langue)
+            // Le thème suit le réglage Apparence : un changement ne rebâtit
+            // que le MaterialApp (le navigateur et ses écrans gardent leur
+            // état), et les couleurs fondent d'un thème à l'autre.
+            : ValueListenableBuilder<Apparence>(
+                valueListenable: reglage,
+                builder: (context, choix, _) => application(choix, langue),
+              ),
+      ),
     );
   }
 }

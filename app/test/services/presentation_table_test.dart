@@ -58,13 +58,11 @@ void main() {
   test('les dates et l\'heure, dans chaque langue', () {
     final date = DateTime(2026, 3, 12);
     expect(dateDeSortie(date), 'jeu. 12 mars');
-    expect(jourDeSortie(date), 'jeudi 12');
     expect(dateDeRepasDeTable(date), '12 mars 2026');
     expect(heureDeSortie('20:05'), '20h05');
 
     choisirLangue(const [Locale('en')]);
     expect(dateDeSortie(date), 'Thu, Mar. 12');
-    expect(jourDeSortie(date), 'Thursday 12');
     expect(dateDeRepasDeTable(date), 'Mar. 12, 2026');
     expect(heureDeSortie('20:05'), '20:05');
   });
@@ -73,5 +71,40 @@ void main() {
     expect(echapperJokers('%'), r'\%');
     expect(echapperJokers('jean_d'), r'jean\_d');
     expect(echapperJokers(r'a\b'), r'a\\b');
+  });
+
+  group('les messages que l\'app écrit dans la discussion', () {
+    final date = messageDateConfirmee(DateTime(2026, 10, 12));
+    final heure = messageHeureFixee('20:05');
+    final dates = messageNouvellesDates('emma');
+
+    test('gardés en français, quel que soit le téléphone qui les écrit', () {
+      choisirLangue(const [Locale('de')]);
+      expect(messageDateConfirmee(DateTime(2026, 10, 12)), date);
+      expect(date, 'Date confirmée : lundi 12.');
+      expect(heure, 'Heure fixée : 20h05.');
+      expect(dates, 'emma a lancé une nouvelle recherche de dates.');
+    });
+
+    test('relus dans la langue de chacun', () {
+      for (final m in [date, heure, dates, messageSortieAnnulee]) {
+        expect(messageDeSortieLisible(m), m);
+      }
+      choisirLangue(const [Locale('en')]);
+      expect(messageDeSortieLisible(date), 'Date confirmed: Monday 12.');
+      expect(messageDeSortieLisible(heure), 'Time set: 20:05.');
+      expect(messageDeSortieLisible(dates), 'emma started a new date search.');
+      expect(
+        messageDeSortieLisible(messageSortieAnnulee),
+        'The outing has been canceled.',
+      );
+    });
+
+    test('ce qu\'une personne écrit reste tel quel', () {
+      choisirLangue(const [Locale('en')]);
+      for (final m in ['20h30 ça vous va ?', 'Date confirmée : mardi ?.']) {
+        expect(messageDeSortieLisible(m), m);
+      }
+    });
   });
 }

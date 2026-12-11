@@ -4,6 +4,7 @@ import 'distance.dart';
 import '../../l10n/textes.dart';
 
 import '../recherche_texte.dart';
+import '../carte/noms_villes.dart';
 
 /// Où l'on a mangé. Hors restaurant, le lieu est personnel : jamais
 /// d'adresse ni de position, ni en base (contrainte
@@ -52,9 +53,16 @@ const nomChezQuelquun = 'Chez quelqu\'un';
 final chezEnTete = RegExp(r'^chez\b\s*', caseSensitive: false);
 
 /// « Mamie », « chez mes parents » → « Chez Mamie », « Chez mes
-/// parents » : quelqu'un qui n'est pas sur Tabl, juste un nom.
+/// parents » : quelqu'un qui n'est pas sur Tabl, juste un nom. Le
+/// « chez » que chacun taperait dans sa langue (« bij oma ») n'est pas
+/// doublé.
 String nomChezHorsTabl(String saisie) =>
-    'Chez ${saisie.trim().replaceFirst(chezEnTete, '')}';
+    'Chez ${saisie.trim().replaceFirst(_chezTape, '')}';
+
+final _chezTape = RegExp(
+  r'^(?:chez\b\s*|(?:at|bij|bei|en casa de|a casa di|em casa de)\s+)',
+  caseSensitive: false,
+);
 
 /// Sous un rond « Chez qui ? » : « Chez Mamie » → « Mamie ».
 String nomSansChez(String nom) {
@@ -346,7 +354,7 @@ class LieuRestaurant {
   String get description {
     final morceaux = <String>[
       if (categories.isNotEmpty) libelleCategorie(categories.first),
-      [?adresse, if (ville.isNotEmpty) ville].join(', '),
+      [?adresse, if (ville.isNotEmpty) nomVilleLisible(ville)].join(', '),
       if (distanceM != null) distanceLisible(distanceM!),
     ];
     return morceaux.where((m) => m.isNotEmpty).join(' · ');

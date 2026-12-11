@@ -75,6 +75,10 @@ void main() {
           continue;
         }
         final code = lignes[i].split(' //').first;
+        if (_choixDansUneValeur.hasMatch(code) ||
+            (_guillemets.hasMatch(code) && !_pourLEquipe(fichier.path))) {
+          coupables.add('${fichier.path}:${i + 1} « ${code.trim()} »');
+        }
         for (final m in _chaine.allMatches(code)) {
           final brut = m.group(1)!;
           final texte = brut.substring(1, brut.length - 1);
@@ -93,12 +97,52 @@ void main() {
       coupables,
       isEmpty,
       reason:
-          'Mettre le texte dans lib/l10n/textes_fr.arb et textes_en.arb, '
+          'Mettre le texte dans lib/l10n, dans toutes les langues, '
           'puis l\'afficher par tr.… (docs/traduction.md). Une chaîne qui '
           'n\'est jamais affichée : l\'ajouter aux permises, avec sa raison.',
     );
   });
+
+  test('un texte est relu à chaque affichage, jamais gardé', () {
+    final coupables = <String>[];
+    for (final fichier
+        in Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where(
+              (f) => f.path.endsWith('.dart') && !f.path.contains('/l10n/'),
+            )) {
+      final source = fichier.readAsStringSync();
+      for (final m in _valeurGardee.allMatches(source)) {
+        final fin = source.indexOf(RegExp(r';\n'), m.end);
+        final valeur = source.substring(m.end, fin < 0 ? source.length : fin);
+        for (final lu in RegExp(r'\btr\.\w+|\.libelle\b').allMatches(valeur)) {
+          // Dans une fonction (« (s) => … »), il est relu : on remonte
+          // jusqu'à la fin de l'argument d'avant.
+          final avant = valeur.substring(0, lu.start);
+          final argument = avant.substring(avant.lastIndexOf(',\n') + 1);
+          if (!argument.contains('=>')) {
+            coupables.add('${fichier.path} « ${lu[0]} »');
+          }
+        }
+      }
+    }
+    expect(
+      coupables,
+      isEmpty,
+      reason:
+          'Une variable gardée (final, static) reste dans la première langue '
+          'lue : en faire un getter, ou une fonction « () => tr.… ».',
+    );
+  });
 }
+
+/// Une variable gardée pour toute la vie de l'app : au premier niveau, ou
+/// `static`.
+final _valeurGardee = RegExp(
+  r'^(?:(?:late )?final|  static (?:late )?final)\b[^;=\n]*=(?!>)',
+  multiLine: true,
+);
 
 final _chaine = RegExp(
   r'''(?<![\w$])r?('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")''',
@@ -113,6 +157,19 @@ final _francais = RegExp(
 final _mots = RegExp(
   r"^[A-ZÀ-Ý][a-zà-ÿ]+(?:[ '’][A-Za-zà-ÿ]+)*[.!?…]?$|[a-zà-ÿ]{2,} [a-zà-ÿ]{2,}",
 );
+
+/// Un mot choisi au milieu d'un texte : un pluriel fait à la main
+/// (`${n > 1 ? 'adresses' : 'adresse'}`), que `_mots` ne voit pas.
+final _choixDansUneValeur = RegExp(
+  r"\$\{[^{}]*\?\s*'[^']*[A-Za-zÀ-ÿ]{2}[^']*'\s*:",
+);
+
+/// Les guillemets changent avec la langue : `tr.entreGuillemets(texte)`.
+final _guillemets = RegExp(r"'[^']*(?:« ?\$|\$\w+ ?»|«\\u00A0)");
+
+/// La feuille des signalements, lue par l'équipe, en français.
+bool _pourLEquipe(String chemin) =>
+    chemin.endsWith('services/aide/signalement.dart');
 
 /// Les messages pour le développeur, jamais vus par l'utilisateur.
 final _horsAffichage = RegExp(
@@ -171,6 +228,8 @@ const _chainesPermises = {
   // Le nom enregistré en base des lieux personnels (nomPersonnelLisible
   // le traduit à l'affichage).
   'Chez moi', "Chez quelqu\\'un",
+  // Le « chez » qu'on tape dans sa langue (nomChezHorsTabl).
+  r'^(?:chez\b\s*|(?:at|bij|bei|en casa de|a casa di|em casa de)\s+)',
   // Pour l'équipe, dans la feuille des signalements.
   'Moment', 'Commentaire', 'Compte',
   // Des clés : une teinte, un champ JSON, une colonne.
