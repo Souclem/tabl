@@ -6,6 +6,8 @@ import 'package:video_player/video_player.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// Une expérience à afficher dans le viewer — métadonnées déjà connues
 /// (issues du Feed ou de la sheet "À table maintenant"), les Instants
 /// eux-mêmes sont chargés à la demande (règle 40 : pas tout précharger
@@ -153,17 +155,17 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
   Future<void> _supprimer(String instantId) async {
     final confirme = await TablFeuilleMenu.ouvrir<bool>(
       context,
-      options: const [
+      options: [
         OptionFeuilleMenu(
           valeur: true,
           icone: Icons.delete_outline_rounded,
-          libelle: 'Supprimer cet Instant',
+          libelle: tr.supprimerCetInstant,
           destructive: true,
         ),
         OptionFeuilleMenu(
           valeur: false,
           icone: Icons.close_rounded,
-          libelle: 'Annuler',
+          libelle: tr.annulerCancel,
         ),
       ],
     );
@@ -242,7 +244,7 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
             children: [
               const ColoredBox(color: TablSurPhoto.fondVisionneuse),
               if (instant.type == TypeMediaInstant.photo)
-                TablImageReseau(instant.mediaUrl)
+                TablZoomPhoto(child: TablImageReseau(instant.mediaUrl))
               else if (_controleurVideo?.value.isInitialized ?? false)
                 FittedBox(
                   fit: BoxFit.cover,
@@ -258,7 +260,9 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
                 right: 0,
                 child: TablEnteteViewerInstant(
                   auteurPseudo: _contexte.auteurPseudo,
-                  sousLigne: '${_contexte.restaurantNom} · maintenant',
+                  sousLigne: tr.restaurantNomMaintenant(
+                    _contexte.restaurantNom,
+                  ),
                   position: _indexMedia + 1,
                   total: instants.length,
                   onFermer: () => Navigator.of(context).pop(),
@@ -280,7 +284,7 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
                   top: TablTokens.espaceXl,
                   right: TablTokens.espaceS,
                   child: Semantics(
-                    label: "Options de l'Instant",
+                    label: tr.optionsDeLInstant,
                     child: IconButton(
                       onPressed: () => _supprimer(instant.id),
                       icon: const Icon(
@@ -311,14 +315,14 @@ class _Indisponible extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            "Cette expérience n'est plus disponible.",
+            tr.cetteExperienceNEstPlus,
             style: c.corps.copyWith(color: c.texteDoux),
           ),
           const SizedBox(height: TablTokens.espaceM),
           TextButton(
             onPressed: onFermer,
             style: TextButton.styleFrom(foregroundColor: c.texte),
-            child: const Text('Fermer'),
+            child: Text(tr.fermer),
           ),
         ],
       ),

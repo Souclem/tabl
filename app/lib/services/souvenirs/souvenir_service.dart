@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'audience_souvenir.dart';
 import 'commentaire.dart';
 import 'couverture_profil.dart';
@@ -23,8 +25,8 @@ abstract interface class SouvenirService {
   Future<Set<String>> empreintesImportees();
 
   /// L'audience actuelle d'un souvenir déjà publié, et les amis tagués
-  /// (pour l'avertissement "ne verra pas ce moment") — pour préremplir
-  /// la feuille "Qui peut voir ?". Réservé à l'auteur (RLS).
+  /// (ils voient toujours le moment : [ContexteAudience.personnesVisibles]) — pour
+  /// préremplir la feuille "Qui peut voir ?". Réservé à l'auteur (RLS).
   Future<({AudienceSouvenir audience, Set<String> amisTaguesIds})>
   audienceActuelle(String souvenirId);
 
@@ -48,6 +50,10 @@ abstract interface class SouvenirService {
   /// (comme [modifierAudience]). Même retour : les Tables dont
   /// l'association a échoué.
   Future<List<String>> modifier(String souvenirId, MomentModifiable moment);
+
+  /// Le contenu d'une photo publiée ([chemin] dans le stockage) : un
+  /// moment qu'on modifie remet ses photos dans la caméra.
+  Future<Uint8List> octetsPhoto(String chemin);
 
   /// Le Feed : les souvenirs qu'on a le droit de voir (les siens, et ceux
   /// des abonnements acceptés — la RLS de `souvenirs` s'en charge, ce
@@ -150,4 +156,7 @@ abstract interface class SouvenirService {
 
   /// Retire son propre commentaire.
   Future<void> supprimerCommentaire(String commentaireId);
+
+  /// Remplace le texte de son propre commentaire.
+  Future<void> modifierCommentaire(String commentaireId, String texte);
 }

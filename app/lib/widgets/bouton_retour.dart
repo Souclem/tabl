@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
+import '../l10n/textes.dart';
+
 /// Bouton retour : un rond plein de 44 px, une flèche, rien de plus.
 ///
 /// Prévu pour être posé en haut à gauche d'un écran (via `Positioned` ou
@@ -22,6 +24,7 @@ class TablBoutonRetour extends StatelessWidget {
       shape: CircleBorder(side: BorderSide(color: c.bordFin)),
       clipBehavior: Clip.antiAlias,
       child: IconButton(
+        tooltip: tr.retour,
         onPressed: onPresse,
         icon: const Icon(Icons.arrow_back_rounded, size: 20),
         color: c.texte,
@@ -29,4 +32,38 @@ class TablBoutonRetour extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Le haut d'un écran qu'on ouvre depuis un autre : le bouton retour,
+/// puis son titre, qui va à la ligne plutôt que de déborder (un titre
+/// plus long dans une autre langue, un texte agrandi). Les marges
+/// restent à l'écran.
+class TablTitreAvecRetour extends StatelessWidget {
+  const TablTitreAvecRetour({
+    super.key,
+    required this.titre,
+    required this.onRetour,
+    this.style,
+    this.ecart = TablTokens.espaceS,
+  });
+
+  final String titre;
+  final VoidCallback onRetour;
+
+  /// `null` : le style d'un titre d'écran.
+  final TextStyle? style;
+
+  /// Entre le bouton et le titre.
+  final double ecart;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      TablBoutonRetour(onPresse: onRetour),
+      SizedBox(width: ecart),
+      Expanded(
+        child: Text(titre, style: style ?? TablCouleurs.of(context).titreEcran),
+      ),
+    ],
+  );
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// « Nouvelle liste », en deux temps : son nom (et qui la voit), puis ses
 /// restaurants, choisis parmi ceux où l'on est allé. Rend la liste créée,
 /// ou `null` si on ferme la feuille.
@@ -30,9 +32,9 @@ Future<List<RestaurantDeListe>?> choisirRestaurantsListe(
   isScrollControlled: true,
   builder: (contexte) => _Hauteur(
     child: _ChoixRestaurants(
-      titre: 'Ajouter des restaurants',
+      titre: tr.ajouterDesRestaurants,
       restaurants: restaurants,
-      libelleValider: (n) => n == 0 ? 'Ajouter' : 'Ajouter · $n',
+      libelleValider: (n) => n == 0 ? tr.ajouter : tr.ajouterN(n),
       onValider: (choisis) async => Navigator.of(contexte).pop(choisis),
     ),
   ),
@@ -72,14 +74,14 @@ Future<bool?> choisirVisibiliteListe(
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: TablTokens.espaceS),
-              child: Text('Qui peut voir ?', style: c.titreFeuille),
+              child: Text(tr.quiPeutVoir, style: c.titreFeuille),
             ),
-            option(false, 'Vous seul la voyez.'),
+            option(false, tr.vousSeulLaVoyez),
             option(
               true,
               profilPrive
-                  ? 'Les abonnés que vous avez acceptés.'
-                  : 'Tous les utilisateurs de Tabl.',
+                  ? tr.lesAbonnesQueVousAvez
+                  : tr.tousLesUtilisateursDeTablVariante,
             ),
           ],
         ),
@@ -161,11 +163,11 @@ class _FeuilleNouvelleListeState extends State<_FeuilleNouvelleListe> {
     if (_choixRestaurants) {
       return _Hauteur(
         child: _ChoixRestaurants(
-          titre: 'Choisir les restaurants',
-          indication: 'Seulement des restaurants où vous êtes allé.',
+          titre: tr.choisirLesRestaurants,
+          indication: tr.seulementDesRestaurantsOuVous,
           restaurants: widget.restaurants,
           onRetour: () => setState(() => _choixRestaurants = false),
-          libelleValider: (n) => n == 0 ? 'Enregistrer' : 'Enregistrer · $n',
+          libelleValider: (n) => n == 0 ? tr.enregistrer : tr.enregistrerN(n),
           onValider: _enregistrer,
         ),
       );
@@ -193,18 +195,18 @@ class _FeuilleNouvelleListeState extends State<_FeuilleNouvelleListe> {
                 padding: const EdgeInsets.symmetric(
                   vertical: TablTokens.espaceS,
                 ),
-                child: Text('Nouvelle liste', style: c.titreFeuille),
+                child: Text(tr.nouvelleListe, style: c.titreFeuille),
               ),
               TablChampTexte(
-                libelle: 'Nom',
+                libelle: tr.nom,
                 controleur: _nom,
                 longueurMax: longueurMaxNomListe,
-                indication: 'Mes adresses à Liège',
+                indication: tr.mesAdressesALiege,
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: TablTokens.espaceS),
               TablChampTexte(
-                libelle: 'Description',
+                libelle: tr.description,
                 controleur: _description,
                 longueurMax: longueurMaxDescriptionListe,
                 lignes: 2,
@@ -214,7 +216,7 @@ class _FeuilleNouvelleListeState extends State<_FeuilleNouvelleListe> {
                 icone: _publique
                     ? Icons.public_rounded
                     : Icons.lock_outline_rounded,
-                libelle: 'Qui peut voir ?',
+                libelle: tr.quiPeutVoir,
                 detail: libelleVisibiliteListe(
                   publique: _publique,
                   profilPrive: widget.profilPrive,
@@ -224,7 +226,7 @@ class _FeuilleNouvelleListeState extends State<_FeuilleNouvelleListe> {
               ),
               const SizedBox(height: TablTokens.espaceM),
               TablBouton(
-                libelle: 'Choisir les restaurants',
+                libelle: tr.choisirLesRestaurants,
                 onPresse: _nom.text.trim().isEmpty
                     ? null
                     : () => setState(() => _choixRestaurants = true),
@@ -309,7 +311,7 @@ class _ChoixRestaurantsState extends State<_ChoixRestaurants> {
               children: [
                 if (widget.onRetour != null)
                   IconButton(
-                    tooltip: 'Retour',
+                    tooltip: tr.retour,
                     onPressed: widget.onRetour,
                     icon: Icon(Icons.arrow_back_rounded, color: c.texte),
                   ),
@@ -333,7 +335,7 @@ class _ChoixRestaurantsState extends State<_ChoixRestaurants> {
             ),
             child: TablBarreRecherche(
               controleur: _recherche,
-              indication: 'Nom ou ville',
+              indication: tr.nomOuVille,
               onChanged: (texte) => setState(() => _q = texte),
             ),
           ),
@@ -342,8 +344,8 @@ class _ChoixRestaurantsState extends State<_ChoixRestaurants> {
                 ? Center(
                     child: Text(
                       widget.restaurants.isEmpty
-                          ? 'Aucun restaurant pour l’instant.'
-                          : 'Aucun restaurant ne correspond.',
+                          ? tr.aucunRestaurantPourLInstant
+                          : tr.aucunRestaurantNeCorrespond,
                       style: c.detail,
                     ),
                   )

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/apercu_carte.dart';
 import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
-import '../boutons.dart';
+import '../carte/carte_en_avant.dart';
 
 /// « ☾ SOUVENIR », au-dessus du nom d'un souvenir — ou d'un moment, avec
 /// son [icone].
@@ -252,33 +253,61 @@ class TablCarteChoixLieu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Container(
-      padding: const EdgeInsets.all(TablTokens.espaceM),
-      decoration: BoxDecoration(
-        color: c.pleinBas,
-        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-        border: Border.all(color: c.bord),
-        boxShadow: const [
-          BoxShadow(
-            color: TablSurPhoto.verreRond,
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(nom, style: c.lieuPhoto.copyWith(height: 1.15)),
-          if (detail.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(detail, style: c.detail),
+    final a = TablApercuCarte.of(context);
+    // Comme l'adresse en avant de l'Explorer (40a) : la même feuille qui
+    // flotte, le même nom, le même bouton d'encre.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: a.fond,
+          borderRadius: BorderRadius.circular(TablApercuCarte.arrondi),
+          boxShadow: [
+            BoxShadow(
+              color: a.ombre,
+              blurRadius: 30,
+              offset: const Offset(0, 10),
+            ),
           ],
-          const SizedBox(height: TablTokens.espaceM),
-          TablBouton(libelle: libelleBouton, onPresse: onChoisir),
-        ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              nom,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: a.nom,
+            ),
+            if (detail.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(detail, style: a.detail),
+            ],
+            const SizedBox(height: TablApercuCarte.ecart),
+            TablBoutonApercu(
+              libelle: libelleBouton,
+              onPresse: onChoisir,
+              hauteur: TablApercuCarte.boutonGarder,
+              fond: a.encre,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(libelleBouton, style: a.ouvrir),
+                      const SizedBox(width: 6),
+                      Text('›', style: a.ouvrir.copyWith(color: a.or)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

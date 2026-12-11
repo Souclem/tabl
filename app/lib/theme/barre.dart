@@ -14,8 +14,7 @@ import 'tokens.dart';
 /// n'allait pas avec l'app) : l'onglet choisi en encre, comme tout choix
 /// fait, le « + » en accent, l'action principale.
 ///
-/// De jour, le verre clair de la maquette sur fond blanc ; la nuit, celui
-/// du fond noir.
+/// De jour, un fond blanc plein ; la nuit, le verre du fond noir.
 class TablStyleBarre {
   const TablStyleBarre._({
     required this.capsule,
@@ -25,6 +24,7 @@ class TablStyleBarre {
     required this.inactif,
     required this.plus,
     required this.aureole,
+    required this.bulle,
   });
 
   factory TablStyleBarre.of(BuildContext context) {
@@ -43,11 +43,14 @@ class TablStyleBarre {
       inactif: c.texteDoux,
       plus: c.surAccent,
       aureole: c.accentTexte.withValues(alpha: 0.9),
+      bulle: c.estSombre ? _bulleNuit : _bulleJour,
     );
   }
 
+  /// De jour, un fond blanc plein : ce qui passe derrière ne se voit pas
+  /// sous les icônes (2026-12-07, pas le flou d'Instagram).
   static const _verreJour = MatiereBarre(
-    fond: Color(0x99FFFFFF),
+    fond: Color(0xFFFFFFFF),
     haut: Color(0xF2FFFFFF),
     filet: Color(0x99FFFFFF),
     contour: Color(0x1A000000),
@@ -55,6 +58,33 @@ class TablStyleBarre {
     ombre: Color(0x1F000000),
     decalage: 12,
     flou: 30,
+  );
+
+  /// La bulle qui suit le doigt : un verre presque clair, qui laisse voir
+  /// la loupe, avec son éclat et son ombre.
+  static const _bulleJour = MatiereBarre(
+    fond: Color(0x26FFFFFF),
+    haut: Color(0xF2FFFFFF),
+    filet: Color(0xB3FFFFFF),
+    contour: Color(0x14000000),
+    epaisseurContour: 0.5,
+    ombre: Color(0x29000000),
+    decalage: 8,
+    flou: 22,
+  );
+
+  /// La bulle de nuit, aussi sur le noir de la caméra (le choix de
+  /// l'objectif), qui est toujours de nuit.
+  static const bulleDeNuit = _bulleNuit;
+
+  static const _bulleNuit = MatiereBarre(
+    fond: Color(0x1AFFFFFF),
+    haut: Color(0x99FFFFFF),
+    bas: Color(0x1FFFFFFF),
+    filet: Color(0x40FFFFFF),
+    ombre: Color(0x59000000),
+    decalage: 10,
+    flou: 26,
   );
 
   static const _verreNuit = MatiereBarre(
@@ -80,6 +110,9 @@ class TablStyleBarre {
 
   /// L'auréole, autour du « + » tant que le doigt est posé.
   final Color aureole;
+
+  /// La bulle de verre qui suit le doigt posé sur la barre.
+  final MatiereBarre bulle;
 
   // --- Les tailles : pleine, et tassée (au défilement) ------------------
 
@@ -130,11 +163,25 @@ class TablStyleBarre {
   static const duree = Duration(milliseconds: 320);
   static const courbe = Cubic(0.2, 0.8, 0.2, 1);
 
+  /// Quand elle suit le doigt, la barre ne se resserre (ni ne revient)
+  /// jamais plus vite que d'un bout à l'autre en ce temps-là : même un
+  /// défilement très rapide laisse voir le mouvement, comme sur Instagram.
+  static const dureeTassementMin = Duration(milliseconds: 320);
+
   /// Un appui : vite enfoncé, lentement revenu.
   static const dureeAppui = Duration(milliseconds: 90);
   static const dureeRetourPublier = Duration(milliseconds: 420);
   static const appuiOnglet = 0.9;
   static const appuiPublier = 0.95;
+
+  /// La bulle : le doigt posé sur un onglet le temps de [delaiBulle] (ou
+  /// qui glisse le long de la barre) la fait apparaître ; elle grossit ce
+  /// qu'elle survole de [loupe] et déborde de la capsule de [debordBulle].
+  static const delaiBulle = Duration(milliseconds: 200);
+  static const dureeBulle = Duration(milliseconds: 240);
+  static const largeurBulle = 100.0;
+  static const debordBulle = 7.0;
+  static const loupe = 1.18;
 
   static const dureeAureole = Duration(milliseconds: 260);
   static const dureeRetourAureole = Duration(milliseconds: 520);

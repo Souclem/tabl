@@ -7,6 +7,8 @@ import 'package:app/widgets/widgets.dart';
 import 'ecran_profil_autre.dart';
 import 'gestion_suggestions.dart';
 
+import '../l10n/textes.dart';
+
 /// Écran "Abonnés" : répondre aux demandes reçues, voir ses abonnés et
 /// ses abonnements (suivi asymétrique type Instagram), et trouver des
 /// personnes par pseudo — la recherche remplace les listes tant qu'elle
@@ -227,12 +229,9 @@ class _EcranAbonnesState extends State<EcranAbonnes>
                 TablTokens.espaceM,
                 0,
               ),
-              child: Row(
-                children: [
-                  TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
-                  const SizedBox(width: TablTokens.espaceS),
-                  Text('Abonnés', style: c.titreEcran),
-                ],
+              child: TablTitreAvecRetour(
+                titre: tr.abonnes,
+                onRetour: () => Navigator.of(context).pop(),
               ),
             ),
             Padding(
@@ -244,7 +243,7 @@ class _EcranAbonnesState extends State<EcranAbonnes>
               ),
               child: TablBarreRecherche(
                 controleur: _recherche,
-                indication: 'Trouver des personnes',
+                indication: tr.trouverDesPersonnes,
                 onChanged: _rechercherAvecDebounce,
               ),
             ),
@@ -274,10 +273,10 @@ class _EcranAbonnesState extends State<EcranAbonnes>
         if (_rechercheEnCours)
           const _Sablier()
         else
-          const TablEtatVide(
+          TablEtatVide(
             icone: Icons.search_off_rounded,
-            titre: 'Personne de ce nom',
-            texte: 'Vérifiez l\'orthographe du pseudo.',
+            titre: tr.personneDeCeNom,
+            texte: tr.verifiezLOrthographeDuPseudo,
           ),
       ];
     }
@@ -305,26 +304,26 @@ class _EcranAbonnesState extends State<EcranAbonnes>
       if (_demandes.isNotEmpty) ...[
         _Section(
           titre: _demandes.length == 1
-              ? 'Demande'
-              : 'Demandes · ${_demandes.length}',
+              ? tr.demande
+              : tr.demandesDemandesNombre(_demandes.length),
         ),
         _groupe([
           for (final demande in _demandes)
             TablLignePersonne(
               pseudo: demande.pseudo,
               photoUrl: demande.photoUrl,
-              precision: 'Veut vous suivre',
+              precision: tr.veutVousSuivre,
               onPresse: () => _ouvrirProfil(demande.suiveurId, demande.pseudo),
               actions: [
                 TablPetitBouton(
-                  libelle: 'Accepter',
+                  libelle: tr.accepter,
                   plein: true,
                   onPresse: _idsEnCours.contains(demande.suiveurId)
                       ? null
                       : () => _accepter(demande),
                 ),
                 TablPetitBouton(
-                  libelle: 'Refuser',
+                  libelle: tr.refuser,
                   onPresse: _idsEnCours.contains(demande.suiveurId)
                       ? null
                       : () => _refuser(demande),
@@ -341,8 +340,8 @@ class _EcranAbonnesState extends State<EcranAbonnes>
       ],
       TablOngletsTexte(
         libelles: [
-          'Abonnés · ${_abonnes.length}',
-          'Abonnements · ${_abonnements.length}',
+          tr.abonnesAbonnesNombre(_abonnes.length),
+          tr.abonnementsAbonnementsNombre(_abonnements.length),
         ],
         index: _ongletAbonnes ? 0 : 1,
         onChoisir: (i) => setState(() => _ongletAbonnes = i == 0),
@@ -350,19 +349,15 @@ class _EcranAbonnesState extends State<EcranAbonnes>
       const SizedBox(height: TablTokens.espaceS),
       if (liste.isEmpty)
         _ongletAbonnes
-            ? const TablEtatVide(
+            ? TablEtatVide(
                 icone: Icons.people_outline_rounded,
-                titre: 'Personne ne vous suit encore',
-                texte:
-                    'Ceux qui vous suivent apparaîtront ici, avec de quoi '
-                    'les suivre en retour.',
+                titre: tr.personneNeVousSuitEncore,
+                texte: tr.ceuxQuiVousSuiventApparaitront,
               )
-            : const TablEtatVide(
+            : TablEtatVide(
                 icone: Icons.person_search_rounded,
-                titre: 'Vous ne suivez personne',
-                texte:
-                    'Cherchez un pseudo ci-dessus pour retrouver vos '
-                    'proches.',
+                titre: tr.vousNeSuivezPersonne,
+                texte: tr.cherchezUnPseudoCiDessus,
               )
       else if (_ongletAbonnes)
         _groupe([
@@ -375,14 +370,14 @@ class _EcranAbonnesState extends State<EcranAbonnes>
               actions: [
                 if (profil.statut == StatutAbonnement.aucun)
                   TablPetitBouton(
-                    libelle: 'Suivre en retour',
+                    libelle: tr.suivreEnRetour,
                     plein: true,
                     onPresse: _idsEnCours.contains(profil.id)
                         ? null
                         : () => _suivre(profil),
                   ),
                 IconButton(
-                  tooltip: 'Options',
+                  tooltip: tr.options,
                   visualDensity: VisualDensity.compact,
                   onPressed: _idsEnCours.contains(profil.id)
                       ? null
@@ -425,10 +420,8 @@ class _EcranAbonnesState extends State<EcranAbonnes>
         OptionFeuilleMenu(
           valeur: true,
           icone: Icons.person_remove_outlined,
-          libelle: 'Retirer de mes abonnés',
-          detail:
-              '${profil.pseudo} ne verra plus vos moments réservés à '
-              'vos abonnés. Aucune notification ne lui est envoyée.',
+          libelle: tr.retirerDeMesAbonnes,
+          detail: tr.pseudoNeVerraPlusVos(profil.pseudo),
           destructive: true,
         ),
       ],
@@ -439,16 +432,16 @@ class _EcranAbonnesState extends State<EcranAbonnes>
   /// Ce que la personne fait de son côté, en plus discret sous son nom.
   String? _precision(ProfilPublic profil) {
     if (profil.statut == StatutAbonnement.demandeRecue) {
-      return 'Veut vous suivre';
+      return tr.veutVousSuivre;
     }
-    return profil.meSuit ? 'Vous suit' : null;
+    return profil.meSuit ? tr.vousSuit : null;
   }
 
   /// Un abonné : il me suit déjà, par définition ; ce qui compte, c'est
   /// où j'en suis avec lui.
   String? _precisionAbonne(ProfilPublic profil) => switch (profil.statut) {
-    StatutAbonnement.abonne => 'Vous vous suivez',
-    StatutAbonnement.demandeEnvoyee => 'Demande envoyée',
+    StatutAbonnement.abonne => tr.vousVousSuivez,
+    StatutAbonnement.demandeEnvoyee => tr.demandeEnvoyee,
     _ => null,
   };
 
@@ -458,16 +451,16 @@ class _EcranAbonnesState extends State<EcranAbonnes>
     final enCours = _idsEnCours.contains(profil.id);
     return switch (profil.statut) {
       StatutAbonnement.aucun => TablPetitBouton(
-        libelle: profil.meSuit ? 'Suivre en retour' : 'Suivre',
+        libelle: profil.meSuit ? tr.suivreEnRetour : tr.suivre,
         plein: true,
         onPresse: enCours ? null : () => _suivre(profil),
       ),
       StatutAbonnement.demandeEnvoyee => TablPetitBouton(
-        libelle: 'Demande envoyée',
+        libelle: tr.demandeEnvoyee,
         onPresse: enCours ? null : () => _arreterDeSuivre(profil),
       ),
       StatutAbonnement.abonne => TablPetitBouton(
-        libelle: 'Abonné',
+        libelle: tr.abonne,
         onPresse: enCours ? null : () => _arreterDeSuivre(profil),
       ),
       StatutAbonnement.demandeRecue => null,

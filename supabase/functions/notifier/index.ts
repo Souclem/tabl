@@ -24,18 +24,87 @@ import { importPKCS8, SignJWT } from "npm:jose@5.9.6";
 const RECENTE_MS = 10 * 60 * 1000;
 
 /** Les réponses à une demande d'avis, comme dans l'app (`ReponseAvis`). */
-const REPONSES: Record<string, string> = {
-  oui: "😍 Oui, vas-y",
-  depend: "🤔 Ça dépend",
-  non: "😕 Je ne conseille pas",
+const REPONSES: Record<string, Textes> = {
+  oui: { fr: "😍 Oui, vas-y", en: "😍 Yes, go" },
+  depend: { fr: "🤔 Ça dépend", en: "🤔 It depends" },
+  non: { fr: "😕 Je ne conseille pas", en: "😕 I don’t recommend it" },
 };
 
 /** Quand on propose d'y aller, comme dans l'app (`QuandProposition`). */
-const QUAND: Record<string, string> = {
-  ce_soir: " ce soir",
-  demain: " demain",
-  week_end: " ce week-end",
-  plus_tard: "",
+const QUAND: Record<string, Textes> = {
+  ce_soir: { fr: " ce soir", en: " tonight" },
+  demain: { fr: " demain", en: " tomorrow" },
+  week_end: { fr: " ce week-end", en: " this weekend" },
+  plus_tard: { fr: "", en: "" },
+};
+
+/**
+ * Les langues de l'app (lib/l10n) : chaque notification s'écrit dans
+ * celle du téléphone qui la reçoit (`appareils.langue`), le français
+ * pour une app d'avant la traduction. Une langue de plus dans l'app : la
+ * même ici, dans chaque texte.
+ */
+type Langue = "fr" | "en";
+type Textes = Record<Langue, string>;
+
+function langueDe(appareil: Appareil): Langue {
+  return appareil.langue === "en" ? "en" : "fr";
+}
+
+/** Ce qu'une notification dit, et ce qui la remplit. */
+type Valeurs = {
+  qui: string;
+  ou?: string;
+  extrait?: string;
+  reponse?: string;
+  quand?: string;
+};
+
+const MESSAGES: Record<string, Record<Langue, (v: Valeurs) => string>> = {
+  demande_suivi: {
+    fr: (v) => `${v.qui} souhaite vous suivre.`,
+    en: (v) => `${v.qui} wants to follow you.`,
+  },
+  nouvel_abonne: {
+    fr: (v) => `${v.qui} vous suit désormais.`,
+    en: (v) => `${v.qui} now follows you.`,
+  },
+  suivi_accepte: {
+    fr: (v) => `${v.qui} a accepté votre demande de suivi.`,
+    en: (v) => `${v.qui} accepted your follow request.`,
+  },
+  reaction: {
+    fr: (v) => `${v.qui} a aimé votre moment${v.ou}.`,
+    en: (v) => `${v.qui} liked your moment${v.ou}.`,
+  },
+  reponse: {
+    fr: (v) => `${v.qui} a répondu à votre commentaire : « ${v.extrait} »`,
+    en: (v) => `${v.qui} replied to your comment: “${v.extrait}”`,
+  },
+  commentaire: {
+    fr: (v) => `${v.qui} a commenté votre moment${v.ou} : « ${v.extrait} »`,
+    en: (v) => `${v.qui} commented on your moment${v.ou}: “${v.extrait}”`,
+  },
+  reaction_commentaire: {
+    fr: (v) => `${v.qui} a aimé votre commentaire : « ${v.extrait} »`,
+    en: (v) => `${v.qui} liked your comment: “${v.extrait}”`,
+  },
+  demande_avis: {
+    fr: (v) => `${v.qui} vous demande votre avis${v.ou} : « ${v.extrait} »`,
+    en: (v) => `${v.qui} is asking your opinion${v.ou}: “${v.extrait}”`,
+  },
+  avis_recu: {
+    fr: (v) =>
+      `${v.qui} a répondu${v.ou} : ${v.reponse}` +
+      (v.extrait ? ` — « ${v.extrait} »` : ""),
+    en: (v) =>
+      `${v.qui} replied${v.ou}: ${v.reponse}` +
+      (v.extrait ? ` — “${v.extrait}”` : ""),
+  },
+  proposition: {
+    fr: (v) => `${v.qui} vous propose d'aller${v.ou}${v.quand} : on y va ?`,
+    en: (v) => `${v.qui} suggests meeting${v.ou}${v.quand}: shall we go?`,
+  },
 };
 
 type Evenement = {
@@ -55,10 +124,15 @@ type Envoi = {
   destinataire: string;
   /** Comme dans `mes_notifications()` : « demande_suivi »… */
   type: string;
-  texte: string;
+  /** Ce qu'elle dit, dans la langue du téléphone. */
+  texte: (langue: Langue) => string;
 };
 
-type Appareil = { jeton: string; environnement: string | null };
+type Appareil = {
+  jeton: string;
+  environnement: string | null;
+  langue: string | null;
+};
 
 Deno.serve(async (requete) => {
   const admin = createClient(
@@ -103,7 +177,7 @@ Deno.serve(async (requete) => {
     }
     const { data: appareils, error } = await admin
       .from("appareils")
-      .select("jeton, environnement")
+      .select("jeton, environnement, langue")
       .eq("profil_id", envoi.destinataire)
       .returns<Appareil[]>();
     if (error) {
@@ -135,6 +209,8 @@ async function lire(
   e: Evenement,
 ): Promise<Envoi[]> {
   const pseudo = await pseudoDe(admin, moi);
+  const qui = (l: Langue) =>
+    pseudo ?? (l === "en" ? "Someone" : "Quelqu'un");
   switch (e.evenement) {
     // J'ai demandé à suivre, ou je suis (profil public).
     case "suivi": {
@@ -153,9 +229,10 @@ async function lire(
         cle: `suivi:${moi}:${e.cible}:${a.cree_le}`,
         destinataire: e.cible,
         type: enAttente ? "demande_suivi" : "nouvel_abonne",
-        texte: enAttente
-          ? `${pseudo} souhaite vous suivre.`
-          : `${pseudo} vous suit désormais.`,
+        texte: (l) =>
+          MESSAGES[enAttente ? "demande_suivi" : "nouvel_abonne"][l]({
+            qui: qui(l),
+          }),
       }];
     }
     // J'ai accepté la demande de [cible].
@@ -175,7 +252,7 @@ async function lire(
         cle: `suivi_accepte:${e.cible}:${moi}:${a.cree_le}`,
         destinataire: e.cible,
         type: "suivi_accepte",
-        texte: `${pseudo} a accepté votre demande de suivi.`,
+        texte: (l) => MESSAGES.suivi_accepte[l]({ qui: qui(l) }),
       }];
     }
     // J'ai aimé un moment.
@@ -197,7 +274,8 @@ async function lire(
         cle: `reaction:${e.souvenir}:${moi}`,
         destinataire: souvenir.auteur_id,
         type: "reaction",
-        texte: `${pseudo} a aimé votre moment${chez(souvenir.restaurants)}.`,
+        texte: (l) =>
+          MESSAGES.reaction[l]({ qui: qui(l), ou: chez(souvenir.restaurants, l) }),
       }];
     }
     // J'ai commenté un moment, ou répondu à un commentaire. L'auteur du
@@ -232,7 +310,8 @@ async function lire(
           cle: `reponse:${e.commentaire}`,
           destinataire: parent.auteur_id,
           type: "reponse",
-          texte: `${pseudo} a répondu à votre commentaire : « ${court(c.texte)} »`,
+          texte: (l) =>
+            MESSAGES.reponse[l]({ qui: qui(l), extrait: court(c.texte) }),
         });
       }
       if (souvenir.auteur_id !== moi && souvenir.auteur_id !== parent?.auteur_id) {
@@ -240,8 +319,12 @@ async function lire(
           cle: `commentaire:${e.commentaire}`,
           destinataire: souvenir.auteur_id,
           type: "commentaire",
-          texte: `${pseudo} a commenté votre moment${chez(souvenir.restaurants)}` +
-            ` : « ${court(c.texte)} »`,
+          texte: (l) =>
+            MESSAGES.commentaire[l]({
+              qui: qui(l),
+              ou: chez(souvenir.restaurants, l),
+              extrait: court(c.texte),
+            }),
         });
       }
       return envois;
@@ -265,7 +348,11 @@ async function lire(
         cle: `reaction_commentaire:${e.commentaire}:${moi}`,
         destinataire: commentaire.auteur_id,
         type: "reaction_commentaire",
-        texte: `${pseudo} a aimé votre commentaire : « ${court(commentaire.texte)} »`,
+        texte: (l) =>
+          MESSAGES.reaction_commentaire[l]({
+            qui: qui(l),
+            extrait: court(commentaire.texte),
+          }),
       }];
     }
     // J'ai demandé un avis à un ou plusieurs proches.
@@ -282,12 +369,16 @@ async function lire(
       // deno-lint-ignore no-explicit-any
       return (data as any[])
         .filter((d) => recente(d.cree_le))
-        .map((d) => ({
+        .map((d): Envoi => ({
           cle: `demande_avis:${d.id}`,
           destinataire: d.destinataire_id,
           type: "demande_avis",
-          texte: `${pseudo} vous demande votre avis${chez(d.restaurants)}` +
-            ` : « ${court(d.message)} »`,
+          texte: (l) =>
+            MESSAGES.demande_avis[l]({
+              qui: qui(l),
+              ou: chez(d.restaurants, l),
+              extrait: court(d.message),
+            }),
         }));
     }
     // J'ai répondu à une demande d'avis.
@@ -308,9 +399,13 @@ async function lire(
         cle: `avis_recu:${e.demande}`,
         destinataire: d.demandeur_id,
         type: "avis_recu",
-        texte: `${pseudo} a répondu${chez(d.restaurants)} : ` +
-          `${REPONSES[d.reponse] ?? "Réponse"}` +
-          (mot ? ` — « ${court(mot)} »` : ""),
+        texte: (l) =>
+          MESSAGES.avis_recu[l]({
+            qui: qui(l),
+            ou: chez(d.restaurants, l),
+            reponse: REPONSES[d.reponse]?.[l] ?? (l === "en" ? "Answer" : "Réponse"),
+            extrait: mot ? court(mot) : undefined,
+          }),
       }];
     }
     // J'ai proposé un restaurant à une ou plusieurs personnes (« On y
@@ -327,12 +422,16 @@ async function lire(
       // deno-lint-ignore no-explicit-any
       return (data as any[])
         .filter((p) => recente(p.cree_le))
-        .map((p) => ({
+        .map((p): Envoi => ({
           cle: `proposition:${p.id}`,
           destinataire: p.destinataire_id,
           type: "proposition",
-          texte: `${pseudo} vous propose d'aller${chez(p.restaurants)}` +
-            `${QUAND[p.quand] ?? ""} : on y va ?`,
+          texte: (l) =>
+            MESSAGES.proposition[l]({
+              qui: qui(l),
+              ou: chez(p.restaurants, l),
+              quand: QUAND[p.quand]?.[l] ?? "",
+            }),
         }));
     }
     default:
@@ -355,7 +454,12 @@ async function pousser(
   const premier = appareil.environnement ?? "production";
   const second = premier === "production" ? "sandbox" : "production";
   for (const environnement of [premier, second]) {
-    const resultat = await apns(environnement, appareil.jeton, envoi);
+    const resultat = await apns(
+      environnement,
+      appareil.jeton,
+      envoi.type,
+      envoi.texte(langueDe(appareil)),
+    );
     if (resultat === "envoyee") {
       if (environnement !== appareil.environnement) {
         await admin
@@ -375,7 +479,8 @@ async function pousser(
 async function apns(
   environnement: string,
   jeton: string,
-  envoi: Envoi,
+  type: string,
+  texte: string,
 ): Promise<"envoyee" | "ailleurs" | "perime"> {
   const hote = environnement === "sandbox"
     ? "api.sandbox.push.apple.com"
@@ -390,12 +495,12 @@ async function apns(
     },
     body: JSON.stringify({
       aps: {
-        alert: { body: envoi.texte },
+        alert: { body: texte },
         sound: "default",
         // Les notifications d'un même type se rangent ensemble.
-        "thread-id": envoi.type,
+        "thread-id": type,
       },
-      type: envoi.type,
+      type,
     }),
   });
   if (reponse.ok) return "envoyee";
@@ -430,11 +535,14 @@ async function jetonFournisseur(): Promise<string> {
   return valeur;
 }
 
-async function pseudoDe(admin: SupabaseClient, id: string): Promise<string> {
+async function pseudoDe(
+  admin: SupabaseClient,
+  id: string,
+): Promise<string | null> {
   const p = await une(
     admin.from("profils").select("pseudo").eq("id", id).maybeSingle(),
   );
-  return p?.pseudo ?? "Quelqu'un";
+  return p?.pseudo ?? null;
 }
 
 /** Le résultat d'une requête à une ligne, ou l'erreur levée. */
@@ -452,16 +560,25 @@ function recente(date: string): boolean {
 /**
  * " chez Osteria Bella", " chez vous" (mon moment chez moi), " chez Mamie"
  * (le nom dit déjà « Chez Mamie »), ou rien : sans lieu, ou un pique-nique.
+ * En anglais : " at Osteria Bella", " at your place", " at Mamie’s".
  * Comme `chezDansUnePhrase` dans l'app.
  */
 function chez(
-  lieu?: { nom?: string | null; genre?: string | null } | null,
+  lieu: { nom?: string | null; genre?: string | null } | null | undefined,
+  langue: Langue,
 ): string {
   const nom = lieu?.nom?.trim();
   if (!nom) return "";
-  if (lieu?.genre === "domicile") return " chez vous";
   if (lieu?.genre === "ailleurs") return "";
-  return ` chez ${nom.replace(/^chez\s+/i, "")}`;
+  if (langue === "fr") {
+    if (lieu?.genre === "domicile") return " chez vous";
+    return ` chez ${nom.replace(/^chez\s+/i, "")}`;
+  }
+  if (lieu?.genre === "domicile") return " at your place";
+  // Les noms enregistrés en français (« Chez quelqu'un », « Chez Mamie »).
+  if (nom === "Chez quelqu'un") return " at someone’s";
+  if (/^chez\s+/i.test(nom)) return ` at ${nom.replace(/^chez\s+/i, "")}’s`;
+  return ` at ${nom}`;
 }
 
 /** Un texte assez court pour une notification. */

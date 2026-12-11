@@ -8,6 +8,8 @@ import 'ecran_accueil.dart';
 import 'ecran_principal.dart';
 import '../navigation/fournisseur_services.dart';
 
+import '../l10n/textes.dart';
+
 /// Affiché juste après l'inscription quand la confirmation par e-mail est
 /// requise. Vérifie si le compte est devenu utilisable (l'utilisateur a
 /// cliqué le lien de confirmation) au retour dans l'app — on revient de
@@ -115,15 +117,13 @@ class _EcranAttenteConfirmationState extends State<EcranAttenteConfirmation>
                     ),
                     const SizedBox(height: TablTokens.espaceXl),
                     Text(
-                      'Vérifie ta boîte mail',
+                      tr.verifieTaBoiteMail,
                       textAlign: TextAlign.center,
                       style: c.titreAccueil,
                     ),
                     const SizedBox(height: TablTokens.espaceM),
                     Text(
-                      'On a envoyé un lien de confirmation à '
-                      '${widget.email}. Cette page se met à jour toute '
-                      'seule dès que tu l\'as confirmé.',
+                      tr.onAEnvoyeUnLien(widget.email),
                       textAlign: TextAlign.center,
                       style: c.corps.copyWith(color: c.texteDetail),
                     ),
@@ -135,7 +135,7 @@ class _EcranAttenteConfirmationState extends State<EcranAttenteConfirmation>
                     ),
                     const SizedBox(height: TablTokens.espaceXl),
                     TablBoutonTexte(
-                      libelle: 'Déjà confirmé ? Vérifier maintenant',
+                      libelle: tr.dejaConfirmeVerifierMaintenant,
                       onPresse: _verifier,
                     ),
                   ],

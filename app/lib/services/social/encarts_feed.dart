@@ -10,6 +10,8 @@ import '../souvenirs/souvenir_feed.dart';
 import '../souvenirs/souvenir_service.dart';
 import 'suggestions_feed.dart';
 
+import '../../l10n/textes.dart';
+
 // LES ENCARTS DU FEED — tous ici.
 //
 // De temps en temps, entre deux publications, le Feed glisse un encart :
@@ -44,7 +46,7 @@ enum ActionEncart {
 
 enum GenreEncart {
   /// « Vous les connaissez peut-être » : la carte des suggestions, qui
-  /// garde son propre rythme (voir `suggestions_feed.dart`).
+  /// garde sa propre place (voir `suggestions_feed.dart`).
   suggestions,
   statistique,
   astuce,
@@ -199,17 +201,15 @@ class EncartAstuce extends FormeEncart {
 // --- Les astuces -----------------------------------------------------------
 
 /// Une par jour, à tour de rôle (voir [encartsDuFeed]).
-const astucesFeed = <EncartFeed>[
+List<EncartFeed> get astucesFeed => <EncartFeed>[
   EncartFeed(
     id: 'astuce_constellation',
     genre: GenreEncart.astuce,
     forme: EncartAstuce(
       emoji: '✨',
-      titre: 'Vos adresses, dans le ciel',
-      texte:
-          'Dans Explorer, la Constellation fait une étoile de chaque '
-          'restaurant où vous êtes allé.',
-      libelleAction: 'Voir ma Constellation',
+      titre: tr.vosAdressesDansLeCiel,
+      texte: tr.dansExplorerLaConstellationFait,
+      libelleAction: tr.voirMaConstellation,
       action: ActionEncart.maCarte,
     ),
   ),
@@ -218,10 +218,8 @@ const astucesFeed = <EncartFeed>[
     genre: GenreEncart.astuce,
     forme: EncartAstuce(
       emoji: '🔖',
-      titre: 'Une adresse à garder ?',
-      texte:
-          'Touchez le marque-page d’une publication : le restaurant rejoint '
-          'vos Envies, dans Explorer.',
+      titre: tr.uneAdresseAGarder,
+      texte: tr.touchezLeMarquePageD,
     ),
   ),
   EncartFeed(
@@ -229,10 +227,8 @@ const astucesFeed = <EncartFeed>[
     genre: GenreEncart.astuce,
     forme: EncartAstuce(
       emoji: '📸',
-      titre: 'Vos repas d’avant Tabl',
-      texte:
-          'Depuis votre profil, ajoutez vos repas passés à partir de vos '
-          'photos. Ils restent sur votre profil.',
+      titre: tr.vosRepasDAvantTabl,
+      texte: tr.depuisVotreProfilAjoutezVos,
     ),
   ),
   EncartFeed(
@@ -240,10 +236,8 @@ const astucesFeed = <EncartFeed>[
     genre: GenreEncart.astuce,
     forme: EncartAstuce(
       emoji: '📝',
-      titre: 'Vos adresses, en listes',
-      texte:
-          'Sur votre profil, l’onglet Listes range vos restaurants comme '
-          'vous l’entendez.',
+      titre: tr.vosAdressesEnListes,
+      texte: tr.surVotreProfilLOnglet,
     ),
   ),
   EncartFeed(
@@ -251,9 +245,9 @@ const astucesFeed = <EncartFeed>[
     genre: GenreEncart.astuce,
     forme: EncartAstuce(
       emoji: '👋',
-      titre: 'Plus de monde à table',
-      texte: 'Le Feed se remplit avec les personnes que vous suivez.',
-      libelleAction: 'Trouver des personnes',
+      titre: tr.plusDeMondeATable,
+      texte: tr.leFeedSeRemplitAvec,
+      libelleAction: tr.trouverDesPersonnes,
       action: ActionEncart.trouverDesPersonnes,
     ),
   ),
@@ -263,10 +257,8 @@ const astucesFeed = <EncartFeed>[
     genre: GenreEncart.astuce,
     forme: EncartAstuce(
       emoji: '🎬',
-      titre: 'Vu sur TikTok ?',
-      texte:
-          'Partagez la vidéo d’un restaurant vers Tabl : il rejoint vos '
-          'Envies.',
+      titre: tr.vuSurTikTok,
+      texte: tr.partagezLaVideoDUn,
     ),
     active: false,
   ),
@@ -322,12 +314,12 @@ EncartFeed? topDuMois(DonneesEncarts d) {
     id: 'stat_top_${m.year}_${m.month}',
     genre: GenreEncart.statistique,
     forme: EncartPodium(
-      etiquette: 'Top 3 du Fil',
+      etiquette: tr.top3DuFil,
       coin: majuscule(nomDuMois(m.month)),
-      titre: 'Où sont allés ceux que vous suivez ce mois-ci',
+      titre: tr.ouSontAllesCeuxQue,
       marches: [
         for (final l in classes.take(3))
-          (souvenir: l.first, detail: pluriel(l.length, 'personne')),
+          (souvenir: l.first, detail: tr.nbPersonnes(l.length)),
       ],
     ),
   );
@@ -367,13 +359,16 @@ EncartFeed? nouvelleVille(DonneesEncarts d) {
       id: 'stat_ville_${auteur}_$ville',
       genre: GenreEncart.statistique,
       forme: EncartVille(
-        etiquette: 'Nouvelle ville · ${s.auteurPseudo}',
-        coin: 'N°$rang',
+        etiquette: tr.nouvelleVilleAuteurPseudo(s.auteurPseudo),
+        coin: tr.nRang(rang),
         numero: '$rang',
         ville: nom,
-        legende: '$rangᵉ ville sur la carte de ${s.auteurPseudo}',
+        legende: tr.nemeVilleSurLaCarteDe(
+          ordinal(rang, feminin: true, exposant: true),
+          s.auteurPseudo,
+        ),
         detailLieu: [
-          'Sa première adresse à $nom',
+          tr.saPremiereAdresseANom(nom),
           if (emotion != null) emotion.emoji,
         ].join(' · '),
         souvenir: s,
@@ -445,18 +440,16 @@ EncartFeed? aTester(DonneesEncarts d) {
     id: 'stat_a_tester_${m.year}_${m.month}',
     genre: GenreEncart.statistique,
     forme: EncartListe(
-      etiquette: 'À tester',
-      coin: '2 avis min.',
-      titre: 'Adoré par ceux que vous suivez.',
-      titreAccent: 'Jamais par vous.',
-      texte:
-          'Au moins deux personnes que vous suivez l’ont adoré. Vous n’y '
-          'êtes jamais allé.',
+      etiquette: tr.aTester,
+      coin: tr.n2AvisMin,
+      titre: tr.adoreParCeuxQueVous,
+      titreAccent: tr.jamaisParVous,
+      texte: tr.auMoinsDeuxPersonnesQue,
       lignes: [
         for (final l in lignes.take(3))
           (
             souvenir: l.first,
-            detail: '${l.length} avis',
+            detail: tr.nAvis(l.length),
             emoji: l.any((v) => v.emotion == Emotion.inoubliable)
                 ? Emotion.inoubliable.emoji
                 : Emotion.coupDeCoeur.emoji,
@@ -480,16 +473,16 @@ EncartFeed? retourALaTable(DonneesEncarts d) {
       id: 'stat_retour_${s.id}',
       genre: GenreEncart.statistique,
       forme: EncartChiffre(
-        etiquette: '${s.auteurPseudo} y retourne',
+        etiquette: tr.auteurPseudoYRetourne(s.auteurPseudo),
         coin: moisCourt(s.dateVisite.month),
         chiffre: '$rang',
-        exposant: 'e',
-        mots: 'fois chez\n${s.restaurantNom}',
+        exposant: finOrdinale(rang, feminin: true),
+        mots: tr.foisChezRestaurantNom(s.restaurantNom),
         texte: [
           majuscule(_quand(s.dateVisite, d.maintenant)),
           if (emotion != null) '${emotion.emoji} ${emotion.libelle}',
         ].join(' · '),
-        libelleAction: 'Voir',
+        libelleAction: tr.voir,
         action: ActionEncart.restaurant,
         souvenir: s,
       ),
@@ -521,12 +514,12 @@ EncartFeed? decouvertesDeLaSemaine(DonneesEncarts d) {
     id: 'stat_decouvertes_${s.auteurId}_${_semaine(d.maintenant)}',
     genre: GenreEncart.statistique,
     forme: EncartChiffre(
-      etiquette: '${s.auteurPseudo} · cette semaine',
+      etiquette: tr.auteurPseudoCetteSemaine(s.auteurPseudo),
       coin: moisCourt(d.maintenant.month),
       chiffre: '${top.length}',
-      mots: 'adresses\ndécouvertes',
+      mots: tr.adressesDecouvertes,
       texte: '${listeDeNoms([for (final v in top) v.restaurantNom])}.',
-      libelleAction: 'Voir',
+      libelleAction: tr.voir,
       action: ActionEncart.profil,
       souvenir: s,
     ),
@@ -566,9 +559,9 @@ DateTime _jour(DateTime date) => DateTime(date.year, date.month, date.day);
 String _quand(DateTime date, DateTime maintenant) {
   final jours = _jour(maintenant).difference(_jour(date)).inDays;
   return switch (jours) {
-    <= 0 => 'aujourd’hui',
-    1 => 'hier',
-    _ => 'il y a $jours jours',
+    <= 0 => tr.aujourdHui,
+    1 => tr.hierMinuscule,
+    _ => tr.ilYAJoursJours(jours),
   };
 }
 

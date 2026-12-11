@@ -7,6 +7,8 @@ import '../theme/tokens.dart';
 import 'boutons.dart';
 import 'tremblement.dart';
 
+import '../l10n/textes.dart';
+
 /// Où est une cible à l'écran : le trou du voile (marge comprise) et son
 /// arrondi.
 class ZoneCible {
@@ -108,7 +110,7 @@ class _TablCibleState extends State<TablCible> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _page = ModalRoute.of(context);
-    // Un onglet caché (IndexedStack, TickerMode) ne montre rien.
+    // Un onglet caché (TickerMode) ne montre rien.
     _actif = TickerMode.valuesOf(context).enabled;
   }
 
@@ -576,11 +578,15 @@ class TablBulleGuide extends StatelessWidget {
                 Row(
                   children: [
                     if (etiquette case final etiquette?)
-                      Text(
-                        etiquette.toUpperCase(),
-                        style: c.rubrique.copyWith(
-                          color: c.accentTexte,
-                          fontWeight: FontWeight.w700,
+                      Flexible(
+                        child: Text(
+                          etiquette.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: c.rubrique.copyWith(
+                            color: c.accentTexte,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     const Spacer(),
@@ -593,14 +599,18 @@ class TablBulleGuide extends StatelessWidget {
               const SizedBox(height: TablTokens.espaceXs),
               Text(texte, style: c.corps.copyWith(color: c.texteDoux)),
               const SizedBox(height: TablTokens.espaceXs),
-              Row(
+              // Aux deux bouts ; l'un sous l'autre si le texte du téléphone
+              // est trop grand pour les deux.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: TablTokens.espaceXs,
                 children: [
                   TablBoutonTexte(
                     libelle: libellePasser,
                     discret: true,
                     onPresse: onPasser,
                   ),
-                  const Spacer(),
                   if (libelleSuivant case final libelle?)
                     TablPetitBouton(
                       libelle: libelle,
@@ -608,7 +618,7 @@ class TablBulleGuide extends StatelessWidget {
                       onPresse: onSuivant,
                     )
                   else
-                    _Indice(texte: indice ?? 'Touchez'),
+                    _Indice(texte: indice ?? tr.touchez),
                 ],
               ),
             ],

@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import 'config_annuaire.dart';
 import 'config_mapbox.dart';
 import 'config_supabase.dart';
 import 'ecrans/ecran_connexion.dart';
@@ -12,9 +14,22 @@ import 'ecrans/ecran_onboarding.dart';
 import 'ecrans/ecran_principal.dart';
 import 'navigation/fournisseur_services.dart';
 
+import 'l10n/textes.dart';
+
 Future<void> main() async {
   // Obligatoire avant tout appel asynchrone précédant `runApp`.
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Une erreur ne laisse jamais le gris de Flutter dans l'app publiée, et
+  // aucune ne passe sans être écrite dans la console (pas encore de suivi
+  // des plantages : il demanderait un paquet).
+  if (kReleaseMode) {
+    ErrorWidget.builder = (_) => const TablErreurAffichage();
+  }
+  PlatformDispatcher.instance.onError = (erreur, pile) {
+    debugPrint('Erreur non rattrapée : $erreur\n$pile');
+    return true;
+  };
 
   if (ConfigMapbox.token.isEmpty) {
     debugPrint(
@@ -28,8 +43,20 @@ Future<void> main() async {
     url: ConfigSupabase.url,
     clePubliable: ConfigSupabase.clePubliable,
   );
+  // Le monde des restaurants que la base a choisi pour toute l'app
+  // (Foursquare ou Google), suivi pendant que l'app tourne.
+  final annuaire = await AnnuaireSelonLaBase.ouvrir(
+    interrupteur: InterrupteurAnnuaireSupabase(TablBackend.client),
+    memoire: MemoireAnnuairePreferences(),
+    creer: (source) => annuaireRestaurants(
+      TablBackend.client,
+      source,
+      cleGoogle: ConfigAnnuaire.cleGoogle,
+      adresseGoogle: ConfigAnnuaire.adresseGoogle,
+    ),
+  );
 
-  await TablBackend.demarrerEnvois();
+  await TablBackend.demarrerEnvois(restaurants: annuaire);
 
   // Lue avant le premier écran : l'Explorer s'ouvre directement dans la
   // bonne apparence ; chaque changement est retenu sur l'appareil.
@@ -44,6 +71,7 @@ Future<void> main() async {
       services: ServicesSupabase(
         TablBackend.client,
         envois: TablBackend.envois,
+        annuaire: annuaire,
       ),
       apparence: apparence,
     ),
@@ -79,6 +107,12 @@ class TablApp extends StatelessWidget {
     MaterialApp application(Apparence choix) => MaterialApp(
       title: 'Tabl',
       debugShowCheckedModeBanner: false,
+      // La langue du téléphone si Tabl la parle (lib/l10n, voir
+      // `choisirLangue`), jusque dans ce que Flutter écrit lui-même
+      // (Copier, Coller, les sélecteurs, ce que lit VoiceOver).
+      supportedLocales: Traductions.supportedLocales,
+      localizationsDelegates: Traductions.localizationsDelegates,
+      localeListResolutionCallback: (langues, _) => choisirLangue(langues),
       // Le jour, la charte (`TablCharte`) ; la nuit, la même teinte sur
       // fond de nuit. Le réglage Apparence choisit (voir `TablTheme.mode`).
       theme: TablTheme.charte(),

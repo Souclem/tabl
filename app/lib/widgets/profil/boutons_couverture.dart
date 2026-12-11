@@ -8,6 +8,8 @@ import '../feuille_menu.dart';
 import '../guide.dart';
 import 'en_tete_profil.dart';
 
+import '../../l10n/textes.dart';
+
 /// La capsule posée en haut à droite de la couverture : « Ma carte » |
 /// « ⋯ » sur mon profil, « Sa carte » seule sur celui d'un autre. Aux
 /// couleurs de la couverture ([palette]) ; `null` : à celles de la page,
@@ -21,7 +23,7 @@ class TablBoutonsCouverture extends StatelessWidget {
     this.onPlus,
     this.palette,
     this.onMaCarte,
-    this.libelleCarte = 'Ma carte',
+    this.libelleCarte,
   });
 
   final PaletteCouverture? palette;
@@ -29,7 +31,7 @@ class TablBoutonsCouverture extends StatelessWidget {
   final ValueChanged<Rect>? onPlus;
 
   /// « Ma carte », « Sa carte ».
-  final String libelleCarte;
+  final String? libelleCarte;
 
   /// Sa largeur avec les deux boutons, pour que le titre de la couverture
   /// s'arrête avant.
@@ -87,7 +89,7 @@ class TablBoutonsCouverture extends StatelessWidget {
                       rayon: TablTokens.arrondiBouton,
                       marge: 3,
                       child: bouton(
-                        libelleCarte,
+                        (libelleCarte ?? tr.maCarte),
                         Icon(Icons.place_outlined, size: 19, color: encre),
                         (_) => onMaCarte!(),
                       ),
@@ -100,7 +102,7 @@ class TablBoutonsCouverture extends StatelessWidget {
                     ),
                   if (onPlus case final plus?)
                     bouton(
-                      'Plus',
+                      tr.plus,
                       Icon(Icons.more_horiz_rounded, size: 22, color: encre),
                       (contexte) {
                         final boite = contexte.findRenderObject()! as RenderBox;
@@ -139,7 +141,7 @@ class _RouteMenu<T> extends PopupRoute<T> {
   bool get barrierDismissible => true;
 
   @override
-  String get barrierLabel => 'Fermer';
+  String get barrierLabel => tr.fermer;
 
   @override
   Duration get transitionDuration => const Duration(milliseconds: 200);

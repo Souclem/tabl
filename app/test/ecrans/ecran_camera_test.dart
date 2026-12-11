@@ -100,14 +100,14 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }
 
-  testWidgets('sans brouillon : viseur, Importer, Publier sans photo', (
+  testWidgets('sans brouillon : viseur, la photothèque, Publier sans photo', (
     tester,
   ) async {
     await ouvrir(tester);
 
     expect(camera.etat.value, EtatCamera.prete);
     expect(find.byKey(const Key('apercu_fausse_camera')), findsOneWidget);
-    expect(find.text('Importer'), findsOneWidget);
+    expect(find.byTooltip('Vos photos'), findsOneWidget);
     expect(find.text('Publier · 0'), findsOneWidget);
     expect(find.text('Sans photo'), findsNothing);
     await terminer(tester);
@@ -126,7 +126,8 @@ void main() {
     expect(liste, hasLength(1));
     expect(liste.single.photos, hasLength(1));
     expect(find.text('Publier · 1'), findsOneWidget);
-    expect(find.text('Importer'), findsNothing);
+    // Vos photos restent sous le viseur, face au selfie.
+    expect(find.byTooltip('Vos photos'), findsOneWidget);
     await terminer(tester);
   });
 
@@ -149,10 +150,11 @@ void main() {
   ) async {
     await ouvrir(tester);
     await tester.tap(find.byType(DeclencheurCamera));
+    await attendreQue(tester, find.text('Publier · 1'));
     await attendre(tester);
 
     await tester.tap(find.text('Publier · 1'));
-    await attendre(tester);
+    await attendre(tester, jusqua: () => publies.isNotEmpty);
 
     expect(publies, hasLength(1));
     expect(publies.single.photos, hasLength(1));
@@ -184,7 +186,7 @@ void main() {
     await ouvrir(tester, brouillon: repris);
 
     expect(find.text('Publier · 1'), findsOneWidget);
-    expect(find.text('Importer'), findsNothing);
+    expect(find.byTooltip('Vos photos'), findsOneWidget);
 
     await tester.tap(find.byType(DeclencheurCamera));
     await attendre(tester);
@@ -203,7 +205,7 @@ void main() {
     final autre = await deposer(tester);
     await ouvrir(tester);
 
-    expect(find.text('Importer'), findsOneWidget);
+    expect(find.byTooltip('Vos photos'), findsOneWidget);
     await tester.tap(find.byType(DeclencheurCamera));
     await attendre(tester);
 
@@ -213,7 +215,7 @@ void main() {
     await terminer(tester);
   });
 
-  testWidgets('Importer : les photos choisies rejoignent le brouillon', (
+  testWidgets('la photothèque : les photos choisies rejoignent le brouillon', (
     tester,
   ) async {
     int? demande;
@@ -225,7 +227,7 @@ void main() {
       },
     );
 
-    await tester.tap(find.text('Importer'));
+    await tester.tap(find.byTooltip('Vos photos'));
     await attendre(tester);
 
     expect(demande, nombreMaxPhotosSouvenir);
@@ -250,7 +252,7 @@ void main() {
       },
     );
 
-    await tester.tap(find.text('Importer'));
+    await tester.tap(find.byTooltip('Vos photos'));
     await attendre(tester);
     await gardes(tester, photos: 3);
     expect(find.text('Publier · 3'), findsOneWidget);
@@ -264,7 +266,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(EventailPhotosCamera),
-        matching: find.text('Importer'),
+        matching: find.bySemanticsLabel('Vos photos'),
       ),
     );
     await attendre(tester);
@@ -276,14 +278,16 @@ void main() {
     await terminer(tester);
   });
 
-  testWidgets('caméra refusée : message, Importer reste possible', (
+  testWidgets('caméra refusée : message, la photothèque reste possible', (
     tester,
   ) async {
     camera = FausseCamera(etatAtteint: EtatCamera.refusee);
     await ouvrir(tester);
 
     expect(find.textContaining('refusé'), findsOneWidget);
-    expect(find.text('Importer'), findsOneWidget);
+    expect(find.byTooltip('Vos photos'), findsOneWidget);
+    // iOS ne redemande jamais : un chemin vers les réglages du téléphone.
+    expect(find.text('Ouvrir les Réglages'), findsOneWidget);
     await terminer(tester);
   });
 
@@ -327,6 +331,42 @@ void main() {
     await terminer(tester);
   });
 
+  testWidgets('glisser de « 1× » à « 0,5 » : la bulle de verre suit le '
+      'doigt, l’objectif lâché est choisi ; vos photos face au selfie', (
+    tester,
+  ) async {
+    camera = FausseCamera(
+      octetsPhoto: _png,
+      objectifsDisponibles: const {
+        ObjectifCamera.principal,
+        ObjectifCamera.grandAngle,
+        ObjectifCamera.selfie,
+      },
+    );
+    await ouvrir(tester);
+    final largeur =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final photos = tester.getCenter(find.byTooltip('Vos photos'));
+    final selfie = tester.getCenter(find.byTooltip('Retourner la caméra'));
+    expect(photos.dy, closeTo(selfie.dy, 0.5));
+    expect(photos.dx, closeTo(largeur - selfie.dx, 0.5));
+
+    final ouvertures = camera.objectifsOuverts.length;
+    final g = await tester.startGesture(tester.getCenter(find.text('1×')));
+    await g.moveBy(const Offset(-24, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(TablBulleLoupe), findsOneWidget);
+    expect(camera.objectifsOuverts, hasLength(ouvertures));
+    await g.moveTo(tester.getCenter(find.text('0,5')));
+    await tester.pump();
+    await g.up();
+    await attendre(tester);
+
+    expect(camera.objectifsOuverts.last, ObjectifCamera.grandAngle);
+    expect(find.byType(TablBulleLoupe), findsNothing);
+    await terminer(tester);
+  });
+
   testWidgets('un seul objectif : rien sous le viseur', (tester) async {
     await ouvrir(tester);
 
@@ -354,7 +394,13 @@ void main() {
     await tester.tap(find.byType(PilePhotosCamera));
     await attendre(tester);
     expect(find.byType(EventailPhotosCamera), findsOneWidget);
-    expect(find.text('Importer'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(EventailPhotosCamera),
+        matching: find.bySemanticsLabel('Vos photos'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(
       find
@@ -460,7 +506,7 @@ Future<List<Brouillon>> gardes(
   return lus;
 }
 
-/// Laisse l'écran rendre ce qui est en cours.
+/// Attend que [finder] soit à l'écran (limite 10 s).
 Future<void> attendreQue(WidgetTester tester, Finder finder) async {
   final fin = DateTime.now().add(const Duration(seconds: 10));
   while (finder.evaluate().isEmpty && DateTime.now().isBefore(fin)) {
@@ -471,8 +517,12 @@ Future<void> attendreQue(WidgetTester tester, Finder finder) async {
   }
 }
 
-Future<void> attendre(WidgetTester tester) async {
-  for (var i = 0; i < 20; i++) {
+/// Laisse l'écran rendre ce qui est en cours : vingt petits tours, puis d'autres tant que [jusqua] n'est pas vrai
+/// (limite 10 s) : un disque chargé, toute la suite à la fois, tarde.
+Future<void> attendre(WidgetTester tester, {bool Function()? jusqua}) async {
+  final fin = DateTime.now().add(const Duration(seconds: 10));
+  bool encore() => jusqua != null && !jusqua() && DateTime.now().isBefore(fin);
+  for (var i = 0; i < 20 || encore(); i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 25)),
     );

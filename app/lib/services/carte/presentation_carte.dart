@@ -5,7 +5,10 @@ import '../restaurants/distance.dart';
 import '../souvenirs/emotion.dart';
 import '../souvenirs/note_moment.dart';
 import 'lieu_carte.dart';
+import '../../l10n/textes.dart';
 import 'presentation_filtres.dart' show libelleReseauEtendu;
+
+import '../recherche_texte.dart';
 
 /// Ce que vaut chaque ressenti sur 5 : la note d'un moment
 /// ([noteDuMoment] : 😞 1, 😕 2, 🙂 3, 😍 4, 🤩 5), pour que la note
@@ -37,13 +40,13 @@ double? noteSurCinq(Iterable<String> ressentis) {
     for (final (i, ressenti) in lieu.ressentis.indexed)
       if (dates.elementAtOrNull(i)?.year == annee) ressenti,
   ]);
-  if (deLAnnee != null) return (note: deLAnnee, titre: 'Note $annee');
+  if (deLAnnee != null) return (note: deLAnnee, titre: tr.noteYear(annee));
   final toutes = noteSurCinq(lieu.ressentis);
-  return toutes == null ? null : (note: toutes, titre: 'Note');
+  return toutes == null ? null : (note: toutes, titre: tr.note);
 }
 
 /// "4,6".
-String noteLisible(double note) => note.toStringAsFixed(1).replaceAll('.', ',');
+String noteLisible(double note) => nombreDecimal(note, 1);
 
 /// "aujourd'hui", "hier", "il y a 3 jours", "il y a 2 semaines", "il y
 /// a 4 mois", "il y a 2 ans".
@@ -55,53 +58,70 @@ String ilYA(DateTime date, DateTime maintenant) {
     maintenant.day,
   );
   final jours = aujourdhui.difference(jour).inDays;
-  if (jours <= 0) return 'aujourd\'hui';
-  if (jours == 1) return 'hier';
-  if (jours < 14) return 'il y a $jours jours';
-  if (jours < 60) return 'il y a ${jours ~/ 7} semaines';
-  if (jours < 365) return 'il y a ${jours ~/ 30} mois';
+  if (jours <= 0) return tr.aujourdHuiVariante;
+  if (jours == 1) return tr.hierMinuscule;
+  if (jours < 14) return tr.ilYAJoursJours(jours);
+  if (jours < 60) return tr.ilYAValeurSemaines(jours ~/ 7);
+  if (jours < 365) return tr.ilYAValeurMois(jours ~/ 30);
   final ans = jours ~/ 365;
-  return ans == 1 ? 'il y a un an' : 'il y a $ans ans';
+  return ans == 1 ? tr.ilYAUnAn : tr.ilYAAnsAns(ans);
 }
 
 /// « Vous y êtes allé une fois », « Vous y êtes allé 3 fois ».
 String foisOuVousEtesAlle(int fois) =>
-    fois <= 1 ? 'Vous y êtes allé une fois' : 'Vous y êtes allé $fois fois';
+    fois <= 1 ? tr.vousYEtesAlleUne : tr.vousYEtesAlleFois(fois);
 
 /// À côté des visages : « 12 proches » ; du réseau étendu, des comptes qui
 /// ne se montrent pas forcément : « 3 personnes ». Aucun proche : ce qui
 /// vaut à l'adresse d'être là.
 String quiYEstAlle(LieuCarte lieu) {
   if (lieu.duReseauEtendu) {
-    return lieu.etendus == 1 ? '1 personne' : '${lieu.etendus} personnes';
+    return lieu.etendus == 1
+        ? tr.n1Personne
+        : tr.nombreMembresActifsPersonnes(lieu.etendus);
   }
   final proches = math.max(lieu.amis, lieu.visages.length);
-  if (proches > 0) return proches == 1 ? '1 proche' : '$proches proches';
-  return lieu.visiteParMoi ? 'Vous y êtes allé' : 'Dans vos envies';
+  if (proches > 0) {
+    return proches == 1 ? tr.n1Proche : tr.prochesProches(proches);
+  }
+  return lieu.visiteParMoi ? tr.vousYEtesAlle : tr.dansVosEnvies;
 }
 
-/// Ce que dit la couleur d'une tuile de l'Explorer.
+/// Le code couleur des adresses de l'Explorer (2026-12-07) : qui y est
+/// allé, et si mes abonnements l'ont très bien noté. « J'y suis allé »
+/// n'est pas une couleur mais un anneau ([anneauMoi]), qui se combine
+/// avec chacune : très bien noté par mes abonnements et où je suis allé
+/// se voient ensemble.
 enum TeinteLieu {
-  /// Mon cercle y est allé.
+  /// Mes abonnements y sont allés.
   cercle,
 
-  /// Mes proches y retournent.
-  retour,
+  /// Mes abonnements l'ont très bien noté ([noteTresBienNote] et plus).
+  tresBienNote,
 
-  /// J'y suis allé moi aussi : ça prime.
+  /// Moi seul (mes adresses, mes envies) : aucun de mes abonnements.
   vous,
 
-  /// Seul le réseau étendu y est allé : plus discrète.
+  /// Seul le réseau étendu y est allé : plus petite, plus discrète.
   etendu,
 }
 
-TeinteLieu teinteLieu(LieuCarte lieu) => lieu.visiteParMoi
-    ? TeinteLieu.vous
-    : lieu.leCercleRevient
-    ? TeinteLieu.retour
-    : lieu.duReseauEtendu
-    ? TeinteLieu.etendu
-    : TeinteLieu.cercle;
+/// À partir de cette note (sur 5), mes abonnements l'ont très bien noté.
+const noteTresBienNote = 4.5;
+
+TeinteLieu teinteLieu(LieuCarte lieu) {
+  if (lieu.duReseauEtendu) return TeinteLieu.etendu;
+  if (lieu.amis == 0) return TeinteLieu.vous;
+  if ((noteLieu(lieu)?.note ?? 0) >= noteTresBienNote) {
+    return TeinteLieu.tresBienNote;
+  }
+  return TeinteLieu.cercle;
+}
+
+/// J'y suis allé, là où d'autres sont allés aussi : un anneau autour de
+/// sa couleur.
+bool anneauMoi(LieuCarte lieu) =>
+    lieu.visiteParMoi && teinteLieu(lieu) != TeinteLieu.vous;
 
 /// Sous le nom de l'adresse en avant : « Italien · Carré · 150 m » ; du
 /// réseau étendu : « Réseau étendu · Italien · 150 m ».
@@ -198,11 +218,11 @@ String? distanceSurTuile(double? metres) =>
 /// retournent · Italien · Liège", "1 proche · Japonais · Namur".
 String resumeRecherche(LieuCarte lieu) {
   final qui = switch ((lieu.amisQuiReviennent, lieu.amis)) {
-    (1, _) => '1 proche y retourne',
-    (final n, _) when n > 1 => '$n proches y retournent',
-    (_, 1) => '1 proche',
-    (_, final n) when n > 1 => '$n proches',
-    _ when lieu.visiteParMoi => 'Vous y êtes allé',
+    (1, _) => tr.n1ProcheYRetourne,
+    (final n, _) when n > 1 => tr.nProchesYRetournent(n),
+    (_, 1) => tr.n1Proche,
+    (_, final n) when n > 1 => tr.prochesProches(n),
+    _ when lieu.visiteParMoi => tr.vousYEtesAlle,
     _ when lieu.duReseauEtendu => libelleReseauEtendu,
     _ => null,
   };
@@ -228,16 +248,27 @@ String cuisineEtQuartier(LieuCarte lieu) {
 /// Les façons de trier les adresses du cercle, chacune avec ce qu'elle
 /// fait (le menu « Trié par » le dit sous son nom).
 enum TriCercle {
-  recents('Récents', 'Les dernières visites de vos proches'),
-  ilsYRetournent('Ils y retournent', 'Là où le plus de proches retournent'),
-  mieuxNotes('Mieux notés', 'Les mieux notées par vos proches d’abord'),
-  plusProches('Plus proches', 'Du plus proche au plus loin de vous'),
-  plusConnus('Les plus connus', 'Là où le plus de proches sont allés');
+  recents,
+  ilsYRetournent,
+  mieuxNotes,
+  plusProches,
+  plusConnus;
 
-  const TriCercle(this.libelle, this.description);
+  String get libelle => switch (this) {
+    recents => tr.recents,
+    ilsYRetournent => tr.ilsYRetournent,
+    mieuxNotes => tr.mieuxNotes,
+    plusProches => tr.plusProches,
+    plusConnus => tr.lesPlusConnus,
+  };
 
-  final String libelle;
-  final String description;
+  String get description => switch (this) {
+    recents => tr.lesDernieresVisitesDeVos,
+    ilsYRetournent => tr.laOuLePlusDe,
+    mieuxNotes => tr.lesMieuxNoteesParVos,
+    plusProches => tr.duPlusProcheAuPlus,
+    plusConnus => tr.laOuLePlusDeProches,
+  };
 }
 
 /// [lieux] dans l'ordre de [tri]. Sans [position], « Plus proches »
@@ -376,7 +407,7 @@ VilleCercle? villeRegardee(
 /// "12 adresses connues par vos proches", "1 adresse…", ou "Aucune
 /// adresse de vos proches ici".
 String adressesDuCercle(int nombre) => switch (nombre) {
-  0 => 'Aucune adresse de vos proches ici',
-  1 => '1 adresse connue par vos proches',
-  _ => '$nombre adresses connues par vos proches',
+  0 => tr.aucuneAdresseDeVosProchesIci,
+  1 => tr.n1AdresseConnueParVos,
+  _ => tr.nombreAdressesConnuesParVos(nombre),
 };

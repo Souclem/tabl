@@ -46,11 +46,11 @@ void main() {
           DateTime(2026, 8, 20, 12, 30),
           maintenant: maintenant,
         ),
-        'Aujourd’hui · déjeuner · 12 h 30',
+        'Aujourd’hui · déjeuner',
       );
       expect(
         dateLisibleBrouillon(DateTime(2026, 8, 19, 20), maintenant: maintenant),
-        startsWith('Hier · dîner · '),
+        'Hier · dîner',
       );
     });
 

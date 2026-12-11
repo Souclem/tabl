@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// Le choix fait dans « Brouillons » : le [brouillon] à reprendre.
 typedef ChoixBrouillon = ({Brouillon? brouillon});
 
@@ -53,9 +55,9 @@ class _FeuilleBrouillonsState extends State<_FeuilleBrouillons> {
     final brouillon = _liste.firstWhere((b) => b.id == id);
     final confirme = await demanderConfirmation(
       context,
-      titre: 'Supprimer ce brouillon ?',
+      titre: tr.supprimerCeBrouillon,
       texte: detailSuppressionBrouillon(brouillon),
-      action: 'Supprimer',
+      action: tr.supprimer,
       destructive: true,
     );
     if (confirme != true || !mounted) return;
@@ -89,7 +91,7 @@ class _FeuilleBrouillonsState extends State<_FeuilleBrouillons> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
               child: Text(
-                'Brouillons',
+                tr.brouillons,
                 style: TablTokens.policeCreation.copyWith(
                   fontSize: 17,
                   letterSpacing: -0.17,
@@ -112,7 +114,7 @@ class _FeuilleBrouillonsState extends State<_FeuilleBrouillons> {
                         detail: detailBrouillon(b, maintenant: maintenant),
                       ),
                   ],
-                  libelleSupprimer: 'Supprimer ce brouillon',
+                  libelleSupprimer: tr.supprimerCeBrouillonSeul,
                   onReprendre: (id) => Navigator.of(
                     context,
                   ).pop((brouillon: _liste.firstWhere((b) => b.id == id))),

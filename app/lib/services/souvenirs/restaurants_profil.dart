@@ -1,5 +1,8 @@
-import '../restaurants/categories_lieu.dart';
 import 'couverture_profil.dart';
+
+import '../../l10n/textes.dart';
+
+import '../recherche_texte.dart';
 
 /// Un restaurant de l'onglet Restaurants d'un profil : combien de fois on
 /// y est allé, et quand pour la dernière fois.
@@ -28,12 +31,15 @@ class RestaurantDuProfil {
 
 /// Les tris de l'onglet Restaurants.
 enum TriRestaurantsProfil {
-  visites('Visites'),
-  recents('Récents'),
-  alphabetique('A à Z');
+  visites,
+  recents,
+  alphabetique;
 
-  const TriRestaurantsProfil(this.libelle);
-  final String libelle;
+  String get libelle => switch (this) {
+    visites => tr.visites,
+    recents => tr.recents,
+    alphabetique => tr.aAZ,
+  };
 }
 
 /// Les restaurants d'un profil (pas les lieux personnels), un par lieu,

@@ -8,6 +8,8 @@ import 'contenu_profil.dart';
 import 'ecran_carte.dart';
 import 'moderation.dart';
 
+import '../l10n/textes.dart';
+
 /// Le profil d'une autre personne, présenté comme le sien : sa
 /// couverture (dans le style qu'elle a choisi), qui elle est (abonnés,
 /// abonnements, restaurants, expériences, « Suivre »), « Toi & elle » si
@@ -91,7 +93,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
           abonnementService: widget.abonnementService,
           souvenirService: widget.souvenirService,
           avisService: services.avis,
-          filtresInitiaux: FiltresCarte(personneId: profil.id),
+          filtresInitiaux: FiltresCarte(personnesIds: {profil.id}),
           personneFiltree: ProfilPublic(
             id: profil.id,
             pseudo: profil.pseudo,
@@ -199,7 +201,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
     // l'autre accepte ou refuse.
     setState(() => _profil = profil.copierAvec(statut: statut));
     if (statut == StatutAbonnement.demandeEnvoyee) {
-      afficherMessage(context, 'Demande envoyée à ${profil.pseudo}.');
+      afficherMessage(context, tr.demandeEnvoyeeAPseudo(profil.pseudo));
     }
   });
 
@@ -212,12 +214,9 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
   Future<void> _nePlusSuivre(ProfilVisite profil) async {
     final confirme = await demanderConfirmation(
       context,
-      titre: 'Ne plus suivre ${profil.pseudo} ?',
-      texte: profil.estPrive
-          ? 'Son profil est privé : vous ne verrez plus ses moments, '
-                'sauf en renvoyant une demande.'
-          : null,
-      action: 'Ne plus suivre',
+      titre: tr.nePlusSuivrePseudo(profil.pseudo),
+      texte: profil.estPrive ? tr.sonProfilEstPriveVous : null,
+      action: tr.nePlusSuivre,
     );
     if (confirme != true) return;
     await _agir(() async {
@@ -280,7 +279,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                       active: couvertureSombre,
                       child: TablBoutonVerre(
                         icone: Icons.arrow_back_rounded,
-                        libelle: 'Retour',
+                        libelle: tr.retour,
                         onPresse: () => Navigator.of(context).pop(),
                       ),
                     ),
@@ -297,7 +296,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                       ? null
                       : (surCouverture) => TablBoutonsCouverture(
                           palette: surCouverture ? paletteCouverture : null,
-                          libelleCarte: 'Sa carte',
+                          libelleCarte: tr.saCarte,
                           onMaCarte: profil.publicationsVisibles
                               ? () => _voirSaCarte(profil)
                               : null,
@@ -305,24 +304,24 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                         ),
                   abonnes: CompteurProfil(
                     nombre: _compteurs?.abonnes,
-                    libelle: 'abonnés',
+                    libelle: tr.abonnesMinuscule,
                   ),
                   abonnements: CompteurProfil(
                     nombre: _compteurs?.abonnements,
-                    libelle: 'abonnements',
+                    libelle: tr.abonnements,
                   ),
                   // Ses chiffres quand ses moments me sont ouverts ; sinon
                   // le total publié (comme Instagram).
                   chiffres: visibles
                       ? chiffresProfil()
                       : [
-                          const CompteurProfil(
+                          CompteurProfil(
                             nombre: null,
-                            libelle: 'restaurants',
+                            libelle: tr.restaurantsMinuscule,
                           ),
                           CompteurProfil(
                             nombre: _compteurs?.moments,
-                            libelle: 'expériences',
+                            libelle: tr.experiences,
                           ),
                         ],
                   action: SizedBox(
@@ -339,7 +338,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                   ),
                 )
               else if (_erreur || profil == null)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: _Message(texte: messageErreurGenerique),
                 )
               else if (profil.bloque)
@@ -347,7 +346,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
               else if (!profil.publicationsVisibles)
                 SliverToBoxAdapter(child: _ProfilPrive(pseudo: profil.pseudo))
               else if (publications == null)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: _Message(texte: messageErreurGenerique),
                 )
               else ...[
@@ -361,7 +360,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                         TablTokens.espaceS,
                       ),
                       child: TablCarteDuo(
-                        monPseudo: 'Toi',
+                        monPseudo: tr.toi,
                         sonPseudo: pseudo,
                         saPhotoUrl: profil.photoUrl,
                         depuis: duo.depuis,
@@ -396,19 +395,19 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
             pseudo: profil.pseudo,
           ),
           icone: Icons.flag_outlined,
-          libelle: 'Signaler',
+          libelle: tr.signaler,
         ),
         if (profil.bloque)
           OptionFeuilleMenu(
             valeur: () => _debloquer(profil),
             icone: Icons.block_rounded,
-            libelle: 'Débloquer',
+            libelle: tr.debloquer,
           )
         else
           OptionFeuilleMenu(
             valeur: () => _bloquer(profil),
             icone: Icons.block_rounded,
-            libelle: 'Bloquer',
+            libelle: tr.bloquer,
             destructive: true,
           ),
       ],
@@ -442,7 +441,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
     if (profil.bloque) {
       return OutlinedButton(
         onPressed: enCours ? null : () => _debloquer(profil),
-        child: const Text('Débloquer'),
+        child: Text(tr.debloquer),
       );
     }
     switch (profil.statut) {
@@ -450,18 +449,18 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
       case StatutAbonnement.demandeRecue:
         return FilledButton(
           onPressed: enCours ? null : () => _suivre(profil),
-          child: Text(profil.meSuit ? 'Suivre en retour' : 'Suivre'),
+          child: Text(profil.meSuit ? tr.suivreEnRetour : tr.suivre),
         );
       case StatutAbonnement.demandeEnvoyee:
         return OutlinedButton(
           onPressed: enCours ? null : () => _annulerDemande(profil),
-          child: const Text('Demande envoyée'),
+          child: Text(tr.demandeEnvoyee),
         );
       case StatutAbonnement.abonne:
         return OutlinedButton.icon(
           onPressed: enCours ? null : () => _nePlusSuivre(profil),
           icon: Icon(Icons.check_rounded, size: 18, color: c.accentTexte),
-          label: const Text('Abonné'),
+          label: Text(tr.abonne),
         );
     }
   }
@@ -479,8 +478,8 @@ class _ProfilPrive extends StatelessWidget {
       padding: const EdgeInsets.all(TablTokens.espaceXl),
       child: TablEtatVide(
         icone: Icons.lock_outline_rounded,
-        titre: 'Ce profil est privé',
-        texte: 'Suivez $pseudo pour voir ses moments.',
+        titre: tr.ceProfilEstPrive,
+        texte: tr.suivezPseudoPourVoirSes(pseudo),
       ),
     );
   }
@@ -492,12 +491,12 @@ class _CompteBloque extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.all(TablTokens.espaceXl),
       child: TablEtatVide(
         icone: Icons.block_rounded,
-        titre: 'Compte bloqué',
-        texte: 'Ses moments et ses commentaires vous sont cachés.',
+        titre: tr.compteBloque,
+        texte: tr.sesMomentsEtSesCommentaires,
       ),
     );
   }

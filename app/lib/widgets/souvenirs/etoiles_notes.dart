@@ -4,6 +4,8 @@ import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
 import 'feuille_creation.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une catégorie notée : `note` de 0 (pas de note) à 5.
 typedef LigneEtoiles = ({String cle, String libelle, int note});
 
@@ -162,7 +164,7 @@ class _ChampAjout extends StatelessWidget {
                 ? const SizedBox.shrink()
                 : Semantics(
                     button: true,
-                    label: 'Ajouter',
+                    label: tr.ajouter,
                     excludeSemantics: true,
                     child: GestureDetector(
                       onTap: () => onAjouter(controleur.text),
@@ -175,7 +177,7 @@ class _ChampAjout extends StatelessWidget {
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: Text(
-                          'Ajouter',
+                          tr.ajouter,
                           style: TablTokens.policeCreation.copyWith(
                             fontSize: 14,
                             color: TablSurPhoto.encre,
@@ -240,7 +242,7 @@ class _LigneEtoiles extends StatelessWidget {
           Semantics(
             slider: true,
             label: ligne.libelle,
-            value: ligne.note > 0 ? '${ligne.note} sur 5' : 'pas de note',
+            value: ligne.note > 0 ? tr.noteSur5(ligne.note) : tr.pasDeNote,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) => _noter(d.localPosition.dx),
@@ -278,8 +280,8 @@ class _LigneEtoiles extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     iconSize: 18,
                     tooltip: retirable
-                        ? 'Retirer : ${ligne.libelle}'
-                        : 'Effacer la note : ${ligne.libelle}',
+                        ? tr.retirerLibelle(ligne.libelle)
+                        : tr.effacerLaNoteLibelle(ligne.libelle),
                     onPressed: onEffacer,
                     icon: Icon(Icons.close_rounded, color: c.texteIndication),
                   )

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import '../souvenirs/presentation_souvenir.dart';
 
+import '../../l10n/textes.dart';
+
 // « Vous y êtes allé ? Cochez ce que vous avez vu » : ce qu'on peut dire
 // d'un restaurant, et ce qui est assez sûr pour être affiché sur sa fiche
 // (décision du 2026-12-01).
@@ -9,39 +11,93 @@ import '../souvenirs/presentation_souvenir.dart';
 /// Une chose qu'on a pu voir dans un restaurant. Son nom est ce que garde
 /// la base : ne jamais le changer.
 enum InfoRestaurant {
-  calme('Calme', 'Calme'),
-  anime('Animé', 'Animé'),
-  musique('Musique, DJ', 'Musique'),
-  romantique('Romantique', 'Romantique'),
-  decontracte('Décontracté', 'Décontracté'),
-  entreeSansMarche('Entrée sans marche', 'Sans marche', sensible: true),
-  toilettesAdaptees('Toilettes adaptées', 'Toilettes', sensible: true),
-  boucleAuditive('Boucle auditive', 'Boucle', sensible: true),
-  enfantsBienvenus('Enfants bienvenus', 'Enfants'),
-  chaiseHaute('Chaise haute', 'Chaise haute'),
-  menuEnfant('Menu enfant', 'Menu enfant'),
-  terrasse('Terrasse', 'Terrasse'),
-  chiensAcceptes('Chiens acceptés', 'Chiens'),
-  groupes('Groupes', 'Groupes'),
-  parking('Parking', 'Parking'),
-  reservationConseillee('Réservation conseillée', 'Réserver'),
-  carteDesVins('Belle carte des vins', 'Vins'),
-  vinNature('Vin nature', 'Vin nature'),
-  vinBio('Vin bio', 'Vin bio'),
-  cocktails('Cocktails', 'Cocktails'),
-  bieresArtisanales('Bières artisanales', 'Bières'),
-  vegetarien('Végétarien', 'Végétarien'),
-  vegan('Vegan', 'Vegan'),
-  sansGluten('Sans gluten', 'Sans gluten', sensible: true),
-  halal('Halal', 'Halal', sensible: true),
-  casher('Casher', 'Casher', sensible: true);
+  calme,
+  anime,
+  musique,
+  romantique,
+  decontracte,
+  entreeSansMarche(sensible: true),
+  toilettesAdaptees(sensible: true),
+  boucleAuditive(sensible: true),
+  enfantsBienvenus,
+  chaiseHaute,
+  menuEnfant,
+  terrasse,
+  chiensAcceptes,
+  groupes,
+  parking,
+  reservationConseillee,
+  carteDesVins,
+  vinNature,
+  vinBio,
+  cocktails,
+  bieresArtisanales,
+  vegetarien,
+  vegan,
+  sansGluten(sensible: true),
+  halal(sensible: true),
+  casher(sensible: true);
 
-  const InfoRestaurant(this.libelle, this.court, {this.sensible = false});
+  const InfoRestaurant({this.sensible = false});
 
-  final String libelle;
+  String get libelle => switch (this) {
+    calme => tr.calme,
+    anime => tr.anime,
+    musique => tr.musiqueDj,
+    romantique => tr.romantique,
+    decontracte => tr.decontracte,
+    entreeSansMarche => tr.entreeSansMarche,
+    toilettesAdaptees => tr.toilettesAdaptees,
+    boucleAuditive => tr.boucleAuditive,
+    enfantsBienvenus => tr.enfantsBienvenus,
+    chaiseHaute => tr.chaiseHaute,
+    menuEnfant => tr.menuEnfant,
+    terrasse => tr.terrasse,
+    chiensAcceptes => tr.chiensAcceptes,
+    groupes => tr.groupes,
+    parking => tr.parking,
+    reservationConseillee => tr.reservationConseillee,
+    carteDesVins => tr.belleCarteDesVins,
+    vinNature => tr.vinNature,
+    vinBio => tr.vinBio,
+    cocktails => tr.cocktails,
+    bieresArtisanales => tr.bieresArtisanales,
+    vegetarien => tr.vegetarien,
+    vegan => tr.vegan,
+    sansGluten => tr.sansGluten,
+    halal => tr.halal,
+    casher => tr.casher,
+  };
 
   /// Sous son icône, sur la fiche.
-  final String court;
+  String get court => switch (this) {
+    calme => tr.calme,
+    anime => tr.anime,
+    musique => tr.musique,
+    romantique => tr.romantique,
+    decontracte => tr.decontracte,
+    entreeSansMarche => tr.sansMarche,
+    toilettesAdaptees => tr.toilettes,
+    boucleAuditive => tr.boucle,
+    enfantsBienvenus => tr.enfants,
+    chaiseHaute => tr.chaiseHaute,
+    menuEnfant => tr.menuEnfant,
+    terrasse => tr.terrasse,
+    chiensAcceptes => tr.chiens,
+    groupes => tr.groupes,
+    parking => tr.parking,
+    reservationConseillee => tr.reserver,
+    carteDesVins => tr.vins,
+    vinNature => tr.vinNature,
+    vinBio => tr.vinBio,
+    cocktails => tr.cocktails,
+    bieresArtisanales => tr.bieres,
+    vegetarien => tr.vegetarien,
+    vegan => tr.vegan,
+    sansGluten => tr.sansGluten,
+    halal => tr.halal,
+    casher => tr.casher,
+  };
 
   /// Une erreur a des conséquences (une allergie, une marche devant un
   /// fauteuil) : il en faut plus pour l'afficher ([infoSure]).
@@ -54,30 +110,32 @@ enum InfoRestaurant {
 /// Avec qui on y était. Ne sert qu'à choisir les cases à montrer d'abord :
 /// reste sur le téléphone, n'est jamais envoyé.
 enum ContexteVisite {
-  enfants('Avec des enfants', [
+  enfants([
     InfoRestaurant.enfantsBienvenus,
     InfoRestaurant.chaiseHaute,
     InfoRestaurant.menuEnfant,
   ]),
-  groupe('En groupe', [
+  groupe([
     InfoRestaurant.groupes,
     InfoRestaurant.reservationConseillee,
     InfoRestaurant.anime,
   ]),
-  fauteuil('En fauteuil ou poussette', [
-    InfoRestaurant.entreeSansMarche,
-    InfoRestaurant.toilettesAdaptees,
-  ]),
-  chien('Avec mon chien', [
-    InfoRestaurant.chiensAcceptes,
-    InfoRestaurant.terrasse,
-  ]),
-  seul('Seul·e', [InfoRestaurant.calme]),
-  amoureux('En amoureux', [InfoRestaurant.romantique, InfoRestaurant.calme]);
+  fauteuil([InfoRestaurant.entreeSansMarche, InfoRestaurant.toilettesAdaptees]),
+  chien([InfoRestaurant.chiensAcceptes, InfoRestaurant.terrasse]),
+  seul([InfoRestaurant.calme]),
+  amoureux([InfoRestaurant.romantique, InfoRestaurant.calme]);
 
-  const ContexteVisite(this.libelle, this.infos);
+  const ContexteVisite(this.infos);
 
-  final String libelle;
+  String get libelle => switch (this) {
+    enfants => tr.avecDesEnfants,
+    groupe => tr.enGroupe,
+    fauteuil => tr.enFauteuilOuPoussette,
+    chien => tr.avecMonChien,
+    seul => tr.seulE,
+    amoureux => tr.enAmoureux,
+  };
+
   final List<InfoRestaurant> infos;
 }
 
@@ -105,7 +163,7 @@ const infosAuMenu = [
 GroupeInfos infosDAbord(Set<ContexteVisite> contextes) {
   if (contextes.isEmpty) {
     return (
-      titre: 'Les plus utiles',
+      titre: tr.lesPlusUtiles,
       infos: const [
         InfoRestaurant.calme,
         InfoRestaurant.anime,
@@ -119,7 +177,7 @@ GroupeInfos infosDAbord(Set<ContexteVisite> contextes) {
     );
   }
   return (
-    titre: 'Pour votre visite',
+    titre: tr.pourVotreVisite,
     infos: {
       for (final contexte in ContexteVisite.values)
         if (contextes.contains(contexte)) ...contexte.infos,
@@ -129,9 +187,9 @@ GroupeInfos infosDAbord(Set<ContexteVisite> contextes) {
 
 /// « Voir d'autres infos » : tout le reste, par groupes.
 List<GroupeInfos> autresInfos(Set<ContexteVisite> contextes) {
-  const groupes = <GroupeInfos>[
+  final groupes = <GroupeInfos>[
     (
-      titre: 'Ambiance',
+      titre: tr.ambiance,
       infos: [
         InfoRestaurant.calme,
         InfoRestaurant.anime,
@@ -141,7 +199,7 @@ List<GroupeInfos> autresInfos(Set<ContexteVisite> contextes) {
       ],
     ),
     (
-      titre: 'Accessibilité',
+      titre: tr.accessibilite,
       infos: [
         InfoRestaurant.entreeSansMarche,
         InfoRestaurant.toilettesAdaptees,
@@ -149,7 +207,7 @@ List<GroupeInfos> autresInfos(Set<ContexteVisite> contextes) {
       ],
     ),
     (
-      titre: 'Enfants',
+      titre: tr.enfants,
       infos: [
         InfoRestaurant.enfantsBienvenus,
         InfoRestaurant.chaiseHaute,
@@ -157,7 +215,7 @@ List<GroupeInfos> autresInfos(Set<ContexteVisite> contextes) {
       ],
     ),
     (
-      titre: 'Sur place',
+      titre: tr.surPlace,
       infos: [
         InfoRestaurant.terrasse,
         InfoRestaurant.chiensAcceptes,
@@ -165,7 +223,7 @@ List<GroupeInfos> autresInfos(Set<ContexteVisite> contextes) {
       ],
     ),
     (
-      titre: 'Pratique',
+      titre: tr.pratique,
       infos: [InfoRestaurant.parking, InfoRestaurant.reservationConseillee],
     ),
   ];
@@ -371,16 +429,16 @@ ReponseInfos avecAvis(
 
 /// Sous une info de « Vu sur place » : mon avis, s'il y en a un.
 String? libelleMonAvis(AvisInfo? avis) => switch (avis) {
-  AvisInfo.confirme => 'Vous confirmez',
-  AvisInfo.pasDAccord => 'Vous n\u2019êtes pas d\u2019accord',
+  AvisInfo.confirme => tr.vousConfirmez,
+  AvisInfo.pasDAccord => tr.vousNEtesPasD,
   null => null,
 };
 
 /// Le message après un avis.
 String messageAvis(AvisInfo? avis) => switch (avis) {
-  AvisInfo.confirme => 'Merci, c\'est confirmé',
-  AvisInfo.pasDAccord => 'Merci, c\'est noté',
-  null => 'Avis retiré',
+  AvisInfo.confirme => tr.merciCEstConfirme,
+  AvisInfo.pasDAccord => tr.merciCEstNote,
+  null => tr.avisRetire,
 };
 
 /// Je peux dire « Je confirme » ou « Pas d'accord » quand j'y suis allé
@@ -527,10 +585,10 @@ const paliersTop = [1, 2, 5, 10, 20];
 /// `null` au-delà de 20 %.
 String? topPlace(PlaceRestaurant place) {
   for (final palier in paliersTop) {
-    if (place.jusqua * 100 <= palier * place.total) return 'Top $palier %';
+    if (place.jusqua * 100 <= palier * place.total) return tr.topPalier(palier);
   }
   return null;
 }
 
 /// « 1er », « 65e », « 1 204e ».
-String rangLisible(int rang) => rang == 1 ? '1er' : '${nombreLisible(rang)}e';
+String rangLisible(int rang) => ordinal(rang, chiffres: nombreLisible(rang));

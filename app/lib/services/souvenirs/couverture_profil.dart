@@ -1,5 +1,7 @@
 import '../restaurants/categories_lieu.dart';
 
+import '../../l10n/textes.dart';
+
 /// Un repas publié d'un profil, réduit à ce qu'en disent la couverture et
 /// l'onglet Restaurants : son lieu et sa date. Lu pour tous les repas du
 /// profil (et pas seulement les derniers chargés avec leurs photos), que
@@ -67,13 +69,17 @@ class PaysVisite {
 
 /// Les pages de la couverture, dans l'ordre où on les fait glisser.
 enum PageCouverture {
-  restaurants('Top 3 restaurants'),
-  villes('Top 3 villes'),
-  pays('Pays visités'),
-  cuisine('Cuisine préférée');
+  restaurants,
+  villes,
+  pays,
+  cuisine;
 
-  const PageCouverture(this.titre);
-  final String titre;
+  String get titre => switch (this) {
+    restaurants => tr.top3Restaurants,
+    villes => tr.top3Villes,
+    pays => tr.paysVisites,
+    cuisine => tr.cuisinePreferee,
+  };
 }
 
 /// Ce que montre la couverture d'un profil, et ses deux chiffres
@@ -135,10 +141,10 @@ class StatsCouverture {
 }
 
 /// « visite » ou « visites », sous un chiffre de la couverture.
-String uniteVisites(int n) => n > 1 ? 'visites' : 'visite';
+String uniteVisites(int n) => n > 1 ? tr.visitesMinuscule : tr.visite;
 
 /// « 12 pays visités ».
-String libellePaysVisites(int n) => '$n pays ${n > 1 ? 'visités' : 'visité'}';
+String libellePaysVisites(int n) => tr.nbPaysVisites(n);
 
 /// Les chiffres de la couverture. [paysDe] dit le pays d'une position
 /// (`null` : inconnu) ; sans lui, pas de pays.

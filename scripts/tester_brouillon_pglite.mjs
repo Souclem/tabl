@@ -334,7 +334,8 @@ console.log('\nAprès le commit, la visibilité suit « Qui peut voir ? » (audi
 const apres = [
   [NOMME, true, 'personne nommée'],
   [MEMBRE, true, 'membre actif de la Table associée'],
-  [ABONNE, false, 'abonné non nommé'],
+  // Identifié dans le moment : il le voit toujours (règle du 2026-12-07).
+  [ABONNE, true, 'abonné identifié, non nommé dans l’audience'],
   [ETRANGER, false, 'étranger'],
   [EXCLU, false, 'autre abonné non nommé'],
 ];

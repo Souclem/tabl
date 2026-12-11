@@ -7,6 +7,8 @@ import 'ecran_carte.dart';
 import 'ecran_gerer_table.dart';
 import 'ecran_proposition_table.dart';
 
+import '../l10n/textes.dart';
+
 /// L'écran d'une Table (megaprompt Bloc 3) : 3 onglets fixes, dans cet
 /// ordre — Notre histoire / On y va ? / À découvrir. Ouverture manuelle
 /// toujours sur Notre histoire (règle 3) : ce raccord-ci n'a pas de
@@ -41,7 +43,11 @@ class EcranTable extends StatefulWidget {
 }
 
 class _EcranTableState extends State<EcranTable> {
-  static const _libellesTabs = ['Notre histoire', 'On y va ?', 'À découvrir'];
+  static List<String> get _libellesTabs => [
+    tr.notreHistoire,
+    tr.onYVa,
+    tr.aDecouvrir,
+  ];
 
   late int _tab = widget.tabInitial;
 
@@ -129,7 +135,7 @@ class _EcranTableState extends State<EcranTable> {
     if (resultat.dejaExistante) {
       afficherMessage(
         context,
-        '${resultat.proposition.restaurantNom} est déjà proposé dans cette Table.',
+        tr.restaurantNomEstDejaPropose(resultat.proposition.restaurantNom),
       );
     }
     await _charger();
@@ -205,14 +211,11 @@ class _EcranTableState extends State<EcranTable> {
                       // Message sobre, pas de crash, pas de fuite de nom/membres
                       // (règle 89) — couvre aussi bien "supprimée" que "hors
                       // ligne"/"non autorisé".
-                      Text(
-                        'Cette Table n\'est plus disponible.',
-                        style: c.corps,
-                      ),
+                      Text(tr.cetteTableNEstPlus, style: c.corps),
                       const SizedBox(height: TablTokens.espaceM),
                       OutlinedButton(
                         onPressed: _charger,
-                        child: const Text('Réessayer'),
+                        child: Text(tr.reessayer),
                       ),
                     ],
                   ),
@@ -243,7 +246,7 @@ class _EcranTableState extends State<EcranTable> {
                   TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
                   IconButton(
                     icon: Icon(Icons.settings_outlined, color: c.texteDetail),
-                    tooltip: 'Gérer la Table',
+                    tooltip: tr.gererLaTable,
                     onPressed: _gererLaTable,
                   ),
                 ],
@@ -313,8 +316,10 @@ class _EcranTableState extends State<EcranTable> {
                 ),
                 Text(
                   table.nombreMembresActifs == 1
-                      ? '1 personne'
-                      : '${table.nombreMembresActifs} personnes',
+                      ? tr.n1Personne
+                      : tr.nombreMembresActifsPersonnes(
+                          table.nombreMembresActifs,
+                        ),
                   style: c.detail.copyWith(color: c.texteDetail),
                 ),
                 TextButton(
@@ -323,7 +328,7 @@ class _EcranTableState extends State<EcranTable> {
                     padding: EdgeInsets.zero,
                     alignment: Alignment.centerLeft,
                   ),
-                  child: const Text('Voir sur la carte'),
+                  child: Text(tr.voirSurLaCarte),
                 ),
               ],
             ),
@@ -345,8 +350,8 @@ class _EcranTableState extends State<EcranTable> {
     final c = TablCouleurs.of(context);
     if (_experiences.isEmpty) {
       return _etatVide(
-        'Votre histoire commence ici.',
-        'Les restaurants partagés dans cette Table apparaîtront ici.',
+        tr.votreHistoireCommenceIci,
+        tr.lesRestaurantsPartagesDansCette,
       );
     }
     return ListView(
@@ -354,26 +359,26 @@ class _EcranTableState extends State<EcranTable> {
       children: [
         if (_laOuOnRevient.isNotEmpty) ...[
           const SizedBox(height: TablTokens.espaceM),
-          Text('Là où l\'on revient', style: c.titreFeuille),
+          Text(tr.laOuLOnRevient, style: c.titreFeuille),
           for (final r in _laOuOnRevient)
             Padding(
               padding: const EdgeInsets.symmetric(
                 vertical: TablTokens.espaceXs,
               ),
               child: Text(
-                '${r.restaurantNom} · ${r.nombreFois} fois ensemble',
+                tr.restaurantNomNombreFoisFois(r.restaurantNom, r.nombreFois),
                 style: c.corps,
               ),
             ),
           const SizedBox(height: TablTokens.espaceM),
         ],
-        Text('Nos moments', style: c.titreFeuille),
+        Text(tr.nosMoments, style: c.titreFeuille),
         for (final e in _experiences)
           TablLigneExperienceHistoire(
             photoUrl: e.photoUrl,
             restaurantNom: e.restaurantNom,
             ville: e.ville,
-            dateLisible: _dateLisible(e.dateVisite),
+            dateLisible: dateDeRepasDeTable(e.dateVisite),
             auteurPseudo: e.auteurPseudo,
             emoji: e.emotion?.emoji,
           ),
@@ -396,13 +401,13 @@ class _EcranTableState extends State<EcranTable> {
             alignment: Alignment.centerRight,
             child: TextButton(
               onPressed: _proposer,
-              child: const Text('Proposer un restaurant'),
+              child: Text(tr.proposerUnRestaurant),
             ),
           ),
         ),
         Expanded(
           child: _propositions.isEmpty
-              ? _etatVide('Une adresse en tête ?', 'Proposez-la à la Table.')
+              ? _etatVide(tr.uneAdresseEnTete, tr.proposezLaALaTable)
               : ListView(
                   padding: const EdgeInsets.symmetric(
                     horizontal: TablTokens.espaceL,
@@ -432,10 +437,7 @@ class _EcranTableState extends State<EcranTable> {
   Widget _aDecouvrir() {
     final c = TablCouleurs.of(context);
     if (_decouvertes.isEmpty) {
-      return _etatVide(
-        'Rien de nouveau pour le moment.',
-        'Les adresses connues par les membres apparaîtront ici.',
-      );
+      return _etatVide(tr.rienDeNouveauPourLe, tr.lesAdressesConnuesParLes);
     }
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceL),
@@ -448,7 +450,7 @@ class _EcranTableState extends State<EcranTable> {
           sousTitreLieu: d.quartier == null
               ? d.ville
               : '${d.quartier} · ${d.ville}',
-          connaisseursTexte: _texteConnaisseurs(d.pseudosConnaisseurs),
+          connaisseursTexte: connaisseursDeLAdresse(d.pseudosConnaisseurs),
           emotions: d.emotionsRepresentatives,
           dejaGarde: d.dejaGardeParMoi,
           onBasculerGarder: (garder) => _basculerGarder(d.restaurantId, garder),
@@ -478,18 +480,6 @@ class _EcranTableState extends State<EcranTable> {
       ),
     );
   }
-
-  String _texteConnaisseurs(List<String> pseudos) {
-    if (pseudos.length == 1) return '${pseudos[0]} connaît cette adresse';
-    if (pseudos.length == 2) {
-      return '${pseudos[0]} et ${pseudos[1]} connaissent cette adresse';
-    }
-    return '${pseudos[0]}, ${pseudos[1]} et ${pseudos.length - 2} autres connaissent cette adresse';
-  }
-
-  String _dateLisible(DateTime date) {
-    return '${date.day} ${moisCourt(date.month)} ${date.year}';
-  }
 }
 
 class _DialogueProposerRestaurant extends StatefulWidget {
@@ -518,12 +508,12 @@ class _DialogueProposerRestaurantState
   @override
   Widget build(BuildContext context) {
     return TablDialogue(
-      titre: 'Proposer un restaurant',
+      titre: tr.proposerUnRestaurant,
       contenu: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TablChampTexte(
-            libelle: 'Restaurant',
+            libelle: tr.restaurant,
             longueurMax: longueurMaxNomLieu,
             controleur: _nom,
             indication: 'Bibo',
@@ -531,7 +521,7 @@ class _DialogueProposerRestaurantState
           ),
           const SizedBox(height: TablTokens.espaceS),
           TablChampTexte(
-            libelle: 'Ville',
+            libelle: tr.ville,
             longueurMax: longueurMaxVille,
             controleur: _ville,
             indication: 'Marbella',
@@ -541,7 +531,7 @@ class _DialogueProposerRestaurantState
       ),
       actions: [
         (
-          libelle: 'Proposer',
+          libelle: tr.proposerPropose,
           onPresse: _peutValider
               ? () => Navigator.of(
                   context,
@@ -550,7 +540,7 @@ class _DialogueProposerRestaurantState
           style: StyleAction.principale,
         ),
         (
-          libelle: 'Annuler',
+          libelle: tr.annulerCancel,
           onPresse: () => Navigator.of(context).pop(),
           style: StyleAction.refus,
         ),

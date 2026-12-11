@@ -76,20 +76,22 @@ void main() {
       hotePhotoUrl: 'emma.jpg',
       jeSuisLHote: true,
       recetteTexte: 'Lait entier.',
-      recettePhotoUrl: 'recette.jpg',
+      recettePhotosUrls: const ['recette-0.jpg', 'recette-1.jpg'],
       notes: const {'cuisine': 5, 'plat:Tiramisu': 4},
       rangVisite: 2,
-      dernierCommentaire: Commentaire(
-        id: 'c1',
-        texte: 'Il faut qu’on y aille !',
-        creeLe: DateTime(2026, 11, 24, 18, 30),
-        auteurPseudo: 'tom',
-        auteurId: 'tom-id',
-        auteurPhotoUrl: 'tom.jpg',
-        estLeMien: false,
-        nombreJaime: 1,
-        jaiAime: true,
-      ),
+      derniersCommentaires: [
+        Commentaire(
+          id: 'c1',
+          texte: 'Il faut qu’on y aille !',
+          creeLe: DateTime(2026, 11, 24, 18, 30),
+          auteurPseudo: 'tom',
+          auteurId: 'tom-id',
+          auteurPhotoUrl: 'tom.jpg',
+          estLeMien: false,
+          nombreJaime: 1,
+          jaiAime: true,
+        ),
+      ],
     );
     final relu = souvenirDepuisJson(_allerRetour(souvenirVersJson(complet)));
     expect(souvenirVersJson(relu), souvenirVersJson(complet));

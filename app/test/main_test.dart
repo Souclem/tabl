@@ -40,6 +40,34 @@ class _FauxEtatOnboarding implements EtatOnboarding {
 }
 
 void main() {
+  // La langue du téléphone, jusque dans ce que Flutter écrit lui-même ;
+  // une langue que Tabl ne parle pas encore : l'anglais.
+  for (final (telephone, langue, copier, bienvenue) in [
+    (const Locale('fr', 'BE'), const Locale('fr'), 'Copier', 'Bienvenue'),
+    (const Locale('en', 'US'), const Locale('en'), 'Copy', 'Welcome'),
+    (const Locale('de', 'DE'), const Locale('en'), 'Copy', 'Welcome'),
+  ]) {
+    testWidgets('un téléphone en $telephone : Tabl en $langue', (tester) async {
+      tester.platformDispatcher.localesTestValue = [telephone];
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        TablApp(
+          services: ServicesSimules(
+            auth: _FauxAuthService(),
+            abonnements: _FauxAbonnementService(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final contexte = tester.element(find.byType(EcranOnboarding));
+      expect(Localizations.localeOf(contexte), langue);
+      // Le menu de la sélection de texte, les boutons des feuilles…
+      expect(MaterialLocalizations.of(contexte).copyButtonLabel, copier);
+      // Et les textes de Tabl (lib/l10n).
+      expect(find.text(bienvenue), findsOneWidget);
+    });
+  }
+
   testWidgets('le réglage Apparence change toute l\'app, tout de suite', (
     tester,
   ) async {

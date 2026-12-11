@@ -1,13 +1,16 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le rang d'un moment parmi ceux que je publie sur un même restaurant,
 /// écrit pour l'affichage : « 1re fois ici », « 2e fois ici »…
 String libelleNiemeFois(int rang) =>
-    rang <= 1 ? '1re fois ici' : '${rang}e fois ici';
+    tr.nemeFoisIci(ordinal(rang < 1 ? 1 : rang, feminin: true));
 
 /// Sous le ressenti d'une publication, la combientième fois l'auteur
 /// mange là : « 1ʳᵉ fois », « 2ᵉ fois », « 10ᵉ fois ».
-String libelleVisite(int rang) => rang <= 1 ? '1ʳᵉ fois' : '$rangᵉ fois';
+String libelleVisite(int rang) =>
+    tr.nemeFois(ordinal(rang < 1 ? 1 : rang, feminin: true, exposant: true));
 
 /// Un moment publié, pour le compter parmi les visites de son auteur.
 typedef VisiteComptee = ({

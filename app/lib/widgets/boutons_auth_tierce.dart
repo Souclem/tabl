@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'boutons.dart';
 
+import '../l10n/textes.dart';
+
 /// La paire de boutons Apple + Google, dans l'ordre attendu partout dans
 /// l'app (accueil, connexion, inscription). Deux callbacks distincts : les
 /// deux fournisseurs déclenchent des flux de connexion différents.
@@ -31,7 +33,7 @@ class TablBoutonsAuthTierce extends StatelessWidget {
       children: [
         if (avecApple) ...[
           TablBoutonSocial(
-            libelle: 'Continuer avec Apple',
+            libelle: tr.continuerAvecApple,
             icone: Icons.apple,
             style: styleApple,
             onPresse: onPresseApple,
@@ -39,7 +41,7 @@ class TablBoutonsAuthTierce extends StatelessWidget {
           const SizedBox(height: TablTokens.espaceM),
         ],
         TablBoutonSocial(
-          libelle: 'Continuer avec Google',
+          libelle: tr.continuerAvecGoogle,
           icone: Icons.g_mobiledata_rounded,
           style: styleGoogle,
           onPresse: onPresseGoogle,

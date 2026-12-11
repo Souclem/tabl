@@ -1,0 +1,9 @@
+# Les textes de l'app : lib/l10n/textes_<langue>.arb, le français en
+# référence. `flutter gen-l10n` (ou tout `flutter run`, `flutter test`)
+# en tire lib/l10n/traductions*.dart. Guide : docs/traduction.md.
+arb-dir: lib/l10n
+template-arb-file: textes_fr.arb
+output-localization-file: traductions.dart
+output-class: Traductions
+output-dir: lib/l10n
+nullable-getter: false

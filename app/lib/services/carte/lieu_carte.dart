@@ -1,5 +1,7 @@
 import '../restaurants/categories_lieu.dart';
 
+import '../../l10n/textes.dart';
+
 /// Un proche mis en avant sur un lieu : sa tête et son pseudo.
 typedef VisageCarte = ({String pseudo, String? photoUrl});
 
@@ -131,16 +133,14 @@ class LieuCarte {
   String get resumeVisites {
     final ami = amiEnAvant;
     if (ami == null) {
-      if (visiteParMoi) return 'Vous y êtes allé';
-      return estEnvie
-          ? 'Dans vos envies'
-          : 'Personne de votre réseau n\'y est allé';
+      if (visiteParMoi) return tr.vousYEtesAlle;
+      return estEnvie ? tr.dansVosEnvies : tr.personneDeVotreReseauN;
     }
     final qui = ami.autres == 0
         ? ami.pseudo
-        : '${ami.pseudo} et ${ami.autres} autre${ami.autres > 1 ? 's' : ''}';
-    if (visiteParMoi) return '$qui et vous y êtes allés';
-    return '$qui ${ami.autres == 0 ? 'y est allé' : 'y sont allés'}';
+        : tr.pseudoEtNbAutres(ami.pseudo, ami.autres);
+    if (visiteParMoi) return tr.quiEtVousYEtes(qui);
+    return tr.pseudoYEstAlle(qui, ami.autres + 1);
   }
 
   /// Le même lieu, entré dans Tabl et/ou avec une envie changée.

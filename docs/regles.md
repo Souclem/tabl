@@ -80,6 +80,11 @@ interdite aussi.
   `grant update (colonne)`, sinon « permission denied ». Jamais `id` ni
   `cree_le` : les limites d'écriture comptent par `cree_le`
   (`scripts/tester_hygiene_pglite.mjs` échoue sinon).
+- **Ce qu'on tape dans une recherche passe par `echapperJokers`**
+  (`services/recherche_texte.dart`) avant un `ilike` : `%` et `_` y sont
+  des jokers (chercher « % » ramenait tous les comptes).
+- **Une fonction Edge ne rend jamais le message d'une erreur interne** :
+  il va dans ses journaux (`console.error`), l'app reçoit son genre.
 - **Une policy ne relit jamais sa propre table**, même dans un `exists` :
   Postgres refuse alors toutes les requêtes de la table (42P17). Passer par
   une fonction `security definer` (`est_membre_table`,
@@ -96,7 +101,11 @@ interdite aussi.
 - **Stockage** : une policy de lecture qui suit un chemin stocké en base exige
   `(storage.foldername(name))[1]` = l'auteur de la ligne (exception `demo/`).
 - **`peut_voir_souvenir()` est la source unique** de la visibilité d'un
-  moment. Une fonction qui lit beaucoup de moments (`fil_du_reseau`,
+  moment. Une personne identifiée (`souvenirs_amis_tagues`) voit toujours
+  un moment publié, quelle que soit l'audience, sauf blocage : le tag est
+  lu à chaque fois, jamais recopié dans `souvenirs_audience` (sinon le
+  retirer ne la retirerait pas). Un écran ne dit jamais « ne verra pas »
+  à propos d'une personne identifiée. Une fonction qui lit beaucoup de moments (`fil_du_reseau`,
   `lieux_carte`) choisit d'abord ses candidats dans un CTE `materialized`
   (mon réseau, ce qui m'est adressé), puis appelle `peut_voir_souvenir`
   sur eux seuls : le planificateur la croit bon marché et l'appelait sur
@@ -119,6 +128,27 @@ interdite aussi.
   restaurant saisi à la main n'a de position que par l'épingle placée par
   l'utilisateur (fuite réelle : un « chez moi » sur la carte). Lire l'hôte
   par `profils!restaurants_hote_id_fkey` (deux liens vers `profils`).
+- **Deux mondes séparés, un seul interrupteur** (Foursquare, Google ;
+  décisions du propriétaire, 2026-12-08) : l'interrupteur est en base,
+  pour toute l'app (`annuaire_actif`, lu par `source_active()`), et
+  chaque restaurant appartient au monde où il a été créé
+  (`restaurants.source`, jamais vide, posée par la base), ceux écrits à
+  la main et les lieux personnels compris. Rien n'est commun, sauf les
+  comptes et les abonnements. Une nouvelle table qui pointe vers un
+  restaurant reçoit la policy restrictive « un seul annuaire a la fois »
+  (`for all`, `using` et `with check`
+  `restaurant_de_l_annuaire(restaurant_id)` : ni lire ni écrire vers
+  l'autre monde) ; une fonction
+  `security definer` qui lit plusieurs restaurants ou moments filtre
+  `r.source = (select public.source_active())` (ou passe par
+  `peut_voir_souvenir`, qui le fait, sans raccourci « mes moments »).
+  L'app ne choisit pas son monde : elle suit la base
+  (`AnnuaireSelonLaBase`). Exemple : `scripts/tester_sources_separees_pglite.mjs` ;
+  guide : `docs/annuaire_restaurants.md`.
+- **Un restaurant est à tout le monde** : ce qui vient d'une personne
+  (le lien de la publication d'où vient une envie…) vit sur sa ligne à
+  elle (`restaurants_sauvegardes`), jamais sur `restaurants` (décision du
+  propriétaire, 2026-12-07).
 - **Vers l'extérieur** (Google Sheet, notifications…) : fonction Edge
   TypeScript appelée par l'app, jamais un webhook ni un trigger.
 - **Pas d'écriture sans fin** : une table où l'app écrit au nom d'un
@@ -155,6 +185,51 @@ interdite aussi.
   Supabase est dans `scripts/faux_supabase_pglite.mjs` (`bancSupabase()`),
   à reprendre plutôt que recopier (exemple : `tester_limites_pglite.mjs`).
 
+## iOS et Android
+
+- **Une API à « raison requise » dans le code natif se déclare** dans le
+  `PrivacyInfo.xcprivacy` de sa cible (`ios/Runner/`, `ios/Partage/`) :
+  `UserDefaults` du groupe d'apps (raison `1C8F.1`), horodatage de
+  fichiers, espace disque… Sans elle, App Store Connect refuse le build.
+  Une donnée nouvelle envoyée à la base (e-mail, photos, textes) se
+  déclare aussi dans `NSPrivacyCollectedDataTypes`.
+- **Rien ne part dans la sauvegarde d'Android** (`allowBackup="false"`,
+  `res/xml/regles_sauvegarde.xml`) : la session de connexion ne doit pas
+  suivre une sauvegarde vers un autre téléphone.
+- **Pas de permission qui ne sert pas** : un paquet qui en ajoute une
+  (le micro de l'appareil photo, alors que Tabl ne filme pas) la voit
+  retirée dans le manifeste (`tools:node="remove"`), et la demande
+  d'iOS reste au vouvoiement (« vos photos »).
+- **Android compile avec Kotlin intégré à AGP 9**
+  (`android.builtInKotlin=true`, `android/gradle.properties`) : la carte
+  Mapbox l'exige. Un paquet qui applique encore lui-même `kotlin-android`
+  casse alors la compilation (« no longer required … since AGP 9.0 ») :
+  le mettre à jour (`sign_in_with_apple` 8.2, 2026-12-10). Vérifier par
+  `flutter build apk --debug` après chaque nouveau paquet.
+- **La langue du téléphone, même dans ce que Flutter et iOS écrivent
+  eux-mêmes** : `supportedLocales`, `localizationsDelegates` et
+  `localeListResolutionCallback` du `MaterialApp` (Copier, Coller, les
+  sélecteurs, VoiceOver) ; `CFBundleLocalizations` et un
+  `InfoPlist.strings` par langue pour les demandes d'autorisation d'iOS.
+- **Une autorisation refusée a toujours son chemin vers les réglages** :
+  iOS ne la redemande jamais lui-même. Le message qui le dit propose
+  « Ouvrir les Réglages » (`ouvrirReglagesTelephone`, `app-settings:` sur
+  iPhone, canal `tabl/reglages` sur Android).
+- **La version Android publiée est signée par la clé du propriétaire** :
+  `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`,
+  `keyPassword`) et son `.jks`, jamais commités (`.gitignore`) ;
+  `app/build.gradle.kts` les lit, sinon il signe avec la clé de
+  développement (bonne pour essayer, refusée par Google Play). Créer la
+  clé (geste du propriétaire) : `keytool -genkey -v -keystore
+  ~/tabl-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias
+  upload`. Pour Google Play : `flutter build appbundle` (un `.aab`, plus
+  léger à télécharger que l'APK de toutes les architectures). Ne pas
+  passer `--no-pub` à un build release : la liste des plugins resterait
+  celle du debug (`integration_test` introuvable).
+- **Une erreur ne laisse jamais le gris de Flutter** dans l'app publiée
+  (`TablErreurAffichage`, posé par `main.dart`) ; une erreur non
+  rattrapée est écrite dans la console.
+
 ## Photos
 
 - **Tout envoi passe par `sansMetadonnees`**
@@ -185,7 +260,8 @@ interdite aussi.
   `theme/couverture.dart`), la fiche d'un restaurant (son menu, son
   classement et son formulaire, tout dans `theme/menu_fiche.dart`), les encarts du Fil (style de leur
   maquette, tout dans `theme/encarts_fil.dart`), un restaurant sur
-  la carte (le sien, tout dans `theme/apercu_carte.dart`) ou la barre de
+  la carte (le sien, tout dans `theme/apercu_carte.dart`), l'étiquette
+  d'une publication (la sienne, tout dans `theme/etiquette.dart`) ou la barre de
   navigation (la sienne, tout dans `theme/barre.dart`). Marges et espaces : `TablTokens`. Sur une photo, toujours la nuit
   (`TablNuit`). Instrument Sans ; Playfair seulement pour le logo « Tabl. » de
   l'accueil et le mot d'un moment entre « » (dans une publication du Fil,
@@ -200,20 +276,42 @@ interdite aussi.
   `SnackBar`, `ScaffoldMessenger`, `AlertDialog` ni `showDialog` ailleurs
   (chaque écran avait le sien, dans le style de Material) :
   `test/architecture/messages_test.dart`.
+- **Aucun texte affiché n'est écrit dans le code** : il vient de
+  `lib/l10n/textes_<langue>.arb`, dans toutes les langues, par `tr.…`
+  (décision du propriétaire, 2026-12-10 ; guide : `docs/traduction.md`).
+  Un pluriel s'écrit `{n, plural, …}`, jamais `'s'` dans le code ; une
+  valeur gardée en base n'est jamais traduite, seulement son affichage.
+  Vérifié par `test/architecture/textes_traduits_test.dart`.
 - **Vouvoiement** partout, sauf l'onglet Bilan du profil (« tu »).
 - **Vocabulaire Instagram** : abonnés, abonnements, « Tout le monde ». Jamais
   « cercle », « amis », « connexion » dans l'interface (seuls les textes
-  d'accueil, d'inscription et de connexion peuvent dire « entre amis »).
+  d'accueil, d'inscription et de connexion peuvent dire « entre amis »,
+  et la vue « Amis » de l'Explorer, nom choisi par le propriétaire le
+  2026-12-07).
 - **Le modèle social est un suivi asymétrique**, jamais une amitié mutuelle.
-- **Légende d'un moment** : dans une publication, seule, sans pseudo
-  devant ni guillemets (`texteLegende()`, décision du 2026-11-24) ;
+- **Légende d'un moment** : dans une publication, sans guillemets
+  (`texteLegende()`), le pseudo de l'auteur en gras devant, comme un
+  premier commentaire (l'étiquette, 2026-12-07) ;
   ailleurs entre « » via `legendeAffichee()`. Les widgets reçoivent le
   texte déjà formaté.
 - **Date d'un repas passé** via `dateLisibleSouvenir(jourConnu:)` (« mars
   2023 » quand le jour est inconnu) ; sous l'auteur d'une publication, le
   mois seulement (`moisLisibleSouvenir()`).
 - **Les personnes s'affichent avec leur photo**, pas seulement leur pseudo.
-- **Actions d'un moment : icônes sans libellé.**
+- **Le texte peut grandir** (réglage « Taille du texte » du téléphone) :
+  pas de hauteur fixe autour d'un texte (`constraints: BoxConstraints(
+  minHeight: …)` plutôt que `height:`), et une rangée de textes côte à
+  côte a son `Flexible` ou devient un `Wrap`. Pour mesurer : poser
+  un moment, dans `test/flutter_test_config.dart`,
+  `platformDispatcher.textScaleFactorTestValue = 1.35` (le plus grand
+  texte ordinaire d'iOS), puis compter les « overflowed » de
+  `flutter test test/ecrans test/widgets` (82 le 2026-12-10, 0 après
+  correction).
+- **Actions d'un moment : icônes sans libellé.** Mais jamais sans nom
+  pour VoiceOver et TalkBack : un bouton fait d'une icône seule a son
+  `tooltip` (« Retour », « Envoyer »…) ou un `Semantics(label: …)`
+  (`test/architecture/boutons_icone_nommes_test.dart` pour les
+  `IconButton`).
 - **Toute UI de visibilité passe par la feuille « Qui peut voir ? ».**
 - **Mapbox** : une couleur dans une expression = chaîne `rgba(…)`, jamais un
   entier ARGB. `clair` est obligatoire sur `TablCarteMapbox` : l'écran
@@ -250,6 +348,9 @@ interdite aussi.
   jamais `…Supabase(TablBackend.client)` dans `ecrans/` (la cloche du Feed
   en était devenue intestable). Un écran ne prend pas un service
   seulement pour le passer à l'écran suivant.
+- **`…_supabase.dart` lit et écrit, il ne rédige pas** : un libellé, une
+  date lisible, « où en est une Table » vivent dans un fichier
+  `presentation_….dart` du même dossier, testé sans base.
 - **Chaque aller-retour vers Supabase coûte ~250 ms**, quelle que soit la
   requête (mesuré le 2026-11-24 ; la base, elle, est rapide). On les
   envoie ensemble (`(…).wait`), jamais l'un après l'autre sans raison, et
@@ -263,9 +364,29 @@ interdite aussi.
   sur le disque 3 jours au plus (les liens signés), par compte. À la
   déconnexion, tout part : les listes (service des souvenirs) et les
   photos (`ImageEnCache.toutEffacer`).
+- **Aucune requête n'attend sans fin** : le client HTTP de Supabase
+  (`ClientAvecDelai`, posé par `TablBackend.demarrer`) coupe une lecture
+  après 30 s, une fonction Edge après 90 s, un fichier qui part après
+  5 min, avec une `ClientException` (une erreur réseau pour
+  `estErreurReseau`).
+- **Une session qui prend fin ailleurs ramène à l'accueil** (révoquée,
+  expirée, compte supprimé sur un autre téléphone) : `AuthService
+  .sessionPerdue`, écouté par `EcranPrincipal`, au lieu d'écrans dont
+  chaque requête échoue.
 - **Ce qui se vérifie en boucle reste léger** : la cloche demande
   `nombreDeNouveautes()` (les dix plus récentes, sans photos), jamais la
   liste entière.
+- **Google ne s'appelle que si c'est nécessaire** : chaque appel se paie
+  (décision du propriétaire, 2026-12-09). Tout appel passe par `ApiLieux`
+  derrière `ApiLieuxEnMemoire` (`services_tabl.dart`) : ce qui vient d'être
+  demandé (même texte, mêmes alentours, même zone) est servi de mémoire,
+  30 minutes, jamais sur le disque (les conditions de Google ne
+  permettent de garder que l'identifiant d'un lieu, et sa position 30
+  jours). Pas de Google sous trois lettres tapées. Le repérage d'une
+  publication cherche ses noms par vagues (le plus probable seul
+  d'abord) et ce qui est à l'adresse seulement s'il n'a rien donné. Une
+  nouvelle façon de chercher se mesure sur le banc
+  (`ANNUAIRE=google` : « Recherches dans l'annuaire »).
 
 ## Tests
 

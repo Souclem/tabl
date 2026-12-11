@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le nombre de photos qu'un moment publie au plus : une graduation par
 /// photo autour du déclencheur.
 const _nombreGraduations = 10;
@@ -17,7 +19,7 @@ class DeclencheurCamera extends StatefulWidget {
     required this.nombrePhotos,
     required this.onDeclencher,
     this.actif = true,
-    this.libelle = 'Prendre une photo',
+    this.libelle,
   });
 
   /// Son carré (graduations comprises), centré sur la rangée.
@@ -29,7 +31,7 @@ class DeclencheurCamera extends StatefulWidget {
 
   /// `false` : la caméra n'est pas prête, le déclencheur est grisé.
   final bool actif;
-  final String libelle;
+  final String? libelle;
 
   @override
   State<DeclencheurCamera> createState() => _DeclencheurCameraState();
@@ -71,7 +73,7 @@ class _DeclencheurCameraState extends State<DeclencheurCamera>
     return Semantics(
       button: true,
       enabled: widget.actif,
-      label: widget.libelle,
+      label: widget.libelle ?? tr.prendreUnePhoto,
       onTap: widget.actif ? widget.onDeclencher : null,
       child: ExcludeSemantics(
         child: Listener(

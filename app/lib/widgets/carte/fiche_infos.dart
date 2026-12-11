@@ -6,6 +6,8 @@ import '../avatar.dart';
 import '../bulles_personnes.dart';
 import '../nombre_qui_monte.dart';
 
+import '../../l10n/textes.dart';
+
 // Sous les notes de la fiche d'un restaurant (maquette « 39a ») : le prix
 // et ce que ceux qui y sont allés ont vu, les proches, l'adresse.
 
@@ -178,11 +180,13 @@ class TablPrixEtInfosFiche extends StatelessWidget {
             children: [
               if (prix != null)
                 Semantics(
-                  label: 'Prix d\'un plat : ${detailPrix ?? '$prix sur 4'}',
+                  label: tr.prixDUnPlatValeur(
+                    detailPrix ?? tr.prixSurQuatre(prix),
+                  ),
                   excludeSemantics: true,
                   child: Row(
                     children: [
-                      Text('Plat', style: c.petit),
+                      Text(tr.plat, style: c.petit),
                       const SizedBox(width: 10),
                       Text.rich(
                         TextSpan(
@@ -385,7 +389,7 @@ class TablProchesFiche extends StatelessWidget {
     this.nombreHabitues = 0,
     this.habitues,
     this.onVoir,
-    this.libelleDemander = 'Demander leur avis',
+    this.libelleDemander,
     this.onDemander,
   });
 
@@ -406,7 +410,7 @@ class TablProchesFiche extends StatelessWidget {
   final VoidCallback? onVoir;
 
   /// « Demander son avis », s'ils ne sont qu'un.
-  final String libelleDemander;
+  final String? libelleDemander;
 
   /// `null` : pas de bouton.
   final VoidCallback? onDemander;
@@ -449,7 +453,7 @@ class TablProchesFiche extends StatelessWidget {
           if (onDemander != null) ...[
             const SizedBox(height: 14),
             TablBoutonFiche(
-              libelle: libelleDemander,
+              libelle: libelleDemander ?? tr.demanderLeurAvis,
               icone: Icons.chat_bubble_outline_rounded,
               onPresse: onDemander,
             ),
@@ -652,8 +656,8 @@ class TablAdresseFiche extends StatelessWidget {
                         Expanded(
                           child: _ModeTrajet(
                             icone: Icons.directions_walk_rounded,
-                            libelle: dureeAPied ?? 'À pied',
-                            semantique: 'À pied',
+                            libelle: dureeAPied ?? tr.aPied,
+                            semantique: tr.aPied,
                             choisi: aPied,
                             onPresse: onChoisirAPied == null
                                 ? null
@@ -663,8 +667,8 @@ class TablAdresseFiche extends StatelessWidget {
                         Expanded(
                           child: _ModeTrajet(
                             icone: Icons.directions_car_rounded,
-                            libelle: dureeEnVoiture ?? 'En voiture',
-                            semantique: 'En voiture',
+                            libelle: dureeEnVoiture ?? tr.enVoiture,
+                            semantique: tr.enVoiture,
                             choisi: !aPied,
                             onPresse: onChoisirAPied == null
                                 ? null
@@ -677,7 +681,7 @@ class TablAdresseFiche extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 TablBoutonFiche(
-                  libelle: 'Itinéraire',
+                  libelle: tr.itineraire,
                   icone: Icons.near_me_rounded,
                   onPresse: onItineraire,
                 ),

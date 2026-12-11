@@ -4,6 +4,8 @@ import 'package:app/widgets/widgets.dart';
 
 import '../navigation/fournisseur_services.dart';
 
+import '../l10n/textes.dart';
+
 // Signaler, bloquer, débloquer : les mêmes gestes depuis une publication,
 // un commentaire ou un profil.
 
@@ -20,7 +22,7 @@ Future<void> signalerContenu(
   final service = retours ?? FournisseurServices.of(context).retour;
   final motif = await TablFeuilleMenu.ouvrir<MotifSignalement>(
     context,
-    titre: 'Signaler ${objet.designation}',
+    titre: tr.signalerDesignation(objet.designation),
     options: [
       for (final m in MotifSignalement.values)
         OptionFeuilleMenu(valeur: m, libelle: m.libelle),
@@ -43,7 +45,7 @@ Future<void> signalerContenu(
     if (context.mounted) afficherErreur(context);
     return;
   }
-  if (context.mounted) afficherMessage(context, 'Merci, l’équipe va regarder.');
+  if (context.mounted) afficherMessage(context, tr.merciLEquipeVaRegarder);
 }
 
 /// Après confirmation. Rend `true` une fois le compte bloqué.
@@ -55,12 +57,9 @@ Future<bool> bloquerCompte(
 }) async {
   final confirme = await demanderConfirmation(
     context,
-    titre: 'Bloquer $pseudo ?',
-    texte:
-        'Ses moments et ses commentaires disparaîtront pour vous, et les '
-        'vôtres pour ce compte. Vos abonnements mutuels seront retirés. '
-        'Personne n’en est averti.',
-    action: 'Bloquer',
+    titre: tr.bloquerPseudo(pseudo),
+    texte: tr.sesMomentsEtSesCommentairesDisparaitront,
+    action: tr.bloquer,
     destructive: true,
   );
   if (!confirme || !context.mounted) return false;
@@ -71,7 +70,7 @@ Future<bool> bloquerCompte(
     if (context.mounted) afficherErreur(context);
     return false;
   }
-  if (context.mounted) afficherMessage(context, 'Compte bloqué.');
+  if (context.mounted) afficherMessage(context, tr.compteBloquePoint);
   return true;
 }
 
@@ -84,11 +83,9 @@ Future<bool> debloquerCompte(
 }) async {
   final confirme = await demanderConfirmation(
     context,
-    titre: 'Débloquer $pseudo ?',
-    texte:
-        'Ses moments pourront de nouveau apparaître. Vos abonnements, eux, '
-        'ne reviennent pas.',
-    action: 'Débloquer',
+    titre: tr.debloquerPseudo(pseudo),
+    texte: tr.sesMomentsPourrontDeNouveau,
+    action: tr.debloquer,
   );
   if (!confirme || !context.mounted) return false;
   try {
@@ -98,6 +95,6 @@ Future<bool> debloquerCompte(
     if (context.mounted) afficherErreur(context);
     return false;
   }
-  if (context.mounted) afficherMessage(context, 'Compte débloqué.');
+  if (context.mounted) afficherMessage(context, tr.compteDebloque);
   return true;
 }

@@ -8,6 +8,7 @@ import 'carte_service.dart';
 import 'filtres_carte.dart';
 import 'lieu_carte.dart';
 import 'presentation_carte.dart';
+import '../../l10n/textes.dart';
 import 'presentation_carte.dart' as presentation show villeRegardee;
 
 /// Les trois crans de la liste posée sur la carte : repliée (la carte en
@@ -17,9 +18,16 @@ enum CranListe { repliee, entrouverte, ouverte }
 
 /// De près, à partir de ce zoom (un quartier), le réseau étendu s'ajoute
 /// de lui-même là où mes abonnements ont moins de
-/// [minimumAdressesReseau] adresses à l'écran.
+/// [minimumAdressesReseau] adresses à l'écran ; il s'en va quand ils en
+/// ont de nouveau [adressesSansReseauEtendu] (en reculant, le plus
+/// souvent). L'écart entre les deux évite qu'il clignote au bord.
 const zoomReseauEtendu = 14.0;
+
+/// Un restaurant montré sur la carte (sa ville touchée dans le Fil, une
+/// recherche) : les rues autour de lui.
+const zoomRestaurantMontre = 15.5;
 const minimumAdressesReseau = 5;
+const adressesSansReseauEtendu = 8;
 
 /// Ce que montre l'Explorer, et comment il réagit : les lieux du mode
 /// (filtres appliqués par la base), la zone regardée, l'adresse en avant
@@ -67,6 +75,13 @@ class Explorateur extends ChangeNotifier {
   double _zoomEtendu = 0;
   List<String>? _categoriesEtendues;
   int _demandeEtendue = 0;
+
+  /// Le réseau étendu venu de lui-même ([reseauEtenduAuto]), et retiré
+  /// par sa puce : il ne revient plus seul, tant qu'on ne le redemande
+  /// pas dans les filtres.
+  bool _etenduAuto = false;
+  bool _etenduRetire = false;
+  int _avisEtendu = 0;
 
   /// Ce qui est montré : [_lieux], puis ceux du réseau étendu qui n'y
   /// sont pas déjà ; recomposé à chaque changement ([_notifier]).
@@ -116,6 +131,16 @@ class Explorateur extends ChangeNotifier {
   /// [minimumAdressesReseau] adresses à l'écran. Jamais avec un filtre
   /// qu'il ne sait pas suivre ([FiltresCarte.permetReseauEtendu]).
   bool get reseauEtenduMontre => _reseauEtenduAvec(_filtres, _lieux);
+
+  /// Le réseau étendu est venu de lui-même (peu d'adresses à l'écran),
+  /// sans être demandé dans les filtres : sa puce le dit, et le retire
+  /// ([retirerReseauEtenduAuto]).
+  bool get reseauEtenduAuto =>
+      _etenduAuto && !_filtres.reseauEtendu && reseauEtenduMontre;
+
+  /// Grandit chaque fois que le réseau étendu vient de lui-même : l'écran
+  /// prévient alors, une fois, pour qu'on ne soit pas perdu.
+  int get avisReseauEtendu => _avisEtendu;
   bool get chargement => _chargement;
   bool get chargeUneFois => _chargeUneFois;
   bool get enErreur => _enErreur;
@@ -168,9 +193,9 @@ class Explorateur extends ChangeNotifier {
   String? get messageVide {
     if (enAvant != null) return null;
     if (_enErreur && !_chargeUneFois) {
-      return 'Les adresses n\'ont pas pu être chargées';
+      return tr.lesAdressesNOntPas;
     }
-    if (!_chargeUneFois) return 'Chargement…';
+    if (!_chargeUneFois) return tr.chargement;
     if (_tous.isEmpty) return rienDuTout;
     return compte(0);
   }
@@ -194,14 +219,14 @@ class Explorateur extends ChangeNotifier {
   String compte(int n) => switch (_mode) {
     ModeExplorer.cercle => adressesDuCercle(n),
     ModeExplorer.envies => switch (n) {
-      0 => 'Aucune envie ici',
-      1 => '1 adresse gardée pour plus tard',
-      _ => '$n adresses gardées pour plus tard',
+      0 => tr.aucuneEnvieIci,
+      1 => tr.n1AdresseGardeePourPlus,
+      _ => tr.nAdressesGardeesPourPlus(n),
     },
     ModeExplorer.mesAdresses || ModeExplorer.maCarte => switch (n) {
-      0 => 'Vous n\'êtes encore allé nulle part ici',
-      1 => '1 adresse où vous êtes allé',
-      _ => '$n adresses où vous êtes allé',
+      0 => tr.vousNEtesEncoreAlle,
+      1 => tr.n1AdresseOuVousEtes,
+      _ => tr.nAdressesOuVousEtes(n),
     },
   };
 
@@ -209,12 +234,11 @@ class Explorateur extends ChangeNotifier {
   String get rienDuTout => switch (_mode) {
     ModeExplorer.cercle =>
       _filtres.nombreActifs > 0
-          ? 'Aucune adresse de vos proches ne correspond à ces filtres.'
-          : 'Vos proches n\'ont encore partagé aucune adresse.',
-    ModeExplorer.envies =>
-      'Aucune envie pour l\'instant. Gardez une adresse pour la retrouver ici.',
-    ModeExplorer.mesAdresses || ModeExplorer.maCarte =>
-      'Vos souvenirs apparaîtront ici, à leur place sur la carte.',
+          ? tr.aucuneAdresseDeVosProches
+          : tr.vosProchesNOntEncore,
+    ModeExplorer.envies => tr.aucuneEnviePourLInstant,
+    ModeExplorer.mesAdresses ||
+    ModeExplorer.maCarte => tr.vosSouvenirsApparaitrontIciA,
   };
 
   /// La grille : les lieux de la zone regardée, dans l'ordre du tri ;
@@ -260,7 +284,7 @@ class Explorateur extends ChangeNotifier {
   /// L'Explorer s'ouvre (ou la Constellation se referme) sur les
   /// abonnements. S'ils n'ont encore rien à montrer mais qu'on a ses
   /// propres adresses : « Mes adresses », plutôt qu'une carte floutée
-  /// (toucher « Abonnements » les montre quand même). Même retour que
+  /// (toucher « Amis » les montre quand même). Même retour que
   /// [charger].
   Future<bool> ouvrirSurLesAbonnements() {
     if (_mode != ModeExplorer.cercle) {
@@ -304,6 +328,7 @@ class Explorateur extends ChangeNotifier {
       _lieux = lieux;
       _chargeUneFois = true;
       _enErreur = false;
+      _reevaluerReseauEtenduAuto();
       // Le lieu ouvert, à jour (ou fermé s'il n'est plus là).
       final s = _selection;
       if (s != null) {
@@ -340,6 +365,7 @@ class Explorateur extends ChangeNotifier {
     _mode = mode;
     _selection = null;
     if (memesLieux) {
+      _reevaluerReseauEtenduAuto();
       _notifier();
       _suivreReseauEtendu();
       return Future.value(true);
@@ -352,10 +378,23 @@ class Explorateur extends ChangeNotifier {
   /// D'autres filtres : ce qui était ouvert se ferme, les lieux se
   /// rechargent. Même retour que [charger].
   Future<bool> appliquerFiltres(FiltresCarte filtres) {
+    // Redemandé dans les filtres : il pourra de nouveau venir seul.
+    if (filtres.reseauEtendu) _etenduRetire = false;
     _filtres = filtres;
     _selection = null;
+    _reevaluerReseauEtenduAuto();
     _notifier();
     return charger();
+  }
+
+  /// La puce du réseau étendu venu de lui-même, touchée : il s'en va et
+  /// ne revient plus seul.
+  void retirerReseauEtenduAuto() {
+    if (!_etenduAuto) return;
+    _etenduAuto = false;
+    _etenduRetire = true;
+    if (_selection?.duReseauEtendu ?? false) _selection = null;
+    _notifier();
   }
 
   /// Combien d'adresses l'en-tête compterait avec [filtres], dans la
@@ -394,6 +433,7 @@ class Explorateur extends ChangeNotifier {
   void voirZone(ZoneCarte zone, double zoom) {
     _zone = zone;
     _zoom = zoom;
+    _reevaluerReseauEtenduAuto();
     _notifier();
     _suivreReseauEtendu();
   }
@@ -521,20 +561,57 @@ class Explorateur extends ChangeNotifier {
       _tous.where((l) => l.cle == cle).firstOrNull;
 
   /// [reseauEtenduMontre], pour [filtres] et les lieux de mon réseau
-  /// [reseau].
+  /// [reseau] : demandé, venu de lui-même, ou qui viendrait avec ces
+  /// lieux-là.
   bool _reseauEtenduAvec(FiltresCarte filtres, List<LieuCarte> reseau) {
     if (_mode != ModeExplorer.cercle || !_chargeUneFois) return false;
     if (!filtres.permetReseauEtendu) return false;
     if (filtres.reseauEtendu) return true;
-    if (_zoom < zoomReseauEtendu) return false;
+    if (_etenduRetire) return false;
+    if (identical(reseau, _lieux)) return _etenduAuto;
+    return _vientDeLuiMeme(
+      _etenduAuto,
+      _adressesIci(reseau, adressesSansReseauEtendu),
+    );
+  }
+
+  /// La règle du réseau étendu venu de lui-même, avec son écart : déjà
+  /// là, il reste tant que mes abonnements ont moins de
+  /// [adressesSansReseauEtendu] adresses ici ; sinon, il vient de près
+  /// sous [minimumAdressesReseau].
+  bool _vientDeLuiMeme(bool dejaLa, int ici) => dejaLa
+      ? ici < adressesSansReseauEtendu
+      : _zoom >= zoomReseauEtendu && ici < minimumAdressesReseau;
+
+  /// Combien de [lieux] dans la zone regardée, compté jusqu'à [jusqua].
+  int _adressesIci(List<LieuCarte> lieux, int jusqua) {
     var ici = 0;
-    for (final l in reseau) {
-      if (_zone.contient(l.latitude, l.longitude) &&
-          ++ici >= minimumAdressesReseau) {
-        return false;
-      }
+    for (final l in lieux) {
+      if (_zone.contient(l.latitude, l.longitude) && ++ici >= jusqua) break;
     }
-    return true;
+    return ici;
+  }
+
+  /// Le réseau étendu vient de lui-même de près, là où mes abonnements
+  /// ont moins de [minimumAdressesReseau] adresses à l'écran (l'écran est
+  /// prévenu : [avisReseauEtendu]), et s'en va quand ils en ont de
+  /// nouveau [adressesSansReseauEtendu].
+  void _reevaluerReseauEtenduAuto() {
+    // Hors de la vue Abonnements, il attend : en y revenant, il est
+    // encore là, sans nouvel avis.
+    if (_mode != ModeExplorer.cercle || !_chargeUneFois) return;
+    if (!_filtres.permetReseauEtendu ||
+        _filtres.reseauEtendu ||
+        _etenduRetire) {
+      _etenduAuto = false;
+      return;
+    }
+    final avant = _etenduAuto;
+    _etenduAuto = _vientDeLuiMeme(
+      avant,
+      _adressesIci(_lieux, adressesSansReseauEtendu),
+    );
+    if (_etenduAuto && !avant) _avisEtendu++;
   }
 
   /// Demande le réseau étendu autour de la zone regardée quand il doit

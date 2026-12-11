@@ -39,7 +39,7 @@ class _FauxCarteService extends CarteServiceSimule {
               ModeExplorer.cercle => l.amis > 0,
             } &&
             (!filtres.coupsDeCoeur || l.coupsDeCoeur > 0) &&
-            (filtres.personneId == null || l.amiPseudo == 'Emma'))
+            (filtres.personnesIds.isEmpty || l.amiPseudo == 'Emma'))
           l,
     ];
   }
@@ -264,9 +264,9 @@ void main() {
     for (final libelle in [
       'Rechercher',
       'Filtres',
-      'Abonnements',
-      'Envies',
-      'Mes adresses',
+      'Amis',
+      'Enregistrement',
+      'Moi',
       'Constellation',
     ]) {
       expect(find.bySemanticsLabel(libelle), findsOneWidget);
@@ -284,14 +284,14 @@ void main() {
     final service = await _ouvrir(
       tester,
       [_lieu('Bibo')],
-      filtres: const FiltresCarte(personneId: 'lea-id'),
+      filtres: const FiltresCarte(personnesIds: {'lea-id'}),
       personneFiltree: const ProfilPublic(
         id: 'lea-id',
         pseudo: 'léa',
         statut: StatutAbonnement.aucun,
       ),
     );
-    expect(service.recherches.last.personneId, 'lea-id');
+    expect(service.recherches.last.personnesIds, {'lea-id'});
     expect(find.text('léa'), findsOneWidget);
     expect(find.text('Une personne'), findsNothing);
   });
@@ -607,9 +607,8 @@ void main() {
     );
   });
 
-  testWidgets('les filtres : une feuille, puis des puces à retirer', (
-    tester,
-  ) async {
+  testWidgets('les filtres : une feuille, chaque choix appliqué aussitôt, '
+      'puis des puces à retirer', (tester) async {
     final service = await _ouvrir(tester, [
       _lieu('Le Campus', coupDeCoeur: true),
       _lieu('Bibo'),
@@ -618,11 +617,19 @@ void main() {
     await _ouvrirFiltres(tester);
     expect(find.text('Moment'), findsOneWidget);
     expect(find.text('2 adresses'), findsOneWidget);
+    // Plus ni « Une Table » ni « Mon histoire ».
+    expect(find.text('Une Table'), findsNothing);
+    expect(find.text('Mon histoire'), findsNothing);
+    // Le code couleur de la carte, en bas.
+    expect(find.text('Très bien notés'), findsOneWidget);
+    expect(find.text('Vous y êtes allé'), findsOneWidget);
     await tester.ensureVisible(find.text('Coups de cœur'));
     await tester.tap(find.text('Coups de cœur'));
     await tester.pumpAndSettle();
-    // Le compte suit avant même d'appliquer.
+    // Appliqué sans rien valider : la base l'a déjà reçu.
+    expect(service.recherches.last.coupsDeCoeur, isTrue);
     expect(find.text('Voir 1 adresse'), findsOneWidget);
+    // Le bouton du bas ne fait que fermer.
     await _voirLesAdresses(tester);
 
     expect(service.recherches.last.coupsDeCoeur, isTrue);
@@ -636,12 +643,12 @@ void main() {
     expect(_liste(tester), contains('Bibo'));
   });
 
-  testWidgets('filtre « Personnes » : la personne part à la base', (
+  testWidgets('filtre « Des proches » : la personne part à la base', (
     tester,
   ) async {
     final service = await _ouvrir(tester, [_lieu('Bibo')]);
     await _ouvrirFiltres(tester);
-    await tester.tap(find.text('Un proche'));
+    await tester.tap(find.text('Des proches'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(
@@ -656,7 +663,7 @@ void main() {
     expect(find.text('Emma'), findsWidgets);
     await _voirLesAdresses(tester);
 
-    expect(service.recherches.last.personneId, 'emma');
+    expect(service.recherches.last.personnesIds, {'emma'});
     expect(find.bySemanticsLabel('Retirer le filtre Emma'), findsOneWidget);
   });
 
@@ -787,14 +794,14 @@ void main() {
       ),
     ]);
     expect(service.modes, [ModeExplorer.cercle, ModeExplorer.mesAdresses]);
-    expect(find.text('Mes adresses'), findsWidgets);
+    expect(find.text('Moi'), findsWidgets);
 
     await tester.tap(find.bySemanticsLabel('Constellation'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(TablBoutonConstellation).last);
     await tester.pumpAndSettle();
     expect(_explorerVisible(tester), isTrue);
-    expect(find.text('Mes adresses'), findsWidgets);
+    expect(find.text('Moi'), findsWidgets);
   });
 
   testWidgets('les vues de la barre du haut : Envies et Mes adresses '
@@ -817,13 +824,13 @@ void main() {
     ], onImmersion: immersions.add);
     final prefs = await SharedPreferences.getInstance();
 
-    await tester.tap(find.bySemanticsLabel('Envies'));
+    await tester.tap(find.bySemanticsLabel('Enregistrement'));
     await tester.pumpAndSettle();
     expect(service.modes.last, ModeExplorer.envies);
     expect(prefs.getString('explorer_mode'), 'envies');
     expect(_explorerVisible(tester), isTrue);
 
-    await tester.tap(find.bySemanticsLabel('Mes adresses'));
+    await tester.tap(find.bySemanticsLabel('Moi'));
     await tester.pumpAndSettle();
     expect(service.modes.last, ModeExplorer.mesAdresses);
     // Sur la carte, pas dans le ciel.
@@ -838,6 +845,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.modes.last, ModeExplorer.mesAdresses);
     expect(immersions, [true, false]);
+  });
+
+  testWidgets('on glisse le doigt d\'une vue à l\'autre : choisie en lâchant', (
+    tester,
+  ) async {
+    final service = await _ouvrir(tester, [
+      _lieu('Bibo', envie: true),
+      const LieuCarte(
+        restaurantId: 'r-comptoir',
+        nom: 'Le Comptoir',
+        ville: 'Liège',
+        latitude: 50.64,
+        longitude: 5.57,
+        visiteParMoi: true,
+      ),
+    ]);
+    expect(service.modes.single, ModeExplorer.cercle);
+
+    // Depuis « Amis », le doigt glisse jusqu'à « Moi », sans lâcher.
+    final depart = tester.getCenter(find.bySemanticsLabel('Amis'));
+    final arrivee = tester.getCenter(find.bySemanticsLabel('Moi'));
+    final geste = await tester.startGesture(depart);
+    for (var i = 1; i <= 8; i++) {
+      await geste.moveTo(Offset.lerp(depart, arrivee, i / 8)!);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+    // La sélection a suivi le doigt, mais rien n'est encore choisi.
+    expect(service.modes, [ModeExplorer.cercle]);
+    expect(find.text('Moi'), findsOneWidget);
+
+    await geste.up();
+    await tester.pumpAndSettle();
+    expect(service.modes.last, ModeExplorer.mesAdresses);
+    expect(find.byType(TablCielConstellation), findsNothing);
+    expect(_explorerVisible(tester), isTrue);
   });
 
   testWidgets('la vue choisie est retenue pour la prochaine ouverture', (
@@ -870,7 +913,9 @@ void main() {
     expect(_liste(tester), ['Le Comptoir Paris']);
   });
 
-  testWidgets('« Fermer » renonce : rien ne change', (tester) async {
+  testWidgets('« Fermer » garde ce qui est choisi : déjà appliqué', (
+    tester,
+  ) async {
     final service = await _ouvrir(tester, [
       _lieu('Le Campus', coupDeCoeur: true),
       _lieu('Bibo'),
@@ -882,10 +927,47 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TablFeuilleCarnet), findsNothing);
-    // Rien n'est appliqué : le bouton ne compte aucun filtre, et l'écran
-    // n'a rechargé qu'une fois (au départ).
-    expect(find.bySemanticsLabel('Filtres'), findsOneWidget);
-    expect(service.recherches.where((f) => f.coupsDeCoeur), hasLength(1));
+    expect(find.bySemanticsLabel('Filtres, 1 actifs'), findsOneWidget);
+    expect(service.recherches.last.coupsDeCoeur, isTrue);
+    expect(_liste(tester), ['Le Campus']);
+  });
+
+  testWidgets('fermée aussitôt après un choix (touchée à côté) : le choix '
+      's\'applique quand même, sans erreur', (tester) async {
+    final service = await _ouvrir(tester, [
+      _lieu('Le Campus', coupDeCoeur: true),
+      _lieu('Bibo'),
+    ]);
+    await _ouvrirFiltres(tester);
+    await tester.ensureVisible(find.text('Coups de cœur'));
+    await tester.tap(find.text('Coups de cœur'));
+    await tester.pump();
+    // Avant la pause de 250 ms : rien n'est encore parti.
+    expect(service.recherches.last.coupsDeCoeur, isFalse);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TablFeuilleCarnet), findsNothing);
+    expect(service.recherches.last.coupsDeCoeur, isTrue);
+    expect(find.bySemanticsLabel('Filtres, 1 actifs'), findsOneWidget);
+  });
+
+  testWidgets('« Voir N adresses » aussitôt après un choix : appliqué tout '
+      'de suite', (tester) async {
+    final service = await _ouvrir(tester, [
+      _lieu('Le Campus', coupDeCoeur: true),
+      _lieu('Bibo'),
+    ]);
+    await _ouvrirFiltres(tester);
+    await tester.ensureVisible(find.text('Coups de cœur'));
+    await tester.tap(find.text('Coups de cœur'));
+    await tester.pump();
+    await tester.ensureVisible(_boutonVoir);
+    await tester.tap(_boutonVoir);
+    await tester.pump();
+    expect(service.recherches.last.coupsDeCoeur, isTrue);
+    await tester.pumpAndSettle();
+    expect(_liste(tester), ['Le Campus']);
   });
 
   testWidgets('une seule ligne ouverte à la fois', (tester) async {

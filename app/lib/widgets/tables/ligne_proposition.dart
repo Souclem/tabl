@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une proposition dans "On y va ?" (megaprompt Bloc 3, règle 26-27, 77).
 ///
 /// GO / Je passe restent visibles seulement pendant que [active] — une
@@ -37,7 +39,7 @@ class TablLigneProposition extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return Semantics(
-      label: '$restaurantNom $ville, proposé par $proposePar.',
+      label: tr.restaurantNomVilleProposePar(restaurantNom, ville, proposePar),
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -48,7 +50,7 @@ class TablLigneProposition extends StatelessWidget {
               Text(restaurantNom, style: c.corps),
               const SizedBox(height: 2),
               Text(
-                '$ville · Proposé par $proposePar',
+                tr.villeProposeParProposePar(ville, proposePar),
                 style: c.detail.copyWith(color: c.texteDetail),
               ),
               const SizedBox(height: TablTokens.espaceS),
@@ -56,21 +58,23 @@ class TablLigneProposition extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      nombreGo == 0 ? etatTexte : '$etatTexte · $nombreGo GO',
+                      nombreGo == 0
+                          ? etatTexte
+                          : tr.etatTexteNombreGoGo(etatTexte, nombreGo),
                       style: c.detail,
                     ),
                   ),
                   if (active) ...[
                     _boutonReponse(
                       context,
-                      libelle: 'GO',
+                      libelle: tr.go,
                       selectionne: monInteret == true,
                       onTap: onGo,
                     ),
                     const SizedBox(width: TablTokens.espaceXs),
                     _boutonReponse(
                       context,
-                      libelle: 'Je passe',
+                      libelle: tr.jePasse,
                       selectionne: monInteret == false,
                       onTap: onJePasse,
                     ),

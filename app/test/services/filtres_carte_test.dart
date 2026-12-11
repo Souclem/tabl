@@ -28,7 +28,7 @@ void main() {
     expect(etendu.copierAvec(familles: {'Bar'}).permetReseauEtendu, isTrue);
     for (final autre in [
       etendu.copierAvec(coupsDeCoeur: true),
-      etendu.copierAvec(personneId: () => 'emma'),
+      etendu.copierAvec(personnesIds: {'emma'}),
       etendu.copierAvec(tableId: () => 't1'),
       etendu.copierAvec(mesEnvies: true),
       etendu.copierAvec(jamaisEssaye: true),

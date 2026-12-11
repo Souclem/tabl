@@ -4,6 +4,8 @@ import 'package:app/widgets/widgets.dart';
 
 import '../navigation/fournisseur_services.dart';
 
+import '../l10n/textes.dart';
+
 /// Par-dessus toute l'app : vérifie la version minimale au lancement et à
 /// chaque retour au premier plan, et pose [EcranMiseAJour] devant les
 /// écrans tant que l'app installée est trop ancienne. Les écrans restent
@@ -93,11 +95,11 @@ class EcranMiseAJour extends StatelessWidget {
       body: Center(
         child: TablEtatVide(
           icone: Icons.system_update_rounded,
-          titre: 'Mettez Tabl à jour',
-          texte: 'Cette version n’est plus prise en charge.',
+          titre: tr.mettezTablAJour,
+          texte: tr.cetteVersionNEstPlus,
           action: action == null
               ? null
-              : TablBouton(libelle: 'Mettre à jour', onPresse: action),
+              : TablBouton(libelle: tr.mettreAJour, onPresse: action),
         ),
       ),
     );

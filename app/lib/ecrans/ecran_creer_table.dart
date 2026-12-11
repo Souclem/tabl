@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// Créer une Table (megaprompt Bloc 3, règle 50) : nom, emoji optionnel,
 /// membres, créer — rien d'autre. Minimiser la friction : pas de
 /// catégorie, pas de thème, pas de bio obligatoire.
@@ -90,14 +92,10 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                 TablTokens.espaceL,
                 0,
               ),
-              child: Row(
-                children: [
-                  TablBoutonRetour(
-                    onPresse: () => Navigator.of(context).pop(false),
-                  ),
-                  const SizedBox(width: TablTokens.espaceM),
-                  Text('Nouvelle Table', style: c.titreEcran),
-                ],
+              child: TablTitreAvecRetour(
+                titre: tr.nouvelleTable,
+                onRetour: () => Navigator.of(context).pop(false),
+                ecart: TablTokens.espaceM,
               ),
             ),
             Expanded(
@@ -105,21 +103,21 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                 padding: const EdgeInsets.all(TablTokens.espaceL),
                 children: [
                   TablChampTexte(
-                    libelle: 'Nom',
+                    libelle: tr.nom,
                     controleur: _nom,
                     longueurMax: longueurMaxNomTable,
-                    indication: 'Marbella, Les gars, Famille…',
+                    indication: tr.marbellaLesGarsFamille,
                     onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: TablTokens.espaceM),
                   TablChampTexte(
-                    libelle: 'Emoji (optionnel)',
+                    libelle: tr.emojiOptionnel,
                     controleur: _emoji,
                     longueurMax: longueurMaxEmojiTable,
                     indication: '☀️',
                   ),
                   const SizedBox(height: TablTokens.espaceL),
-                  Text('Membres', style: c.titreFeuille),
+                  Text(tr.membres, style: c.titreFeuille),
                   const SizedBox(height: TablTokens.espaceS),
                   if (_chargementAmis)
                     Padding(
@@ -136,7 +134,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
                     )
                   else if (_amis.isEmpty)
                     Text(
-                      'Suivez des personnes pour pouvoir les inviter.',
+                      tr.suivezDesPersonnesPourPouvoir,
                       style: c.detail.copyWith(color: c.texteDetail),
                     )
                   else
@@ -161,7 +159,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
             Padding(
               padding: const EdgeInsets.all(TablTokens.espaceL),
               child: TablBouton(
-                libelle: 'Créer',
+                libelle: tr.creer,
                 enCours: _enCours,
                 onPresse: _peutCreer ? _creer : null,
               ),

@@ -9,17 +9,24 @@ import 'feuille_restaurant.dart';
 import 'feuille_nouvelle_liste.dart';
 import 'page_publications.dart';
 
+import '../l10n/textes.dart';
+
 /// Les onglets d'un profil, dans l'ordre des autres apps (maquette « G »,
 /// 2026-12-03) : ses moments, ceux où il est tagué, puis ses restaurants
 /// et ses listes. Une icône chacun ; le nom pour les lecteurs d'écran.
 enum OngletProfil {
-  souvenirs('Souvenirs', TablIconeOnglet.grille),
-  tags('Tags', TablIconeOnglet.mention),
-  restaurants('Restaurants', TablIconeOnglet.couverts),
-  listes('Listes', TablIconeOnglet.signet);
+  souvenirs(TablIconeOnglet.grille),
+  tags(TablIconeOnglet.mention),
+  restaurants(TablIconeOnglet.couverts),
+  listes(TablIconeOnglet.collections);
 
-  const OngletProfil(this.libelle, this.icone);
-  final String libelle;
+  const OngletProfil(this.icone);
+  String get libelle => switch (this) {
+    souvenirs => tr.souvenirs,
+    tags => tr.tags,
+    restaurants => tr.restaurants,
+    listes => tr.listes,
+  };
   final TablIconeOnglet icone;
 }
 
@@ -172,11 +179,13 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     return [
       CompteurProfil(
         nombre: restaurants,
-        libelle: restaurants == 1 ? 'restaurant' : 'restaurants',
+        libelle: restaurants == 1
+            ? tr.restaurantMinuscule
+            : tr.restaurantsMinuscule,
       ),
       CompteurProfil(
         nombre: experiences,
-        libelle: experiences == 1 ? 'expérience' : 'expériences',
+        libelle: experiences == 1 ? tr.experience : tr.experiences,
       ),
     ];
   }
@@ -231,7 +240,9 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       page == PageCouverture.pays
           ? PageCouvertureVue(
               titre: page.titre,
-              pays: [for (final p in s.pays) (nom: p.nom, code: p.code)],
+              pays: [
+                for (final p in s.pays) (nom: nomDuPays(p.nom), code: p.code),
+              ],
               libellePays: libellePaysVisites(s.pays.length),
             )
           : PageCouvertureVue(
@@ -301,6 +312,9 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
 
   void _choisirOnglet(OngletProfil choisi) {
     setState(() => onglet = choisi);
+    // La date de l'album quitté ne reste pas : celui de l'onglet ouvert,
+    // s'il en a un, dira la sienne (sans album, rien sur la couverture).
+    periodeAlbum.value = null;
     if (choisi == OngletProfil.tags && !_tagsDemandes) _chargerTags();
   }
 
@@ -373,20 +387,20 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
             child: SizedBox(
               height: 340,
               child: TablDebuts(
-                debut: 'Votre premier',
-                mots: const ['dîner', 'brunch', 'café', 'apéro', 'resto'],
-                texte: 'Vos moments se rangeront ici, comme dans un album.',
+                debut: tr.votrePremier,
+                mots: [tr.diner, tr.brunch, tr.cafe, tr.apero, tr.resto],
+                texte: tr.vosMomentsSeRangerontIci,
                 reserverBarre: false,
               ),
             ),
           )
         else
-          const SliverToBoxAdapter(
-            child: _MessageDiscret(texte: 'Aucun moment à afficher.'),
+          SliverToBoxAdapter(
+            child: _MessageDiscret(texte: tr.aucunMomentAAfficher),
           )
       else if (souvenirs.isEmpty)
-        const SliverToBoxAdapter(
-          child: _MessageDiscret(texte: 'Aucun moment à afficher.'),
+        SliverToBoxAdapter(
+          child: _MessageDiscret(texte: tr.aucunMomentAAfficher),
         ),
       if (souvenirs.isNotEmpty) _album(souvenirs),
     ];
@@ -402,10 +416,8 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
         SliverToBoxAdapter(
           child: _MessageDiscret(
             texte: switch (prenomProfil) {
-              null =>
-                'Quand quelqu’un vous tague dans un moment, il '
-                    'arrive ici.',
-              final prenom => 'Personne n’a encore tagué $prenom.',
+              null => tr.quandQuelquUnVousTague,
+              final prenom => tr.personneNAEncoreTague(prenom),
             },
           ),
         ),
@@ -565,8 +577,8 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     );
     if (tous.isEmpty) {
       return [
-        const SliverToBoxAdapter(
-          child: _MessageDiscret(texte: 'Aucun restaurant pour l’instant.'),
+        SliverToBoxAdapter(
+          child: _MessageDiscret(texte: tr.aucunRestaurantPourLInstant),
         ),
       ];
     }
@@ -586,7 +598,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text('Tous les restaurants', style: c.titreFeuille),
+                  Text(tr.tousLesRestaurants, style: c.titreFeuille),
                   const SizedBox(width: TablTokens.espaceS),
                   Text('${tous.length}', style: c.detail),
                 ],
@@ -594,7 +606,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
               const SizedBox(height: TablTokens.espaceS),
               TablBarreRecherche(
                 controleur: _champRecherche,
-                indication: 'Nom ou ville',
+                indication: tr.nomOuVille,
                 onChanged: (q) => setState(() => rechercheRestaurants = q),
               ),
               const SizedBox(height: TablTokens.espaceS),
@@ -612,8 +624,8 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
         ),
       ),
       if (affiches.isEmpty)
-        const SliverToBoxAdapter(
-          child: _MessageDiscret(texte: 'Aucun restaurant ne correspond.'),
+        SliverToBoxAdapter(
+          child: _MessageDiscret(texte: tr.aucunRestaurantNeCorrespond),
         )
       else
         SliverList.builder(
@@ -627,8 +639,9 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
                 if (r.ville.trim().isNotEmpty) r.ville,
                 '${r.visites} ${uniteVisites(r.visites)}',
               ].join(' · '),
-              derniereVisite:
-                  'Dernière visite le ${dateLisibleSouvenir(r.derniereVisite)}',
+              derniereVisite: tr.derniereVisiteLeValeur(
+                dateLisibleSouvenir(r.derniereVisite),
+              ),
               ouvert: restaurantOuvert == r.cle,
               onPresse: () => setState(
                 () =>
@@ -659,7 +672,9 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       apercu: [for (final r in l.restaurants) r.nom],
       resume: l.resume,
       privee: l.estAMoi && !l.publique,
-      auteur: l.estAMoi || !estMonProfil ? null : 'de ${l.auteurPseudo}',
+      auteur: l.estAMoi || !estMonProfil
+          ? null
+          : tr.deAuteurPseudo(l.auteurPseudo),
       onPresse: () => _ouvrirListe(l),
     );
     final cartes = [
@@ -669,11 +684,11 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     return [
       SliverToBoxAdapter(
         child: TablEnTeteRubrique(
-          titre: estMonProfil ? 'Mes listes' : 'Listes',
+          titre: estMonProfil ? tr.mesListes : tr.listes,
           compte: toutes.isEmpty ? null : '${toutes.length}',
           action: plusDeDeux
               ? (
-                  libelle: toutesLesListes ? 'Réduire' : 'Tout voir',
+                  libelle: toutesLesListes ? tr.reduire : tr.toutVoir,
                   onPresse: () =>
                       setState(() => toutesLesListes = !toutesLesListes),
                 )
@@ -681,8 +696,8 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
         ),
       ),
       if (cartes.isEmpty)
-        const SliverToBoxAdapter(
-          child: _MessageDiscret(texte: 'Aucune liste pour l’instant.'),
+        SliverToBoxAdapter(
+          child: _MessageDiscret(texte: tr.aucuneListePourLInstant),
         )
       else if (toutesLesListes)
         SliverPadding(
@@ -716,10 +731,10 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       if (guides.isNotEmpty) ...[
         SliverToBoxAdapter(
           child: TablEnTeteRubrique(
-            titre: 'Guides par ville',
+            titre: tr.guidesParVille,
             sousTitre: estMonProfil
-                ? 'Toutes vos adresses, ville par ville.'
-                : 'Toutes ses adresses, ville par ville.',
+                ? tr.toutesVosAdressesVillePar
+                : tr.toutesSesAdressesVillePar,
           ),
         ),
         SliverList.list(
@@ -855,11 +870,11 @@ class _FiltreADeux extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         child: InputChip(
-          label: const Text('Vos moments à deux'),
+          label: Text(tr.vosMomentsADeux),
           selected: true,
           showCheckmark: false,
           onDeleted: onRetirer,
-          deleteButtonTooltipMessage: 'Revoir tous les moments',
+          deleteButtonTooltipMessage: tr.revoirTousLesMoments,
           onPressed: onRetirer,
         ),
       ),

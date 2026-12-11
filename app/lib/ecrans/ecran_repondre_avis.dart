@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// Répondre à « Tu me conseilles d'y aller ? », d'après le prototype : la
 /// question reçue, trois réponses en un toucher, un mot si on veut, et
 /// c'est envoyé — en privé, seul celui qui demande le lira. Se ferme sur
@@ -57,7 +59,7 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
       if (!mounted) return;
       HapticFeedback.lightImpact();
       Navigator.of(context).pop(true);
-      afficherMessage(context, 'Réponse envoyée à ${widget.demandeur}.');
+      afficherMessage(context, tr.reponseEnvoyeeADemandeur(widget.demandeur));
     } catch (e) {
       debugPrint('EcranRepondreAvis: $e');
       if (!mounted) return;
@@ -111,7 +113,7 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          '${widget.demandeur} vous demande',
+                          tr.demandeurVousDemande(widget.demandeur),
                           style: c.corps.copyWith(
                             fontWeight: FontWeight.w600,
                             color: c.texte,
@@ -130,10 +132,7 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
                     ),
                   ),
                   const SizedBox(height: TablTokens.espaceXl),
-                  Text(
-                    'Répondez en un toucher. Votre réponse reste privée.',
-                    style: c.detail,
-                  ),
+                  Text(tr.repondezEnUnToucherVotre, style: c.detail),
                   const SizedBox(height: TablTokens.espaceM - 4),
                   for (final r in ReponseAvis.values)
                     Padding(
@@ -158,12 +157,12 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
                               top: TablTokens.espaceM,
                             ),
                             child: TablChampTexte(
-                              libelle: 'Ajouter un mot ?',
+                              libelle: tr.ajouterUnMotQuestion,
                               controleur: _mot,
                               longueurMax: longueurMaxMotAvis,
                               indication: reponse == ReponseAvis.depend
-                                  ? 'Une phrase suffit à expliquer le « ça dépend »'
-                                  : 'Facultatif',
+                                  ? tr.unePhraseSuffitAExpliquer
+                                  : tr.facultatif,
                               lignes: 2,
                             ),
                           ),
@@ -182,12 +181,12 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TablBouton(
-                    libelle: 'Envoyer ma réponse',
+                    libelle: tr.envoyerMaReponse,
                     enCours: _enCours,
                     onPresse: reponse == null ? null : _envoyer,
                   ),
                   TablBoutonTexte(
-                    libelle: 'Plus tard',
+                    libelle: tr.plusTard,
                     onPresse: () => Navigator.of(context).pop(),
                   ),
                 ],

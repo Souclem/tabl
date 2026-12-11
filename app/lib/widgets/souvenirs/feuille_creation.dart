@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -6,6 +7,8 @@ import '../../theme/tokens.dart';
 import '../feuille_menu.dart';
 import 'commandes_finalisation.dart';
 import 'verre_camera.dart';
+
+import '../../l10n/textes.dart';
 
 // Les feuilles de la finalisation (« Où et quand », « Ce qui ressort »,
 // « Avec qui »…), dans le style du prototype « Création V5 » : verre sombre
@@ -32,6 +35,7 @@ class TablCadreFeuilleCreation extends StatelessWidget {
     this.enAccent = false,
     this.chaud = false,
     this.hauteurMax = 0.85,
+    this.controleurDefilement,
   });
 
   final String titre;
@@ -45,6 +49,10 @@ class TablCadreFeuilleCreation extends StatelessWidget {
 
   /// La part de l'écran que la feuille peut prendre au plus.
   final double hauteurMax;
+
+  /// Celui d'une feuille qu'on tire (`DraggableScrollableSheet`) : tirer
+  /// le contenu tire la feuille, même quand il tient en entier.
+  final ScrollController? controleurDefilement;
 
   @override
   Widget build(BuildContext context) {
@@ -77,38 +85,55 @@ class TablCadreFeuilleCreation extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: TablPoigneeFeuille(couleur: _c.texteEteint),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(_marge, 10, _marge, 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
+                  _EnTeteTirable(
+                    controleur: controleurDefilement,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Text(
-                            titre,
-                            style: TablTokens.policeCreation.copyWith(
-                              fontSize: 17,
-                              letterSpacing: -0.17,
-                            ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: TablPoigneeFeuille(couleur: _c.texteEteint),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            _marge,
+                            10,
+                            _marge,
+                            6,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  titre,
+                                  style: TablTokens.policeCreation.copyWith(
+                                    fontSize: 17,
+                                    letterSpacing: -0.17,
+                                  ),
+                                ),
+                              ),
+                              if (note case final note?)
+                                Text(
+                                  note,
+                                  style: TablTokens.policeCreation.copyWith(
+                                    fontSize: 13,
+                                    color: _c.texteDetail,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                        if (note case final note?)
-                          Text(
-                            note,
-                            style: TablTokens.policeCreation.copyWith(
-                              fontSize: 13,
-                              color: _c.texteDetail,
-                            ),
-                          ),
                       ],
                     ),
                   ),
                   Flexible(
                     child: SingleChildScrollView(
+                      controller: controleurDefilement,
+                      physics: controleurDefilement == null
+                          ? null
+                          : const AlwaysScrollableScrollPhysics(),
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.fromLTRB(_marge, 0, _marge, 6),
@@ -296,7 +321,7 @@ class TablBoutonMaisonCreation extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: actif,
-      label: 'Pas au restaurant',
+      label: tr.pasAuRestaurant,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,
@@ -333,22 +358,35 @@ class TablBoutonMaisonCreation extends StatelessWidget {
 /// La carte, entre la recherche d'« Où et quand » et la maison : choisir
 /// le restaurant en le touchant sur une carte. Cerclée d'accent.
 class TablBoutonCarteCreation extends StatelessWidget {
-  const TablBoutonCarteCreation({super.key, required this.onPresse});
+  const TablBoutonCarteCreation({
+    super.key,
+    required this.onPresse,
+    this.actif = false,
+  });
 
   final VoidCallback onPresse;
+
+  /// La carte est à la place de la liste : plein d'accent, comme la
+  /// maison touchée.
+  final bool actif;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Choisir sur la carte',
+      toggled: actif,
+      label: tr.choisirSurLaCarte,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,
         child: _RondRecherche(
-          fond: _c.accent.withValues(alpha: 0.16),
+          fond: actif ? _c.accent : _c.accent.withValues(alpha: 0.16),
           bord: _c.accent,
-          enfant: Icon(Icons.map_outlined, size: 20, color: _c.accentTexte),
+          enfant: Icon(
+            actif ? Icons.map_rounded : Icons.map_outlined,
+            size: 20,
+            color: actif ? TablSurPhoto.encre : _c.accentTexte,
+          ),
         ),
       ),
     );
@@ -656,8 +694,10 @@ class TablPastilleCreation extends StatelessWidget {
         onTap: onPresse,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 13),
+          // 34 px, plus si le texte du téléphone est plus grand ; un libellé
+          // trop long pour la largeur finit par « … ».
+          constraints: const BoxConstraints(minHeight: 34),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 4),
           decoration: BoxDecoration(
             color: choisie ? _c.texte : _c.bordFin,
             borderRadius: BorderRadius.circular(17),
@@ -670,12 +710,16 @@ class TablPastilleCreation extends StatelessWidget {
                 Icon(Icons.check_rounded, size: 14, color: encre),
                 const SizedBox(width: 6),
               ],
-              Text(
-                libelle,
-                style: TablTokens.policeCreation.copyWith(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: encre,
+              Flexible(
+                child: Text(
+                  libelle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TablTokens.policeCreation.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: encre,
+                  ),
                 ),
               ),
             ],
@@ -787,7 +831,7 @@ class TablBarreMot extends StatelessWidget {
                     const SizedBox(width: 8),
                     Semantics(
                       button: true,
-                      label: 'OK',
+                      label: tr.ok,
                       excludeSemantics: true,
                       child: GestureDetector(
                         onTap: onValider,
@@ -800,7 +844,7 @@ class TablBarreMot extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            'OK',
+                            tr.ok,
                             style: TablTokens.policeCreation.copyWith(
                               fontSize: 15,
                               color: TablSurPhoto.encre,
@@ -816,6 +860,50 @@ class TablBarreMot extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// La poignée et le titre d'une feuille qui se tire
+/// ([TablCadreFeuilleCreation.controleurDefilement]) : le doigt posé là
+/// la monte ou la descend, comme sur son contenu (seul le contenu
+/// répondait, et l'on tire d'abord la poignée).
+class _EnTeteTirable extends StatefulWidget {
+  const _EnTeteTirable({required this.controleur, required this.child});
+
+  final ScrollController? controleur;
+  final Widget child;
+
+  @override
+  State<_EnTeteTirable> createState() => _EnTeteTirableState();
+}
+
+class _EnTeteTirableState extends State<_EnTeteTirable> {
+  Drag? _glisse;
+
+  void _finir() => _glisse = null;
+
+  @override
+  Widget build(BuildContext context) {
+    final controleur = widget.controleur;
+    if (controleur == null) return widget.child;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: (d) {
+        if (controleur.hasClients) {
+          _glisse = controleur.position.drag(d, _finir);
+        }
+      },
+      onVerticalDragUpdate: (d) => _glisse?.update(d),
+      onVerticalDragEnd: (d) {
+        _glisse?.end(d);
+        _finir();
+      },
+      onVerticalDragCancel: () {
+        _glisse?.cancel();
+        _finir();
+      },
+      child: widget.child,
     );
   }
 }

@@ -42,10 +42,10 @@ class SouvenirFeed {
     this.hotePhotoUrl,
     this.jeSuisLHote = false,
     this.recetteTexte,
-    this.recettePhotoUrl,
+    this.recettePhotosUrls = const [],
     this.notes = const {},
     this.rangVisite,
-    this.dernierCommentaire,
+    this.derniersCommentaires = const [],
   });
 
   final String id;
@@ -158,14 +158,14 @@ class SouvenirFeed {
   final bool jeSuisLHote;
 
   /// La recette d'un repas fait chez soi ou chez quelqu'un : son texte, et
-  /// sa photo (lien signé, prêt à afficher).
+  /// ses photos, dans l'ordre (liens signés, prêts à afficher).
   final String? recetteTexte;
-  final String? recettePhotoUrl;
+  final List<String> recettePhotosUrls;
 
   /// Je suis tagué sur le moment d'un autre : je peux m'en retirer.
   bool get jeSuisTague => !estAMoi && presents.any((p) => p.estMoi);
 
-  bool get aUneRecette => recetteTexte != null || recettePhotoUrl != null;
+  bool get aUneRecette => recetteTexte != null || recettePhotosUrls.isNotEmpty;
 
   /// Les étoiles de l'auteur (`souvenirs.notes`) : les catégories, puis
   /// les plats sous leur clé `plat:<nom>`. Vide : rien de noté.
@@ -176,15 +176,28 @@ class SouvenirFeed {
   /// restaurant ou quand on ne le sait pas.
   final int? rangVisite;
 
-  /// Le commentaire montré sous la publication (voir
-  /// [commentaireEnApercu]) ; `null` : aucun commentaire.
-  final Commentaire? dernierCommentaire;
+  /// Les commentaires montrés sous la publication (voir
+  /// [commentairesEnApercu]) ; vide : aucun commentaire.
+  final List<Commentaire> derniersCommentaires;
 
   /// Le même moment, avec ses commentaires tels qu'on vient de les lire :
-  /// leur nombre et celui montré en aperçu changent ensemble.
+  /// leur nombre et ceux montrés en aperçu changent ensemble.
   SouvenirFeed avecCommentaires(List<Commentaire> commentaires) => copierAvec(
     nombreCommentaires: commentaires.length,
-    dernierCommentaire: () => commentaireEnApercu(commentaires),
+    derniersCommentaires: commentairesEnApercu(commentaires),
+  );
+
+  /// Le même moment, mon j'aime posé sur l'un des commentaires montrés
+  /// (ou retiré), avant la réponse du réseau.
+  SouvenirFeed avecJaimeCommentaire(
+    String commentaireId, {
+    required bool aimer,
+  }) => copierAvec(
+    derniersCommentaires: apresJaimeCommentaire(
+      derniersCommentaires,
+      commentaireId,
+      aimer: aimer,
+    ),
   );
 
   /// Le même moment, ma réaction devenue [emoji] (`null` : retirée) : la
@@ -219,7 +232,7 @@ class SouvenirFeed {
     int? nombreCommentaires,
     List<PersonneQuiAime>? premieresReactions,
     bool? estEnvie,
-    Commentaire? Function()? dernierCommentaire,
+    List<Commentaire>? derniersCommentaires,
   }) {
     return SouvenirFeed(
       id: id,
@@ -255,12 +268,10 @@ class SouvenirFeed {
       hotePhotoUrl: hotePhotoUrl,
       jeSuisLHote: jeSuisLHote,
       recetteTexte: recetteTexte,
-      recettePhotoUrl: recettePhotoUrl,
+      recettePhotosUrls: recettePhotosUrls,
       notes: notes,
       rangVisite: rangVisite,
-      dernierCommentaire: dernierCommentaire == null
-          ? this.dernierCommentaire
-          : dernierCommentaire(),
+      derniersCommentaires: derniersCommentaires ?? this.derniersCommentaires,
     );
   }
 }

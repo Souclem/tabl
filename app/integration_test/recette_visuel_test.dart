@@ -60,13 +60,12 @@ void main() {
                   photoUrl: '$_serveur/p04.jpg',
                   autresPhotosUrls: const ['$_serveur/p05.jpg'],
                   restaurantNom: 'Chez Léa',
-                  sousTitre: '',
                   lieuPrive: true,
                   emojiEmotion: '😍',
                   legende: '« Les pâtes de ma grand-mère »',
                   choixReactions: const ['😋', '😍', '🔥'],
                   emojisReactions: const ['😍'],
-                  resumeReactions: '1',
+                  compteReactions: '1',
                   onReagir: (_) {},
                   onCommenter: () {},
                   onOuvrirLieu: () {},
@@ -100,7 +99,7 @@ void main() {
     TablRecette.ouvrir(
       contexteFeed.currentContext!,
       lieu: 'Chez Léa',
-      photoUrl: '$_serveur/p06.jpg',
+      photosUrls: ['$_serveur/p06.jpg', '$_serveur/p08.jpg'],
       texte: _texte,
     );
     await capturer('recette_feuille_feed');
@@ -109,14 +108,16 @@ void main() {
 
     // La création : la feuille sombre, posée sur la photo du moment.
     final controleur = TextEditingController(text: _texte);
-    Future<void> creation({ImageProvider? photo}) async {
+    Future<void> creation({List<ImageProvider> photos = const []}) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: TablTheme.charte(),
           debugShowCheckedModeBanner: false,
-          home: RepaintBoundary(
-            key: cle,
-            child: TablNuit(
+          // Au-dessus du Navigator : la visionneuse est dans la capture.
+          builder: (context, enfant) =>
+              RepaintBoundary(key: cle, child: enfant),
+          home: Builder(
+            builder: (_) => TablNuit(
               ecranEntier: true,
               child: Stack(
                 fit: StackFit.expand,
@@ -131,11 +132,12 @@ void main() {
                       child: TablFeuilleRecette(
                         controleur: controleur,
                         longueurMax: 4000,
-                        photo: photo,
+                        photos: photos,
+                        photosMax: 6,
                         onChanged: (_) {},
                         onPrendrePhoto: () {},
                         onChoisirPhoto: () {},
-                        onRetirerPhoto: () {},
+                        onRetirerPhoto: (_) {},
                         onValider: () {},
                       ),
                     ),
@@ -150,8 +152,24 @@ void main() {
 
     await creation();
     await capturer('recette_creation_vide');
-    await creation(photo: ImageEnCache('$_serveur/p06.jpg'));
+    await creation(
+      photos: [
+        ImageEnCache('$_serveur/p06.jpg'),
+        ImageEnCache('$_serveur/p08.jpg'),
+      ],
+    );
     await capturer('recette_creation_photo');
+
+    // Une photo touchée : en grand, agrandie d'un double toucher.
+    await tester.tap(find.bySemanticsLabel('Photo 1 de la recette, en grand'));
+    await tester.pumpAndSettle();
+    await capturer('recette_visionneuse');
+    final centre = tester.getCenter(find.byType(InteractiveViewer).first);
+    await tester.tapAt(centre);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(centre);
+    await tester.pumpAndSettle();
+    await capturer('recette_visionneuse_zoom');
     expect(binding, isNotNull);
   });
 }

@@ -8,6 +8,8 @@ import 'package:app/widgets/widgets.dart';
 import 'creation_moment.dart';
 import 'feuille_audience.dart';
 
+import '../l10n/textes.dart';
+
 /// Ajouter un souvenir : un repas passé, tel qu'il apparaîtra sur le
 /// profil. Les photos en grand d'abord — il en faut au moins une ;
 /// d'elles, Tabl déduit le restaurant le plus proche, le jour et le
@@ -130,20 +132,11 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
   }
 
   Future<void> _choisirQuand() async {
-    final maintenant = DateTime.now();
-    final choisi =
-        await showModalBottomSheet<({DateSouvenir date, String? moment})>(
-          context: context,
-          backgroundColor: TablCouleurs.of(context).plein,
-          showDragHandle: true,
-          builder: (_) => _FeuilleQuand(
-            date:
-                _date ??
-                DateSouvenir(annee: maintenant.year, mois: maintenant.month),
-            moment: _moment,
-            maintenant: maintenant,
-          ),
-        );
+    final choisi = await ouvrirFeuilleQuand(
+      context,
+      date: _date,
+      moment: _moment,
+    );
     if (choisi == null || !mounted) return;
     setState(() {
       _date = choisi.date;
@@ -195,8 +188,7 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
       if (tablesEnEchec.isNotEmpty) {
         afficherMessage(
           context,
-          'Ajouté, mais impossible de le partager avec '
-          '${pluriel(tablesEnEchec.length, 'Table')}.',
+          tr.ajouteMaisImpossibleDeLe(tr.nbTables(tablesEnEchec.length)),
         );
       }
       Navigator.of(context).pop(souvenir);
@@ -230,7 +222,7 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                   actions: [
                     (
                       icone: Icons.photo_library_outlined,
-                      libelle: 'Ajouter des photos',
+                      libelle: tr.ajouterDesPhotos,
                       onPresse: _ajouterPhotos,
                     ),
                   ],
@@ -247,37 +239,38 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                     children: [
                       TablSurtitreSouvenir(
                         texte: endroits.isNotEmpty || heurePhotos != null
-                            ? 'Souvenir · d\'après vos photos'
-                            : 'Souvenir',
+                            ? tr.souvenirDApresVosPhotos
+                            : tr.souvenir,
                       ),
                       const SizedBox(height: 10),
                       TablTitreLieuSouvenir(
                         nom: lieu?.nom,
                         detail: detailLieu,
-                        indication: 'Quel restaurant ?',
-                        action: lieu == null ? 'Choisir' : 'Changer',
+                        indication: tr.quelRestaurant,
+                        action: lieu == null ? tr.choisir : tr.changer,
                         onPresse: changerLieu,
                       ),
                       const SizedBox(height: TablTokens.espaceM),
                       TablLigneOption(
                         icone: Icons.event_outlined,
                         texte: date == null
-                            ? 'Quand était-ce ?'
+                            ? tr.quandEtaitCe
                             : [
                                 date.libelle,
                                 ?libelleMomentRepas(_moment ?? ''),
                               ].join(' · '),
                         detail: heurePhotos == null
                             ? null
-                            : 'D\'après vos photos · '
-                                  '${heureLisible(heurePhotos)}',
+                            : tr.dApresVosPhotosValeur(
+                                heureLisible(heurePhotos),
+                              ),
                         vide: date == null,
                         onPresse: _choisirQuand,
                       ),
                       const SizedBox(height: TablTokens.espaceM),
                       Divider(height: 1, color: c.plein),
                       const SizedBox(height: TablTokens.margeFeuille),
-                      Text('Comment c\'était ?', style: c.detail),
+                      Text(tr.commentCEtait, style: c.detail),
                       const SizedBox(height: TablTokens.espaceS),
                       TablSelecteurEmotion(
                         emojis: [for (final e in Emotion.proposees) e.emoji],
@@ -290,7 +283,7 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                       const SizedBox(height: TablTokens.margeFeuille),
                       TablChampLegende(
                         controleur: _legende,
-                        indication: 'Quelques mots, si vous le souhaitez',
+                        indication: tr.quelquesMotsSiVousLe,
                       ),
                       const SizedBox(height: TablTokens.espaceM),
                       Divider(height: 1, color: c.plein),
@@ -331,7 +324,7 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                           const SizedBox(width: TablTokens.espaceS),
                           Expanded(
                             child: Text(
-                              'Visible sur votre profil, jamais dans le Feed.',
+                              tr.visibleSurVotreProfilJamais,
                               style: c.detail,
                             ),
                           ),
@@ -362,14 +355,14 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                   children: [
                     TablBoutonVerre(
                       icone: Icons.close_rounded,
-                      libelle: 'Fermer',
+                      libelle: tr.fermer,
                       onPresse: () => Navigator.of(context).pop(),
                     ),
                     const Spacer(),
                     if (photos.isNotEmpty && placesRestantes > 0)
                       TablBoutonVerre(
                         icone: Icons.add_photo_alternate_outlined,
-                        libelle: 'Ajouter des photos',
+                        libelle: tr.ajouterDesPhotos,
                         onPresse: _ajouterPhotos,
                       ),
                   ],
@@ -400,7 +393,7 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
                     TablTokens.espaceS,
                   ),
                   child: TablBouton(
-                    libelle: 'Ajouter à mon profil',
+                    libelle: tr.ajouterAMonProfil,
                     enCours: _enCours,
                     onPresse: photos.isNotEmpty && lieu != null && date != null
                         ? _ajouter
@@ -416,6 +409,36 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
   }
 }
 
+/// « Quand était-ce ? », pour un souvenir qu'on ajoute ou un moment qu'on
+/// modifie : la date choisie et le moment du repas ; `null` : fermée sans
+/// valider. Sans [date], elle part du mois en cours.
+///
+/// [pourUnMoment] : un moment en création (sa date en haut de l'écran) ;
+/// son jour et son repas se choisissent toujours.
+Future<({DateSouvenir date, String? moment})?> ouvrirFeuilleQuand(
+  BuildContext context, {
+  required DateSouvenir? date,
+  required String? moment,
+  bool pourUnMoment = false,
+}) {
+  final maintenant = DateTime.now();
+  return showModalBottomSheet<({DateSouvenir date, String? moment})>(
+    context: context,
+    // À sa hauteur : bornée aux 9/16 de l'écran, « Valider » passait
+    // sous le bord.
+    isScrollControlled: true,
+    backgroundColor: TablCouleurs.of(context).plein,
+    showDragHandle: true,
+    builder: (_) => _FeuilleQuand(
+      date:
+          date ?? DateSouvenir(annee: maintenant.year, mois: maintenant.month),
+      moment: moment,
+      maintenant: maintenant,
+      pourUnMoment: pourUnMoment,
+    ),
+  );
+}
+
 /// « Quand était-ce ? » : le mois et l'année, le jour si on s'en
 /// souvient, et le moment du repas. « Valider » reste éteint sur une
 /// date pas encore passée.
@@ -424,11 +447,13 @@ class _FeuilleQuand extends StatefulWidget {
     required this.date,
     required this.moment,
     required this.maintenant,
+    required this.pourUnMoment,
   });
 
   final DateSouvenir date;
   final String? moment;
   final DateTime maintenant;
+  final bool pourUnMoment;
 
   @override
   State<_FeuilleQuand> createState() => _FeuilleQuandState();
@@ -444,6 +469,8 @@ class _FeuilleQuandState extends State<_FeuilleQuand> {
     final c = TablCouleurs.of(context);
     final futur = _date.estDansLeFutur(widget.maintenant);
     final jours = joursDansLeMois(_date.annee, _date.mois);
+    // Un moment en création a toujours son jour : pas de « — ».
+    final sansJour = !widget.pourUnMoment;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -456,13 +483,21 @@ class _FeuilleQuandState extends State<_FeuilleQuand> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Quand était-ce ?', style: c.titreEcran),
+            Text(tr.quandEtaitCe, style: c.titreEcran),
             const SizedBox(height: TablTokens.espaceS),
             TablRouesDate(
-              jours: ['—', for (var j = 1; j <= jours; j++) '$j'],
-              indexJour: _date.jour ?? 0,
+              jours: [if (sansJour) '—', for (var j = 1; j <= jours; j++) '$j'],
+              indexJour: sansJour
+                  ? _date.jour ?? 0
+                  : math.min(_date.jour ?? 1, jours) - 1,
               onJour: (i) => setState(
-                () => _date = _date.copierAvec(jour: () => i == 0 ? null : i),
+                () => _date = _date.copierAvec(
+                  jour: () => !sansJour
+                      ? i + 1
+                      : i == 0
+                      ? null
+                      : i,
+                ),
               ),
               mois: [for (var m = 1; m <= 12; m++) majuscule(nomDuMois(m))],
               indexMois: _date.mois - 1,
@@ -482,8 +517,11 @@ class _FeuilleQuandState extends State<_FeuilleQuand> {
                   TablPuceSelection(
                     libelle: libelleMomentRepas(m)!,
                     selectionnee: _moment == m,
-                    onBascule: () =>
-                        setState(() => _moment = _moment == m ? null : m),
+                    onBascule: () => setState(
+                      () => _moment = _moment == m && !widget.pourUnMoment
+                          ? null
+                          : m,
+                    ),
                   ),
               ],
             ),
@@ -492,19 +530,24 @@ class _FeuilleQuandState extends State<_FeuilleQuand> {
               child: futur
                   ? Center(
                       child: Text(
-                        'Cette date n\'est pas encore passée.',
+                        tr.cetteDateNEstPas,
                         style: c.detail.copyWith(color: c.erreur),
                       ),
                     )
                   : null,
             ),
             TablBouton(
-              libelle: 'Valider',
+              libelle: tr.valider,
               onPresse: futur
                   ? null
-                  : () => Navigator.of(
-                      context,
-                    ).pop((date: _date, moment: _moment)),
+                  : () => Navigator.of(context).pop((
+                      date: widget.pourUnMoment
+                          ? _date.copierAvec(
+                              jour: () => math.min(_date.jour ?? 1, jours),
+                            )
+                          : _date,
+                      moment: _moment,
+                    )),
             ),
           ],
         ),

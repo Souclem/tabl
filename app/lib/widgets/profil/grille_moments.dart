@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
 import '../image_reseau.dart';
+import '../publication.dart';
 
 /// Une photo de la grille.
 class TuileMoment {
@@ -32,8 +33,10 @@ class TuileMoment {
 }
 
 /// L'album d'un profil, comme celui de l'iPhone : une seule grille de trois
-/// colonnes, carrée, sans coupure entre les mois. Un sliver, à poser dans
-/// la page du profil.
+/// colonnes, sans coupure entre les mois. Un sliver, à poser dans la page
+/// du profil. Des rectangles debout, comme la photo d'un moment dans le
+/// Fil ([TablPublication.proportionPhoto]) : la grille montre la même photo,
+/// pas un carré coupé dedans.
 ///
 /// La date ne prend pas de place dans la grille : à chaque mise en page,
 /// [onPeriodeEnHaut] reçoit la période de la rangée cachée sous le haut de
@@ -60,13 +63,14 @@ class TablAlbumMoments extends StatelessWidget {
   Widget build(BuildContext context) {
     return SliverLayoutBuilder(
       builder: (context, contraintes) {
-        final cote = (contraintes.crossAxisExtent - 2 * _espace) / 3;
+        final largeur = (contraintes.crossAxisExtent - 2 * _espace) / 3;
+        final hauteur = largeur * TablPublication.proportionPhoto;
         // Ce qui de l'album est déjà passé sous le haut de l'écran (sous
         // les bandes épinglées comprises).
         final cache = contraintes.scrollOffset + contraintes.overlap;
         final String? enHaut = cache <= 0 || periodes.isEmpty
             ? null
-            : periodes[(cache ~/ (cote + _espace)).clamp(
+            : periodes[(cache ~/ (hauteur + _espace)).clamp(
                 0,
                 periodes.length - 1,
               )];
@@ -80,11 +84,13 @@ class TablAlbumMoments extends StatelessWidget {
             crossAxisCount: 3,
             mainAxisSpacing: _espace,
             crossAxisSpacing: _espace,
+            childAspectRatio: 1 / TablPublication.proportionPhoto,
           ),
           itemCount: tuiles.length,
           itemBuilder: (context, i) => _Tuile(
             tuile: tuiles[i],
-            taille: cote,
+            largeur: largeur,
+            hauteur: hauteur,
             // Seul le premier écran arrive en cascade ; plus bas, les
             // photos apparaissent simplement en défilant.
             rang: i < 12 ? i : 0,
@@ -146,10 +152,16 @@ class TablVoilePeriode extends StatelessWidget {
 }
 
 class _Tuile extends StatelessWidget {
-  const _Tuile({required this.tuile, required this.taille, required this.rang});
+  const _Tuile({
+    required this.tuile,
+    required this.largeur,
+    required this.hauteur,
+    required this.rang,
+  });
 
   final TuileMoment tuile;
-  final double taille;
+  final double largeur;
+  final double hauteur;
 
   /// Ordre d'apparition : les tuiles arrivent l'une après l'autre.
   final int rang;
@@ -173,8 +185,8 @@ class _Tuile extends StatelessWidget {
         child: GestureDetector(
           onTap: tuile.onPresse,
           child: SizedBox(
-            width: taille,
-            height: taille,
+            width: largeur,
+            height: hauteur,
             child: Stack(
               fit: StackFit.expand,
               children: [

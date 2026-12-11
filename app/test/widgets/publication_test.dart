@@ -12,8 +12,11 @@ Widget _publication(
   String? emoji,
   String? visite,
   List<LigneNoteAffichee> lignesNote = const [],
-  ApercuCommentaire? commentaire,
-  String? libelleCommentaires,
+  List<ApercuCommentaire> commentaires = const [],
+  String? legende,
+  VoidCallback? onCommenter,
+  VoidCallback? onOuvrirLieu,
+  VoidCallback? onVoirSurLaCarte,
 }) {
   return MaterialApp(
     home: Scaffold(
@@ -24,11 +27,13 @@ Widget _publication(
           dateLisible: '20 août',
           photoUrl: null,
           restaurantNom: 'Le Comptoir',
-          sousTitre: 'Paris',
+          ville: 'Paris',
+          onVoirSurLaCarte: onVoirSurLaCarte,
           choixReactions: _choix,
+          legende: legende,
           onReagir: (_) {},
-          onCommenter: () {},
-          onOuvrirLieu: () {},
+          onCommenter: onCommenter ?? () {},
+          onOuvrirLieu: onOuvrirLieu ?? () {},
           onEnregistrer: onEnregistrer ?? () {},
           onOptions: onOptions,
           onVoirRecette: onVoirRecette,
@@ -36,8 +41,7 @@ Widget _publication(
           visite: visite,
           titreNotes: 'Notes de martin',
           lignesNote: lignesNote,
-          commentaire: commentaire,
-          libelleCommentaires: libelleCommentaires,
+          commentaires: commentaires,
         ),
       ),
     ),
@@ -151,7 +155,7 @@ void main() {
                   'https://exemple.com/3.jpg',
                 ],
                 restaurantNom: 'Le Comptoir',
-                sousTitre: 'Paris',
+                ville: 'Paris',
                 choixReactions: _choix,
                 onReagir: (_) {},
                 onCommenter: () {},
@@ -170,14 +174,20 @@ void main() {
     // Les points disent qu'il y en a plusieurs ; plus de compteur « 1/3 ».
     expect(find.text('1/3'), findsNothing);
 
-    // Le dégradé posé sur la photo ne doit pas retenir le doigt.
+    // Le dégradé posé sur la photo ne doit pas retenir le doigt. Les
+    // photos n'arrivent jamais ici : leur attente scintille sans fin, on
+    // laisse le défilement se poser sans attendre qu'elle cesse.
     final photo = find.byType(PageView);
-    await tester.fling(photo, const Offset(-300, 0), 1200);
-    await tester.pumpAndSettle();
-    expect(page(), 1);
+    Future<void> glisser() async {
+      await tester.fling(photo, const Offset(-300, 0), 1200);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
 
-    await tester.fling(photo, const Offset(-300, 0), 1200);
-    await tester.pumpAndSettle();
+    await glisser();
+    expect(page(), 1);
+    await glisser();
     expect(page(), 2);
   });
 
@@ -269,10 +279,10 @@ void main() {
               dateLisible: 'nov. 2026',
               photoUrl: null,
               restaurantNom: 'Kumo',
-              sousTitre: 'Châtelain · Japonais',
+              ville: 'Châtelain',
               choixReactions: _choix,
               emojisReactions: const ['😋', '😍', '🔥'],
-              resumeReactions: '12',
+              compteReactions: '12',
               maReaction: maReaction,
               onReagir: onReagir,
               onCommenter: () {},
@@ -320,62 +330,100 @@ void main() {
   });
 
   group('les commentaires', () {
-    testWidgets('aucun : rien sous les gestes', (tester) async {
+    testWidgets('aucun : la bulle seule, pas de texte', (tester) async {
       await tester.pumpWidget(_publication(ContextePublication.feed));
+      expect(find.byTooltip('Commenter'), findsOneWidget);
       expect(find.textContaining('commentaire'), findsNothing);
     });
 
-    testWidgets('le dernier est montré ; le toucher les ouvre tous', (
+    testWidgets('les derniers, en entier, sans têtes ni « voir » ; en '
+        'toucher un les ouvre tous, son cœur s\'aime sur place', (
       tester,
     ) async {
       var ouverts = 0;
+      var aimes = 0;
+      const long =
+          'On cale une date en décembre ? Je réserve le comptoir, il '
+          'paraît que la salle est bien moins drôle, et on finit par la '
+          'crostata.';
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: TablPublication(
-                contexte: ContextePublication.feed,
-                auteurPseudo: 'martin',
-                dateLisible: '20 août',
-                photoUrl: null,
-                restaurantNom: 'Le Comptoir',
-                sousTitre: 'Paris',
-                choixReactions: _choix,
-                onReagir: (_) {},
-                onCommenter: () => ouverts++,
-                onOuvrirLieu: () {},
-                onEnregistrer: () {},
-                libelleCommentaires: 'Voir les 6 commentaires',
-                commentaire: (
-                  pseudo: 'Tom',
-                  photoUrl: null,
-                  texte: 'On cale une date en décembre ?',
-                ),
-              ),
+        _publication(
+          ContextePublication.feed,
+          onCommenter: () => ouverts++,
+          commentaires: [
+            (pseudo: 'Léa', texte: 'Trop bon', jaiAime: true, onAimer: () {}),
+            (
+              pseudo: 'Tom',
+              texte: long,
+              jaiAime: false,
+              onAimer: () => aimes++,
             ),
-          ),
+          ],
         ),
       );
-      expect(find.text('Voir les 6 commentaires'), findsOneWidget);
-      final apercu = find.textContaining(
-        'On cale une date',
-        findRichText: true,
-      );
-      expect(apercu, findsOneWidget);
-      // Comme la maquette : le dernier commentaire, puis le lien.
+      final dernier = find.textContaining(long, findRichText: true);
+      expect(dernier, findsOneWidget);
       expect(
-        tester.getCenter(apercu).dy,
-        lessThan(tester.getCenter(find.text('Voir les 6 commentaires')).dy),
+        find.textContaining('Trop bon', findRichText: true),
+        findsOneWidget,
+      );
+      // Jamais coupé.
+      expect(tester.widget<RichText>(dernier).maxLines, isNull);
+      // Pas de têtes : seule celle de l'auteur, sur la photo.
+      expect(find.byType(TablAvatar), findsOneWidget);
+      expect(find.textContaining('Voir'), findsNothing);
+      // Le plus ancien d'abord.
+      expect(
+        tester
+            .getCenter(find.textContaining('Trop bon', findRichText: true))
+            .dy,
+        lessThan(tester.getCenter(dernier).dy),
       );
 
-      await tester.ensureVisible(apercu);
-      await tester.tap(apercu);
-      await tester.tap(find.text('Voir les 6 commentaires'));
-      expect(ouverts, 2);
+      await tester.ensureVisible(dernier);
+      await tester.tap(dernier);
+      expect(ouverts, 1);
+      expect(
+        find.bySemanticsLabel('Ne plus aimer le commentaire de Léa'),
+        findsOneWidget,
+      );
+      await tester.tap(find.bySemanticsLabel('Aimer le commentaire de Tom'));
+      expect(aimes, 1);
+      expect(ouverts, 1);
     });
   });
 
-  testWidgets('les personnes taguées : leur nombre en haut de la bulle', (
+  testWidgets('le nom en capitales ouvre le lieu ; la ville, la carte', (
+    tester,
+  ) async {
+    var lieu = 0;
+    var carte = 0;
+    await tester.pumpWidget(
+      _publication(
+        ContextePublication.feed,
+        onOuvrirLieu: () => lieu++,
+        onVoirSurLaCarte: () => carte++,
+      ),
+    );
+    expect(find.text('LE COMPTOIR'), findsOneWidget);
+    expect(find.bySemanticsLabel('Le Comptoir'), findsOneWidget);
+    await tester.ensureVisible(find.text('Paris'));
+    await tester.tap(find.text('LE COMPTOIR'));
+    await tester.tap(find.text('Paris'));
+    expect((lieu, carte), (1, 1));
+    // Le signet en haut à droite, à la hauteur du nom.
+    expect(
+      tester.getCenter(find.byTooltip('Enregistrer')).dx,
+      greaterThan(tester.getCenter(find.text('LE COMPTOIR')).dx),
+    );
+    expect(
+      tester.getCenter(find.byTooltip('Enregistrer')).dy,
+      lessThan(tester.getCenter(find.byTooltip('Commenter')).dy),
+    );
+  });
+
+  testWidgets('les personnes taguées : leurs têtes en bas à gauche de la photo, '
+      'trois puis « +2 »', (
     tester,
   ) async {
     var ouvertes = 0;
@@ -389,7 +437,7 @@ void main() {
               dateLisible: 'nov. 2026',
               photoUrl: null,
               restaurantNom: 'Le Comptoir',
-              sousTitre: 'Paris',
+              ville: 'Paris',
               choixReactions: _choix,
               presents: [
                 for (final n in ['Léa', 'Hugo', 'Sarah', 'Tom', 'Inès'])
@@ -406,22 +454,33 @@ void main() {
         ),
       ),
     );
-    // Discrètes : pas de phrase dans la bulle, leur nombre.
+    // Pas de phrase : trois têtes, puis « +2 ».
     expect(find.text('avec Léa, Hugo et 3 autres'), findsNothing);
-    expect(find.text('5'), findsOneWidget);
-    expect(find.bySemanticsLabel('avec Léa, Hugo et 3 autres'), findsOneWidget);
-    // À droite du nom du lieu, sur sa ligne.
     expect(
-      tester.getCenter(find.text('5')).dx,
-      greaterThan(tester.getCenter(find.text('Le Comptoir')).dx),
+      find.descendant(
+        of: find.byType(TablBullesPersonnes),
+        matching: find.byType(TablAvatar),
+      ),
+      findsNWidgets(3),
     );
-    await tester.ensureVisible(find.text('5'));
-    await tester.tap(find.text('5'));
+    expect(find.text('+2'), findsOneWidget);
+    final groupe = find.bySemanticsLabel('avec Léa, Hugo et 3 autres');
+    expect(groupe, findsOneWidget);
+    // En bas à gauche de la photo, juste au-dessus de l'étiquette.
+    final publication = tester.getRect(find.byType(TablPublication));
+    final nom = tester.getRect(find.text('LE COMPTOIR'));
+    final tetes = tester.getRect(groupe);
+    expect(tetes.left, lessThan(publication.left + 40));
+    expect(tetes.bottom, lessThan(nom.top));
+    expect(tetes.bottom, greaterThan(nom.top - 100));
+    await tester.ensureVisible(find.text('+2'));
+    await tester.pump();
+    await tester.tap(find.text('+2'));
     expect(ouvertes, 1);
   });
 
-  testWidgets('les réactions dans leur ligne, les commentaires après la '
-      'bulle ; sans rien, les icônes seules', (tester) async {
+  testWidgets('les réactions et les commentaires sur la même ligne ; sans '
+      'rien, le sourire et la bulle seuls', (tester) async {
     var commentaires = 0;
     Widget publication({String? jaime, String? commentes}) => MaterialApp(
       home: Scaffold(
@@ -432,9 +491,10 @@ void main() {
             dateLisible: 'novembre',
             photoUrl: null,
             restaurantNom: 'Le Comptoir',
-            sousTitre: 'Paris',
+            ville: 'Paris',
             choixReactions: _choix,
-            resumeReactions: jaime,
+            emojisReactions: jaime == null ? const [] : const ['🔥'],
+            compteReactions: jaime,
             compteCommentaires: commentes,
             onReagir: (_) {},
             onCommenter: () => commentaires++,
@@ -448,63 +508,78 @@ void main() {
     await tester.pumpWidget(publication(jaime: '12', commentes: '6'));
     expect(find.text('12'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
-    // Plus de phrase « Vous et 1 autre avez réagi ».
-    expect(find.byType(TablLigneReactions), findsNothing);
     // Le nombre se touche avec la bulle : il ouvre les commentaires.
     await tester.ensureVisible(find.text('6'));
     await tester.tap(find.text('6'));
     expect(commentaires, 1);
-    // Comme Facebook : les réactions dans leur ligne, au-dessus des gestes.
-    expect(
-      tester.getCenter(find.text('12')).dy,
-      lessThan(tester.getCenter(find.text('6')).dy),
-    );
+    // Les réactions à gauche, les commentaires à droite, sur une ligne.
+    final douze = tester.getCenter(find.text('12'));
+    final six = tester.getCenter(find.text('6'));
+    expect(douze.dy, moreOrLessEquals(six.dy, epsilon: 2));
+    expect(douze.dx, lessThan(six.dx));
 
     await tester.pumpWidget(publication());
     expect(find.text('12'), findsNothing);
     expect(find.text('0'), findsNothing);
+    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
     expect(find.byTooltip('Commenter'), findsOneWidget);
   });
 
-  testWidgets('le mot est seul : ni pseudo devant, ni guillemets', (
-    tester,
-  ) async {
+  testWidgets('le mot, comme le premier commentaire : le pseudo en gras '
+      'devant, sans guillemets', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: TablPublication(
-              contexte: ContextePublication.feed,
-              auteurPseudo: 'martin',
-              dateLisible: 'novembre',
-              photoUrl: null,
-              restaurantNom: 'Le Comptoir',
-              sousTitre: 'Paris',
-              choixReactions: _choix,
-              legende: 'Onze petites assiettes.',
-              onReagir: (_) {},
-              onCommenter: () {},
-              onOuvrirLieu: () {},
-              onEnregistrer: () {},
-            ),
-          ),
-        ),
+      _publication(
+        ContextePublication.feed,
+        legende: 'Onze petites assiettes.',
       ),
     );
-    expect(find.text('Onze petites assiettes.'), findsOneWidget);
-    expect(find.textContaining('martin  '), findsNothing);
-    expect(find.textContaining('«'), findsNothing);
+    expect(
+      find.textContaining('martin Onze petites assiettes.', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('«', findRichText: true), findsNothing);
+    expect(find.textContaining('plus', findRichText: true), findsNothing);
   });
 
-  testWidgets('le bouton : l\'icône « réagir », puis mon émoji seul, '
-      'jamais mêlé à ceux des autres', (tester) async {
-    Widget bouton(String? mien) => MaterialApp(
+  testWidgets('un long mot : coupé à deux lignes par « … plus », le toucher '
+      'le montre en entier', (tester) async {
+    const mot =
+        'Les tagliatelle valaient le détour à elles seules. On a fini par '
+        'la crostata, encore tiède, et on est restés jusqu’à la fermeture '
+        'à parler de la prochaine fois.';
+    await tester.pumpWidget(
+      _publication(ContextePublication.feed, legende: mot),
+    );
+    final coupe = find.textContaining('…\u00A0plus', findRichText: true);
+    expect(coupe, findsOneWidget);
+    expect(find.textContaining('fermeture', findRichText: true), findsNothing);
+
+    await tester.ensureVisible(coupe);
+    await tester.tap(coupe);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('prochaine fois.', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('…\u00A0plus', findRichText: true),
+      findsNothing,
+    );
+  });
+
+  testWidgets('la capsule : le sourire seul tant que personne n\'a réagi, '
+      'puis ma réaction dans sa pastille, les émojis de tous et leur nombre', (
+    tester,
+  ) async {
+    Widget bouton(String? mien, {String? compte}) => MaterialApp(
       theme: TablTheme.charte(),
       home: Scaffold(
         body: Center(
           child: TablReactionsPublication(
             maReaction: mien,
             choix: const ['😋', '😍', '🔥'],
+            emojis: compte == null ? const [] : const ['😍', '🔥'],
+            compte: compte,
             onChoisir: (_) {},
           ),
         ),
@@ -512,39 +587,55 @@ void main() {
     );
     await tester.pumpWidget(bouton(null));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.add_reaction_outlined), findsOneWidget);
     expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
-
-    await tester.pumpWidget(bouton('🔥'));
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.add_reaction_outlined), findsNothing);
-    expect(find.text('🔥'), findsOneWidget);
     expect(find.text('😍'), findsNothing);
+
+    await tester.pumpWidget(bouton('🔥', compte: '6'));
+    await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Votre réaction : 🔥'), findsOneWidget);
+    // Le mien dans la pastille, puis parmi ceux de tous.
+    expect(find.text('🔥'), findsNWidgets(2));
+    expect(find.text('😍'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+    expect(
+      tester.getCenter(find.text('🔥').first).dx,
+      lessThan(tester.getCenter(find.text('6')).dx),
+    );
   });
 
-  testWidgets('la ligne des réactions : les plus donnés, puis « Vous et 4 '
-      'autres »', (tester) async {
+  testWidgets('une photo : son halo derrière elle, et en attendant qu\'elle '
+      'arrive, le papier', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: TablTheme.charte(),
-        home: const Scaffold(
-          body: Center(
-            child: TablResumeReactions(
-              emojis: ['🔥', '😍', '😂'],
-              texte: 'Vous et 4 autres',
-            ),
+        home: Scaffold(
+          body: ListView(
+            children: [
+              TablPublication(
+                contexte: ContextePublication.feed,
+                auteurPseudo: 'martin',
+                dateLisible: '20 août',
+                photoUrl: 'https://exemple.com/1.jpg',
+                restaurantNom: 'Le Comptoir',
+                choixReactions: _choix,
+                onReagir: (_) {},
+                onCommenter: () {},
+                onOuvrirLieu: () {},
+                onEnregistrer: () {},
+              ),
+            ],
           ),
         ),
       ),
     );
-    for (final e in ['🔥', '😍', '😂', 'Vous et 4 autres']) {
-      expect(find.text(e), findsOneWidget);
-    }
-    // Le plus donné à gauche.
-    expect(
-      tester.getCenter(find.text('🔥')).dx,
-      lessThan(tester.getCenter(find.text('😍')).dx),
+    // La photo, et sa copie toute petite pour le halo.
+    final images = tester.widgetList<TablImageReseau>(
+      find.byType(TablImageReseau),
     );
+    expect(images, hasLength(2));
+    expect(images.where((i) => i.largeurMax != null), hasLength(1));
+    // La photo attend sur le papier ; le halo, sur rien.
+    expect([
+      for (final i in images) i.attente.runtimeType,
+    ], unorderedEquals([TablAttentePhoto, SizedBox]));
   });
 }

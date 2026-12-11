@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
-import '../navigation/fournisseur_services.dart';
-import '../navigation/connexion_oauth.dart';
+import 'connexion_tierce.dart';
 import '../navigation/transitions.dart';
 import 'ecran_accueil.dart';
 import 'ecran_attente_confirmation.dart';
-import 'ecran_choix_pseudo.dart';
 import 'ecran_connexion.dart';
 import 'ecran_principal.dart';
+
+import '../l10n/textes.dart';
 
 /// Écran de création de compte.
 class EcranInscription extends StatefulWidget {
@@ -19,9 +19,8 @@ class EcranInscription extends StatefulWidget {
   State<EcranInscription> createState() => _EcranInscriptionState();
 }
 
-class _EcranInscriptionState extends State<EcranInscription> {
-  AuthService get _auth => FournisseurServices.of(context).auth;
-
+class _EcranInscriptionState extends State<EcranInscription>
+    with ConnexionTierce {
   final _pseudo = TextEditingController();
   final _email = TextEditingController();
   final _motDePasse = TextEditingController();
@@ -31,7 +30,6 @@ class _EcranInscriptionState extends State<EcranInscription> {
   String? _erreurEmail;
   String? _erreurMotDePasse;
   String? _erreurConfirmation;
-  bool _enCours = false;
   bool _motDePasseVisible = false;
 
   @override
@@ -66,11 +64,11 @@ class _EcranInscriptionState extends State<EcranInscription> {
         erreurConfirmation == null;
     if (!valide) return;
 
-    setState(() => _enCours = true);
+    setState(() => enCours = true);
     try {
       final email = _email.text.trim();
       final motDePasse = _motDePasse.text;
-      final resultat = await _auth.inscription(
+      final resultat = await auth.inscription(
         email: email,
         motDePasse: motDePasse,
         pseudo: _pseudo.text.trim(),
@@ -101,33 +99,7 @@ class _EcranInscriptionState extends State<EcranInscription> {
       if (!mounted) return;
       afficherErreur(context);
     } finally {
-      if (mounted) setState(() => _enCours = false);
-    }
-  }
-
-  Future<void> _connexionApple() => _connexionOAuth(_auth.connexionApple);
-
-  Future<void> _connexionGoogle() => _connexionOAuth(_auth.connexionGoogle);
-
-  Future<void> _connexionOAuth(
-    Future<ResultatConnexionOAuth?> Function() connexion,
-  ) async {
-    setState(() => _enCours = true);
-    final resultat = await tenterConnexionOAuth(context, connexion);
-    if (mounted) setState(() => _enCours = false);
-    if (!mounted || resultat == null) return;
-
-    switch (resultat) {
-      case ConnexionOAuthReussie(:final utilisateur):
-        Navigator.of(
-          context,
-        ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
-      case ProfilAConfigurer(:final id, :final email):
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(
-            builder: (_) => EcranChoixPseudo(id: id, email: email),
-          ),
-        );
+      if (mounted) setState(() => enCours = false);
     }
   }
 
@@ -141,49 +113,50 @@ class _EcranInscriptionState extends State<EcranInscription> {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return EnveloppeFormulaire(
-      titre: 'Créer un compte',
-      sousTitre:
-          'Tabl est privé par défaut : tu choisis qui voit ce que tu publies.',
+      titre: tr.creerUnCompte,
+      sousTitre: tr.tablEstPriveParDefaut,
       onRetour: () => revenirVersAccueilOuSecours(context),
       children: [
         TablChampTexte(
-          libelle: "Nom d'utilisateur",
+          libelle: tr.nomDUtilisateur,
           controleur: _pseudo,
           longueurMax: Validation.longueurMaxPseudo,
           indication: 'camille',
           erreur: _erreurPseudo,
           actionClavier: TextInputAction.next,
           iconePrefixe: Icons.person_outline_rounded,
-          actif: !_enCours,
+          actif: !enCours,
           onChanged: (_) {
             if (_erreurPseudo != null) setState(() => _erreurPseudo = null);
           },
         ),
         const SizedBox(height: TablTokens.espaceL),
         TablChampTexte(
-          libelle: 'E-mail',
+          libelle: tr.eMail,
           controleur: _email,
           longueurMax: null,
-          indication: 'toi@exemple.com',
+          indication: tr.emailExemple,
           erreur: _erreurEmail,
           typeClavier: TextInputType.emailAddress,
           actionClavier: TextInputAction.next,
           iconePrefixe: Icons.mail_outline_rounded,
-          actif: !_enCours,
+          actif: !enCours,
           onChanged: (_) {
             if (_erreurEmail != null) setState(() => _erreurEmail = null);
           },
         ),
         const SizedBox(height: TablTokens.espaceL),
         TablChampMotDePasse(
-          libelle: 'Mot de passe',
+          libelle: tr.motDePasse,
           controleur: _motDePasse,
-          indication: '${Validation.longueurMinMotDePasse} caractères minimum',
+          indication: tr.longueurMinMotDePasse(
+            Validation.longueurMinMotDePasse,
+          ),
           erreur: _erreurMotDePasse,
           visible: _motDePasseVisible,
           onToggleVisible: () =>
               setState(() => _motDePasseVisible = !_motDePasseVisible),
-          actif: !_enCours,
+          actif: !enCours,
           onChanged: (_) {
             if (_erreurMotDePasse != null) {
               setState(() => _erreurMotDePasse = null);
@@ -192,13 +165,13 @@ class _EcranInscriptionState extends State<EcranInscription> {
         ),
         const SizedBox(height: TablTokens.espaceL),
         TablChampMotDePasse(
-          libelle: 'Confirmer le mot de passe',
+          libelle: tr.confirmerLeMotDePasse,
           controleur: _confirmationMotDePasse,
           erreur: _erreurConfirmation,
           visible: _motDePasseVisible,
           onToggleVisible: () =>
               setState(() => _motDePasseVisible = !_motDePasseVisible),
-          actif: !_enCours,
+          actif: !enCours,
           onChanged: (_) {
             if (_erreurConfirmation != null) {
               setState(() => _erreurConfirmation = null);
@@ -208,28 +181,27 @@ class _EcranInscriptionState extends State<EcranInscription> {
         ),
         const SizedBox(height: TablTokens.espaceXl),
         TablBouton(
-          libelle: 'Créer mon compte',
-          enCours: _enCours,
+          libelle: tr.creerMonCompte,
+          enCours: enCours,
           onPresse: _sInscrire,
         ),
         const SizedBox(height: TablTokens.espaceL),
-        const TablSeparateurTexte(texte: 'Ou'),
+        TablSeparateurTexte(texte: tr.ou),
         const SizedBox(height: TablTokens.espaceL),
         TablBoutonsAuthTierce(
           avecApple: connexionAppleProposee,
-          onPresseApple: _enCours ? null : _connexionApple,
-          onPresseGoogle: _enCours ? null : _connexionGoogle,
+          onPresseApple: enCours ? null : connexionApple,
+          onPresseGoogle: enCours ? null : connexionGoogle,
         ),
         const SizedBox(height: TablTokens.espaceL),
         TablLienBasDePage(
-          question: 'Déjà un compte ?',
-          libelleAction: 'Se connecter',
-          onAction: _enCours ? null : _allerVersConnexion,
+          question: tr.dejaUnCompte,
+          libelleAction: tr.seConnecterVariante,
+          onAction: enCours ? null : _allerVersConnexion,
         ),
         const SizedBox(height: TablTokens.espaceM),
         Text(
-          "En créant un compte, vous acceptez nos Conditions d'utilisation "
-          'et notre Politique de confidentialité.',
+          tr.enCreantUnCompteVous,
           textAlign: TextAlign.center,
           style: c.detail,
         ),

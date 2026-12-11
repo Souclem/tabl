@@ -7,6 +7,8 @@ import '../souvenirs/presentation_souvenir.dart';
 import '../souvenirs/souvenir_feed.dart';
 import 'presentation_carte.dart';
 
+import '../../l10n/textes.dart';
+
 /// Un proche, sur la fiche d'un restaurant.
 typedef ProcheFiche = ({
   String id,
@@ -216,7 +218,7 @@ ResumeFiche resumerFiche(
       : deLAnnee.isNotEmpty
       ? deLAnnee
       : notesProches;
-  String avis(int n) => n == 1 ? '1 avis' : '$n avis';
+  String avis(int n) => n == 1 ? tr.n1Avis : tr.nAvis(n);
   double moyenne(Iterable<int> valeurs) =>
       valeurs.fold(0, (a, b) => a + b) / valeurs.length;
   double noteDe(List<SouvenirFeed> ms) =>
@@ -225,17 +227,21 @@ ResumeFiche resumerFiche(
       ? null
       : mesNotes.isNotEmpty
       ? (
-          titre: 'Votre note',
+          titre: tr.votreNote,
           note: noteLisible(noteDe(mesNotes)),
-          autre: mesNotes.length == 1 ? '' : '${mesNotes.length} visites',
+          autre: mesNotes.length == 1
+              ? ''
+              : tr.mesNotesNombreVisites(mesNotes.length),
         )
       : (
-          titre: deLAnnee.isNotEmpty ? 'Note ${maintenant.year}' : 'Note',
+          titre: deLAnnee.isNotEmpty ? tr.noteYear(maintenant.year) : tr.note,
           note: noteLisible(noteDe(notes)),
           autre: deLAnnee.isEmpty || deLAnnee.length == notesProches.length
               ? avis(notes.length)
-              : 'Toutes années ${noteLisible(noteDe(notesProches))} · '
-                    '${avis(notesProches.length)}',
+              : tr.toutesAnneesValeurValeur2(
+                  noteLisible(noteDe(notesProches)),
+                  avis(notesProches.length),
+                ),
         );
 
   // Les cinq catégories, sur les mêmes moments que la note.
@@ -345,7 +351,7 @@ List<SouvenirFeed> sansSouvenirs(List<SouvenirFeed> ms) => [
 ];
 
 /// L'auteur d'un moment sur la fiche : « Vous » pour les miens.
-String pseudoFiche(SouvenirFeed m) => m.estAMoi ? 'Vous' : m.auteurPseudo;
+String pseudoFiche(SouvenirFeed m) => m.estAMoi ? tr.vous : m.auteurPseudo;
 
 /// La note d'un moment (« 4 ») ; `null` sans ressenti.
 String? noteLisibleMoment(SouvenirFeed m) => switch (noteDuMoment(m.emotion)) {
@@ -356,7 +362,7 @@ String? noteLisibleMoment(SouvenirFeed m) => switch (noteDuMoment(m.emotion)) {
 /// « Cuisine » plutôt que « La cuisine » : cinq colonnes doivent tenir
 /// sur la largeur d'un téléphone.
 String libelleCategorieFiche(CategorieEtoiles categorie) =>
-    categorie.cle == 'cuisine' ? 'Cuisine' : categorie.libelle;
+    categorie.cle == 'cuisine' ? tr.cuisineNote : categorie.libelle;
 
 /// Sous une visite : le mois et l'année sur deux chiffres (« nov. 26 ») ;
 /// « nov. 2026 » ne tenait pas dans sa colonne, cinq côte à côte.
@@ -372,8 +378,8 @@ TendanceFiche? tendanceVisites(List<int> notes) {
   final ecart =
       moyenne(notes.skip(notes.length - 3)) -
       moyenne(notes.take(notes.length - 3));
-  if (ecart >= 0.5) return (texte: 'En forme', hausse: true);
-  if (ecart <= -0.5) return (texte: 'En baisse', hausse: false);
+  if (ecart >= 0.5) return (texte: tr.enForme, hausse: true);
+  if (ecart <= -0.5) return (texte: tr.enBaisse, hausse: false);
   return null;
 }
 
@@ -412,7 +418,7 @@ ClassementFiche? _classement(
       .where((p) => p.ditQuelqueChose)
       .firstOrNull;
   String pseudo(({String? id, bool moi, List<SouvenirFeed> ses}) h) =>
-      h.moi ? 'Vous' : h.ses.first.auteurPseudo;
+      h.moi ? tr.vous : h.ses.first.auteurPseudo;
   final premier = habitues.first;
   final maPlace = miens.isEmpty ? null : placeDe(null);
   final connues = [for (final h in habitues) ?placeDe(h.id)];
@@ -423,9 +429,9 @@ ClassementFiche? _classement(
     roi: premier.ses.length < 2
         ? null
         : (
-            pseudo: premier.moi ? 'vous' : pseudo(premier),
+            pseudo: premier.moi ? tr.vousMinuscule : pseudo(premier),
             photoUrl: premier.ses.first.auteurPhotoUrl,
-            detail: 'depuis ${premiere(premier.ses).year}',
+            detail: tr.depuisValeur(premiere(premier.ses).year),
             fois: premier.ses.length,
           ),
     rangs: [
@@ -451,7 +457,7 @@ ClassementFiche? _classement(
         ? null
         : (
             rang: rangLisible(maPlace.rang),
-            sur: 'sur ${nombreLisible(maPlace.total)} personnes',
+            sur: tr.surValeurPersonnes(nombreLisible(maPlace.total)),
             top: topPlace(maPlace),
           ),
   );
@@ -471,9 +477,9 @@ ProchesFiche prochesFiche(ResumeFiche r) {
   final habitues = r.yRetournent.length;
   return (
     nombre: n,
-    texte: n == 1 ? 'proche y est allé' : 'proches y sont allés',
-    habitues: habitues == 0 ? null : pluriel(habitues, 'habitué'),
-    demander: n == 1 ? 'Demander son avis' : 'Demander leur avis',
+    texte: n == 1 ? tr.procheYEstAlle : tr.prochesYSontAlles,
+    habitues: habitues == 0 ? null : tr.nbHabitues(habitues),
+    demander: n == 1 ? tr.demanderSonAvis : tr.demanderLeurAvis,
   );
 }
 
@@ -482,10 +488,10 @@ ProchesFiche prochesFiche(ResumeFiche r) {
 ProchesFiche prochesReseauEtendu(int personnes) => (
   nombre: personnes,
   texte: personnes <= 1
-      ? 'personne de votre réseau étendu y est allée'
-      : 'personnes de votre réseau étendu y sont allées',
+      ? tr.personneDeVotreReseauEtendu
+      : tr.personnesDeVotreReseauEtendu,
   habitues: null,
-  demander: 'Demander leur avis',
+  demander: tr.demanderLeurAvis,
 );
 
 /// Combien de personnes du réseau étendu y sont allées : le compte de la
@@ -499,14 +505,12 @@ int personnesDuReseauEtendu(int comptees, List<SouvenirFeed> visibles) {
 /// Le menu d'une adresse du réseau étendu dont aucun moment ne m'est
 /// visible (des comptes privés) : on dit seulement combien y sont allés.
 String menuReseauEtendu(int personnes) {
-  final proches = prochesReseauEtendu(personnes);
-  return 'Aucun de vos abonnements n\'y est encore allé. '
-      '${proches.nombre <= 1 ? 'Une' : '${proches.nombre}'} ${proches.texte}.';
+  return tr.menuReseauEtendu(prochesReseauEtendu(personnes).nombre);
 }
 
 /// « Voir les 9 » : tout ce qui a été noté ; `null` s'il n'y en a qu'un.
 String? libelleToutLeRessort(int nombre) =>
-    nombre <= 1 ? null : 'Voir les $nombre';
+    nombre <= 1 ? null : tr.voirLesNombre(nombre);
 
 /// La ligne « Découvert par » sous le nom du restaurant, prête à
 /// l'affichage : « Découvert par » ([debut]), le nom en gras ([nom]),
@@ -527,10 +531,10 @@ typedef LigneDecouverte = ({
 LigneDecouverte ligneDecouverte(Decouverte? d) {
   if (d == null) {
     return (
-      debut: 'Découvert par ',
-      nom: 'vous',
+      debut: tr.decouvertPar,
+      nom: tr.vousMinuscule,
       fin: ' ?',
-      libelle: 'Personne n\'y a encore publié de moment sur Tabl',
+      libelle: tr.personneNYAEncore,
       libre: true,
       personne: null,
     );
@@ -539,10 +543,10 @@ LigneDecouverte ligneDecouverte(Decouverte? d) {
   final mois = d.mois;
   if (d.personneId == null || pseudo == null) {
     return (
-      debut: 'Découvert sur Tabl',
+      debut: tr.decouvertSurTabl,
       nom: null,
       fin: ' · ${d.annee}',
-      libelle: 'Découvert sur Tabl en ${d.annee}',
+      libelle: tr.decouvertSurTablEnAnnee(d.annee),
       libre: false,
       personne: null,
     );
@@ -550,12 +554,12 @@ LigneDecouverte ligneDecouverte(Decouverte? d) {
   final quand = mois == null
       ? '${d.annee}'
       : moisLisibleSouvenir(DateTime(d.annee, mois));
-  final qui = d.moi ? 'vous' : pseudo;
+  final qui = d.moi ? tr.vousMinuscule : pseudo;
   return (
-    debut: 'Découvert par ',
+    debut: tr.decouvertPar,
     nom: qui,
     fin: ' · $quand',
-    libelle: 'Découvert par $qui en $quand',
+    libelle: tr.decouvertParQuiEnQuand(qui, quand),
     libre: false,
     personne: (pseudo: pseudo, photoUrl: d.photoUrl),
   );
@@ -628,28 +632,26 @@ BadgeFiche? _badgeMieuxNote(String id, List<ChiffresRestaurant> chiffres) {
   // Ex æquo compris : si tout le monde a la même note, personne n'est
   // en tête.
   final exAequo = moyennes.values.where((m) => m >= ici).length;
-  final parmi =
-      'des $nombre restaurants où vos abonnements ont laissé au moins '
-      '$avisMinBadge avis';
+  final parmi = tr.desNombreRestaurantsOuVos(nombre, avisMinBadge);
   final palier = exAequo <= 3
       ? null
       : paliersBadge.where((p) => exAequo * 100 <= p * nombre).firstOrNull;
   if (exAequo > 3 && palier == null) return null;
   return (
-    haut: 'MIEUX NOTÉ',
-    avant: 'TOP',
+    haut: tr.mieuxNote,
+    avant: tr.top,
     grand: palier == null ? '$rang' : '$palier',
     // Le « % » en petit, comme le « /6 » d'« On y revient » : « 10 % »
     // en grand débordait du rond.
     apres: palier == null ? null : '\u202F%',
-    bas: 'VOS ABONNEMENTS',
+    bas: tr.vosAbonnements,
     or: false,
-    titre: 'Mieux noté',
+    titre: tr.mieuxNoteMajuscule,
     detail: palier != null
-        ? 'Parmi les $palier % les mieux notés $parmi.'
+        ? tr.parmiLesPalierLesMieux(palier, parmi)
         : rang == 1
-        ? 'Le mieux noté $parmi.'
-        : '${rangLisible(rang)} mieux noté $parmi.',
+        ? tr.leMieuxNoteParmi(parmi)
+        : tr.valeurMieuxNoteParmi(rangLisible(rang), parmi),
   );
 }
 
@@ -666,24 +668,20 @@ BadgeFiche? _badgeOnYRevient(String id, List<ChiffresRestaurant> chiffres) {
   final exAequo = assez.where((c) => part(c) >= part(ici)).length;
   if (exAequo > _placesDuTop(assez.length)) return null;
   return (
-    haut: 'ON Y REVIENT',
+    haut: tr.onYRevient,
     avant: null,
     grand: '${ici.revenus}',
     apres: '/${ici.venus}',
-    bas: 'VOS ABONNEMENTS',
+    bas: tr.vosAbonnements,
     or: true,
-    titre: 'On y revient',
-    detail:
-        '${ici.revenus} des ${ici.venus} abonnements venus ici '
-        '${ici.revenus == 1 ? 'y est retourné' : 'y sont retournés'}.',
+    titre: tr.onYRevientMajuscule,
+    detail: tr.revenusParmiVenus(ici.revenus, ici.venus),
   );
 }
 
 /// Le menu d'une adresse où personne n'a encore publié de moment sur Tabl.
-const menuPersonne = (
-  titre: 'Personne n\'y est encore allé.',
-  texte: 'Publiez le premier moment sur Tabl : la découverte sera à votre nom.',
-);
+({String titre, String texte}) get menuPersonne =>
+    (titre: tr.personneNYEstEncore, texte: tr.publiezLePremierMomentSur);
 
 /// Le bouton du menu vide : la création, ce restaurant déjà choisi.
-const ajouterMonMomentIci = 'Ajouter mon moment ici';
+String get ajouterMonMomentIci => tr.ajouterMonMomentIci;

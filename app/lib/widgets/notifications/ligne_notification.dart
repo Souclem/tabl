@@ -5,6 +5,8 @@ import '../boutons.dart';
 import '../bulles_personnes.dart';
 import '../image_reseau.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une notification : la tête de qui l'a faite (deux têtes pour
 /// plusieurs j'aime), la phrase — les noms en gras —, quand, et à droite
 /// la vignette du moment concerné ou de quoi répondre à une demande.
@@ -23,7 +25,7 @@ class TablLigneNotification extends StatelessWidget {
     this.vignetteUrl,
     this.onAccepter,
     this.onRefuser,
-    this.libelleAccepter = 'Accepter',
+    this.libelleAccepter,
   });
 
   /// Une ou deux têtes.
@@ -44,7 +46,7 @@ class TablLigneNotification extends StatelessWidget {
   /// un suivi, « Répondre » pour un avis).
   final VoidCallback? onAccepter;
   final VoidCallback? onRefuser;
-  final String libelleAccepter;
+  final String? libelleAccepter;
 
   @override
   Widget build(BuildContext context) {
@@ -126,13 +128,13 @@ class TablLigneNotification extends StatelessWidget {
             if (onAccepter != null) ...[
               const SizedBox(width: 12),
               TablPetitBouton(
-                libelle: libelleAccepter,
+                libelle: libelleAccepter ?? tr.accepter,
                 plein: true,
                 onPresse: onAccepter,
               ),
               if (onRefuser != null) ...[
                 const SizedBox(width: TablTokens.espaceS),
-                TablPetitBouton(libelle: 'Refuser', onPresse: onRefuser),
+                TablPetitBouton(libelle: tr.refuser, onPresse: onRefuser),
               ],
             ] else if (vignetteUrl != null) ...[
               const SizedBox(width: 12),

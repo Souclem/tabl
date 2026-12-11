@@ -7,6 +7,8 @@ import 'package:video_player/video_player.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// Créer un Instant (megaprompt Bloc 2, règle 20-25) : caméra
 /// immédiatement, pas de formulaire, pas de restaurant/émotion à
 /// rechoisir — tout existe déjà sur l'expérience parente. Tap → photo,
@@ -108,10 +110,7 @@ class _EcranCreerInstantState extends State<EcranCreerInstant> {
       Navigator.of(context).pop(true);
     } on LimiteInstantsAtteinteException {
       if (!mounted) return;
-      afficherMessage(
-        context,
-        "Vous avez atteint le maximum d'Instants pour cette expérience.",
-      );
+      afficherMessage(context, tr.vousAvezAtteintLeMaximum);
       setState(() => _enCours = false);
     } on FenetreInstantFermeeException {
       if (!mounted) return;
@@ -163,12 +162,11 @@ class _VueCamera extends StatelessWidget {
     final c = TablCouleurs.of(context);
     return Stack(
       children: [
-        const Center(
+        Center(
           child: Padding(
             padding: EdgeInsets.all(TablTokens.espaceXl),
             child: Text(
-              'Un instant de votre expérience — quelques secondes, puis '
-              "c'est gardé.",
+              tr.unInstantDeVotreExperience,
               textAlign: TextAlign.center,
               style: TextStyle(color: TablSurPhoto.ivoire80, fontSize: 15),
             ),
@@ -178,7 +176,7 @@ class _VueCamera extends StatelessWidget {
           top: TablTokens.espaceS,
           left: TablTokens.espaceS,
           child: Semantics(
-            label: 'Fermer',
+            label: tr.fermer,
             child: IconButton(
               onPressed: onFermer,
               icon: const Icon(Icons.close_rounded, color: TablSurPhoto.ivoire),
@@ -192,8 +190,8 @@ class _VueCamera extends StatelessWidget {
           child: Column(
             children: [
               Semantics(
-                label: 'Prendre une photo',
-                hint: 'Maintenir pour enregistrer une vidéo',
+                label: tr.prendreUnePhoto,
+                hint: tr.maintenirPourEnregistrerUneVideo,
                 child: GestureDetector(
                   key: const Key('tabl_declencheur_instant'),
                   onTap: onTapPhoto,
@@ -210,8 +208,8 @@ class _VueCamera extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: TablTokens.espaceS),
-              const Text(
-                'Maintenir pour une vidéo',
+              Text(
+                tr.maintenirPourUneVideo,
                 style: TextStyle(color: TablSurPhoto.ivoire50, fontSize: 12),
               ),
             ],
@@ -271,13 +269,13 @@ class _VuePrevisualisation extends StatelessWidget {
                     foregroundColor: TablSurPhoto.ivoire,
                     side: const BorderSide(color: TablSurPhoto.ivoire50),
                   ),
-                  child: const Text('Reprendre'),
+                  child: Text(tr.reprendre),
                 ),
               ),
               const SizedBox(width: TablTokens.espaceM),
               Expanded(
                 child: TablBouton(
-                  libelle: 'Ajouter',
+                  libelle: tr.ajouter,
                   enCours: enCours,
                   onPresse: onAjouter,
                 ),

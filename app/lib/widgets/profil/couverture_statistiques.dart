@@ -7,6 +7,8 @@ import '../guide.dart';
 import 'drapeau.dart';
 import 'en_tete_profil.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une ligne d'une page de la couverture, prête à afficher.
 typedef RangCouvertureVue = ({String nom, int visites, String unite});
 
@@ -354,7 +356,7 @@ class _PageAffiche extends StatelessWidget {
                 child: _Arrivee(
                   retard: 200,
                   child: Text(
-                    'PAYS',
+                    tr.pays,
                     style: _archivo(
                       26,
                       850,
@@ -476,7 +478,7 @@ class _PremierAffiche extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text('N°1', style: _archivo(13, 700, couleur: p.encre)),
+                  Text(tr.n1, style: _archivo(13, 700, couleur: p.encre)),
                   const SizedBox(width: 10),
                   _Compte(
                     valeur: rang.visites,
@@ -576,7 +578,10 @@ class _PageArdoise extends StatelessWidget {
       final rond = grand ? 34.0 : 24.0;
       return Column(
         children: [
-          Text('N°${i + 1}', style: _mono(9.5, p.encre.withValues(alpha: 0.6))),
+          Text(
+            tr.nRang(i + 1),
+            style: _mono(9.5, p.encre.withValues(alpha: 0.6)),
+          ),
           const SizedBox(height: 2),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -783,7 +788,7 @@ class _PageVide extends StatelessWidget {
     );
     final entete = _Entete(
       palette: p,
-      titre: 'Top 3 restaurants',
+      titre: tr.top3Restaurants,
       reserve: reserve,
     );
     final invitation = this.invitation;
@@ -904,7 +909,7 @@ class _PageVide extends StatelessWidget {
       retard: retard,
       child: Column(
         children: [
-          Text('N°$i', style: _mono(9.5, p.encre.withValues(alpha: 0.6))),
+          Text(tr.nRang(i), style: _mono(9.5, p.encre.withValues(alpha: 0.6))),
           const SizedBox(height: 10),
           pointilles(grand ? 170 : 90, opacite: 0.4),
         ],

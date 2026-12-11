@@ -9,6 +9,8 @@ import '../avatar.dart';
 import '../nombre_qui_monte.dart';
 import 'fiche_infos.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une ligne du classement : combien de fois, et sa place dans toute l'app
 /// (« 65e · Top 5 % »).
 typedef RangHabitue = ({
@@ -183,7 +185,7 @@ class _BlocRoiState extends State<_BlocRoi>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('ICI, C’EST CHEZ', style: TablMenuFicheStyles.chez),
+                Text(tr.iciCEstChez, style: TablMenuFicheStyles.chez),
                 const SizedBox(height: 3),
                 FittedBox(
                   fit: BoxFit.scaleDown,
@@ -209,7 +211,7 @@ class _BlocRoiState extends State<_BlocRoi>
                 style: TablMenuFicheStyles.foisRoi,
               ),
               const SizedBox(height: 3),
-              const Text('VISITES', style: TablMenuFicheStyles.visites),
+              Text(tr.visitesMajuscule, style: TablMenuFicheStyles.visites),
             ],
           ),
         ],
@@ -306,7 +308,7 @@ class _TeteRoi extends StatelessWidget {
               ),
               child: texte,
             ),
-            child: const Text('N°1', style: TablMenuFicheStyles.numeroUn),
+            child: Text(tr.n1, style: TablMenuFicheStyles.numeroUn),
           ),
         ),
       ],
@@ -398,11 +400,7 @@ class _Piste extends StatelessWidget {
     final total = retard + _duree;
     return Semantics(
       button: onPresse != null,
-      label: [
-        rang.pseudo,
-        '${rang.fois} visite${rang.fois > 1 ? 's' : ''}',
-        ?rang.place,
-      ].join(', '),
+      label: [rang.pseudo, tr.nbVisites(rang.fois), ?rang.place].join(', '),
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -538,7 +536,7 @@ class _MaPlace extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Dans toute l\'app',
+                tr.dansTouteLApp,
                 style: c.pastille.copyWith(
                   fontWeight: FontWeight.w600,
                   height: 1.25,

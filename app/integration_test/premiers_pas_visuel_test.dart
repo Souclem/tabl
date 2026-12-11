@@ -31,7 +31,8 @@ import 'package:flutter/scheduler.dart' show timeDilation;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' show MapboxOptions;
+import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart'
+    show MapboxOptions;
 
 import '../test/services/services_simules.dart';
 
@@ -40,7 +41,8 @@ const _dossierDemande = String.fromEnvironment('DOSSIER_CAPTURES');
 String get _dossier =>
     _dossierDemande.isEmpty ? Directory.systemTemp.path : _dossierDemande;
 
-String _plat(int n) => '$_serveur/plat/plat_${n.toString().padLeft(3, '0')}.jpg';
+String _plat(int n) =>
+    '$_serveur/plat/plat_${n.toString().padLeft(3, '0')}.jpg';
 String _visage(int n) =>
     '$_serveur/mini/portrait_${n.toString().padLeft(3, '0')}.jpg';
 
@@ -109,15 +111,16 @@ SouvenirFeed _publication(
   nombreCommentaires: commentaires,
   estAMoi: estAMoi,
   estSouvenir: estSouvenir,
-  dernierCommentaire: dernier == null
-      ? null
-      : Commentaire(
-          id: 'c-$id',
-          texte: dernier.$2,
-          creeLe: DateTime.now(),
-          auteurPseudo: dernier.$1,
-          estLeMien: false,
-        ),
+  derniersCommentaires: [
+    if (dernier != null)
+      Commentaire(
+        id: 'c-$id',
+        texte: dernier.$2,
+        creeLe: DateTime.now(),
+        auteurPseudo: dernier.$1,
+        estLeMien: false,
+      ),
+  ],
   presents: [
     for (final p in presents)
       PersonnePresente(id: '$p-id', pseudo: p, photoUrl: _gens[p]),
@@ -283,8 +286,8 @@ const _mesRestaurants = [
 ];
 
 final _mesVisites = [
-  for (final (i, (nom, ville, cat, lat, lon, visites, _)) in _mesRestaurants
-      .indexed)
+  for (final (i, (nom, ville, cat, lat, lon, visites, _))
+      in _mesRestaurants.indexed)
     for (var v = 0; v < visites; v++)
       VisiteProfil(
         restaurantId: 'r-$nom',
@@ -298,8 +301,23 @@ final _mesVisites = [
 ];
 
 final _mesMoments = [
-  for (final (i, n) in [22, 134, 28, 120, 55, 15, 57, 70, 37, 26, 101, 89, 0, 61, 133]
-      .indexed)
+  for (final (i, n) in [
+    22,
+    134,
+    28,
+    120,
+    55,
+    15,
+    57,
+    70,
+    37,
+    26,
+    101,
+    89,
+    0,
+    61,
+    133,
+  ].indexed)
     _publication(
       'mien-$i',
       'camille',
@@ -374,26 +392,152 @@ LieuCarte _lieu(
 );
 
 final _lieuxAbonnements = [
-  _lieu('Racines', 50.6420, 5.5735, amis: 3, visages: ['Julie', 'Tom', 'Hugo'], categorie: 'Italian Restaurant', ressentis: ['😍', '😋', '😍']),
-  _lieu('Kumo', 50.6448, 5.5762, amis: 2, visages: ['Hugo', 'Inès'], categorie: 'Japanese Restaurant', ressentis: ['🤩', '😍']),
-  _lieu('Forno Rosso', 50.6371, 5.5752, amis: 4, visages: ['Inès', 'Léo', 'Sarah'], categorie: 'Pizza Place'),
-  _lieu('Le Comptoir', 50.6395, 5.5690, amis: 2, visages: ['Tom', 'Julie'], categorie: 'Bistro'),
-  _lieu('Bibo', 50.6386, 5.5791, amis: 1, visages: ['Léo'], categorie: 'Café', ressentis: ['🙂']),
-  _lieu('Tuttara', 50.6431, 5.5665, amis: 1, visages: ['Emma'], categorie: 'Italian Restaurant'),
-  _lieu('Café Lequet', 50.6456, 5.5744, amis: 2, visages: ['Maxime', 'Tom'], categorie: 'Bistro'),
-  _lieu('Le Carré', 50.6409, 5.5703, amis: 1, visages: ['Sarah'], categorie: 'French Restaurant'),
-  _lieu('Àlto', 50.6352, 5.5712, amis: 1, visages: ['Julie'], categorie: 'Wine Bar'),
+  _lieu(
+    'Racines',
+    50.6420,
+    5.5735,
+    amis: 3,
+    visages: ['Julie', 'Tom', 'Hugo'],
+    categorie: 'Italian Restaurant',
+    ressentis: ['😍', '😋', '😍'],
+  ),
+  _lieu(
+    'Kumo',
+    50.6448,
+    5.5762,
+    amis: 2,
+    visages: ['Hugo', 'Inès'],
+    categorie: 'Japanese Restaurant',
+    ressentis: ['🤩', '😍'],
+  ),
+  _lieu(
+    'Forno Rosso',
+    50.6371,
+    5.5752,
+    amis: 4,
+    visages: ['Inès', 'Léo', 'Sarah'],
+    categorie: 'Pizza Place',
+  ),
+  _lieu(
+    'Le Comptoir',
+    50.6395,
+    5.5690,
+    amis: 2,
+    visages: ['Tom', 'Julie'],
+    categorie: 'Bistro',
+  ),
+  _lieu(
+    'Bibo',
+    50.6386,
+    5.5791,
+    amis: 1,
+    visages: ['Léo'],
+    categorie: 'Café',
+    ressentis: ['🙂'],
+  ),
+  _lieu(
+    'Tuttara',
+    50.6431,
+    5.5665,
+    amis: 1,
+    visages: ['Emma'],
+    categorie: 'Italian Restaurant',
+  ),
+  _lieu(
+    'Café Lequet',
+    50.6456,
+    5.5744,
+    amis: 2,
+    visages: ['Maxime', 'Tom'],
+    categorie: 'Bistro',
+  ),
+  _lieu(
+    'Le Carré',
+    50.6409,
+    5.5703,
+    amis: 1,
+    visages: ['Sarah'],
+    categorie: 'French Restaurant',
+  ),
+  _lieu(
+    'Àlto',
+    50.6352,
+    5.5712,
+    amis: 1,
+    visages: ['Julie'],
+    categorie: 'Wine Bar',
+  ),
 ];
 
 final _mesLieux = [
   for (final (nom, ville, cat, lat, lon, visites, _) in _mesRestaurants)
-    _lieu(nom, lat, lon, amis: 0, visages: const [], ville: ville, categorie: cat, moi: true, mesVisites: visites),
-  _lieu('Le Coupe Gorge', 50.6412, 5.5770, amis: 0, visages: const [], moi: true, mesVisites: 2),
-  _lieu('Café Lomi', 50.6440, 5.5700, amis: 0, visages: const [], moi: true, mesVisites: 3),
-  _lieu('Lobito de Mar', 50.6362, 5.5780, amis: 0, visages: const [], moi: true, mesVisites: 1),
-  _lieu('Mokka', 50.6400, 5.5650, amis: 0, visages: const [], moi: true, mesVisites: 2),
-  _lieu('Osteria Bella', 45.4642, 9.1900, amis: 0, visages: const [], ville: 'Milan', moi: true, mesVisites: 1),
-  _lieu('Noma', 55.6833, 12.6100, amis: 0, visages: const [], ville: 'Copenhague', moi: true, mesVisites: 1),
+    _lieu(
+      nom,
+      lat,
+      lon,
+      amis: 0,
+      visages: const [],
+      ville: ville,
+      categorie: cat,
+      moi: true,
+      mesVisites: visites,
+    ),
+  _lieu(
+    'Le Coupe Gorge',
+    50.6412,
+    5.5770,
+    amis: 0,
+    visages: const [],
+    moi: true,
+    mesVisites: 2,
+  ),
+  _lieu(
+    'Café Lomi',
+    50.6440,
+    5.5700,
+    amis: 0,
+    visages: const [],
+    moi: true,
+    mesVisites: 3,
+  ),
+  _lieu(
+    'Lobito de Mar',
+    50.6362,
+    5.5780,
+    amis: 0,
+    visages: const [],
+    moi: true,
+    mesVisites: 1,
+  ),
+  _lieu(
+    'Mokka',
+    50.6400,
+    5.5650,
+    amis: 0,
+    visages: const [],
+    moi: true,
+    mesVisites: 2,
+  ),
+  _lieu(
+    'Osteria Bella',
+    45.4642,
+    9.1900,
+    amis: 0,
+    visages: const [],
+    ville: 'Milan',
+    moi: true,
+    mesVisites: 1,
+  ),
+  _lieu(
+    'Noma',
+    55.6833,
+    12.6100,
+    amis: 0,
+    visages: const [],
+    ville: 'Copenhague',
+    moi: true,
+    mesVisites: 1,
+  ),
 ];
 
 /// La liste de l'Explorer, aux données de sa maquette (variante 40a).
@@ -440,7 +584,10 @@ class _CarteMaquette extends _Carte {
   Future<String> idRestaurant(LieuCarte lieu) async => lieu.restaurantId!;
 
   @override
-  Future<void> basculerEnvie(String restaurantId, {required bool envie}) async {}
+  Future<void> basculerEnvie(
+    String restaurantId, {
+    required bool envie,
+  }) async {}
 }
 
 class _Carte implements CarteService {
@@ -486,9 +633,8 @@ class _CameraAuRestaurant extends FausseCamera {
   _CameraAuRestaurant({required super.octetsPhoto, required super.maintenant});
 
   @override
-  Widget apercu() => SizedBox.expand(
-    child: Image.network(_plat(0), fit: BoxFit.cover),
-  );
+  Widget apercu() =>
+      SizedBox.expand(child: Image.network(_plat(0), fit: BoxFit.cover));
 }
 
 const _comptoir = LieuRestaurant(
@@ -606,8 +752,8 @@ class _CarteNeuve extends _Carte {
     ModeExplorer mode = ModeExplorer.cercle,
     int limite = nombreMaxLieuxCarte,
   }) async => switch (mode) {
-    ModeExplorer.mesAdresses || ModeExplorer.maCarte when compte.rempli =>
-      _mesLieux,
+    ModeExplorer.mesAdresses ||
+    ModeExplorer.maCarte when compte.rempli => _mesLieux,
     _ => const [],
   };
 }
@@ -716,7 +862,11 @@ Future<void> _image(
   debugPrint('CAPTURE:$chemin');
 }
 
-Future<void> _glisser(WidgetTester tester, Offset de, Offset deplacement) async {
+Future<void> _glisser(
+  WidgetTester tester,
+  Offset de,
+  Offset deplacement,
+) async {
   final g = await tester.startGesture(de);
   const n = 30;
   for (var i = 0; i < n; i++) {
@@ -785,10 +935,12 @@ void main() {
 
     // Le Fil en entier, d'un seul tenant, pour le faire défiler.
     await tester.binding.setSurfaceSize(const Size(402, 3000));
-    await tester.pumpWidget(_app(ServicesSimules(
-      auth: _FauxAuthService(),
-      souvenirs: _Fil(_filPlein),
-    ), cle: const ValueKey('long')));
+    await tester.pumpWidget(
+      _app(
+        ServicesSimules(auth: _FauxAuthService(), souvenirs: _Fil(_filPlein)),
+        cle: const ValueKey('long'),
+      ),
+    );
     await _attendre(tester, 5);
     await _image(tester, _ecran, 'fil_long');
     await tester.binding.setSurfaceSize(null);
@@ -797,10 +949,14 @@ void main() {
   });
 
   testWidgets('des personnes à suivre, puis leurs repas', (tester) async {
-    await tester.pumpWidget(_app(ServicesSimules(
-      auth: _FauxAuthService(),
-      abonnements: const _Suggestions(),
-    )));
+    await tester.pumpWidget(
+      _app(
+        ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: const _Suggestions(),
+        ),
+      ),
+    );
     await _attendre(tester, 4);
     await _capture(tester, 'pers_1_suggestions');
 
@@ -826,13 +982,18 @@ void main() {
       ('bleu', StyleCouverture.afficheBleuNuit),
     ]) {
       _style = style;
-      await tester.pumpWidget(_app(ServicesSimules(
-        auth: _FauxAuthService(),
-        souvenirs: const _MesSouvenirs(),
-        abonnements: const _MonCompte(),
-        tables: TableServiceSimule(),
-        listes: const ListeServiceSimule(),
-      ), cle: ValueKey(nom)));
+      await tester.pumpWidget(
+        _app(
+          ServicesSimules(
+            auth: _FauxAuthService(),
+            souvenirs: const _MesSouvenirs(),
+            abonnements: const _MonCompte(),
+            tables: TableServiceSimule(),
+            listes: const ListeServiceSimule(),
+          ),
+          cle: ValueKey(nom),
+        ),
+      );
       await _attendre(tester, 2);
       await tester.tap(find.bySemanticsLabel('Profil').last);
       await _attendre(tester, 7);
@@ -843,7 +1004,11 @@ void main() {
       final pages = find.byType(PageView);
       if (pages.evaluate().isNotEmpty) {
         for (var p = 2; p <= 4; p++) {
-          await _glisser(tester, tester.getCenter(pages.first), const Offset(-260, 0));
+          await _glisser(
+            tester,
+            tester.getCenter(pages.first),
+            const Offset(-260, 0),
+          );
           await _attendre(tester, 1);
           await _capture(tester, 'pro_ivoire_$p');
         }
@@ -858,12 +1023,18 @@ void main() {
   testWidgets('la barre de navigation', (tester) async {
     for (final theme in [ThemeMode.light, ThemeMode.dark]) {
       final n = theme == ThemeMode.light ? 'jour' : 'nuit';
-      await tester.pumpWidget(_app(ServicesSimules(
-        auth: _FauxAuthService(),
-        souvenirs: _Fil(_filPlein),
-        carte: _CarteMaquette(),
-        position: _PositionLiege(),
-      ), cle: ValueKey('barre-$n'), theme: theme));
+      await tester.pumpWidget(
+        _app(
+          ServicesSimules(
+            auth: _FauxAuthService(),
+            souvenirs: _Fil(_filPlein),
+            carte: _CarteMaquette(),
+            position: _PositionLiege(),
+          ),
+          cle: ValueKey('barre-$n'),
+          theme: theme,
+        ),
+      );
       await _attendre(tester, 4);
       await _capture(tester, 'barre_${n}_1_fil', simulateur: true);
       final plus = await tester.startGesture(
@@ -886,12 +1057,18 @@ void main() {
   testWidgets('la liste et ses trois crans', (tester) async {
     for (final theme in [ThemeMode.light, ThemeMode.dark]) {
       final n = theme == ThemeMode.light ? 'jour' : 'nuit';
-      await tester.pumpWidget(_app(ServicesSimules(
-        auth: _FauxAuthService(),
-        souvenirs: _Fil(_filPlein),
-        carte: _CarteMaquette(),
-        position: _PositionLiege(),
-      ), cle: ValueKey('crans-$n'), theme: theme));
+      await tester.pumpWidget(
+        _app(
+          ServicesSimules(
+            auth: _FauxAuthService(),
+            souvenirs: _Fil(_filPlein),
+            carte: _CarteMaquette(),
+            position: _PositionLiege(),
+          ),
+          cle: ValueKey('crans-$n'),
+          theme: theme,
+        ),
+      );
       await _attendre(tester, 2);
       await tester.tap(find.bySemanticsLabel('Explorer').last);
       await _attendre(tester, 9);
@@ -919,12 +1096,18 @@ void main() {
   });
 
   testWidgets('une tuile passe en avant', (tester) async {
-    await tester.pumpWidget(_app(ServicesSimules(
-      auth: _FauxAuthService(),
-      souvenirs: _Fil(_filPlein),
-      carte: _CarteMaquette(),
-      position: _PositionLiege(),
-    ), cle: const ValueKey('passage'), theme: ThemeMode.light));
+    await tester.pumpWidget(
+      _app(
+        ServicesSimules(
+          auth: _FauxAuthService(),
+          souvenirs: _Fil(_filPlein),
+          carte: _CarteMaquette(),
+          position: _PositionLiege(),
+        ),
+        cle: const ValueKey('passage'),
+        theme: ThemeMode.light,
+      ),
+    );
     await _attendre(tester, 2);
     await tester.tap(find.bySemanticsLabel('Explorer').last);
     await _attendre(tester, 9);
@@ -944,13 +1127,19 @@ void main() {
     await _image(tester, _ecran, 'passage_fin', pixelRatio: 1.5);
   });
 
-  testWidgets('la carte des abonnements, puis la Constellation', (tester) async {
-    await tester.pumpWidget(_app(ServicesSimules(
-      auth: _FauxAuthService(),
-      souvenirs: _Fil(_filPlein),
-      carte: _Carte(),
-      position: _PositionLiege(),
-    )));
+  testWidgets('la carte des abonnements, puis la Constellation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        ServicesSimules(
+          auth: _FauxAuthService(),
+          souvenirs: _Fil(_filPlein),
+          carte: _Carte(),
+          position: _PositionLiege(),
+        ),
+      ),
+    );
     await _attendre(tester, 2);
     await tester.tap(find.bySemanticsLabel('Explorer').last);
     await _attendre(tester, 9);
@@ -960,12 +1149,20 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Agrandir la liste'));
     await _attendre(tester, 1.5);
     final taille = tester.view.physicalSize / tester.view.devicePixelRatio;
-    await _glisser(tester, Offset(taille.width * .8, taille.height - 230), Offset(-taille.width * .6, 0));
+    await _glisser(
+      tester,
+      Offset(taille.width * .8, taille.height - 230),
+      Offset(-taille.width * .6, 0),
+    );
     await _attendre(tester, 2);
     await _capture(tester, 'exp_2_suivante', simulateur: true);
 
     // La liste, vers le haut.
-    await _glisser(tester, Offset(taille.width / 2, taille.height - 300), const Offset(0, -380));
+    await _glisser(
+      tester,
+      Offset(taille.width / 2, taille.height - 300),
+      const Offset(0, -380),
+    );
     await _attendre(tester, 2);
     await _capture(tester, 'exp_3_liste', simulateur: true);
     await _glisser(tester, Offset(taille.width / 2, 300), const Offset(0, 420));
@@ -996,29 +1193,34 @@ void main() {
       octetsPhoto: photo!,
       maintenant: () => maintenant,
     );
-    await tester.pumpWidget(RepaintBoundary(key: _ecran, child: MaterialApp(
-      theme: TablTheme.charte(),
-      debugShowCheckedModeBanner: false,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: Center(
-            child: TextButton(
-              onPressed: () => ParcoursCreation.ouvrir(
-                context,
-                souvenirService: _SouvenirsCreation(),
-                abonnementService: _AbonnementsCreation(),
-                camera: camera,
-                envois: _Envois(brouillons),
-                rechercheLieuService: _RechercheLieu(),
-                positionService: _PositionLiege(),
-                maintenant: () => maintenant,
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _ecran,
+        child: MaterialApp(
+          theme: TablTheme.charte(),
+          debugShowCheckedModeBanner: false,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => ParcoursCreation.ouvrir(
+                    context,
+                    souvenirService: _SouvenirsCreation(),
+                    abonnementService: _AbonnementsCreation(),
+                    camera: camera,
+                    envois: _Envois(brouillons),
+                    rechercheLieuService: _RechercheLieu(),
+                    positionService: _PositionLiege(),
+                    maintenant: () => maintenant,
+                  ),
+                  child: const Text('Ouvrir'),
+                ),
               ),
-              child: const Text('Ouvrir'),
             ),
           ),
         ),
       ),
-    )));
+    );
     await tester.tap(find.text('Ouvrir'));
     await _attendre(tester, 4);
     await _capture(tester, 'cam_1_viseur');
@@ -1080,13 +1282,19 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Profil').last, warnIfMissed: false);
     await _attendre(tester, 2);
     await _visite(tester, 'vis_11_personnes');
-    await tester.tap(find.textContaining('abonnements').first, warnIfMissed: false);
+    await tester.tap(
+      find.textContaining('abonnements').first,
+      warnIfMissed: false,
+    );
     await _attendre(tester, 2);
     await _capture(tester, 'vis_12_liste');
     Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
     await _attendre(tester, 2);
     await _visite(tester, 'vis_13_relais_explorer');
-    await tester.tap(find.bySemanticsLabel('Explorer').last, warnIfMissed: false);
+    await tester.tap(
+      find.bySemanticsLabel('Explorer').last,
+      warnIfMissed: false,
+    );
     await _attendre(tester, 4);
     await _visite(tester, 'vis_14_vues', simulateur: true);
     await _continuer(tester);
@@ -1103,14 +1311,16 @@ void main() {
         'moi': {'fil-barre', 'fil-apercu', 'ecran:fil'},
       }),
     );
-    await tester.pumpWidget(_app(
-      ServicesSimules(
-        auth: _FauxAuthService(),
-        souvenirs: _Fil(_filPlein),
-        premiersPas: premiersPas,
+    await tester.pumpWidget(
+      _app(
+        ServicesSimules(
+          auth: _FauxAuthService(),
+          souvenirs: _Fil(_filPlein),
+          premiersPas: premiersPas,
+        ),
+        cle: const ValueKey('visites-plein'),
       ),
-      cle: const ValueKey('visites-plein'),
-    ));
+    );
     await _attendre(tester, 4);
     await _visite(tester, 'vis_20_ressenti');
     await tester.tap(find.byType(TablSceauRessenti).first, warnIfMissed: false);
@@ -1123,21 +1333,30 @@ void main() {
   });
 
   testWidgets('les visites : un Explorer plein', (tester) async {
-    await tester.pumpWidget(_app(
-      ServicesSimules(
-        auth: _FauxAuthService(),
-        souvenirs: _Fil(_filPlein),
-        carte: _Carte(),
-        position: _PositionLiege(),
-        premiersPas: PremiersPas(
-          MemoirePremiersPasSimulee({
-            'moi': {'ecran:fil', 'ecran:profil', 'fil-barre', 'fil-apercu',
-              'fil-ressenti', 'fil-reagir', 'fil-signet'},
-          }),
+    await tester.pumpWidget(
+      _app(
+        ServicesSimules(
+          auth: _FauxAuthService(),
+          souvenirs: _Fil(_filPlein),
+          carte: _Carte(),
+          position: _PositionLiege(),
+          premiersPas: PremiersPas(
+            MemoirePremiersPasSimulee({
+              'moi': {
+                'ecran:fil',
+                'ecran:profil',
+                'fil-barre',
+                'fil-apercu',
+                'fil-ressenti',
+                'fil-reagir',
+                'fil-signet',
+              },
+            }),
+          ),
         ),
+        cle: const ValueKey('visites-explorer'),
       ),
-      cle: const ValueKey('visites-explorer'),
-    ));
+    );
     await _attendre(tester, 3);
     await tester.tap(find.bySemanticsLabel('Explorer').last);
     await _attendre(tester, 8);
@@ -1159,35 +1378,37 @@ void main() {
     );
     final premiersPas = PremiersPas(MemoirePremiersPasSimulee());
     await premiersPas.demarrer('moi');
-    await tester.pumpWidget(RepaintBoundary(
-      key: _ecran,
-      child: FournisseurServices(
-        services: ServicesSimules(premiersPas: premiersPas),
-        child: MaterialApp(
-          theme: TablTheme.charte(),
-          debugShowCheckedModeBanner: false,
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: Center(
-                child: TextButton(
-                  onPressed: () => ParcoursCreation.ouvrir(
-                    context,
-                    souvenirService: _SouvenirsCreation(),
-                    abonnementService: _AbonnementsCreation(),
-                    camera: camera,
-                    envois: _Envois(brouillons),
-                    rechercheLieuService: _RechercheLieu(),
-                    positionService: _PositionLiege(),
-                    maintenant: () => maintenant,
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _ecran,
+        child: FournisseurServices(
+          services: ServicesSimules(premiersPas: premiersPas),
+          child: MaterialApp(
+            theme: TablTheme.charte(),
+            debugShowCheckedModeBanner: false,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => ParcoursCreation.ouvrir(
+                      context,
+                      souvenirService: _SouvenirsCreation(),
+                      abonnementService: _AbonnementsCreation(),
+                      camera: camera,
+                      envois: _Envois(brouillons),
+                      rechercheLieuService: _RechercheLieu(),
+                      positionService: _PositionLiege(),
+                      maintenant: () => maintenant,
+                    ),
+                    child: const Text('Ouvrir'),
                   ),
-                  child: const Text('Ouvrir'),
                 ),
               ),
             ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('Ouvrir'));
     await _attendre(tester, 4);
     for (final nom in ['photo', 'emojis', 'lieu']) {
@@ -1211,26 +1432,33 @@ void main() {
       ('2', const {'😋': 2, '😍': 1}, 1),
       ('3', const {'😋': 3, '😍': 2, '🔥': 1}, 2),
     ]) {
-      await tester.pumpWidget(_app(ServicesSimules(
-        auth: _FauxAuthService(),
-        souvenirs: _Fil([
-          _publication(
-            'moi-comptoir',
-            'camille',
-            'Le Comptoir',
-            'Liège',
-            0,
-            legende: 'Le tartare, comme toujours.',
-            emotion: Emotion.coupDeCoeur,
-            rang: 1,
-            reactions: reactions,
-            commentaires: commentaires,
-            dernier: commentaires == 0 ? null : ('julie.m', 'J’y vais vendredi !'),
-            ilYa: 0,
+      await tester.pumpWidget(
+        _app(
+          ServicesSimules(
+            auth: _FauxAuthService(),
+            souvenirs: _Fil([
+              _publication(
+                'moi-comptoir',
+                'camille',
+                'Le Comptoir',
+                'Liège',
+                0,
+                legende: 'Le tartare, comme toujours.',
+                emotion: Emotion.coupDeCoeur,
+                rang: 1,
+                reactions: reactions,
+                commentaires: commentaires,
+                dernier: commentaires == 0
+                    ? null
+                    : ('julie.m', 'J’y vais vendredi !'),
+                ilYa: 0,
+              ),
+              ..._filPlein,
+            ]),
           ),
-          ..._filPlein,
-        ]),
-      ), cle: ValueKey(nom)));
+          cle: ValueKey(nom),
+        ),
+      );
       await _attendre(tester, 3);
       await _capture(tester, 'mom_$nom');
     }

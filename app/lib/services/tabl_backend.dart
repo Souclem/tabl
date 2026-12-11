@@ -1,6 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'client_avec_delai.dart';
 import 'notifications/notifications_systeme.dart';
+import 'restaurants/annuaire_restaurants.dart';
 import 'souvenirs/depot_publication_supabase.dart';
 import 'souvenirs/envoi_publications.dart';
 import 'souvenirs/reprise_publications.dart';
@@ -17,15 +19,24 @@ class TablBackend {
     required String url,
     required String clePubliable,
   }) async {
-    await Supabase.initialize(url: url, publishableKey: clePubliable);
+    await Supabase.initialize(
+      url: url,
+      publishableKey: clePubliable,
+      // Une requête sans réponse échoue au lieu d'attendre sans fin.
+      httpClient: ClientAvecDelai(),
+    );
     _demarre = true;
   }
 
   /// Ouvre la file d'envoi des publications et la relance, maintenant puis à
-  /// chaque retour de l'app au premier plan. À appeler après [demarrer].
-  static Future<void> demarrerEnvois() async {
+  /// chaque retour de l'app au premier plan. À appeler après [demarrer] ;
+  /// [restaurants] : l'annuaire choisi, qui enregistre le restaurant d'une
+  /// publication.
+  static Future<void> demarrerEnvois({
+    required RegistreRestaurants restaurants,
+  }) async {
     final envois = await EnvoiPublications.ouvrir(
-      DepotPublicationSupabase(client),
+      DepotPublicationSupabase(client, restaurants: restaurants),
       rappels: RappelsSystemeIos(),
     );
     _envois = envois;

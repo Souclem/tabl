@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../boutons.dart';
 
+import '../../l10n/textes.dart';
+
 /// Un bouton sous la cloche.
 class ActionCloche {
   const ActionCloche({
@@ -70,7 +72,7 @@ class TablClochePublication extends StatelessWidget {
           children: [
             const Spacer(flex: 38),
             Semantics(
-              label: 'Publication en cours',
+              label: tr.publicationEnCours,
               value: '$pourcentage %',
               excludeSemantics: true,
               child: Column(

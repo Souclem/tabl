@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// En-tête du viewer plein écran (megaprompt Bloc 2, règle 15, 92) :
 /// auteur à gauche, position "1 / 3" et fermeture à droite. Un gradient
 /// noir très discret en fond, jamais un bandeau opaque.
@@ -79,7 +81,7 @@ class TablEnteteViewerInstant extends StatelessWidget {
                   ),
                 ),
               Semantics(
-                label: 'Fermer',
+                label: tr.fermer,
                 child: GestureDetector(
                   onTap: onFermer,
                   behavior: HitTestBehavior.opaque,

@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import '../../l10n/textes.dart';
+
 /// Distance à vol d'oiseau entre deux points, en mètres (formule de
 /// haversine — largement assez précise à l'échelle d'une ville).
 double distanceEnMetres(
@@ -22,7 +24,7 @@ double distanceEnMetres(
 String distanceLisible(double metres) {
   if (metres < 1000) return '${(metres / 10).round() * 10} m';
   if (metres < 10000) {
-    return '${(metres / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+    return '${nombreDecimal(metres / 1000, 1)} km';
   }
   return '${(metres / 1000).round()} km';
 }

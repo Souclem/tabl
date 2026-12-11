@@ -97,7 +97,7 @@ void main() {
     );
   });
 
-  group('le commentaire montré sous une publication', () {
+  group('les commentaires montrés sous une publication', () {
     Commentaire c(String id, {int minute = 0}) => Commentaire(
       id: id,
       texte: id,
@@ -118,59 +118,42 @@ void main() {
       nombreCommentaires: 0,
     );
 
-    test('aucun : ni aperçu ni lien', () {
-      expect(sans.dernierCommentaire, isNull);
-      expect(libelleVoirTousLesCommentaires(sans), isNull);
+    test('aucun : rien', () {
+      expect(sans.derniersCommentaires, isEmpty);
     });
 
-    test('un seul : montré, sans lien pour les voir tous', () {
-      final un = sans.avecCommentaires([c('seul')]);
-      expect(un.nombreCommentaires, 1);
-      expect(un.dernierCommentaire?.id, 'seul');
-      expect(libelleVoirTousLesCommentaires(un), isNull);
-    });
-
-    test('plusieurs : le dernier, et le lien vers tous', () {
+    test('les deux plus récents, le plus ancien d\'abord, et le nombre '
+        'de tous', () {
       final trois = sans.avecCommentaires([
         c('a', minute: 1),
         c('c', minute: 3),
         c('b', minute: 2),
       ]);
-      expect(trois.dernierCommentaire?.id, 'c');
-      expect(libelleVoirTousLesCommentaires(trois), 'Voir les 3 commentaires');
+      expect(trois.nombreCommentaires, 3);
+      expect([for (final x in trois.derniersCommentaires) x.id], ['b', 'c']);
       // Une autre mise à jour (une réaction) garde l'aperçu.
-      expect(trois.avecReaction('🔥').dernierCommentaire?.id, 'c');
+      expect(trois.avecReaction('🔥').derniersCommentaires, hasLength(2));
+    });
+
+    test('mon j\'aime sur l\'un d\'eux, avant la réponse du réseau', () {
+      final un = sans.avecCommentaires([c('seul')]);
+      final aime = un.avecJaimeCommentaire('seul', aimer: true);
+      expect(aime.derniersCommentaires.single.jaiAime, isTrue);
+      expect(aime.derniersCommentaires.single.nombreJaime, 1);
+      expect(
+        aime
+            .avecJaimeCommentaire('seul', aimer: false)
+            .derniersCommentaires
+            .single
+            .jaiAime,
+        isFalse,
+      );
     });
   });
 
   test("moisLisibleSouvenir : le mois en court et l'année, jamais le jour", () {
     expect(moisLisibleSouvenir(DateTime(2026, 11, 12)), 'nov. 2026');
     expect(moisLisibleSouvenir(DateTime(2025, 3, 2)), 'mars 2025');
-  });
-
-  test('sousTitreLieu : la ville puis la cuisine, ce qu\'on en sait', () {
-    SouvenirFeed lieu({
-      String ville = 'Châtelain',
-      List<String> categories = const ['Japanese Restaurant'],
-      bool personnel = false,
-    }) => SouvenirFeed(
-      id: 's',
-      photoUrl: null,
-      legende: null,
-      restaurantNom: 'Kumo',
-      ville: ville,
-      moment: 'soir',
-      dateVisite: DateTime(2026, 11, 20),
-      auteurPseudo: 'julie',
-      nombreReactions: 0,
-      nombreCommentaires: 0,
-      categories: categories,
-      lieuPersonnel: personnel,
-    );
-    expect(sousTitreLieu(lieu()), 'Châtelain · Japonais');
-    expect(sousTitreLieu(lieu(categories: const [])), 'Châtelain');
-    expect(sousTitreLieu(lieu(ville: '')), 'Japonais');
-    expect(sousTitreLieu(lieu(personnel: true)), '');
   });
 
   test('texteLegende : sans les guillemets tapés par l\'auteur', () {
@@ -216,8 +199,7 @@ void main() {
     expect(compteLisible(12500), '12,5 k');
   });
 
-  test('la ligne des réactions, comme Facebook : « Vous et 2 autres », '
-      'sinon combien', () {
+  test('compteReactions : combien en tout, la mienne comprise', () {
     SouvenirFeed reactions(int nombre, {String? mien}) => SouvenirFeed(
       id: 's',
       photoUrl: null,
@@ -231,16 +213,11 @@ void main() {
       maReaction: mien,
       nombreCommentaires: 0,
     );
-    expect(resumeReactions(reactions(0)), isNull);
-    expect(resumeReactions(reactions(12)), '12');
-    expect(resumeReactions(reactions(1, mien: '🔥')), 'Vous');
-    expect(resumeReactions(reactions(2, mien: '🔥')), 'Vous et 1 autre');
-    expect(resumeReactions(reactions(3, mien: '🔥')), 'Vous et 2 autres');
-    expect(
-      resumeReactions(reactions(1241, mien: '🔥')),
-      'Vous et 1,2 k autres',
-    );
+    expect(compteReactions(reactions(0)), isNull);
+    expect(compteReactions(reactions(12)), '12');
+    expect(compteReactions(reactions(3, mien: '🔥')), '3');
+    expect(compteReactions(reactions(1241, mien: '🔥')), '1,2 k');
     // Mon geste arrivé avant le nombre : moi, au moins.
-    expect(resumeReactions(reactions(0, mien: '🔥')), 'Vous');
+    expect(compteReactions(reactions(0, mien: '🔥')), '1');
   });
 }

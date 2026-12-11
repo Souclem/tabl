@@ -1,11 +1,17 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/barre.dart';
 import '../theme/tokens.dart';
+import 'bulle_loupe.dart';
 import 'guide.dart';
+
+import '../l10n/textes.dart';
 
 /// Les onglets de la barre de navigation principale.
 enum TablOnglet { feed, tables, carte, profil }
@@ -15,6 +21,11 @@ enum TablOnglet { feed, tables, carte, profil }
 /// l'ordre : le Fil, les Tables, publier (« + »), l'Explorer, le Profil.
 /// L'onglet choisi est dans une pilule d'encre, son icône suivie de son nom ;
 /// les autres, l'icône seule.
+///
+/// Le doigt posé sur un onglet (ou qui glisse le long de la barre) fait
+/// apparaître une bulle de verre, comme sur l'iPhone : elle suit le doigt
+/// d'un onglet à l'autre en grossissant ce qu'elle survole ; lâchée, elle
+/// choisit l'onglet dessous.
 ///
 /// Le « + » ne bouge jamais : il est au milieu exact de l'écran. La pilule
 /// ne fait de la place que dans sa moitié, d'un côté ou de l'autre.
@@ -73,10 +84,10 @@ const _ordre = [
 ];
 
 String _nom(TablOnglet onglet) => switch (onglet) {
-  TablOnglet.feed => 'Fil',
-  TablOnglet.tables => 'Tables',
-  TablOnglet.carte => 'Explorer',
-  TablOnglet.profil => 'Profil',
+  TablOnglet.feed => tr.fil,
+  TablOnglet.tables => tr.tables,
+  TablOnglet.carte => tr.explorer,
+  TablOnglet.profil => tr.profil,
 };
 
 /// Où est chaque onglet, et la pilule, dans la capsule.
@@ -142,6 +153,26 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
     value: widget.tassement,
   );
 
+  /// Quand elle suit le doigt : là où le doigt l'amène, rejoint à une
+  /// vitesse bornée ([TablStyleBarre.dureeTassementMin]).
+  late double _tassementVise = widget.tassement;
+  late final Ticker _poursuite = createTicker(_poursuivre);
+  Duration _imagePrecedente = Duration.zero;
+
+  void _poursuivre(Duration ecoule) {
+    final secondes = (ecoule - _imagePrecedente).inMicroseconds / 1e6;
+    _imagePrecedente = ecoule;
+    final pasMax =
+        secondes / (TablStyleBarre.dureeTassementMin.inMicroseconds / 1e6);
+    final ecart = _tassementVise - _tassement.value;
+    if (ecart.abs() <= pasMax) {
+      _tassement.value = _tassementVise;
+      _poursuite.stop();
+    } else {
+      _tassement.value += pasMax * ecart.sign;
+    }
+  }
+
   /// D'un onglet à l'autre.
   late final _passage = AnimationController(
     vsync: this,
@@ -153,6 +184,30 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
   _Places? _depart;
   _Places? _vues;
 
+  /// La capsule, à la dernière image : sa largeur, sa hauteur, son
+  /// tassement.
+  ({double largeur, double hauteur, double q}) _capsuleVue = (
+    largeur: TablStyleBarre.largeur,
+    hauteur: TablStyleBarre.hauteur,
+    q: 0,
+  );
+
+  /// La bulle : 0, absente ; 1, sous le doigt.
+  /// Vrai le temps que l'onglet lâché par la bulle soit pris.
+  bool _choisiParLaBulle = false;
+
+  late final _bulle = AnimationController(
+    vsync: this,
+    duration: TablStyleBarre.dureeBulle,
+  );
+
+  /// Le doigt est posé ; où il est dans la capsule ; d'où vient la bulle
+  /// (la pilule) et où elle s'en va une fois lâchée (l'onglet choisi).
+  bool _tient = false;
+  double _doigt = 0;
+  double _ancre = 0;
+  TablOnglet? _survole;
+
   bool get _sansMouvement => MediaQuery.disableAnimationsOf(context);
 
   @override
@@ -160,9 +215,18 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
     super.didUpdateWidget(ancien);
     if (widget.tassement != ancien.tassement ||
         widget.suitLeDoigt != ancien.suitLeDoigt) {
-      if (widget.suitLeDoigt || _sansMouvement) {
+      if (_sansMouvement) {
+        _poursuite.stop();
         _tassement.value = widget.tassement;
+      } else if (widget.suitLeDoigt) {
+        _tassementVise = widget.tassement;
+        _tassement.stop();
+        if (!_poursuite.isActive) {
+          _imagePrecedente = Duration.zero;
+          _poursuite.start();
+        }
       } else {
+        _poursuite.stop();
         _tassement.animateTo(
           widget.tassement,
           duration: TablStyleBarre.duree,
@@ -172,7 +236,9 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
     }
     if (widget.ongletActif != ancien.ongletActif) {
       _depart = _vues;
-      if (_sansMouvement) {
+      // Choisi par la bulle : la pilule renaît là où elle a été lâchée,
+      // sans glisser depuis l'ancien onglet.
+      if (_sansMouvement || _choisiParLaBulle) {
         _passage.value = 1;
       } else {
         _passage.forward(from: 0);
@@ -182,9 +248,91 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
 
   @override
   void dispose() {
+    _poursuite.dispose();
     _tassement.dispose();
     _passage.dispose();
+    _bulle.dispose();
     super.dispose();
+  }
+
+  /// L'onglet sous [x] ; entre deux (sur le « + »), le plus proche.
+  TablOnglet _ongletSous(double x, _Places places) {
+    var proche = 0;
+    var ecart = double.infinity;
+    for (final (i, o) in places.onglets.indexed) {
+      if (x >= o.x && x < o.x + o.largeur) return _ordre[i];
+      final d = (x - (o.x + o.largeur / 2)).abs();
+      if (d < ecart) {
+        ecart = d;
+        proche = i;
+      }
+    }
+    return _ordre[proche];
+  }
+
+  /// Le « + » garde ses gestes : la bulle ne part pas de lui.
+  bool _horsDuPlus(Offset local) {
+    final disque = _capsuleVue.hauteur - TablStyleBarre.retraitPublier;
+    return (local.dx - _capsuleVue.largeur / 2).abs() > disque / 2;
+  }
+
+  void _poser(Offset local) {
+    final places = _vues;
+    if (places == null) return;
+    _tient = true;
+    _ancre = places.piluleX + places.piluleLargeur / 2;
+    _doigt = local.dx;
+    _survole = _ongletSous(_doigt, places);
+    HapticFeedback.selectionClick();
+    if (_sansMouvement) {
+      _bulle.value = 1;
+    } else {
+      _bulle.forward();
+    }
+  }
+
+  void _glisser(Offset local) {
+    final places = _vues;
+    if (!_tient || places == null) return;
+    setState(() => _doigt = local.dx.clamp(0.0, _capsuleVue.largeur));
+    final sous = _ongletSous(_doigt, places);
+    if (sous != _survole) {
+      _survole = sous;
+      HapticFeedback.selectionClick();
+    }
+  }
+
+  void _lacher() {
+    if (!_tient) return;
+    _tient = false;
+    final choisi = _survole ?? widget.ongletActif;
+    _choisiParLaBulle = true;
+    // La bulle finit là où la pilule va se poser.
+    final v = _capsuleVue;
+    final cible = _Places.pour(choisi, v.largeur, v.hauteur, v.q);
+    _ancre = cible.piluleX + cible.piluleLargeur / 2;
+    _survole = null;
+    widget.onSelection(choisi);
+    // L'onglet est pris à l'image suivante (ou pas du tout).
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _choisiParLaBulle = false,
+    );
+    _rentrerBulle();
+  }
+
+  void _annuler() {
+    if (!_tient) return;
+    _tient = false;
+    _survole = null;
+    _rentrerBulle();
+  }
+
+  void _rentrerBulle() {
+    if (_sansMouvement) {
+      _bulle.value = 0;
+    } else {
+      _bulle.reverse();
+    }
   }
 
   @override
@@ -192,7 +340,7 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
     final marge = TablBarreNavigation._marge(context);
     final ecran = MediaQuery.sizeOf(context).width;
     return AnimatedBuilder(
-      animation: Listenable.merge([_tassement, _passage]),
+      animation: Listenable.merge([_tassement, _passage, _bulle]),
       builder: (context, _) {
         final q = _tassement.value;
         final hauteur = lerpDouble(
@@ -214,6 +362,7 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
                 TablStyleBarre.courbe.transform(_passage.value),
               );
         _vues = places;
+        _capsuleVue = (largeur: largeur, hauteur: hauteur, q: q);
         return Padding(
           padding: EdgeInsets.only(bottom: marge - TablStyleBarre.descente * q),
           child: Center(
@@ -222,15 +371,60 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
               id: 'barre',
               rayon: TablTokens.arrondiBouton,
               marge: 5,
-              child: SizedBox(
-                width: largeur,
-                height: hauteur,
-                child: _capsule(context, places, largeur, hauteur, q),
+              child: RawGestureDetector(
+                gestures: _gestesBulle(),
+                child: SizedBox(
+                  width: largeur,
+                  height: hauteur,
+                  child: _capsule(context, places, largeur, hauteur, q),
+                ),
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  /// Le doigt qui reste posé, ou qui glisse le long de la barre : la
+  /// bulle. Un toucher reste un toucher (l'onglet le prend).
+  Map<Type, GestureRecognizerFactory> _gestesBulle() => {
+    _AppuiBulle: GestureRecognizerFactoryWithHandlers<_AppuiBulle>(
+      () => _AppuiBulle(permis: _horsDuPlus),
+      (r) => r
+        ..onLongPressStart = ((d) => _poser(d.localPosition))
+        ..onLongPressMoveUpdate = ((d) => _glisser(d.localPosition))
+        ..onLongPressEnd = ((_) => _lacher())
+        ..onLongPressCancel = _annuler,
+    ),
+    _GlisseBulle: GestureRecognizerFactoryWithHandlers<_GlisseBulle>(
+      () => _GlisseBulle(permis: _horsDuPlus),
+      (r) => r
+        ..onStart = ((d) => _poser(d.localPosition))
+        ..onUpdate = ((d) => _glisser(d.localPosition))
+        ..onEnd = ((_) => _lacher())
+        ..onCancel = _annuler,
+    ),
+  };
+
+  /// La bulle de verre, sous le doigt : elle grossit ce qu'elle survole.
+  Widget _bulleSousLeDoigt(
+    TablStyleBarre style,
+    double largeur,
+    double hauteur,
+  ) {
+    final b = _bulle.value;
+    final x = lerpDouble(_ancre, _doigt, Curves.easeOut.transform(b))!;
+    const l = TablStyleBarre.largeurBulle;
+    return Positioned(
+      left: (x - l / 2).clamp(
+        -TablStyleBarre.debordBulle,
+        largeur - l + TablStyleBarre.debordBulle,
+      ),
+      top: -TablStyleBarre.debordBulle,
+      width: l,
+      height: hauteur + 2 * TablStyleBarre.debordBulle,
+      child: TablBulleLoupe(apparition: b, matiere: style.bulle),
     );
   }
 
@@ -243,6 +437,10 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
   ) {
     final style = TablStyleBarre.of(context);
     final disque = hauteur - TablStyleBarre.retraitPublier;
+    // Une seule bulle (2026-12-07) : tant que celle de verre est sous le
+    // doigt, la pilule s'efface, et l'onglet choisi avec elle ; lâchée,
+    // elle revient sous l'onglet choisi.
+    final pilule = 1 - _bulle.value.clamp(0.0, 1.0);
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -251,12 +449,23 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
             painter: PeintreMatiereBarre(style.capsule, dedans: false),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(hauteur / 2),
-              child: BackdropFilter(
-                filter: TablStyleBarre.verre,
-                child: CustomPaint(
-                  painter: PeintreMatiereBarre(style.capsule, dehors: false),
-                ),
-              ),
+              // Un fond plein (le jour) : rien à flouter derrière.
+              child: style.capsule.fond.a < 1
+                  ? BackdropFilter(
+                      filter: TablStyleBarre.verre,
+                      child: CustomPaint(
+                        painter: PeintreMatiereBarre(
+                          style.capsule,
+                          dehors: false,
+                        ),
+                      ),
+                    )
+                  : CustomPaint(
+                      painter: PeintreMatiereBarre(
+                        style.capsule,
+                        dehors: false,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -265,7 +474,10 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
           top: TablStyleBarre.bord,
           width: places.piluleLargeur,
           height: hauteur - 2 * TablStyleBarre.bord,
-          child: CustomPaint(painter: PeintreMatiereBarre(style.pilule)),
+          child: Opacity(
+            opacity: pilule,
+            child: CustomPaint(painter: PeintreMatiereBarre(style.pilule)),
+          ),
         ),
         for (final (i, onglet) in _ordre.indexed)
           Positioned(
@@ -278,7 +490,7 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
               _Onglet(
                 onglet: onglet,
                 choisi: onglet == widget.ongletActif,
-                actif: places.onglets[i].actif,
+                actif: places.onglets[i].actif * pilule,
                 tassement: q,
                 // La pilule, une fois en place : le nom y tient-il ?
                 place: math.min(
@@ -312,6 +524,7 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
             ),
           ),
         ),
+        if (_bulle.value > 0) _bulleSousLeDoigt(style, largeur, hauteur),
       ],
     );
   }
@@ -332,6 +545,29 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
     ),
     _ => enfant,
   };
+}
+
+/// Le doigt resté posé sur la barre, hors du « + ».
+class _AppuiBulle extends LongPressGestureRecognizer {
+  _AppuiBulle({required this.permis})
+    : super(duration: TablStyleBarre.delaiBulle);
+
+  final bool Function(Offset local) permis;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      permis(event.localPosition) && super.isPointerAllowed(event);
+}
+
+/// Le doigt qui glisse le long de la barre, parti d'ailleurs que du « + ».
+class _GlisseBulle extends HorizontalDragGestureRecognizer {
+  _GlisseBulle({required this.permis});
+
+  final bool Function(Offset local) permis;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      permis(event.localPosition) && super.isPointerAllowed(event);
 }
 
 /// Un onglet : l'icône seule, ou, choisi, l'icône et son nom.
@@ -518,8 +754,8 @@ class _BoutonPublierState extends State<_BoutonPublier> {
     return Semantics(
       button: true,
       label: widget.pastille
-          ? 'Publier un moment, un brouillon à terminer'
-          : 'Publier un moment',
+          ? tr.publierUnMomentUnBrouillon
+          : tr.publierUnMoment,
       onTap: widget.onPresse,
       excludeSemantics: true,
       child: GestureDetector(

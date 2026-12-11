@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// « Demander un avis », d'après le prototype : les proches qui sont
 /// allés dans ce restaurant (leur ressenti, leur dernière visite), un ou
 /// plusieurs à choisir — ou tous d'un coup —, la question à leur poser,
@@ -72,9 +74,9 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
   String get _libelleEnvoi {
     if (_choisis.length == 1) {
       final p = widget.proches.firstWhere((p) => _choisis.contains(p.id));
-      return 'Envoyer à ${p.pseudo}';
+      return tr.envoyerAPseudo(p.pseudo);
     }
-    return 'Envoyer aux ${_choisis.length}';
+    return tr.envoyerAuxChoisisNombre(_choisis.length);
   }
 
   Future<void> _envoyer() async {
@@ -93,8 +95,8 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
       afficherMessage(
         context,
         _choisis.length == 1
-            ? 'Votre question part à ${premier.pseudo}. Sa réponse restera privée.'
-            : 'Votre question part à ${_choisis.length} proches. Leurs réponses resteront privées.',
+            ? tr.votreQuestionPartAPseudo(premier.pseudo)
+            : tr.votreQuestionPartAChoisis(_choisis.length),
       );
     } catch (e) {
       debugPrint('FeuilleDemanderAvis: $e');
@@ -126,12 +128,12 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
             ),
             children: [
               Text(
-                'Demander un avis'.toUpperCase(),
+                tr.demanderUnAvis.toUpperCase(),
                 style: c.rubrique.copyWith(color: c.accentTexte),
               ),
               const SizedBox(height: 6),
               Text(
-                n == 1 ? '1 proche y est allé' : '$n proches y sont allés',
+                n == 1 ? tr.n1ProcheYEstAlle : tr.nProchesYSontAlles(n),
                 style: c.titreEcran,
               ),
               const SizedBox(height: 2),
@@ -149,7 +151,9 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
                   child: TablChoixProche(
                     pseudo: p.pseudo,
                     photoUrl: p.photoUrl,
-                    detail: 'Dernière visite ${ilYA(p.derniere, maintenant)}',
+                    detail: tr.derniereVisiteValeur(
+                      ilYA(p.derniere, maintenant),
+                    ),
                     emoji: p.emoji,
                     choisi: _choisis.contains(p.id),
                     onPresse: () => setState(() {
@@ -160,8 +164,8 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
               if (n > 1)
                 TablBoutonTexte(
                   libelle: _tous
-                      ? 'Seulement ${widget.proches.first.pseudo}'
-                      : 'Demander aux $n',
+                      ? tr.seulementPseudo(widget.proches.first.pseudo)
+                      : tr.demanderAuxN(n),
                   onPresse: () => setState(() {
                     if (_tous) {
                       _choisis
@@ -174,7 +178,7 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
                 ),
               const SizedBox(height: TablTokens.espaceS),
               TablChampTexte(
-                libelle: 'Votre message',
+                libelle: tr.votreMessage,
                 controleur: _message,
                 longueurMax: longueurMaxMessageAvis,
                 lignes: 2,
@@ -191,7 +195,7 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Leur réponse restera privée. Rien ne sera publié.',
+                      tr.leurReponseResteraPriveeRien,
                       style: c.petit,
                     ),
                   ),
@@ -200,7 +204,7 @@ class _FeuilleDemanderAvisState extends State<_FeuilleDemanderAvis> {
               const SizedBox(height: TablTokens.espaceM),
               TablBouton(
                 libelle: _choisis.isEmpty
-                    ? 'Choisissez un proche'
+                    ? tr.choisissezUnProche
                     : _libelleEnvoi,
                 enCours: _enCours,
                 onPresse: _choisis.isEmpty || _message.text.trim().isEmpty

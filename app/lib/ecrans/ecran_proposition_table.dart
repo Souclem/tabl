@@ -4,6 +4,8 @@ import 'package:app/widgets/widgets.dart';
 
 import 'ecran_organisation_table.dart';
 
+import '../l10n/textes.dart';
+
 /// Le détail d'une proposition (megaprompt Bloc 4) : GO/Je passe déjà
 /// couvert par la ligne de "On y va ?" (Bloc 3), ici le sondage de
 /// dates, la confirmation, et l'accès au mini-chat.
@@ -119,7 +121,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
   Future<void> _validerDatesCandidates() async {
     // Règle 7 : éviter 20 dates façon Doodle — 7 maximum.
     if (_joursEnCoursDeSelection.length > 7) {
-      afficherMessage(context, 'Maximum 7 dates candidates.');
+      afficherMessage(context, tr.maximum7DatesCandidates);
       return;
     }
     await widget.tableService.definirDatesCandidates(
@@ -157,10 +159,9 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     if (avecAbsents) {
       final confirme = await demanderConfirmation(
         context,
-        titre: 'Confirmer quand même ?',
-        texte:
-            'Certains participants ne pourront pas être présents ce jour-là.',
-        action: 'Confirmer quand même',
+        titre: tr.confirmerQuandMeme,
+        texte: tr.certainsParticipantsNePourrontPas,
+        action: tr.confirmerQuandMemeSeul,
       );
       if (confirme != true) return;
     }
@@ -189,10 +190,9 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
 
   Future<void> _replanifier() async {
     final confirme = await _confirmerAction(
-      titre: 'Replanifier ?',
-      message:
-          'La date confirmée sera retirée et un nouveau sondage de dates commencera.',
-      libelleAction: 'Replanifier',
+      titre: tr.replanifier,
+      message: tr.laDateConfirmeeSeraRetiree,
+      libelleAction: tr.replanifierSeul,
     );
     if (!confirme) return;
     await widget.tableService.replanifier(widget.propositionId);
@@ -201,9 +201,9 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
 
   Future<void> _annuler() async {
     final confirme = await _confirmerAction(
-      titre: 'Annuler la sortie ?',
-      message: 'Les participants en seront informés.',
-      libelleAction: 'Annuler la sortie',
+      titre: tr.annulerLaSortie,
+      message: tr.lesParticipantsEnSerontInformes,
+      libelleAction: tr.annulerLaSortieSeul,
     );
     if (!confirme) return;
     await widget.tableService.annulerProposition(widget.propositionId);
@@ -220,7 +220,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
       titre: titre,
       texte: message,
       action: libelleAction,
-      annuler: 'Retour',
+      annuler: tr.retour,
     );
     return confirme;
   }
@@ -258,14 +258,11 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        'Cette proposition n\'est plus disponible.',
-                        style: c.corps,
-                      ),
+                      Text(tr.cettePropositionNEstPlus, style: c.corps),
                       const SizedBox(height: TablTokens.espaceM),
                       OutlinedButton(
                         onPressed: _charger,
-                        child: const Text('Réessayer'),
+                        child: Text(tr.reessayer),
                       ),
                     ],
                   ),
@@ -295,7 +292,10 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
                 children: [
                   Text(detail.restaurantNom, style: c.titreEcran),
                   Text(
-                    '${detail.ville} · Proposé par ${detail.proposePar}',
+                    tr.villeProposeParProposePar(
+                      detail.ville,
+                      detail.proposePar,
+                    ),
                     style: c.detail.copyWith(color: c.texteDetail),
                   ),
                   const SizedBox(height: TablTokens.espaceM),
@@ -339,7 +339,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     }
 
     if (detail.nombreGo == 0) {
-      blocs.add(Text('En attente de premières réponses.', style: c.corps));
+      blocs.add(Text(tr.enAttenteDePremieresReponses, style: c.corps));
       return blocs;
     }
 
@@ -378,7 +378,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
                   color: detail.monInteret == true ? c.accent : c.bord,
                 ),
               ),
-              child: const Text('GO'),
+              child: Text(tr.go),
             ),
           ),
           const SizedBox(width: TablTokens.espaceS),
@@ -394,7 +394,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
                   color: detail.monInteret == false ? c.accent : c.bord,
                 ),
               ),
-              child: const Text('Je passe'),
+              child: Text(tr.jePasse),
             ),
           ),
         ],
@@ -411,17 +411,12 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
           ..._selecteurCreator()
         else
           TablBouton(
-            libelle: 'Proposer des dates',
+            libelle: tr.proposerDesDates,
             onPresse: _ouvrirSelecteurCreator,
           ),
       ];
     }
-    return [
-      Text(
-        'En attente de dates de la part de ${detail.proposePar}.',
-        style: c.corps,
-      ),
-    ];
+    return [Text(tr.enAttenteDeDatesDe(detail.proposePar), style: c.corps)];
   }
 
   List<Widget> _selecteurCreator() {
@@ -445,7 +440,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
         ),
       ),
       const SizedBox(height: TablTokens.espaceM),
-      TablBouton(libelle: 'Continuer', onPresse: _validerDatesCandidates),
+      TablBouton(libelle: tr.continuer, onPresse: _validerDatesCandidates),
     ];
   }
 
@@ -453,7 +448,10 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     final c = TablCouleurs.of(context);
     final blocs = <Widget>[
       Text(
-        '${detail.progressionSoumis}/${detail.progressionEligibles} ont répondu',
+        tr.progressionSoumisProgressionEligiblesOnt(
+          detail.progressionSoumis,
+          detail.progressionEligibles,
+        ),
         style: c.detail.copyWith(color: c.texteDetail),
       ),
       const SizedBox(height: TablTokens.espaceS),
@@ -466,8 +464,8 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
         blocs.add(
           TablBouton(
             libelle: detail.moiAiSoumisReponse
-                ? 'Modifier mes disponibilités'
-                : 'Vos disponibilités',
+                ? tr.modifierMesDisponibilites
+                : tr.vosDisponibilites,
             onPresse: _ouvrirSelecteurParticipant,
           ),
         );
@@ -476,12 +474,12 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     }
 
     if (detail.toutesLesDatesSontPassees) {
-      blocs.add(Text('Ces dates sont passées.', style: c.corps));
+      blocs.add(Text(tr.cesDatesSontPassees, style: c.corps));
       if (detail.parMoi) {
         blocs.add(const SizedBox(height: TablTokens.espaceS));
         blocs.add(
           TablBouton(
-            libelle: 'Proposer de nouvelles dates',
+            libelle: tr.proposerDeNouvellesDates,
             onPresse: _ouvrirSelecteurCreator,
           ),
         );
@@ -494,8 +492,8 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
       blocs.add(
         Text(
           communes.length == 1
-              ? 'Une date convient à tout le monde.'
-              : '${communes.length} dates conviennent à tout le monde.',
+              ? tr.uneDateConvientATout
+              : tr.communesNombreDatesConviennentA(communes.length),
           style: c.corps,
         ),
       );
@@ -506,32 +504,30 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
       if (!detail.parMoi) {
         blocs.add(
           Text(
-            'En attente de confirmation de ${detail.proposePar}.',
+            tr.enAttenteDeConfirmationDe(detail.proposePar),
             style: c.detail.copyWith(color: c.texteDetail),
           ),
         );
       }
     } else {
-      blocs.add(
-        Text('Aucune date ne convient à tout le monde.', style: c.corps),
-      );
+      blocs.add(Text(tr.aucuneDateNeConvientA, style: c.corps));
       if (detail.parMoi) {
         blocs.add(const SizedBox(height: TablTokens.espaceS));
-        blocs.add(Text('Meilleurs compromis', style: c.titreFeuille));
+        blocs.add(Text(tr.meilleursCompromis, style: c.titreFeuille));
         for (final candidat in detail.meilleursCompromis) {
           blocs.add(_ligneResultat(candidat, detail, compromis: true));
         }
         blocs.add(const SizedBox(height: TablTokens.espaceS));
         blocs.add(
           TablBoutonTexte(
-            libelle: 'Proposer d\'autres dates',
+            libelle: tr.proposerDAutresDates,
             onPresse: _ouvrirSelecteurCreator,
           ),
         );
       } else {
         blocs.add(
           Text(
-            '${detail.proposePar} peut proposer de nouvelles dates.',
+            tr.proposeParPeutProposerDe(detail.proposePar),
             style: c.detail.copyWith(color: c.texteDetail),
           ),
         );
@@ -552,13 +548,13 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
         children: [
           Expanded(
             child: Text(
-              '${_dateLisible(candidat.date)} · ${candidat.disponibles}/${candidat.eligibles}',
+              '${dateDeSortie(candidat.date)} · ${candidat.disponibles}/${candidat.eligibles}',
               style: c.corps,
             ),
           ),
           if (detail.parMoi)
             TablBoutonTexte(
-              libelle: compromis ? 'Confirmer quand même' : 'Confirmer',
+              libelle: compromis ? tr.confirmerQuandMemeSeul : tr.confirmer,
               onPresse: () => _confirmer(candidat.id, avecAbsents: compromis),
             ),
         ],
@@ -569,11 +565,8 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
   List<Widget> _selecteurParticipant() {
     final c = TablCouleurs.of(context);
     return [
-      Text('Vos disponibilités', style: c.titreFeuille),
-      Text(
-        'Sélectionnez tous les jours où vous êtes disponible.',
-        style: c.detail,
-      ),
+      Text(tr.vosDisponibilites, style: c.titreFeuille),
+      Text(tr.selectionnezTousLesJoursOu, style: c.detail),
       const SizedBox(height: TablTokens.espaceS),
       TablCalendrierJours(
         mois: _moisAffiche,
@@ -598,7 +591,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
       ),
       const SizedBox(height: TablTokens.espaceM),
       TablBouton(
-        libelle: 'Envoyer mes disponibilités',
+        libelle: tr.envoyerMesDisponibilites,
         onPresse: _validerDisponibilites,
       ),
     ];
@@ -608,33 +601,39 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     final c = TablCouleurs.of(context);
     final confirmation = detail.confirmation!;
     final texte = confirmation.heure == null
-        ? 'Prévu ${_dateLisible(confirmation.date)}'
-        : 'Prévu ${_dateLisible(confirmation.date)} à ${confirmation.heure}';
+        ? tr.prevuValeur(dateDeSortie(confirmation.date))
+        : tr.prevuValeurAHeure(
+            dateDeSortie(confirmation.date),
+            confirmation.heure!,
+          );
     return [
       Text(texte, style: c.corps),
       if (confirmation.heure == null) ...[
-        Text('Heure à confirmer', style: c.detail),
+        Text(tr.heureAConfirmer, style: c.detail),
         if (detail.parMoi) ...[
           const SizedBox(height: TablTokens.espaceXs),
-          TablBoutonTexte(
-            libelle: 'Ajouter une heure',
-            onPresse: _ajouterHeure,
-          ),
+          TablBoutonTexte(libelle: tr.ajouterUneHeure, onPresse: _ajouterHeure),
         ],
       ],
       const SizedBox(height: TablTokens.espaceS),
       TablBoutonTexte(
-        libelle: 'Ajouter au calendrier',
+        libelle: tr.ajouterAuCalendrier,
         onPresse: () =>
-            afficherMessage(context, 'Ajout au calendrier bientôt disponible.'),
+            afficherMessage(context, tr.ajoutAuCalendrierBientotDisponible),
       ),
       if (detail.parMoi) ...[
         const SizedBox(height: TablTokens.espaceS),
         Row(
           children: [
-            TablBoutonTexte(libelle: 'Replanifier', onPresse: _replanifier),
+            TablBoutonTexte(
+              libelle: tr.replanifierSeul,
+              onPresse: _replanifier,
+            ),
             const SizedBox(width: TablTokens.espaceM),
-            TablBoutonTexte(libelle: 'Annuler la sortie', onPresse: _annuler),
+            TablBoutonTexte(
+              libelle: tr.annulerLaSortieSeul,
+              onPresse: _annuler,
+            ),
           ],
         ),
       ],
@@ -651,19 +650,14 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
           Expanded(
             child: Text(
               detail.nombreMessages == 0
-                  ? 'Organisation'
-                  : 'Organisation · ${detail.nombreMessages} message${detail.nombreMessages > 1 ? "s" : ""}',
+                  ? tr.organisation
+                  : tr.organisationNbMessages(detail.nombreMessages),
               style: c.titreFeuille,
             ),
           ),
-          TablBoutonTexte(libelle: 'Discuter', onPresse: _ouvrirOrganisation),
+          TablBoutonTexte(libelle: tr.discuter, onPresse: _ouvrirOrganisation),
         ],
       ),
     ];
-  }
-
-  String _dateLisible(DateTime date) {
-    const jours = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
-    return '${jours[date.weekday - 1]} ${date.day} ${moisCourt(date.month)}';
   }
 }

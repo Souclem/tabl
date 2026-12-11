@@ -4,6 +4,8 @@ import '../theme/encarts_fil.dart';
 import 'avatar.dart';
 import 'image_reseau.dart';
 
+import '../l10n/textes.dart';
+
 // LES ENCARTS DU FIL — dans le style de leur maquette (« Fil 14 ») :
 // des cartes pleines cerclées d'un contour sombre décalé, titres en
 // Archivo resserrée et en capitales, étiquettes en Geist Mono. Cinq
@@ -433,7 +435,7 @@ class _LigneListe extends StatelessWidget {
           const SizedBox(width: 12),
           Semantics(
             button: true,
-            label: ligne.enregistre ? 'Retirer de mes envies' : 'Enregistrer',
+            label: ligne.enregistre ? tr.retirerDeMesEnvies : tr.enregistrer,
             child: GestureDetector(
               onTap: ligne.onEnregistrer,
               child: AnimatedContainer(
@@ -716,7 +718,7 @@ class _Etiquettes extends StatelessWidget {
         if (onFermer != null)
           Semantics(
             button: true,
-            label: 'Ne plus afficher',
+            label: tr.nePlusAfficher,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onFermer,

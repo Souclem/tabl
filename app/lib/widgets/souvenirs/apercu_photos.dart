@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../indicateur_page.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une façon d'ajouter des photos : « Prendre une photo »,
 /// « Photothèque »…
 typedef ActionAjoutPhoto = ({
@@ -255,9 +257,15 @@ class TablPiluleVerre extends StatelessWidget {
                 children: [
                   Icon(icone, size: 16, color: c.texte),
                   const SizedBox(width: 6),
-                  Text(
-                    libelle,
-                    style: c.corps.copyWith(fontSize: 13, color: c.texte),
+                  // Sur une carte étroite (celle d'« Où et quand »), à la
+                  // ligne plutôt qu'au-delà du bord.
+                  Flexible(
+                    child: Text(
+                      libelle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: c.corps.copyWith(fontSize: 13, color: c.texte),
+                    ),
                   ),
                 ],
               ),
@@ -306,7 +314,7 @@ class TablBandeVignettes extends StatelessWidget {
             Semantics(
               button: true,
               selected: i == page,
-              label: i == 0 ? 'Photo principale' : 'Photo ${i + 1}',
+              label: i == 0 ? tr.photoPrincipale : tr.photoValeur(i + 1),
               excludeSemantics: true,
               child: GestureDetector(
                 onTap: () => onChoisir(i),
@@ -363,7 +371,7 @@ class TablBandeVignettes extends StatelessWidget {
             const SizedBox(width: TablTokens.espaceS),
             Semantics(
               button: true,
-              label: 'Ajouter des photos',
+              label: tr.ajouterDesPhotos,
               excludeSemantics: true,
               child: GestureDetector(
                 onTap: onAjouter,

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'avatar.dart';
 
+import '../l10n/textes.dart';
+
 /// Une personne montrée par sa tête, dans une bulle.
 class BullePersonne {
   const BullePersonne({required this.pseudo, this.photoUrl, this.onPresse});
@@ -76,7 +78,7 @@ class _Bulle extends StatelessWidget {
     return Semantics(
       button: bulle.onPresse != null,
       label: bulle.onPresse != null
-          ? 'Voir le profil de ${bulle.pseudo}'
+          ? tr.voirLeProfilDePseudo(bulle.pseudo)
           : bulle.pseudo,
       excludeSemantics: true,
       child: GestureDetector(

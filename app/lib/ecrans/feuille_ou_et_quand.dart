@@ -1,44 +1,44 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import 'feuille_choix_restaurant.dart';
 import 'recherche_lieu_en_direct.dart';
 
-/// Ce que « Où et quand » rend : le lieu choisi (`null` : aucun), et le
-/// moment du repas (`matin` / `midi` / `soir`), `null` quand il n'est pas
-/// modifiable.
-typedef ResultatOuEtQuand = ({LieuRestaurant? lieu, String? moment});
+import '../l10n/textes.dart';
 
-/// Ce qu'on écrit soi-même : un restaurant qui n'est pas dans Tabl, chez
-/// quelqu'un hors Tabl, ou un « chez personne » à soi.
-/// « Où et quand » : le lieu du repas et, pour un moment en création, le
-/// moment du repas (petit-déjeuner, déjeuner ou dîner).
+/// « Où » : le lieu du repas (2026-12-07 : le jour et le repas se
+/// changent en touchant la date, en haut de l'écran).
 ///
 /// Tout se passe dans la feuille, sans bouton « OK » (2026-12-04) : un
 /// lieu choisi la ferme aussitôt. Le restaurant d'abord : le plus probable
 /// (d'après les photos, sinon là où l'on est) arrive déjà coché, dans une
 /// liste qui défile ; toucher une ligne le choisit. La recherche cherche
-/// au fil de la frappe, « Pas dans Tabl ? » laisse l'écrire (et placer
-/// soi-même son épingle). La carte, entre la recherche et la maison : on
-/// y touche le restaurant (`choisirSurLaCarte`).
+/// au fil de la frappe — un restaurant, ou une ville, un quartier à voir
+/// sur la carte — et « Pas dans Tabl ? », en tête, laisse l'écrire (et
+/// placer soi-même son épingle). La carte, entre la recherche et la
+/// maison : elle prend la place de la liste, la recherche reste au-dessus
+/// (2026-12-08), et l'on y touche le restaurant.
 /// Pour le reste, la maison à droite de la recherche : la feuille se
 /// réchauffe (en fondu) et la recherche devient un champ « Chez qui, ou
 /// où ? ». On y écrit ce qu'on veut (« Chez Mamie », « Au bord du lac »),
 /// ou on touche une suggestion qui l'écrit : Chez moi, les personnes que
 /// je suis (« Chez @martin » ; [personnesSuivies], celles de
 /// [prioritairesIds] d'abord), mes lieux, pique-nique… Écrire filtre les
-/// suggestions. La feuille garde la même hauteur quel que soit le nombre
-/// de personnes, et le moment du repas reste en bas : il change sans
-/// fermer. Hors restaurant, rien n'est jamais localisé.
+/// suggestions. Hors restaurant, rien n'est jamais localisé.
+///
+/// La feuille s'ouvre à mi-hauteur, côté restaurant comme côté maison
+/// (2026-12-07) ; côté restaurant, on la tire vers le haut pour voir plus
+/// de la liste, et elle monte d'elle-même quand on cherche.
 ///
 /// Fermée autrement (glissée, touchée à côté), elle garde ce qui a changé.
-/// `null` : rien n'a changé. [moment] : `null` pour un moment déjà publié,
-/// dont la date est figée.
-Future<ResultatOuEtQuand?> ouvrirFeuilleOuEtQuand(
+/// `null` : rien n'a changé.
+Future<LieuRestaurant?> ouvrirFeuilleOuEtQuand(
   BuildContext context, {
   required LieuRestaurant? lieu,
-  required String? moment,
   required List<Coordonnees> endroits,
   required List<List<LieuRestaurant>> prochesParEndroit,
   required RepereDistance repere,
@@ -48,16 +48,15 @@ Future<ResultatOuEtQuand?> ouvrirFeuilleOuEtQuand(
   Set<String> prioritairesIds = const {},
 }) {
   // Ce qu'elle laisse en se fermant sans choix d'un lieu.
-  ResultatOuEtQuand? enPartant;
-  return showModalBottomSheet<ResultatOuEtQuand>(
+  LieuRestaurant? enPartant;
+  return showModalBottomSheet<LieuRestaurant>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     barrierColor: TablSurPhoto.voileFeuille,
     builder: (_) => _FeuilleOuEtQuand(
-      onQuitter: (resultat) => enPartant = resultat,
+      onQuitter: (lieu) => enPartant = lieu,
       lieu: lieu,
-      moment: moment,
       endroits: endroits,
       prochesParEndroit: prochesParEndroit,
       repere: repere,
@@ -66,14 +65,13 @@ Future<ResultatOuEtQuand?> ouvrirFeuilleOuEtQuand(
       personnesSuivies: personnesSuivies,
       prioritairesIds: prioritairesIds,
     ),
-  ).then((resultat) => resultat ?? enPartant);
+  ).then((choisi) => choisi ?? enPartant);
 }
 
 class _FeuilleOuEtQuand extends StatefulWidget {
   const _FeuilleOuEtQuand({
     required this.onQuitter,
     required this.lieu,
-    required this.moment,
     required this.endroits,
     required this.prochesParEndroit,
     required this.repere,
@@ -84,7 +82,6 @@ class _FeuilleOuEtQuand extends StatefulWidget {
   });
 
   final LieuRestaurant? lieu;
-  final String? moment;
   final List<Coordonnees> endroits;
   final List<List<LieuRestaurant>> prochesParEndroit;
   final RepereDistance repere;
@@ -93,8 +90,8 @@ class _FeuilleOuEtQuand extends StatefulWidget {
   final Future<List<ProfilPublic>>? personnesSuivies;
   final Set<String> prioritairesIds;
 
-  /// Fermée sans lieu choisi : ce qui a changé (`null` : rien).
-  final ValueChanged<ResultatOuEtQuand?> onQuitter;
+  /// Fermée sans lieu choisi : le lieu, s'il a changé (`null` : rien).
+  final ValueChanged<LieuRestaurant?> onQuitter;
 
   @override
   State<_FeuilleOuEtQuand> createState() => _FeuilleOuEtQuandState();
@@ -111,8 +108,28 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
       ? PositionFixe(widget.endroits.first)
       : widget.positionService;
 
-  late String? _moment = widget.moment;
   late LieuRestaurant? _choix = widget.lieu;
+
+  /// Sa hauteur, en part de l'écran (au-dessus du clavier) : à
+  /// mi-hauteur d'abord, jusque sous l'heure quand on la tire, côté
+  /// restaurant (elle s'arrêtait à 88 %, 2026-12-07).
+  static const _depart = 0.5;
+  static const _haute = 0.92;
+
+  /// Tirée jusqu'ici vers le bas, elle se ferme.
+  static const _fermee = 0.3;
+  final _feuille = DraggableScrollableController();
+
+  /// La feuille monte (côté restaurant) : on cherche, on écrit un
+  /// restaurant.
+  void _monter() {
+    if (!_feuille.isAttached || _feuille.size >= _haute - 0.01) return;
+    _feuille.animateTo(
+      _haute,
+      duration: _duree(300),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   /// La maison touchée : on n'était pas au restaurant.
   late bool _maison = widget.lieu?.personnel ?? false;
@@ -133,6 +150,18 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
   late LieuRestaurant? _restaurant = widget.lieu?.personnel ?? false
       ? null
       : widget.lieu;
+
+  /// La carte à la place de la liste, la recherche gardée au-dessus.
+  bool _surCarte = false;
+
+  /// Une ville, un quartier touché dans les résultats : la carte s'y
+  /// ouvre.
+  EndroitTrouve? _endroit;
+
+  /// Les villes, quartiers, adresses qui répondent à la recherche.
+  List<EndroitTrouve> _endroits = const [];
+  Timer? _attenteEndroits;
+  int _demandeEndroits = 0;
 
   /// « Pas dans Tabl ? » : on écrit un restaurant à la main.
   bool _ajoutRestaurant = false;
@@ -170,6 +199,8 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
 
   @override
   void dispose() {
+    _attenteEndroits?.cancel();
+    _feuille.dispose();
     _chezQui.dispose();
     _nom.dispose();
     _ville.dispose();
@@ -194,11 +225,80 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
     _fermer();
   }
 
-  void _basculerMaison() => setState(() {
-    _maison = !_maison;
-    _ajoutRestaurant = false;
+  /// Le géocodage de la carte, s'il est là (une feuille essayée seule
+  /// s'en passe).
+  RechercheEndroitService? get _rechercheEndroit =>
+      FournisseurServices.maybeOf(context)?.rechercheEndroit;
+
+  /// Une courte pause dans la frappe, puis les villes, quartiers et
+  /// adresses de ce nom, les plus proches des photos d'abord.
+  void _chercherEndroits(String texte) {
+    _attenteEndroits?.cancel();
+    final q = texte.trim();
+    final service = _rechercheEndroit;
+    if (q.length < 2 || service == null) {
+      if (_endroits.isNotEmpty) setState(() => _endroits = const []);
+      return;
+    }
+    _attenteEndroits = Timer(const Duration(milliseconds: 300), () async {
+      final numero = ++_demandeEndroits;
+      final pres = widget.endroits.firstOrNull ?? position;
+      try {
+        final trouves = await service.chercher(
+          q,
+          latitude: pres?.latitude,
+          longitude: pres?.longitude,
+        );
+        if (mounted && numero == _demandeEndroits) {
+          setState(() => _endroits = trouves.take(_maxEndroits).toList());
+        }
+      } catch (e) {
+        debugPrint('OuEtQuand: endroits : $e');
+      }
+    });
+  }
+
+  /// Sous les restaurants trouvés, pas plus de villes et de quartiers.
+  static const _maxEndroits = 3;
+
+  /// La carte à la place de la liste, ou la liste revenue.
+  void _basculerCarte() {
     FocusScope.of(context).unfocus();
-  });
+    setState(() {
+      _surCarte = !_surCarte;
+      _endroit = null;
+      _ajoutRestaurant = false;
+    });
+    if (_surCarte) _monter();
+  }
+
+  /// Une ville, un quartier touché : la carte s'y ouvre.
+  void _voirEndroit(EndroitTrouve endroit) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _surCarte = true;
+      _endroit = endroit;
+      _ajoutRestaurant = false;
+    });
+    _monter();
+  }
+
+  void _basculerMaison() {
+    setState(() {
+      _maison = !_maison;
+      _surCarte = false;
+      _ajoutRestaurant = false;
+      FocusScope.of(context).unfocus();
+    });
+    // Côté maison, toujours à mi-hauteur.
+    if (_maison && _feuille.isAttached && _feuille.size > _depart) {
+      _feuille.animateTo(
+        _depart,
+        duration: _duree(280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
 
   String _detail(LieuRestaurant lieu) => detailLieuSouvenir(
     lieu,
@@ -212,14 +312,17 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
 
   /// « Pas dans Tabl ? » : le restaurant cherché sans le trouver, son nom
   /// déjà écrit.
-  void _ecrireRestaurant() => setState(() {
-    _ajoutRestaurant = true;
-    _erreurNom = null;
-    _erreurVille = null;
-    _epingle = null;
-    _ville.clear();
-    _nom.text = recherche.text.trim();
-  });
+  void _ecrireRestaurant() {
+    setState(() {
+      _ajoutRestaurant = true;
+      _erreurNom = null;
+      _erreurVille = null;
+      _epingle = null;
+      _ville.clear();
+      _nom.text = recherche.text.trim();
+    });
+    _monter();
+  }
 
   /// Une suggestion touchée : c'est le lieu, la feuille se ferme.
   void _suggerer(LieuRestaurant lieu) {
@@ -284,50 +387,25 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
 
   Future<void> _placerEpingle() async {
     FocusScope.of(context).unfocus();
-    // Là où l'épingle est déjà, sinon comme la carte des restaurants :
-    // les photos, puis là où l'on est (attendu un instant), jamais
-    // Bruxelles parce que la position n'est pas encore arrivée.
-    final depart =
-        _epingle ??
-        await departChoixSurCarte(
-          endroits: widget.endroits,
-          position: position,
-          positionService: positionService,
-        );
-    if (!mounted) return;
-    final placee = await placerEpingle(
+    final placee = await placerEpingleDuRestaurant(
       context,
       nom: _nom.text,
-      depart: depart,
-      reperes: widget.endroits,
+      epingle: _epingle,
+      endroits: widget.endroits,
+      position: position,
+      positionService: positionService,
     );
     if (placee != null && mounted) setState(() => _epingle = placee);
   }
 
-  /// La carte : le restaurant touché est coché, comme dans la liste.
-  Future<void> _choisirSurLaCarte() async {
-    FocusScope.of(context).unfocus();
-    final lieu = await choisirSurLaCarte(
-      context,
-      rechercheLieuService: widget.rechercheLieuService,
-      position: position,
-      positionService: positionService,
-      endroits: widget.endroits,
-      prochesParEndroit: widget.prochesParEndroit,
-      repere: widget.repere,
-      choisi: _restaurant,
-    );
-    if (lieu != null && mounted) _choisirRestaurant(lieu);
-  }
-
   /// Un lieu choisi : la feuille se ferme avec lui.
-  void _fermer() => Navigator.of(context).pop((lieu: _choix, moment: _moment));
+  void _fermer() => Navigator.of(context).pop(_choix);
 
   /// Fermée sans lieu choisi (glissée, touchée à côté) : ce qui a changé
   /// reste. Un restaurant écrit sans « Ajouter » n'est pas perdu s'il est
   /// complet ; « Chez qui, ou où ? » ne compte que s'il dit un lieu
   /// valable (sinon, le lieu d'avant).
-  ResultatOuEtQuand? _enPartant() {
+  LieuRestaurant? _enPartant() {
     var lieu = _choix;
     if (_ajoutRestaurant &&
         ValidationSouvenir.nomRestaurant(_nom.text) == null &&
@@ -339,34 +417,50 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
         longitude: _epingle?.longitude,
       );
     }
-    final rien =
-        lieu?.cle == widget.lieu?.cle &&
-        lieu?.nom == widget.lieu?.nom &&
-        _moment == widget.moment;
-    return rien ? null : (lieu: lieu, moment: _moment);
+    final rien = lieu?.cle == widget.lieu?.cle && lieu?.nom == widget.lieu?.nom;
+    return rien ? null : lieu;
   }
 
   @override
   Widget build(BuildContext context) {
-    final moment = _moment;
     return PopScope(
       onPopInvokedWithResult: (sortie, resultat) {
         if (sortie && resultat == null) widget.onQuitter(_enPartant());
       },
-      child: _cadre(moment),
+      // Au-dessus du clavier : sa hauteur se compte sans lui.
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: DraggableScrollableSheet(
+            controller: _feuille,
+            expand: false,
+            initialChildSize: _depart,
+            minChildSize: _fermee,
+            maxChildSize: _haute,
+            snap: true,
+            snapSizes: const [_depart],
+            builder: (context, defilement) => _cadre(defilement),
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _cadre(String? moment) {
+  Widget _cadre(ScrollController defilement) {
     return TablCadreFeuilleCreation(
-      titre: 'Où et quand',
+      titre: tr.ouVariante,
       chaud: _maison,
+      controleurDefilement: defilement,
       contenu: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _rangeeRecherche(),
-          // La maison touchée : les listes changent en fondu, la feuille
-          // grandit ou rétrécit en douceur.
+          // La maison ou la carte touchée : les listes changent en fondu,
+          // la feuille grandit ou rétrécit en douceur.
           AnimatedSize(
             duration: _duree(280),
             curve: Curves.easeOutCubic,
@@ -390,7 +484,13 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
                 children: [...precedents, ?actuel],
               ),
               child: Column(
-                key: ValueKey(_maison),
+                key: ValueKey(
+                  _maison
+                      ? 'maison'
+                      : _surCarte
+                      ? 'carte'
+                      : 'liste',
+                ),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: _maison ? _partieMaison() : _partieRestaurant(),
               ),
@@ -399,28 +499,6 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
           const SizedBox(height: TablTokens.espaceXs),
         ],
       ),
-      // Toujours visible, quelle que soit la longueur des listes.
-      pied: moment == null
-          ? null
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const TablRubriqueCreation('Moment du repas'),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final m in momentsRepas)
-                      TablPastilleCreation(
-                        libelle: libelleMomentRepas(m)!,
-                        choisie: moment == m,
-                        onPresse: () => setState(() => _moment = m),
-                      ),
-                  ],
-                ),
-              ],
-            ),
     );
   }
 
@@ -442,7 +520,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
                   key: const ValueKey('chez-qui'),
                   controleur: _chezQui,
                   longueurMax: longueurMaxNomLieu,
-                  indication: 'Chez qui, ou où ?',
+                  indication: tr.chezQuiOuOu,
                   actionClavier: TextInputAction.done,
                   erreur: _erreurChezQui,
                   onChanged: _ecrireChezQui,
@@ -456,10 +534,16 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
                   key: const ValueKey('restaurant'),
                   controleur: recherche,
                   longueurMax: null,
-                  indication: 'Chercher un restaurant',
+                  indication: tr.restaurantOuVille,
                   onChanged: (texte) {
-                    setState(() {});
+                    // Écrire ramène la liste : les restaurants de ce nom,
+                    // et les villes, les quartiers à voir sur la carte.
+                    setState(() {
+                      if (texte.trim().isNotEmpty) _surCarte = false;
+                    });
                     rechercherAvecAttente(texte);
+                    _chercherEndroits(texte);
+                    if (texte.trim().isNotEmpty) _monter();
                   },
                 ),
         ),
@@ -471,7 +555,10 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
             ? const SizedBox.shrink()
             : Padding(
                 padding: const EdgeInsets.only(left: 8),
-                child: TablBoutonCarteCreation(onPresse: _choisirSurLaCarte),
+                child: TablBoutonCarteCreation(
+                  actif: _surCarte,
+                  onPresse: _basculerCarte,
+                ),
               ),
       ),
       const SizedBox(width: 8),
@@ -499,7 +586,50 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
     onPresse: () => _choisirRestaurant(l),
   );
 
+  /// La carte, à la place de la liste (2026-12-08) : la recherche reste
+  /// au-dessus. On y touche un restaurant, puis « Choisir ce restaurant » :
+  /// c'est le lieu, comme une ligne.
+  Widget _carteEnPlace() {
+    final vue = _endroit?.vue;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: SizedBox(
+        height: _hauteurCarte(),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(TablTokens.arrondiM),
+          child: CarteChoixRestaurant(
+            // Une autre ville : la carte s'y ouvre.
+            key: ValueKey(_endroit),
+            rechercheLieuService: widget.rechercheLieuService,
+            position: position,
+            positionService: positionService,
+            endroits: widget.endroits,
+            prochesParEndroit: widget.prochesParEndroit,
+            repere: widget.repere,
+            choisi: _restaurant,
+            depart: vue == null
+                ? null
+                : (latitude: vue.latitude, longitude: vue.longitude),
+            zoomInitial: vue?.zoom ?? 17,
+            onChoisir: _choisirRestaurant,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// La feuille levée, moins son titre et la recherche : la carte la
+  /// remplit sans la faire défiler.
+  double _hauteurCarte() {
+    final ecran = MediaQuery.sizeOf(context).height;
+    return ecran * _haute - _horsCarte - MediaQuery.paddingOf(context).bottom;
+  }
+
+  /// Le titre, la recherche et leurs marges, au-dessus de la carte.
+  static const _horsCarte = 137.0;
+
   List<Widget> _partieRestaurant() {
+    if (_surCarte) return [_carteEnPlace()];
     final choix = _choix;
     final cherche = recherche.text.trim().length >= 2;
     final List<Widget> liste;
@@ -508,7 +638,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
       liste = [
         for (final l in trouves) _ligneRestaurant(l),
         if (trouves.isEmpty && !rechercheEnCours)
-          _mot('Aucun restaurant trouvé.'),
+          _mot(tr.aucunRestaurantTrouve),
       ];
     } else {
       // Les restaurants près des photos (chacun une fois) ; celui choisi
@@ -528,10 +658,10 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
         if (lignes.isNotEmpty)
           TablRubriqueCreation(
             proches.isEmpty
-                ? 'Votre choix'
+                ? tr.votreChoix
                 : widget.repere == RepereDistance.vous
-                ? 'Près de vous'
-                : 'Près de vos photos',
+                ? tr.presDeVousMajuscule
+                : tr.presDeVosPhotosMajuscule,
           ),
         for (final l in lignes) _ligneRestaurant(l),
       ];
@@ -543,27 +673,36 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
           color: TablCouleurs.nuit.accent,
           backgroundColor: Colors.transparent,
         ),
-      ...liste,
+      // « Pas dans Tabl ? » en tête (2026-12-08).
       if (_ajoutRestaurant)
         ..._saisieRestaurant()
       else
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: TablOptionCreation(
-            titre: 'Pas dans Tabl ?',
-            detail: 'Ajoutez-le',
-            icone: Icons.add_rounded,
-            onPresse: _ecrireRestaurant,
-          ),
+        TablOptionCreation(
+          titre: tr.pasDansTabl,
+          detail: tr.ajoutezLe,
+          icone: Icons.add_rounded,
+          onPresse: _ecrireRestaurant,
         ),
+      ...liste,
+      // Une ville, un quartier de ce nom : la carte s'y ouvre.
+      if (cherche && _endroits.isNotEmpty) ...[
+        TablRubriqueCreation(tr.voirSurLaCarte),
+        for (final e in _endroits)
+          TablOptionCreation(
+            titre: e.nom,
+            detail: e.detail,
+            icone: Icons.place_outlined,
+            onPresse: () => _voirEndroit(e),
+          ),
+      ],
     ];
   }
 
   List<Widget> _saisieRestaurant() => [
-    const TablRubriqueCreation('Pas dans Tabl'),
+    TablRubriqueCreation(tr.pasDansTablSeul),
     TablRechercheCreation(
       controleur: _nom,
-      indication: 'Nom du restaurant',
+      indication: tr.nomDuRestaurant,
       longueurMax: longueurMaxNomLieu,
       icone: Icons.storefront_outlined,
       autofocus: _nom.text.isEmpty,
@@ -575,7 +714,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
     ),
     TablRechercheCreation(
       controleur: _ville,
-      indication: 'Ville',
+      indication: tr.ville,
       longueurMax: longueurMaxVille,
       icone: Icons.location_city_outlined,
       autofocus: _nom.text.isNotEmpty,
@@ -593,12 +732,12 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
       children: [
         // Sans épingle, il n'ira sur aucune carte.
         TablPastilleCreation(
-          libelle: _epingle == null ? 'Placer sur la carte' : 'Sur la carte',
+          libelle: _epingle == null ? tr.placerSurLaCarte : tr.surLaCarte,
           choisie: _epingle != null,
           onPresse: _placerEpingle,
         ),
         TablPastilleCreation(
-          libelle: 'Ajouter',
+          libelle: tr.ajouter,
           choisie: false,
           onPresse: _validerRestaurant,
         ),
@@ -641,7 +780,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
     final ronds = [
       if ('moi'.startsWith(texte))
         TablRondChoixCreation(
-          libelle: 'Chez moi',
+          libelle: tr.chezMoi,
           icone: Icons.home_outlined,
           choisi: _coche(const LieuRestaurant.domicile()),
           onPresse: () => _suggerer(const LieuRestaurant.domicile()),
@@ -649,7 +788,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
       for (final p in personnes)
         TablRondChoixCreation(
           libelle: p.pseudo,
-          semantique: 'Chez ${p.pseudo}',
+          semantique: tr.chezPseudo(p.pseudo),
           avatar: TablAvatar(pseudo: p.pseudo, photoUrl: p.photoUrl, rayon: 24),
           choisi: choix?.hoteId == p.id,
           onPresse: () => _suggerer(

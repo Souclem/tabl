@@ -35,7 +35,6 @@ void main() {
                 onPressed: () => ouvrirFeuilleOuEtQuand(
                   context,
                   lieu: null,
-                  moment: 'soir',
                   endroits: const [],
                   prochesParEndroit: const [],
                   repere: RepereDistance.photo,

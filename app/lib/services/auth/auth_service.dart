@@ -107,6 +107,12 @@ abstract interface class AuthService {
   /// Met fin à la session en cours.
   Future<void> deconnexion();
 
+  /// La session a pris fin sans passer par [deconnexion] ni
+  /// [supprimerCompte] sur ce téléphone : révoquée, expirée, mot de passe
+  /// changé, compte supprimé ailleurs. L'app revient alors à l'accueil au
+  /// lieu de rester sur des écrans dont chaque requête échoue.
+  Stream<void> get sessionPerdue;
+
   /// Supprime définitivement le compte connecté et tout ce qui est à lui
   /// (souvenirs, photos, abonnés, abonnements…), puis ferme la session.
   /// Lance une exception si la suppression n'a pas abouti : le compte

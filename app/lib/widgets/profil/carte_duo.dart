@@ -4,6 +4,8 @@ import '../../theme/tokens.dart';
 import '../avatar.dart';
 import '../verre.dart';
 
+import '../../l10n/textes.dart';
+
 /// Ce que deux personnes ont vécu ensemble à table, en haut du profil de
 /// l'autre : « Toi & Arthur ».
 class TablCarteDuo extends StatelessWidget {
@@ -66,7 +68,7 @@ class TablCarteDuo extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Toi & $sonPseudo',
+                      tr.toiSonPseudo(sonPseudo),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: c.titreFeuille,
@@ -88,7 +90,7 @@ class TablCarteDuo extends StatelessWidget {
             ),
             iconAlignment: IconAlignment.end,
             icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-            label: const Text('Revoir vos moments'),
+            label: Text(tr.revoirVosMoments),
           ),
         ],
       ),

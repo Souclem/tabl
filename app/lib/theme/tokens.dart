@@ -322,7 +322,7 @@ abstract final class TablTokens {
   /// Un bouton rond ; le champ de recherche.
   static const double tailleRond = 44;
 
-  /// Une pilule à un mot (« Plus tard ») ; le bouton « OK ».
+  /// Une pilule à un mot ; le bouton « OK ».
   static const double hauteurPilule = 40;
 
   /// Une pastille à choisir (« Déjeuner »).

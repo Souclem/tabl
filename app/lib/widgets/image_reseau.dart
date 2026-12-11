@@ -28,6 +28,8 @@ class TablImageReseau extends StatelessWidget {
     this.width,
     this.height,
     this.erreur,
+    this.attente,
+    this.largeurMax,
   });
 
   final String url;
@@ -37,6 +39,39 @@ class TablImageReseau extends StatelessWidget {
 
   /// Montré si la photo ne se charge pas ; `null` : rien.
   final Widget? erreur;
+
+  /// Montré tant que la photo n'est pas arrivée ; elle arrive alors comme
+  /// dans la maquette de l'étiquette (2026-12-07) : un fondu, un
+  /// défloutage, un léger zoom. Arrivée tout de suite (déjà sur le
+  /// téléphone), elle s'affiche simplement. `null` : rien en attendant,
+  /// la photo apparaît d'un coup.
+  final Widget? attente;
+
+  /// Décodée à cette largeur, en pixels, quelle que soit sa place : une
+  /// photo qu'on floute (le halo d'une publication) n'a pas besoin de
+  /// détails.
+  final int? largeurMax;
+
+  /// Charge d'avance la photo de [url] qui sera affichée à la [taille]
+  /// donnée (les publications suivantes du Fil) : à l'écran, elle est
+  /// déjà là. La même clé que l'affichage, sinon elle serait chargée deux
+  /// fois.
+  static Future<void> precharger(
+    BuildContext context,
+    String url,
+    Size taille,
+  ) {
+    final densite = MediaQuery.maybeDevicePixelRatioOf(context) ?? 3;
+    return precacheImage(
+      _fournisseur(
+        url,
+        _plusGrand(_fini(taille.width), _fini(taille.height)),
+        densite,
+      ),
+      context,
+      onError: (_, _) {},
+    );
+  }
 
   /// De la marge pour une photo plus large que sa place (posée en
   /// [BoxFit.cover], elle déborde des côtés).
@@ -53,7 +88,7 @@ class TablImageReseau extends StatelessWidget {
     // Taille donnée (un avatar) : pas besoin de mesurer sa place — et une
     // mesure (LayoutBuilder) serait refusée dans une rangée qui calcule sa
     // hauteur d'après son contenu (IntrinsicHeight).
-    if (width != null || height != null) {
+    if (width != null || height != null || largeurMax != null) {
       return _image(_plusGrand(width, height), densite);
     }
     return LayoutBuilder(
@@ -65,23 +100,43 @@ class TablImageReseau extends StatelessWidget {
   }
 
   Widget _image(double? cote, double densite) {
-    ImageProvider image = ImageEnCache(url);
-    final voulu = cote == null ? null : cote * densite * _marge;
-    final palier = voulu == null
-        ? null
-        : _paliers.where((p) => p >= voulu).firstOrNull;
-    if (palier != null) {
-      image = ResizeImage(image, width: palier, allowUpscaling: false);
-    }
+    final largeurMax = this.largeurMax;
+    final attente = this.attente;
     return Image(
-      image: image,
+      image: largeurMax != null
+          ? ResizeImage(
+              ImageEnCache(url),
+              width: largeurMax,
+              allowUpscaling: false,
+            )
+          : _fournisseur(url, cote, densite),
       fit: fit,
       width: width,
       height: height,
       // Un palier franchi : l'ancienne image reste là jusqu'à la nouvelle.
       gaplessPlayback: true,
+      frameBuilder: attente == null
+          ? null
+          : (context, enfant, image, synchrone) => _Arrivee(
+              arrivee: image != null,
+              synchrone: synchrone,
+              attente: attente,
+              child: enfant,
+            ),
       errorBuilder: (_, _, _) => erreur ?? const SizedBox.shrink(),
     );
+  }
+
+  /// La photo de [url] décodée au palier qui couvre [cote] points.
+  static ImageProvider _fournisseur(String url, double? cote, double densite) {
+    final image = ImageEnCache(url);
+    final voulu = cote == null ? null : cote * densite * _marge;
+    final palier = voulu == null
+        ? null
+        : _paliers.where((p) => p >= voulu).firstOrNull;
+    return palier == null
+        ? image
+        : ResizeImage(image, width: palier, allowUpscaling: false);
   }
 
   static double? _plusGrand(double? a, double? b) => switch ((a, b)) {
@@ -92,6 +147,113 @@ class TablImageReseau extends StatelessWidget {
   };
 
   static double? _fini(double v) => v.isFinite && v > 0 ? v : null;
+}
+
+/// L'attente, puis la photo qui arrive : sous [_rapide], elle s'affiche
+/// simplement ; plus tard, en fondu (0,55 s), en se défloutant (0,8 s) et
+/// en reculant à peine (zoom de 1,04 à 1, en 1 s).
+class _Arrivee extends StatefulWidget {
+  const _Arrivee({
+    required this.arrivee,
+    required this.synchrone,
+    required this.attente,
+    required this.child,
+  });
+
+  final bool arrivee;
+  final bool synchrone;
+  final Widget attente;
+  final Widget child;
+
+  @override
+  State<_Arrivee> createState() => _ArriveeState();
+}
+
+class _ArriveeState extends State<_Arrivee>
+    with SingleTickerProviderStateMixin {
+  /// Arrivée avant ce délai : pas d'effet, elle était presque là.
+  static const _rapide = Duration(milliseconds: 150);
+  static const _flou = 14.0;
+  static const _zoom = 1.04;
+  static const _courbe = Cubic(0.2, 0.7, 0.2, 1);
+
+  final _depuis = Stopwatch()..start();
+  late final _effet = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.arrivee) _arriver();
+  }
+
+  @override
+  void didUpdateWidget(_Arrivee avant) {
+    super.didUpdateWidget(avant);
+    if (widget.arrivee && !avant.arrivee) _arriver();
+  }
+
+  void _arriver() {
+    _depuis.stop();
+    if (widget.synchrone ||
+        _depuis.elapsed < _rapide ||
+        MediaQuery.disableAnimationsOf(context)) {
+      _effet.value = 1;
+    } else {
+      _effet.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _effet.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.arrivee) {
+      return Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(child: widget.attente),
+          widget.child,
+        ],
+      );
+    }
+    return AnimatedBuilder(
+      animation: _effet,
+      child: widget.child,
+      builder: (context, photo) {
+        final t = _effet.value;
+        if (t >= 1) return photo!;
+        final flou =
+            _flou * (1 - const Interval(0, 0.8, curve: _courbe).transform(t));
+        Widget vue = Transform.scale(
+          scale: _zoom - (_zoom - 1) * _courbe.transform(t),
+          child: photo,
+        );
+        if (flou > 0.1) {
+          vue = ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: flou, sigmaY: flou),
+            child: vue,
+          );
+        }
+        return Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned.fill(child: widget.attente),
+            Opacity(
+              opacity: const Interval(0, 0.55, curve: Curves.ease).transform(t),
+              child: vue,
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// La photo de [url], cherchée d'abord sur le téléphone quand c'est un
@@ -136,6 +298,21 @@ class ImageEnCache extends ImageProvider<ImageEnCache> {
         debugPrint('ImageEnCache: lecture : $e');
       }
     }
+    // Une seule fois à la fois, même demandée à deux tailles (la photo et
+    // son halo) : le second attend le téléchargement du premier.
+    // (Le rappel ne rend rien : rendre le téléchargement retiré ferait
+    // attendre ce téléchargement par lui-même, sans fin.)
+    final octets = await (_enCours[cle] ??= _telechargerEtGarder(fichier)
+        .whenComplete(() {
+          _enCours.remove(cle);
+        }));
+    return decode(await ui.ImmutableBuffer.fromUint8List(octets));
+  }
+
+  /// Les téléchargements en cours, par [cle].
+  static final _enCours = <String, Future<Uint8List>>{};
+
+  Future<Uint8List> _telechargerEtGarder(File? fichier) async {
     final octets = await _telecharger();
     if (fichier != null) {
       // Pas d'attente : la photo s'affiche sans attendre l'écriture.
@@ -149,7 +326,7 @@ class ImageEnCache extends ImageProvider<ImageEnCache> {
             }),
       );
     }
-    return decode(await ui.ImmutableBuffer.fromUint8List(octets));
+    return octets;
   }
 
   // Un seul client pour toutes les photos, comme NetworkImage : la

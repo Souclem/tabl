@@ -1,5 +1,7 @@
 import '../carte/lieu_carte.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le nom d'une liste : 60 caractères au plus (la base en accepte 80).
 const longueurMaxNomListe = 60;
 
@@ -134,7 +136,7 @@ String libelleVisibiliteListe({
   required bool publique,
   required bool profilPrive,
 }) => !publique
-    ? 'Moi seul'
+    ? tr.moiSeul
     : profilPrive
-    ? 'Mes abonnés'
-    : 'Tout le monde';
+    ? tr.mesAbonnes
+    : tr.toutLeMonde;

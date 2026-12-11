@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Les 3 onglets d'une Table (megaprompt Bloc 3, règle 2, 76) : "Notre
 /// histoire", "On y va ?", "À découvrir", toujours dans cet ordre.
 ///
@@ -36,7 +38,7 @@ class TablTabsTable extends StatelessWidget {
     final c = TablCouleurs.of(context);
     final actif = index == selectionne;
     return Semantics(
-      label: actif ? '$libelle, sélectionné' : libelle,
+      label: actif ? tr.libelleSelectionne(libelle) : libelle,
       button: true,
       selected: actif,
       child: InkWell(

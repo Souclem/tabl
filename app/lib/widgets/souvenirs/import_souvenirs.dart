@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../boutons.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une étape expliquée avant de commencer (« Vous choisissez des
 /// photos »…).
 typedef EtapeImport = ({IconData icone, String titre, String texte});
@@ -152,7 +154,7 @@ class TablCarteRepas extends StatelessWidget {
                       Icon(Icons.check_rounded, size: 16, color: c.accentTexte),
                       const SizedBox(width: 4),
                       Text(
-                        'Ajouté',
+                        tr.ajoute,
                         style: c.detail.copyWith(
                           fontSize: 12,
                           color: c.accentTexte,
@@ -172,7 +174,7 @@ class TablCarteRepas extends StatelessWidget {
                     const SizedBox(width: TablTokens.espaceS - 2),
                 itemBuilder: (_, i) => Semantics(
                   button: !ajoute,
-                  label: 'Photo ${i + 1}',
+                  label: tr.photoValeur(i + 1),
                   excludeSemantics: true,
                   child: GestureDetector(
                     onTap: ajoute ? null : () => onToucherPhoto(i),
@@ -204,7 +206,7 @@ class TablCarteRepas extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      nomLieu ?? 'Quel restaurant ?',
+                      nomLieu ?? tr.quelRestaurant,
                       style: c.lieuPhoto.copyWith(
                         height: 1.15,
                         color: nomLieu == null ? c.texteDetail : c.texte,
@@ -226,7 +228,7 @@ class TablCarteRepas extends StatelessWidget {
                         ],
                         if (!ajoute)
                           Text(
-                            nomLieu == null ? 'Choisir' : 'Changer',
+                            nomLieu == null ? tr.choisir : tr.changer,
                             style: c.detail.copyWith(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -243,12 +245,12 @@ class TablCarteRepas extends StatelessWidget {
               const SizedBox(height: TablTokens.espaceM),
               Row(
                 children: [
-                  TablBoutonTexte(libelle: 'Ignorer', onPresse: onIgnorer),
+                  TablBoutonTexte(libelle: tr.ignorer, onPresse: onIgnorer),
                   const Spacer(),
                   SizedBox(
                     width: 190,
                     child: TablBouton(
-                      libelle: 'Ajouter ce repas',
+                      libelle: tr.ajouterCeRepas,
                       onPresse: onAjouter,
                     ),
                   ),
@@ -300,7 +302,7 @@ class TablBilanImport extends StatelessWidget {
           const SizedBox(height: TablTokens.espaceM),
           Row(
             children: [
-              Text('Période couverte', style: c.detail),
+              Text(tr.periodeCouverte, style: c.detail),
               const Spacer(),
               Text(
                 periode!,

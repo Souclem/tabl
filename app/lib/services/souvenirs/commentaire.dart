@@ -41,18 +41,19 @@ class Commentaire {
   /// répond. Répondre à une réponse, c'est répondre à ce fil.
   String get filId => parentId ?? id;
 
-  Commentaire copierAvec({int? nombreJaime, bool? jaiAime}) => Commentaire(
-    id: id,
-    texte: texte,
-    creeLe: creeLe,
-    auteurPseudo: auteurPseudo,
-    estLeMien: estLeMien,
-    auteurId: auteurId,
-    auteurPhotoUrl: auteurPhotoUrl,
-    parentId: parentId,
-    nombreJaime: nombreJaime ?? this.nombreJaime,
-    jaiAime: jaiAime ?? this.jaiAime,
-  );
+  Commentaire copierAvec({int? nombreJaime, bool? jaiAime, String? texte}) =>
+      Commentaire(
+        id: id,
+        texte: texte ?? this.texte,
+        creeLe: creeLe,
+        auteurPseudo: auteurPseudo,
+        estLeMien: estLeMien,
+        auteurId: auteurId,
+        auteurPhotoUrl: auteurPhotoUrl,
+        parentId: parentId,
+        nombreJaime: nombreJaime ?? this.nombreJaime,
+        jaiAime: jaiAime ?? this.jaiAime,
+      );
 }
 
 /// Un commentaire et les réponses qu'il a reçues.
@@ -105,14 +106,31 @@ List<Commentaire> apresJaimeCommentaire(
       c,
 ];
 
-/// Le commentaire montré sous une publication, avant qu'on les ouvre
-/// tous : le plus récent de ceux qui répondent au moment lui-même (une
-/// réponse seule, sans son fil, ne se comprendrait pas). `null` : aucun.
-Commentaire? commentaireEnApercu(Iterable<Commentaire> commentaires) {
-  Commentaire? apercu;
-  for (final c in commentaires) {
-    if (c.parentId != null) continue;
-    if (apercu == null || !c.creeLe.isBefore(apercu.creeLe)) apercu = c;
-  }
-  return apercu;
+/// La liste avec le nouveau [texte] de l'un de ses commentaires.
+List<Commentaire> apresModificationCommentaire(
+  List<Commentaire> commentaires,
+  String commentaireId,
+  String texte,
+) => [
+  for (final c in commentaires)
+    if (c.id == commentaireId) c.copierAvec(texte: texte) else c,
+];
+
+/// Combien de commentaires une publication montre, avant qu'on les ouvre
+/// tous (l'étiquette du Fil, 2026-12-07).
+const nombreCommentairesEnApercu = 2;
+
+/// Les commentaires montrés sous une publication, avant qu'on les ouvre
+/// tous : les [nombreCommentairesEnApercu] plus récents de ceux qui
+/// répondent au moment lui-même (une réponse seule, sans son fil, ne se
+/// comprendrait pas), le plus ancien d'abord, comme dans la feuille.
+/// Vide : aucun.
+List<Commentaire> commentairesEnApercu(Iterable<Commentaire> commentaires) {
+  final racines = [
+    for (final c in commentaires)
+      if (c.parentId == null) c,
+  ]..sort((a, b) => a.creeLe.compareTo(b.creeLe));
+  return racines.length <= nombreCommentairesEnApercu
+      ? racines
+      : racines.sublist(racines.length - nombreCommentairesEnApercu);
 }

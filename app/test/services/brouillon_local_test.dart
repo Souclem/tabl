@@ -66,6 +66,7 @@ void main() {
             ville: 'Liège',
             restaurantId: 'r1',
             fsqPlaceId: 'fsq1',
+            annuaire: (source: 'google', id: 'ChIJ1'),
             adresse: 'Rue du Pont 16',
             latitude: 50.64,
             longitude: 5.58,
@@ -89,6 +90,7 @@ void main() {
       expect(relu.lieu!.ville, 'Liège');
       expect(relu.lieu!.restaurantId, 'r1');
       expect(relu.lieu!.fsqPlaceId, 'fsq1');
+      expect(relu.lieu!.annuaire, (source: 'google', id: 'ChIJ1'));
       expect(relu.lieu!.adresse, 'Rue du Pont 16');
       expect(relu.lieu!.latitude, 50.64);
       expect(relu.lieu!.categories, ['Italian Restaurant']);
@@ -110,8 +112,11 @@ void main() {
         cree.id,
         (b) => b.copieAvec(recetteTexte: () => 'Pâte, tomates'),
       );
-      final avecPhoto = (await brouillons.photoRecette(cree.id, octets(7)))!;
-      final premiere = avecPhoto.recettePhotoId!;
+      final avecPhoto = (await brouillons.ajouterPhotoRecette(
+        cree.id,
+        octets(7),
+      ))!;
+      final premiere = avecPhoto.recettePhotosIds.single;
       expect(
         await brouillons.fichierPhoto(cree.id, premiere).readAsBytes(),
         octets(7),
@@ -119,10 +124,10 @@ void main() {
       // Pas une photo du moment.
       expect(avecPhoto.photos, hasLength(1));
 
-      final remplacee = (await brouillons.photoRecette(cree.id, octets(8)))!;
-      final seconde = remplacee.recettePhotoId!;
+      final deux = (await brouillons.ajouterPhotoRecette(cree.id, octets(8)))!;
+      expect(deux.recettePhotosIds, hasLength(2));
+      final seconde = deux.recettePhotosIds.last;
       expect(seconde, isNot(premiere));
-      expect(brouillons.fichierPhoto(cree.id, premiere).existsSync(), isFalse);
 
       // Un autre champ modifié ne la perd pas, même d'après un brouillon
       // lu avant elle.
@@ -135,13 +140,22 @@ void main() {
       );
       var relu = (await ouvrir().charger(cree.id))!;
       expect(relu.recetteTexte, 'Pâte, tomates');
-      expect(relu.recettePhotoId, seconde);
+      expect(relu.recettePhotosIds, [premiere, seconde]);
       expect(relu.aUneRecette, isTrue);
 
-      await brouillons.photoRecette(cree.id, null);
+      // Retirée : son fichier part, l'autre reste.
+      await brouillons.retirerPhotoRecette(cree.id, premiere);
       relu = (await ouvrir().charger(cree.id))!;
-      expect(relu.recettePhotoId, isNull);
-      expect(brouillons.fichierPhoto(cree.id, seconde).existsSync(), isFalse);
+      expect(relu.recettePhotosIds, [seconde]);
+      expect(brouillons.fichierPhoto(cree.id, premiere).existsSync(), isFalse);
+      expect(brouillons.fichierPhoto(cree.id, seconde).existsSync(), isTrue);
+
+      // Six au plus.
+      for (var i = 0; i < 8; i++) {
+        await brouillons.ajouterPhotoRecette(cree.id, octets(20 + i));
+      }
+      relu = (await ouvrir().charger(cree.id))!;
+      expect(relu.recettePhotosIds, hasLength(nombreMaxPhotosRecette));
     });
 
     test('un lieu personnel et un champ effacé se relisent', () async {

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../verre.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le titre d'une rubrique de l'onglet Listes : « Mes listes 4 », et à
 /// droite son action (« Tout voir »).
 class TablEnTeteRubrique extends StatelessWidget {
@@ -163,7 +165,7 @@ class TablCarteNouvelleListe extends StatelessWidget {
     final c = TablCouleurs.of(context);
     return Semantics(
       button: true,
-      label: 'Nouvelle liste',
+      label: tr.nouvelleListe,
       excludeSemantics: true,
       child: InkWell(
         onTap: onPresse,
@@ -178,7 +180,7 @@ class TablCarteNouvelleListe extends StatelessWidget {
             children: [
               Icon(Icons.add_rounded, color: c.accentTexte, size: 28),
               const SizedBox(height: TablTokens.espaceXs),
-              Text('Nouvelle liste', style: c.detail),
+              Text(tr.nouvelleListe, style: c.detail),
             ],
           ),
         ),
@@ -318,14 +320,14 @@ class TablLigneListe extends StatelessWidget {
             ),
             if (enModification) ...[
               IconButton(
-                tooltip: 'Remonter',
+                tooltip: tr.remonter,
                 onPressed: onMonter,
                 icon: const Icon(Icons.arrow_upward_rounded, size: 20),
                 color: c.texte,
                 disabledColor: c.texteIndication,
               ),
               IconButton(
-                tooltip: 'Retirer',
+                tooltip: tr.retirer,
                 onPressed: onRetirer,
                 icon: const Icon(Icons.remove_circle_outline_rounded, size: 20),
                 color: c.erreur,

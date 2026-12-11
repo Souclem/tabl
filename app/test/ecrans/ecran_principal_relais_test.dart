@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import 'package:app/ecrans/ecran_accueil.dart';
 import 'package:app/ecrans/ecran_feed.dart';
 import 'package:app/ecrans/ecran_principal.dart';
 import 'package:app/navigation/fournisseur_services.dart';
@@ -152,8 +154,9 @@ void main() {
     });
   });
 
-  int ongletAffiche(WidgetTester tester) =>
-      tester.widget<IndexedStack>(find.byType(IndexedStack).first).index!;
+  int ongletAffiche(WidgetTester tester) => tester
+      .widget<TablOngletsGlissants>(find.byType(TablOngletsGlissants))
+      .index;
 
   Future<void> aller(WidgetTester tester, String libelle) async {
     await tester.tap(find.bySemanticsLabel(libelle));
@@ -188,8 +191,8 @@ void main() {
       expect(souvenirs.appelsFeed, 2);
       expect(find.byType(EcranFeed), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
-      final nouveau = tester.getTopLeft(find.text('Chez Nouveau')).dy;
-      final ancien = tester.getTopLeft(find.text('Le Comptoir')).dy;
+      final nouveau = tester.getTopLeft(find.text('CHEZ NOUVEAU')).dy;
+      final ancien = tester.getTopLeft(find.text('LE COMPTOIR')).dy;
       expect(nouveau, lessThan(ancien));
     });
   }
@@ -248,4 +251,48 @@ void main() {
       expect(find.text(entree.value), findsOneWidget);
     });
   }
+
+  testWidgets('la session prend fin ailleurs : retour à l\'accueil', (
+    tester,
+  ) async {
+    final auth = _AuthSessionPerdue();
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      FournisseurServices(
+        services: ServicesSimules(souvenirs: souvenirs, auth: auth),
+        child: const MaterialApp(
+          home: EcranPrincipal(
+            utilisateur: Utilisateur(
+              id: 'moi',
+              email: 'moi@exemple.com',
+              pseudo: 'moi',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(EcranAccueil), findsNothing);
+
+    auth.perdre();
+    await tester.pumpAndSettle();
+    expect(find.byType(EcranPrincipal), findsNothing);
+    expect(find.byType(EcranAccueil), findsOneWidget);
+    expect(
+      find.text('Votre session a pris fin. Reconnectez-vous.'),
+      findsOneWidget,
+    );
+  });
+}
+
+class _AuthSessionPerdue extends AuthServiceSimule {
+  final _perdue = StreamController<void>.broadcast();
+
+  void perdre() => _perdue.add(null);
+
+  @override
+  Stream<void> get sessionPerdue => _perdue.stream;
 }

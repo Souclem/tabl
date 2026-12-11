@@ -6,6 +6,8 @@ import '../../theme/apercu_carte.dart';
 import '../../theme/tokens.dart';
 import '../guide.dart';
 
+import '../../l10n/textes.dart';
+
 /// Les trois crans de la liste de l'Explorer.
 enum CranFeuille { repliee, entrouverte, ouverte }
 
@@ -894,7 +896,7 @@ class _Poignee extends SliverPersistentHeaderDelegate {
       marge: 4,
       child: Semantics(
         button: true,
-        label: ouverte ? 'Rabaisser la liste' : 'Agrandir la liste',
+        label: ouverte ? tr.rabaisserLaListe : tr.agrandirLaListe,
         excludeSemantics: true,
         child: GestureDetector(
           onTap: onPresse,

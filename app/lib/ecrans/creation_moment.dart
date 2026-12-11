@@ -8,6 +8,8 @@ import 'package:app/widgets/widgets.dart';
 
 import 'feuille_choix_restaurant.dart';
 
+import '../l10n/textes.dart';
+
 // Ce que « Ajouter un souvenir » et « Publier » partagent : les photos
 // en grand qu'on ajoute, range et retire, et le restaurant proposé
 // d'après l'endroit où l'on est — ou celui des photos.
@@ -159,7 +161,7 @@ mixin PropositionLieu<T extends StatefulWidget> on State<T> {
   String? get detailLieu {
     final choisi = lieu;
     if (choisi == null) {
-      return rechercheProches ? 'Recherche du restaurant…' : null;
+      return rechercheProches ? tr.rechercheDuRestaurant : null;
     }
     return detailLieuSouvenir(
       choisi,

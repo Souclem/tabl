@@ -34,6 +34,15 @@ class _FauxRappels implements RappelsSysteme {
   Future<void> annuler(String brouillonId) async => annules.add(brouillonId);
 }
 
+/// Attend, en temps réel, que [vrai] le devienne (dix secondes au plus) :
+/// l'envoi écrit sur le disque, plus lent quand toute la suite tourne.
+Future<void> _jusqua(bool Function() vrai) async {
+  final montre = Stopwatch()..start();
+  while (!vrai() && montre.elapsed < const Duration(seconds: 10)) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
 void main() {
   late Directory racine;
   late DateTime maintenant;
@@ -163,7 +172,8 @@ void main() {
           b.id,
           (b) => b.copieAvec(lieu: () => lieu, recetteTexte: () => 'Tomates'),
         );
-        await app.brouillons.photoRecette(b.id, octets(9));
+        await app.brouillons.ajouterPhotoRecette(b.id, octets(9));
+        await app.brouillons.ajouterPhotoRecette(b.id, octets(10));
         expect((await app.envois.envoyer(b.id)).statut, StatutEnvoi.publie);
         return depot.recettes[b.id];
       }
@@ -176,7 +186,10 @@ void main() {
         ),
       );
       expect(chezMoi?.texte, 'Tomates');
-      expect(depot.fichiers[chezMoi?.cheminPhoto], isNotNull);
+      expect(chezMoi?.cheminsPhotos, hasLength(2));
+      for (final chemin in chezMoi!.cheminsPhotos) {
+        expect(depot.fichiers[chemin], isNotNull);
+      }
 
       final resto = await envoyerAvecRecette(
         const LieuRestaurant(nom: 'Chez Marcel', ville: 'Liège'),
@@ -1059,7 +1072,7 @@ void main() {
 
       await tester.runAsync(() async {
         reprise.demarrer();
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await _jusqua(() => depot.lignes[app.id]?['statut'] == statutPublie);
       });
       expect(depot.lignes[app.id]!['statut'], statutPublie);
 
@@ -1074,7 +1087,7 @@ void main() {
         TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(
           AppLifecycleState.resumed,
         );
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await _jusqua(() => depot.lignes[suivant]?['statut'] == statutPublie);
       });
       expect(depot.lignes[suivant]!['statut'], statutPublie);
     });

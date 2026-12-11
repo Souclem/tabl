@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/apparence.dart';
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// « Trié par Récents ⌄ » : un toucher ouvre un petit menu plein, chaque
 /// tri avec ce qu'il fait ; le choisi porte une coche.
 ///
@@ -25,7 +27,7 @@ class TablMenuTri extends StatelessWidget {
     final palette = PaletteExplorer.of(context);
     final c = TablCouleurs.of(context);
     return PopupMenuButton<int>(
-      tooltip: 'Changer le tri',
+      tooltip: tr.changerLeTri,
       onSelected: onChoisir,
       position: PopupMenuPosition.under,
       offset: const Offset(0, 6),
@@ -79,7 +81,7 @@ class TablMenuTri extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Trié par ',
+              tr.triePar,
               style: c.pastille.copyWith(color: palette.texteDetail),
             ),
             Text(

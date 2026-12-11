@@ -412,51 +412,54 @@ void main() {
   });
 
   group('reprise après fermeture', () {
-    testWidgets('« Plus tard » : le brouillon est relu avec ses champs et se '
-        'publie', (tester) async {
-      var app = await rouvrirApp(tester);
-      await ouvrirParcours(tester, app.envois);
-      await prendreUnePhoto(tester);
-      await tester.tap(find.text('🤩'));
-      // L'émotion est écrite en tâche de fond : « Plus tard » n'attend pas
-      // cette écriture, le test non plus ne doit pas supposer sa durée.
-      await attendreSurDisque(
-        tester,
-        (liste) => liste.any((b) => b.emotion == Emotion.inoubliable),
-        attendu: 'l\'émotion écrite dans le brouillon',
-      );
-      await tester.tap(find.text('Plus tard'));
-      await attendreFinCloche(tester);
+    testWidgets(
+      'la flèche de retour : le brouillon est relu avec ses champs et se '
+      'publie',
+      (tester) async {
+        var app = await rouvrirApp(tester);
+        await ouvrirParcours(tester, app.envois);
+        await prendreUnePhoto(tester);
+        await tester.tap(find.text('🤩'));
+        // L'émotion est écrite en tâche de fond : la flèche de retour n'attend pas
+        // cette écriture, le test non plus ne doit pas supposer sa durée.
+        await attendreSurDisque(
+          tester,
+          (liste) => liste.any((b) => b.emotion == Emotion.inoubliable),
+          attendu: 'l\'émotion écrite dans le brouillon',
+        );
+        await tester.tap(find.byTooltip('Retour'));
+        await attendreFinCloche(tester);
 
-      expect(termine, isTrue);
-      expect(resultat, isNull);
-      expect(depot.lignes, isEmpty);
+        expect(termine, isTrue);
+        expect(resultat, isNull);
+        expect(depot.lignes, isEmpty);
 
-      // L'app est fermée puis rouverte : tout est relu depuis les fichiers.
-      app = await rouvrirApp(tester);
-      final brouillons = await brouillonsSurDisque(tester);
-      expect(brouillons, hasLength(1));
-      expect(brouillons.single.emotion, Emotion.inoubliable);
-      // Un lieu seulement proposé n'est écrit qu'à « Publier » : il est
-      // reproposé à la réouverture.
-      expect(brouillons.single.lieu, isNull);
+        // L'app est fermée puis rouverte : tout est relu depuis les fichiers.
+        app = await rouvrirApp(tester);
+        final brouillons = await brouillonsSurDisque(tester);
+        expect(brouillons, hasLength(1));
+        expect(brouillons.single.emotion, Emotion.inoubliable);
+        // Un lieu seulement proposé n'est écrit qu'à « Publier » : il est
+        // reproposé à la réouverture.
+        expect(brouillons.single.lieu, isNull);
 
-      await ouvrirParcours(tester, app.envois);
-      await attendreAffichage(tester, find.byType(PilePhotosCamera));
+        await ouvrirParcours(tester, app.envois);
+        await attendreAffichage(tester, find.byType(PilePhotosCamera));
 
-      expect(find.byType(EcranFinalisation), findsOneWidget);
-      await attendreAffichage(tester, find.text('Le Comptoir'));
-      expect(find.text('Le Comptoir'), findsOneWidget);
+        expect(find.byType(EcranFinalisation), findsOneWidget);
+        await attendreAffichage(tester, find.text('Le Comptoir'));
+        expect(find.text('Le Comptoir'), findsOneWidget);
 
-      await tester.tap(find.text('Publier'));
-      await attendreAffichage(tester, find.byType(EcranCloche));
-      await attendreFinCloche(tester);
+        await tester.tap(find.text('Publier'));
+        await attendreAffichage(tester, find.byType(EcranCloche));
+        await attendreFinCloche(tester);
 
-      expect(resultat!.issue, IssueCloche.publie);
-      expect(depot.lignes, hasLength(1));
-      expect(depot.lignes.values.single['statut'], statutPublie);
-      expect(await brouillonsSurDisque(tester), isEmpty);
-    });
+        expect(resultat!.issue, IssueCloche.publie);
+        expect(depot.lignes, hasLength(1));
+        expect(depot.lignes.values.single['statut'], statutPublie);
+        expect(await brouillonsSurDisque(tester), isEmpty);
+      },
+    );
 
     testWidgets('publication interrompue avant le commit : rien n\'est '
         'publié, le brouillon est gardé puis republié', (tester) async {

@@ -6,6 +6,8 @@ import 'package:app/widgets/widgets.dart';
 
 import 'vues_explorer.dart';
 
+import '../l10n/textes.dart';
+
 /// Ce qu'on a touché dans la recherche de l'Explorer.
 sealed class ChoixRecherche {
   const ChoixRecherche();
@@ -169,7 +171,7 @@ class _RechercheExplorerState extends State<_RechercheExplorer> {
 
   GenreAdresse _genre(LieuCarte l) => switch (teinteLieu(l)) {
     TeinteLieu.cercle => GenreAdresse.cercle,
-    TeinteLieu.retour => GenreAdresse.retour,
+    TeinteLieu.tresBienNote => GenreAdresse.tresBienNote,
     TeinteLieu.vous => GenreAdresse.vous,
     TeinteLieu.etendu => GenreAdresse.etendu,
   };
@@ -238,8 +240,8 @@ class _RechercheExplorerState extends State<_RechercheExplorer> {
                   controleur: _saisie,
                   onChanged: _changer,
                   indication: _restaurants
-                      ? 'Nom d’un restaurant'
-                      : 'Ville, quartier, adresse',
+                      ? tr.nomDUnRestaurant
+                      : tr.villeQuartierAdresse,
                 ),
               ),
             ),
@@ -280,19 +282,19 @@ class _RechercheExplorerState extends State<_RechercheExplorer> {
       if (texte.isNotEmpty)
         TablLigneEndroit(
           icone: Icons.restaurant_rounded,
-          nom: 'Chercher les restaurants dont le nom est « $texte »',
+          nom: tr.chercherLesRestaurantsDontLe(texte),
           enAvant: true,
           onPresse: () => setState(() => _restaurants = true),
         )
       else if (widget.position != null)
         TablLigneEndroit(
           icone: Icons.near_me_rounded,
-          nom: 'Autour de moi',
-          detail: 'Votre position',
+          nom: tr.autourDeMoi,
+          detail: tr.votrePosition,
           onPresse: () => _choisir(const AutourDeMoiChoisi()),
         ),
       if (villes.isNotEmpty) ...[
-        const TablTitreRecherche('Là où votre cercle a des adresses'),
+        TablTitreRecherche(tr.laOuVotreCercleA),
         for (final v in villes)
           TablLigneEndroit(
             icone: Icons.location_city_rounded,
@@ -302,7 +304,7 @@ class _RechercheExplorerState extends State<_RechercheExplorer> {
           ),
       ],
       if (endroits.isNotEmpty) ...[
-        const TablTitreRecherche('Ailleurs'),
+        TablTitreRecherche(tr.ailleurs),
         for (final e in endroits)
           TablLigneEndroit(
             icone: Icons.place_outlined,
@@ -324,29 +326,30 @@ class _RechercheExplorerState extends State<_RechercheExplorer> {
       nom: l.nom,
       resume: resumeRecherche(l),
       genre: _genre(l),
+      jySuisAlle: anneauMoi(l),
       onPresse: () => _choisir(AdresseChoisie(l)),
     );
     return [
       TablLigneEndroit(
         icone: Icons.place_outlined,
-        nom: 'Chercher plutôt un endroit',
+        nom: tr.chercherPlutotUnEndroit,
         onPresse: () => setState(() => _restaurants = false),
       ),
       if (ici.isEmpty && ailleurs.isEmpty)
         Padding(
           padding: const EdgeInsets.all(TablTokens.espaceXl),
           child: Text(
-            'Aucun restaurant de votre cercle ne s’appelle « $texte ».',
+            tr.aucunRestaurantDeVotreCercle(texte),
             textAlign: TextAlign.center,
             style: TablTokens.corps.copyWith(color: palette.texteDetail),
           ),
         ),
       if (ici.isNotEmpty) ...[
-        const TablTitreRecherche('Restaurants de votre cercle'),
+        TablTitreRecherche(tr.restaurantsDeVotreCercle),
         for (final l in ici) adresse(l),
       ],
       if (ailleurs.isNotEmpty) ...[
-        const TablTitreRecherche('Ailleurs'),
+        TablTitreRecherche(tr.ailleurs),
         for (final l in ailleurs) adresse(l),
       ],
     ];

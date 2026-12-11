@@ -11,6 +11,8 @@ import 'profil_public.dart';
 import 'style_couverture.dart';
 import 'suggestion_ami.dart';
 
+import '../recherche_texte.dart';
+
 /// Graphe social adossé à Supabase (table `abonnements`, voir migration
 /// `20260823000000_abonnements_restaurants_souvenirs.sql`).
 ///
@@ -42,7 +44,7 @@ class AbonnementServiceSupabase implements AbonnementService {
       _client
           .from('profils')
           .select('id, pseudo, photo_url')
-          .ilike('pseudo', '%$v%')
+          .ilike('pseudo', '%${echapperJokers(v)}%')
           .neq('id', _monId)
           .limit(20),
       _client
@@ -499,5 +501,25 @@ class AbonnementServiceSupabase implements AbonnementService {
         .delete()
         .eq('bloqueur_id', _monId)
         .eq('bloque_id', profilId);
+  }
+
+  @override
+  Future<List<ProfilPublic>> comptesBloques() async {
+    // Deux liens vers `profils` (bloqueur, bloqué) : nommer le bon.
+    final lignes = await _client
+        .from('blocages')
+        .select('profils!blocages_bloque_id_fkey(id, pseudo, photo_url)')
+        .eq('bloqueur_id', _monId)
+        .order('cree_le', ascending: false);
+    return [
+      for (final ligne in lignes)
+        if (ligne['profils'] case final Map<String, dynamic> profil)
+          ProfilPublic(
+            id: profil['id'] as String,
+            pseudo: profil['pseudo'] as String,
+            statut: StatutAbonnement.aucun,
+            photoUrl: _miniature(profil),
+          ),
+    ];
   }
 }

@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../../theme/tokens.dart';
 import '../guide.dart';
 import '../verre.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une vue de l'Explorer, dans la capsule de la barre du haut :
-/// « Abonnements » et sa carte, « Envies » et son marque-page…
+/// « Amis » et sa carte, « Enregistrement » et son marque-page…
 /// [accent] : son icône en accent (l'étincelle de la Constellation).
 typedef VueBarreExplorer = ({String libelle, IconData icone, bool accent});
 
 /// La barre du haut de l'Explorer, sur une ligne : les filtres, la
-/// recherche, puis les vues (Abonnements, Envies, Mes adresses,
+/// recherche, puis les vues (Amis, Enregistrement, Moi,
 /// Constellation). Les filtres, un rond, ne bougent pas. Au repos, la
 /// recherche n'est qu'un rond avec sa loupe et les vues prennent le reste :
 /// seule la vue choisie dit son nom, les autres sont des icônes. Quand on
@@ -133,7 +136,11 @@ class TablBarreHautExplorer extends StatelessWidget {
 /// La capsule des vues : la vue choisie, sur un fond plein, dit son nom ;
 /// les autres ne montrent que leur icône. En rond ([rond]), seule
 /// l'icône de la vue choisie reste.
-class _Vues extends StatelessWidget {
+///
+/// On glisse le doigt d'une vue à l'autre : la sélection suit le doigt, et
+/// la vue n'est choisie qu'en lâchant (la Constellation prend tout
+/// l'écran : ouverte en chemin, elle couperait le geste).
+class _Vues extends StatefulWidget {
   const _Vues({
     required this.vues,
     required this.choisie,
@@ -148,6 +155,19 @@ class _Vues extends StatelessWidget {
   final double largeur;
   final ValueChanged<int> onVue;
 
+  @override
+  State<_Vues> createState() => _VuesState();
+}
+
+class _VuesState extends State<_Vues> {
+  /// La vue sous le doigt, pendant qu'on glisse ; `null` : on ne glisse pas.
+  int? _survolee;
+
+  /// Où finit chaque vue dans la capsule, telle qu'elle est dessinée : le
+  /// doigt passe à la suivante en sortant de celle qui est ouverte, et y
+  /// reste (elle s'ouvre sous lui).
+  List<double> _fins = const [];
+
   static const _marge = 4.0;
   static const _icone = 36.0;
   static const _iconeMin = 28.0;
@@ -155,11 +175,43 @@ class _Vues extends StatelessWidget {
   // Sans rebond : une largeur ou une ombre ne passe jamais sous zéro.
   static const _courbe = Curves.easeOutCubic;
 
+  List<VueBarreExplorer> get vues => widget.vues;
+  bool get rond => widget.rond;
+
+  int _vueA(double x) {
+    // Le bord de la capsule, sa marge, puis les vues.
+    final dedans = x - _marge - 1;
+    for (var i = 0; i < _fins.length; i++) {
+      if (dedans < _fins[i]) return i;
+    }
+    return _fins.length - 1;
+  }
+
+  void _survoler(double x) {
+    if (_fins.isEmpty) return;
+    final vue = _vueA(x);
+    if (vue == (_survolee ?? widget.choisie)) return;
+    HapticFeedback.selectionClick();
+    setState(() => _survolee = vue);
+  }
+
+  void _lacher() {
+    final vue = _survolee;
+    if (vue == null) return;
+    if (vue != widget.choisie) widget.onVue(vue);
+    // Une image plus tard : la vue choisie a pris la place de celle qu'on
+    // montrait, sans revenir un instant à l'ancienne.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _survolee = null);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final interieur = largeur - 2 * _marge - 2;
+    final interieur = widget.largeur - 2 * _marge - 2;
     final n = vues.length;
+    final choisie = rond ? widget.choisie : (_survolee ?? widget.choisie);
     // La place qu'il faut au nom de la vue choisie, à sa vraie taille ; s'il
     // manque de place, les icônes des autres se serrent un peu, et s'il en
     // manque encore, la vue choisie n'est plus qu'une icône plutôt qu'un nom
@@ -183,7 +235,11 @@ class _Vues extends StatelessWidget {
     // Sans son nom, la vue choisie n'a pas à être plus large : toutes se
     // partagent la place.
     if (!nomVisible) icone = largeurChoisie = interieur / n;
-    return _Capsule(
+    var fin = 0.0;
+    _fins = [
+      for (var i = 0; i < n; i++) fin += i == choisie ? largeurChoisie : icone,
+    ];
+    final capsule = _Capsule(
       child: Padding(
         padding: const EdgeInsets.all(_marge),
         child: ClipRect(
@@ -224,9 +280,9 @@ class _Vues extends StatelessWidget {
                           : (i == choisie ? largeurChoisie : icone),
                       avecNom: !rond && i == choisie && nomVisible,
                       fondChoisi: !rond && i == choisie,
-                      libelle: rond ? 'Fermer la recherche' : vues[i].libelle,
+                      libelle: rond ? tr.fermerLaRecherche : vues[i].libelle,
                       couleurs: c,
-                      onPresse: () => onVue(i),
+                      onPresse: () => widget.onVue(i),
                       duree: _duree,
                       courbe: _courbe,
                     ),
@@ -235,6 +291,15 @@ class _Vues extends StatelessWidget {
           ),
         ),
       ),
+    );
+    // En rond (on cherche), rien à glisser.
+    if (rond) return capsule;
+    return GestureDetector(
+      onHorizontalDragStart: (d) => _survoler(d.localPosition.dx),
+      onHorizontalDragUpdate: (d) => _survoler(d.localPosition.dx),
+      onHorizontalDragEnd: (_) => _lacher(),
+      onHorizontalDragCancel: _lacher,
+      child: capsule,
     );
   }
 }
@@ -417,7 +482,7 @@ class _Recherche extends StatelessWidget {
                     width: 44,
                     child: Semantics(
                       button: true,
-                      label: 'Fermer la recherche',
+                      label: tr.fermerLaRecherche,
                       excludeSemantics: true,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -445,7 +510,7 @@ class _Recherche extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Rechercher',
+                        tr.rechercher,
                         maxLines: 1,
                         softWrap: false,
                         style: c.saisieIndication,
@@ -461,7 +526,7 @@ class _Recherche extends StatelessWidget {
     if (champ != null) return contenu;
     return Semantics(
       button: true,
-      label: 'Rechercher',
+      label: tr.rechercher,
       excludeSemantics: true,
       child: GestureDetector(onTap: onPresse, child: contenu),
     );
@@ -479,7 +544,7 @@ class _Filtres extends StatelessWidget {
     final c = TablCouleurs.of(context);
     return Semantics(
       button: true,
-      label: actifs == 0 ? 'Filtres' : 'Filtres, $actifs actifs',
+      label: actifs == 0 ? tr.filtres : tr.filtresActifsActifs(actifs),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,
@@ -538,7 +603,7 @@ class TablBoutonConstellation extends StatelessWidget {
     return Semantics(
       button: true,
       selected: actif,
-      label: 'Constellation',
+      label: tr.constellation,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,
@@ -556,7 +621,7 @@ class TablBoutonConstellation extends StatelessWidget {
             children: [
               Icon(Icons.auto_awesome_rounded, size: 15, color: encre),
               const SizedBox(width: 6),
-              Text('Constellation', style: c.pastille.copyWith(color: encre)),
+              Text(tr.constellation, style: c.pastille.copyWith(color: encre)),
             ],
           ),
         ),

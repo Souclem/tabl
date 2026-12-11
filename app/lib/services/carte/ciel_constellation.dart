@@ -1,9 +1,13 @@
 import 'dart:math' as math;
 
-import '../restaurants/categories_lieu.dart';
+import 'pays_du_monde.dart';
 import '../souvenirs/presentation_souvenir.dart';
 import 'lieu_carte.dart';
 import 'noms_villes.dart';
+
+import '../../l10n/textes.dart';
+
+import '../recherche_texte.dart';
 
 /// Mercator, en degrés : x = longitude, y = cette valeur, croissante vers
 /// le sud comme l'écran.
@@ -155,7 +159,7 @@ CielConstellation cielConstellation(Iterable<LieuCarte> miens) {
     }
     final cle = normaliserPourRecherche(nom);
     parVille.putIfAbsent(cle, () => []).add(l);
-    noms.putIfAbsent(cle, () => nom);
+    noms.putIfAbsent(cle, () => nomVilleLisible(nom));
   }
   _fusionnerCommunes(parVille);
   _rattacherSansVille(sansVille, parVille, noms);
@@ -177,9 +181,11 @@ CielConstellation cielConstellation(Iterable<LieuCarte> miens) {
           (i) => v.etoiles[i].premiere,
         ),
     ],
-    compteurs:
-        '${pluriel(tables, 'table')} · $repas repas · '
-        '${pluriel(villes.length, 'ville')}',
+    compteurs: tr.valeurRepasRepasValeur2(
+      tr.nbTablesCiel(tables),
+      repas,
+      tr.nbVilles(villes.length),
+    ),
   );
 }
 
@@ -251,7 +257,7 @@ void _rattacherSansVille(
     }
     final cle = proche ?? '\u0000ailleurs';
     parVille.putIfAbsent(cle, () => []).add(l);
-    noms.putIfAbsent(cle, () => 'Ailleurs');
+    noms.putIfAbsent(cle, () => tr.ailleurs);
   }
 }
 
@@ -277,7 +283,7 @@ VilleCiel _ville(String nom, List<LieuCarte> lieux) {
     cy: cy,
     repas: etoiles.fold(0, (n, e) => n + e.repas),
     entree: 0,
-    etiquette: pluriel(etoiles.length, 'table'),
+    etiquette: tr.nbTablesCiel(etoiles.length),
   );
 }
 
@@ -587,7 +593,7 @@ HierarchieCiel hierarchieDuCiel(
     ];
     final avecRegions =
         !(pleines.length == 1 && pleines.single.length == toutes.length);
-    final g = nouveau(pays);
+    final g = nouveau(nomDuPays(pays));
     racine.add((sorte: _sorteRegion, i: g));
     for (final MapEntry(key: region, value: lesVilles) in regions.entries) {
       if (avecRegions && lesVilles.length >= 2) {
@@ -726,7 +732,7 @@ HierarchieCiel hierarchieDuCiel(
         nom == null ? nomDe(lesParties[principale]) : nomDe(nom),
         nom?.sorte == _sorteVille
             ? villes[nom!.i].etiquette
-            : pluriel(tables, 'table'),
+            : tr.nbTablesCiel(tables),
         parent,
         nom?.sorte == _sorteVille ? nom!.i : -1,
         (a.x, a.y),
@@ -813,7 +819,7 @@ String _nomRegion(String region, String sorte, List<String> villes) {
   final cle = normaliserPourRecherche(region);
   if (!villes.any((v) => normaliserPourRecherche(v) == cle)) return region;
   final voyelle = 'aeiouyhàâäéèêëîïôöûüœ'.contains(region[0].toLowerCase());
-  return voyelle ? "$sorte d'$region" : '$sorte de $region';
+  return tr.nomRegion(nomSorteRegion(sorte), region, voyelle ? 'oui' : 'non');
 }
 
 /// Les deux restaurants les plus proches, l'un de [a], l'autre de [b].
@@ -897,9 +903,10 @@ _Amas _reunir(List<(double, double)> points, List<int> poids) {
   String ville,
 ) => (
   nom: etoile.nom,
-  detail: '$ville · ${etoile.repas} repas',
-  depuis:
-      'Première fois en ${nomDuMois(etoile.premiere.month)} '
-      '${etoile.premiere.year}',
+  detail: tr.villeRepasRepas(ville, etoile.repas),
+  depuis: tr.premiereFoisEnValeurYear(
+    nomDuMois(etoile.premiere.month),
+    etoile.premiere.year,
+  ),
   retour: etoile.doree,
 );

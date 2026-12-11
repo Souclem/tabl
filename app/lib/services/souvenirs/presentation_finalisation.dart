@@ -1,7 +1,9 @@
 import '../restaurants/lieu_restaurant.dart';
+import 'date_souvenir.dart';
 import 'presentation_souvenir.dart';
-import 'precompletion_souvenir.dart';
 import 'suivi_publication.dart';
+
+import '../../l10n/textes.dart';
 
 /// « Ajouter un mot » : 300 caractères au plus.
 const longueurMaxMot = 300;
@@ -16,6 +18,10 @@ String? compteurMot(int longueur) =>
 /// « La recette » : 4 000 caractères au plus (comme la base).
 const longueurMaxRecette = 4000;
 
+/// Une recette tient en quelques photos : ses pages, ses étapes (la base
+/// en accepte douze).
+const nombreMaxPhotosRecette = 6;
+
 /// « 3 850 / 4 000 » à partir de 3 800 caractères ; `null` avant.
 String? compteurRecette(int longueur) => longueur >= longueurMaxRecette - 200
     ? '$longueur / $longueurMaxRecette'
@@ -23,33 +29,40 @@ String? compteurRecette(int longueur) => longueur >= longueurMaxRecette - 200
 
 /// Une catégorie d'étoiles facultatives (« Ce qui ressort »).
 class CategorieEtoiles {
-  const CategorieEtoiles(this.cle, this.libelle);
+  const CategorieEtoiles(this.cle);
 
   /// La clé stockée dans `souvenirs.notes` (`{"cuisine": 4}`).
   final String cle;
-  final String libelle;
+
+  String get libelle => switch (cle) {
+    'cuisine' => tr.laCuisine,
+    'presentation' => tr.presentation,
+    'ambiance' => tr.ambiance,
+    'service' => tr.service,
+    'lieu' => tr.lieu,
+    'qualite_prix' => tr.qualitePrix,
+    _ => cle,
+  };
 }
 
 /// Sous les étoiles de « Ce qui ressort ».
-const noteEtoiles =
-    'Touchez ou glissez sur les étoiles. Tout est facultatif ; leur moyenne '
-    'fait la note du moment, jamais montrée sur la fiche du restaurant.';
+String get noteEtoiles => tr.touchezOuGlissezSurLes;
 
 /// Au restaurant : les cinq catégories, dans l'ordre d'affichage.
 const categoriesEtoiles = [
-  CategorieEtoiles('cuisine', 'La cuisine'),
-  CategorieEtoiles('ambiance', 'Ambiance'),
-  CategorieEtoiles('service', 'Service'),
-  CategorieEtoiles('lieu', 'Lieu'),
-  CategorieEtoiles('qualite_prix', 'Qualité-prix'),
+  CategorieEtoiles('cuisine'),
+  CategorieEtoiles('ambiance'),
+  CategorieEtoiles('service'),
+  CategorieEtoiles('lieu'),
+  CategorieEtoiles('qualite_prix'),
 ];
 
 /// À la maison (chez soi, chez quelqu'un) : ni service, ni lieu, ni
 /// qualité-prix, mais la présentation de l'assiette.
 const categoriesEtoilesMaison = [
-  CategorieEtoiles('cuisine', 'La cuisine'),
-  CategorieEtoiles('presentation', 'Présentation'),
-  CategorieEtoiles('ambiance', 'Ambiance'),
+  CategorieEtoiles('cuisine'),
+  CategorieEtoiles('presentation'),
+  CategorieEtoiles('ambiance'),
 ];
 
 /// Les catégories proposées pour [lieu] (au restaurant tant qu'il n'est
@@ -60,12 +73,12 @@ List<CategorieEtoiles> categoriesEtoilesPour(LieuRestaurant? lieu) =>
 /// Toutes les catégories, pour lire une note déjà publiée : chaque
 /// ensemble garde son ordre (la présentation vient après la cuisine).
 const toutesCategoriesEtoiles = [
-  CategorieEtoiles('cuisine', 'La cuisine'),
-  CategorieEtoiles('presentation', 'Présentation'),
-  CategorieEtoiles('ambiance', 'Ambiance'),
-  CategorieEtoiles('service', 'Service'),
-  CategorieEtoiles('lieu', 'Lieu'),
-  CategorieEtoiles('qualite_prix', 'Qualité-prix'),
+  CategorieEtoiles('cuisine'),
+  CategorieEtoiles('presentation'),
+  CategorieEtoiles('ambiance'),
+  CategorieEtoiles('service'),
+  CategorieEtoiles('lieu'),
+  CategorieEtoiles('qualite_prix'),
 ];
 
 // --- Les plats notés de « Ce qui ressort » --------------------------------
@@ -85,8 +98,9 @@ const longueurMaxPlat = 40;
 const nombreMaxTagues = 20;
 
 /// À droite du titre « Avec qui », une fois la limite atteinte.
-String? noteAvecQui(int nombre) =>
-    nombre >= nombreMaxTagues ? '$nombreMaxTagues au plus' : null;
+String? noteAvecQui(int nombre) => nombre >= nombreMaxTagues
+    ? tr.nombreMaxTaguesAuPlus(nombreMaxTagues)
+    : null;
 
 const _prefixePlat = 'plat:';
 
@@ -111,29 +125,29 @@ bool peutAjouterPlat(Map<String, int> etoiles) =>
 /// Pourquoi [nom] ne peut pas s'ajouter aux plats, `null` s'il le peut.
 String? validationPlat(String nom, Map<String, int> etoiles) {
   final propre = nom.trim();
-  if (propre.isEmpty) return 'Écrivez le nom d\'un plat.';
+  if (propre.isEmpty) return tr.ecrivezLeNomDUn;
   if (propre.runes.length > longueurMaxPlat) {
-    return '$longueurMaxPlat caractères maximum.';
+    return tr.longueurMaxPlatCaracteresMaximum(longueurMaxPlat);
   }
   if (!peutAjouterPlat(etoiles)) return libelleLimitePlats;
   final minuscule = propre.toLowerCase();
   if (clesPlats(etoiles).any((c) => nomPlat(c).toLowerCase() == minuscule)) {
-    return 'Ce plat est déjà noté.';
+    return tr.cePlatEstDejaNote;
   }
   return null;
 }
 
 /// Ce qui remplace le champ quand cinq plats sont écrits.
-const libelleLimitePlats = 'Cinq plats au maximum.';
+String get libelleLimitePlats => tr.cinqPlatsAuMaximum;
 
 /// Petit-déjeuner, déjeuner, goûter ou dîner, d'après l'heure. Affichage
 /// seulement : le moment stocké reste matin, midi ou soir.
 String repasDApresHeure(DateTime heure) {
   final h = heure.hour;
-  if (h >= 5 && h < 10) return 'petit-déjeuner';
-  if (h >= 10 && h < 15) return 'déjeuner';
-  if (h >= 15 && h < 18) return 'goûter';
-  return 'dîner';
+  if (h >= 5 && h < 10) return tr.petitDejeuner;
+  if (h >= 10 && h < 15) return tr.dejeuner;
+  if (h >= 15 && h < 18) return tr.gouter;
+  return tr.diner;
 }
 
 String _jourLisible(DateTime date, DateTime maintenant) {
@@ -144,17 +158,16 @@ String _jourLisible(DateTime date, DateTime maintenant) {
     maintenant.day,
   );
   final ecart = aujourdhui.difference(jour).inDays;
-  if (ecart == 0) return 'Aujourd’hui';
-  if (ecart == 1) return 'Hier';
+  if (ecart == 0) return tr.aujourdHuiMajuscule;
+  if (ecart == 1) return tr.hier;
   return dateLisibleSouvenir(date, maintenant: maintenant);
 }
 
-/// La date d'un moment en cours de création : « Aujourd'hui · déjeuner ·
-/// 12 h 30 ».
+/// La date d'un moment en cours de création : « Aujourd'hui · déjeuner »,
+/// sans l'heure exacte (2026-12-07).
 String dateLisibleBrouillon(DateTime priseLe, {DateTime? maintenant}) {
   final ref = maintenant ?? DateTime.now();
-  return '${_jourLisible(priseLe, ref)} · ${repasDApresHeure(priseLe)} · '
-      '${heureLisible(priseLe)}';
+  return '${_jourLisible(priseLe, ref)} · ${repasDApresHeure(priseLe)}';
 }
 
 /// La date d'un moment déjà publié, qu'on modifie : « Hier · dîner ». Son
@@ -165,8 +178,31 @@ String dateLisibleMomentPublie(
   DateTime? maintenant,
 }) {
   final ref = maintenant ?? DateTime.now();
-  final repas = (libelleMomentRepas(moment) ?? 'Dîner').toLowerCase();
+  final repas = (libelleMomentRepas(moment) ?? tr.dinerMajuscule).toLowerCase();
   return '${_jourLisible(dateVisite, ref)} · $repas';
+}
+
+/// La date d'un moment qu'on modifie, en haut de la finalisation :
+/// « Hier · dîner », « 12 mars 2023 · déjeuner », ou « mars 2023 » quand
+/// le jour n'a pas été retenu.
+String dateLisibleModification(
+  ({DateSouvenir date, String? moment}) quand, {
+  DateTime? maintenant,
+}) {
+  final date = quand.date;
+  final moment = quand.moment;
+  if (date.jour != null && moment != null) {
+    return dateLisibleMomentPublie(date.date, moment, maintenant: maintenant);
+  }
+  final jour = dateLisibleSouvenir(
+    date.date,
+    jourConnu: date.jour != null,
+    maintenant: maintenant,
+  );
+  final repas = moment == null
+      ? null
+      : libelleMomentRepas(moment)?.toLowerCase();
+  return repas == null ? jour : '$jour · $repas';
 }
 
 /// Ce que le bouton principal de la finalisation propose : publier (ou
@@ -174,12 +210,13 @@ String dateLisibleMomentPublie(
 /// continuer qu'avec une à dix. Sans lieu, « Publier » demande d'abord où
 /// l'on était. Sans émotion, le bouton est grisé.
 enum EtapeFinalisation {
-  publier('Publier'),
-  enregistrer('Enregistrer');
+  publier,
+  enregistrer;
 
-  const EtapeFinalisation(this.libelle);
-
-  final String libelle;
+  String get libelle => switch (this) {
+    publier => tr.publier,
+    enregistrer => tr.enregistrer,
+  };
 }
 
 /// L'étape du bouton principal. En modification, les photos et le lieu
@@ -205,9 +242,9 @@ SuiteCloche suiteApresCloche(ResultatCloche resultat) {
   if (publie && resultat.tablesEnEchec.isNotEmpty) {
     return (
       montrerLeFil: true,
-      message:
-          'Publié, mais impossible de le partager avec '
-          '${pluriel(resultat.tablesEnEchec.length, 'Table')}.',
+      message: tr.publieMaisImpossibleDeLe(
+        tr.nbTables(resultat.tablesEnEchec.length),
+      ),
     );
   }
   return switch (resultat.issue) {
@@ -216,15 +253,15 @@ SuiteCloche suiteApresCloche(ResultatCloche resultat) {
     IssueCloche.modifier => (montrerLeFil: false, message: null),
     IssueCloche.annule => (
       montrerLeFil: false,
-      message: 'Publication annulée. Votre moment est gardé sur ce téléphone.',
+      message: tr.publicationAnnuleeVotreMomentEst,
     ),
     IssueCloche.brouillonGarde => (
       montrerLeFil: false,
-      message: 'Votre moment est gardé sur ce téléphone.',
+      message: tr.votreMomentEstGardeSur,
     ),
     IssueCloche.enAttente => (
       montrerLeFil: false,
-      message: 'Votre moment sera envoyé dès que possible.',
+      message: tr.votreMomentSeraEnvoyeDes,
     ),
   };
 }

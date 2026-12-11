@@ -434,6 +434,87 @@ void main() {
       expect(carte.demandesEtendues, isEmpty);
     });
 
+    test('venu de lui-même : l\'écran est prévenu une fois, sa puce le '
+        'dit ; il reste en bougeant un peu, et s\'en va quand mes '
+        'abonnements ont de nouveau assez d\'adresses à l\'écran', () async {
+      expect(explo.avisReseauEtendu, 0);
+      await deTresPres();
+      expect(explo.reseauEtenduAuto, isTrue);
+      expect(explo.avisReseauEtendu, 1);
+      expect(explo.filtres.reseauEtendu, isFalse);
+
+      // Un peu plus loin, toujours peu d'adresses : pas de nouvel avis.
+      explo.voirZone(_liege, 14.5);
+      expect(explo.reseauEtenduAuto, isTrue);
+      expect(explo.avisReseauEtendu, 1);
+
+      // En reculant, assez d'adresses de mes abonnements : il s'en va.
+      carte.lieux = [
+        for (var i = 0; i < adressesSansReseauEtendu; i++)
+          _lieu('r$i', 5.56 + i / 1000),
+      ];
+      await explo.charger();
+      explo.voirZone(_liege, 12);
+      expect(explo.reseauEtenduAuto, isFalse);
+      expect(explo.reseauEtenduMontre, isFalse);
+      expect(explo.lieux.map((l) => l.cle), isNot(contains('e')));
+    });
+
+    test('entre les deux seuils, il ne clignote pas', () async {
+      await deTresPres();
+      expect(explo.reseauEtenduAuto, isTrue);
+      // Six adresses : assez pour ne pas venir, pas assez pour partir.
+      carte.lieux = [
+        for (var i = 0; i < minimumAdressesReseau + 1; i++)
+          _lieu('r$i', 5.56 + i / 1000),
+      ];
+      await explo.charger();
+      explo.voirZone(_liege, 15);
+      expect(explo.reseauEtenduAuto, isTrue);
+    });
+
+    test('ailleurs qu\'en Abonnements, il attend : en revenant, il est '
+        'encore là, sans nouvel avis', () async {
+      await deTresPres();
+      await explo.choisirMode(ModeExplorer.envies);
+      expect(explo.reseauEtenduAuto, isFalse);
+      await explo.choisirMode(ModeExplorer.cercle);
+      expect(explo.reseauEtenduAuto, isTrue);
+      expect(explo.avisReseauEtendu, 1);
+    });
+
+    test('« Voir N adresses » suit le même écart : déjà là, il compte '
+        'encore entre les deux seuils', () async {
+      await deTresPres();
+      carte.lieux = [
+        for (var i = 0; i < minimumAdressesReseau + 1; i++)
+          _lieu('r$i', 5.56 + i / 1000),
+      ];
+      expect(
+        await explo.compterAvec(const FiltresCarte(familles: {'Bar'})),
+        minimumAdressesReseau + 3,
+        reason:
+            'six adresses de mes abonnements, et « e » et « a » du '
+            'réseau étendu (« a » n\'est plus chez eux)',
+      );
+    });
+
+    test('sa puce touchée : il s\'en va et ne revient plus seul, tant '
+        'qu\'on ne le redemande pas dans les filtres', () async {
+      await deTresPres();
+      explo.retirerReseauEtenduAuto();
+      expect(explo.reseauEtenduMontre, isFalse);
+      expect(explo.lieux.map((l) => l.cle), isNot(contains('e')));
+      explo.voirZone(_liege, 16);
+      expect(explo.reseauEtenduMontre, isFalse);
+      expect(explo.avisReseauEtendu, 1);
+
+      await explo.appliquerFiltres(const FiltresCarte(reseauEtendu: true));
+      await explo.appliquerFiltres(const FiltresCarte());
+      explo.voirZone(_liege, 15.5);
+      expect(explo.reseauEtenduAuto, isTrue);
+    });
+
     test('demandé dans les filtres : à tout zoom', () async {
       await explo.charger();
       explo.voirZone(_liege, 8);
@@ -480,10 +561,12 @@ void main() {
       expect(carte.demandesEtendues, hasLength(2));
     });
 
-    test('en reculant, il s\'en va de lui-même', () async {
+    test('en reculant sans plus d\'adresses de mes abonnements, il '
+        'reste', () async {
       await deTresPres();
       explo.voirZone(_liege, 12);
-      expect(explo.lieux.map((l) => l.cle), isNot(contains('e')));
+      expect(explo.reseauEtenduMontre, isTrue);
+      expect(explo.lieux.map((l) => l.cle), contains('e'));
     });
 
     test('« Voir N adresses » le compte aussi', () async {

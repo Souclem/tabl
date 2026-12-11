@@ -1,33 +1,43 @@
+import '../../l10n/textes.dart';
+
 /// Ce qu'on signale : une publication, un commentaire ou un compte.
 ///
 /// Un signalement est un message d'« Aide et contact » de type
 /// [TypeRetour.signalement], recopié dans la feuille de l'équipe comme les
 /// autres : le texte ([texteSignalement]) dit quoi retrouver dans la base.
 enum ObjetSignale {
-  moment('Moment', 'ce moment'),
-  commentaire('Commentaire', 'ce commentaire'),
-  compte('Compte', 'ce compte');
+  moment('Moment'),
+  commentaire('Commentaire'),
+  compte('Compte');
 
-  const ObjetSignale(this.libelle, this.designation);
+  const ObjetSignale(this.libelle);
+
+  /// "ce moment", dans « Signaler ce moment ».
+  String get designation => switch (this) {
+    moment => tr.ceMoment,
+    commentaire => tr.ceCommentaire,
+    compte => tr.ceCompte,
+  };
 
   /// "Moment", pour l'équipe.
   final String libelle;
-
-  /// "ce moment", dans « Signaler ce moment ».
-  final String designation;
 }
 
 /// Pourquoi on signale : le choix de la feuille « Signaler ».
 enum MotifSignalement {
-  choquant('Contenu choquant ou inapproprié'),
-  harcelement('Harcèlement ou propos haineux'),
-  spam('Spam ou arnaque'),
-  usurpation('Faux compte ou usurpation'),
-  autre('Autre chose');
+  choquant,
+  harcelement,
+  spam,
+  usurpation,
+  autre;
 
-  const MotifSignalement(this.libelle);
-
-  final String libelle;
+  String get libelle => switch (this) {
+    choquant => tr.contenuChoquantOuInapproprie,
+    harcelement => tr.harcelementOuProposHaineux,
+    spam => tr.spamOuArnaque,
+    usurpation => tr.fauxCompteOuUsurpation,
+    autre => tr.autreChose,
+  };
 }
 
 /// Ce qu'on garde au plus d'un texte signalé : de quoi le reconnaître.

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une option de [TablGrilleChoix].
 class OptionChoix {
   const OptionChoix({
@@ -176,7 +178,7 @@ class TablVignettesCaptures extends StatelessWidget {
                   top: 4,
                   right: 4,
                   child: Tooltip(
-                    message: 'Retirer la capture',
+                    message: tr.retirerLaCapture,
                     child: GestureDetector(
                       onTap: () => onRetirer(i),
                       child: Container(
@@ -200,7 +202,7 @@ class TablVignettesCaptures extends StatelessWidget {
           ),
         if (images.length < maximum)
           Tooltip(
-            message: 'Ajouter une capture d’écran',
+            message: tr.ajouterUneCaptureDEcran,
             child: InkWell(
               onTap: onAjouter,
               borderRadius: rayon,
@@ -220,7 +222,7 @@ class TablVignettesCaptures extends StatelessWidget {
                       color: c.accentTexte,
                     ),
                     const SizedBox(height: 6),
-                    Text('Ajouter', style: c.petit),
+                    Text(tr.ajouter, style: c.petit),
                   ],
                 ),
               ),

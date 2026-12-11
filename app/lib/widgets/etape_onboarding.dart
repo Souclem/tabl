@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'logo.dart';
 
+import '../l10n/textes.dart';
+
 /// Une étape du parcours de présentation.
 ///
 /// Composant pur : le titre, le texte et l'icône arrivent déjà prêts à
@@ -20,14 +22,14 @@ class EtapeOnboarding extends StatelessWidget {
     required this.texte,
     required this.icone,
     this.onPasser,
-    this.libellePasser = 'Passer',
+    this.libellePasser,
   });
 
   final String titre;
   final String texte;
   final IconData icone;
   final VoidCallback? onPasser;
-  final String libellePasser;
+  final String? libellePasser;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +76,7 @@ class EtapeOnboarding extends StatelessWidget {
                   foregroundColor: c.texteDetail,
                   textStyle: TablTokens.bouton,
                 ),
-                child: Text(libellePasser),
+                child: Text(libellePasser ?? tr.passer),
               ),
             )
           else

@@ -1,6 +1,8 @@
 import 'emotion.dart';
 import 'presentation_finalisation.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une ligne du détail de la note : « La cuisine » et ses étoiles (1 à 5).
 typedef LigneNote = ({String libelle, int note});
 
@@ -37,4 +39,4 @@ String libelleNote(int note) => '$note';
 
 /// Au-dessus du détail : « Notes de Léa », « Vos notes ».
 String titreNotes(String auteurPseudo, {required bool estAMoi}) =>
-    estAMoi ? 'Vos notes' : 'Notes de $auteurPseudo';
+    estAMoi ? tr.vosNotes : tr.notesDeAuteurPseudo(auteurPseudo);

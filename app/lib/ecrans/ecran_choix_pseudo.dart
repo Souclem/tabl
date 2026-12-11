@@ -5,6 +5,8 @@ import 'package:app/widgets/widgets.dart';
 import 'ecran_principal.dart';
 import '../navigation/fournisseur_services.dart';
 
+import '../l10n/textes.dart';
+
 /// Affiché après un premier login Apple/Google : ces comptes n'ont pas de
 /// pseudo (contrairement à l'inscription par e-mail, qui le demande dès le
 /// départ). Le compte Supabase existe déjà — il ne manque que le profil
@@ -62,11 +64,11 @@ class _EcranChoixPseudoState extends State<EcranChoixPseudo> {
   @override
   Widget build(BuildContext context) {
     return EnveloppeFormulaire(
-      titre: 'Choisis ton pseudo',
-      sousTitre: "C'est comme ça que tes amis te retrouveront sur Tabl.",
+      titre: tr.choisisTonPseudo,
+      sousTitre: tr.cEstCommeCaQue,
       children: [
         TablChampTexte(
-          libelle: 'Nom d\'utilisateur',
+          libelle: tr.nomDUtilisateur,
           controleur: _pseudo,
           longueurMax: Validation.longueurMaxPseudo,
           indication: 'camille',
@@ -81,7 +83,7 @@ class _EcranChoixPseudoState extends State<EcranChoixPseudo> {
         ),
         const SizedBox(height: TablTokens.espaceXl),
         TablBouton(
-          libelle: 'Continuer',
+          libelle: tr.continuer,
           enCours: _enCours,
           onPresse: _continuer,
         ),

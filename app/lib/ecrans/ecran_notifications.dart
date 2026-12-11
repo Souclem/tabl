@@ -5,7 +5,9 @@ import 'package:app/widgets/widgets.dart';
 import 'actions_publications.dart';
 import 'ecran_repondre_avis.dart';
 import 'feuille_restaurant.dart';
-import 'page_moment.dart';
+import 'page_publications.dart';
+
+import '../l10n/textes.dart';
 
 /// La cloche du Feed : ce qui m'est arrivé. En tête, les demandes de
 /// suivi (on y répond sur place) ; puis les nouvelles depuis ma dernière
@@ -108,8 +110,8 @@ class _EcranNotificationsState extends State<EcranNotifications>
       afficherMessage(
         context,
         accepter
-            ? '${l.acteur.pseudo} vous suit désormais.'
-            : 'Demande refusée.',
+            ? tr.pseudoVousSuitDesormais(l.acteur.pseudo)
+            : tr.demandeRefusee,
       );
       recharger();
     } catch (e) {
@@ -132,7 +134,7 @@ class _EcranNotificationsState extends State<EcranNotifications>
           demandeId: demandeId,
           demandeur: l.acteur.pseudo,
           demandeurPhotoUrl: l.acteur.photoUrl,
-          question: l.texte ?? questionAvis(l.restaurantNom ?? 'ce restaurant'),
+          question: l.texte ?? questionAvis(l.restaurantNom ?? tr.ceRestaurant),
           restaurantNom: l.restaurantNom,
         ),
       ),
@@ -184,19 +186,26 @@ class _EcranNotificationsState extends State<EcranNotifications>
       final souvenir = await widget.souvenirService.souvenir(souvenirId);
       if (!mounted) return;
       if (souvenir == null) {
-        afficherMessage(context, 'Ce moment n\'est plus disponible.');
+        afficherMessage(context, tr.ceMomentNEstPlus);
         return;
       }
-      await ouvrirPageMoment(
+      // Comme dans le Feed, la même page que les publications d'un
+      // profil ; le moment rejoint la liste de l'écran, pour qu'une
+      // réaction ou un commentaire s'y voie aussitôt.
+      souvenirs = [souvenir];
+      await ouvrirPagePublications(
         context,
-        souvenir: souvenir,
-        cleHero: 'notification-$souvenirId-${l.creeLe}',
-        souvenirService: widget.souvenirService,
-        onReagir: reagir,
-        onOuvrirLieu: ouvrirRestaurant,
-        onOuvrirPersonne: (p) => ouvrirProfilDe(p.id, p.pseudo),
-        // « X a publié un moment chez vous » : de quoi retirer son nom.
-        onOptions: optionsPublication,
+        moments: [souvenir],
+        depart: souvenir.id,
+        changements: souvenirsSuivis,
+        aJour: (m) => souvenirs?.where((s) => s.id == m.id).firstOrNull ?? m,
+        publication: (m) => construirePublication(
+          m,
+          contexte: ContextePublication.feed,
+          onOuvrirLieu: () => ouvrirRestaurant(m),
+          // « X a publié un moment chez vous » : de quoi retirer son nom.
+          onOptions: () => optionsPublication(m),
+        ),
       );
     } catch (e) {
       debugPrint('EcranNotifications: moment : $e');
@@ -227,7 +236,7 @@ class _EcranNotificationsState extends State<EcranNotifications>
           ? () => _repondreAvis(l)
           : null,
       onRefuser: demande ? () => _repondre(l, accepter: false) : null,
-      libelleAccepter: avis ? 'Répondre' : 'Accepter',
+      libelleAccepter: avis ? tr.repondre : tr.accepter,
     );
   }
 
@@ -253,7 +262,6 @@ class _EcranNotificationsState extends State<EcranNotifications>
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
     final demandes = [
       for (final d in _demandes ?? const <LigneNotification>[])
         if (!_repondues.contains(d.acteur.id)) d,
@@ -272,12 +280,9 @@ class _EcranNotificationsState extends State<EcranNotifications>
     return TablEcranVerre(
       barre: Padding(
         padding: const EdgeInsets.symmetric(horizontal: TablTokens.margeEcran),
-        child: Row(
-          children: [
-            TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
-            const SizedBox(width: TablTokens.espaceS),
-            Text('Notifications', style: c.titreEcran),
-          ],
+        child: TablTitreAvecRetour(
+          titre: tr.notifications,
+          onRetour: () => Navigator.of(context).pop(),
         ),
       ),
       corps: RefreshIndicator(
@@ -290,7 +295,7 @@ class _EcranNotificationsState extends State<EcranNotifications>
           ),
           children: [
             if (_erreur && !charge)
-              const TablEtatVide(
+              TablEtatVide(
                 icone: Icons.cloud_off_rounded,
                 titre: messageErreurGenerique,
               )
@@ -300,12 +305,10 @@ class _EcranNotificationsState extends State<EcranNotifications>
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (demandes.isEmpty && _autres.isEmpty)
-              const TablEtatVide(
+              TablEtatVide(
                 icone: Icons.notifications_none_rounded,
-                titre: 'Rien de neuf pour l\'instant',
-                texte:
-                    'Les j\'aime, les commentaires et les demandes '
-                    'de suivi arriveront ici.',
+                titre: tr.rienDeNeufPourL,
+                texte: tr.lesJAimeLesCommentaires,
               )
             else ...[
               if (demandes.isNotEmpty) ...[
@@ -313,20 +316,20 @@ class _EcranNotificationsState extends State<EcranNotifications>
                   context,
                   demandes.every((d) => d.type == TypeNotification.demandeSuivi)
                       ? (demandes.length == 1
-                            ? 'Demande de suivi'
-                            : 'Demandes de suivi')
+                            ? tr.demandeDeSuivi
+                            : tr.demandesDeSuivi)
                       : demandes.length == 1
-                      ? 'Une demande'
-                      : 'Demandes',
+                      ? tr.uneDemande
+                      : tr.demandes,
                 ),
                 _groupe(context, demandes),
               ],
               if (nouvelles.isNotEmpty) ...[
-                _section(context, 'Nouvelles'),
+                _section(context, tr.nouvelles),
                 _groupe(context, nouvelles),
               ],
               if (avant.isNotEmpty) ...[
-                _section(context, 'Plus tôt'),
+                _section(context, tr.plusTot),
                 _groupe(context, avant),
               ],
             ],

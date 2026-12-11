@@ -14,6 +14,8 @@ import 'auth_service.dart';
 import 'message_erreur_auth.dart';
 import 'utilisateur.dart';
 
+import '../../l10n/textes.dart';
+
 /// Authentification adossée à Supabase.
 ///
 /// Supabase gère les comptes (`auth.users`) ; nous gérons le profil public
@@ -22,6 +24,20 @@ class AuthServiceSupabase implements AuthService {
   AuthServiceSupabase(this._client);
 
   final SupabaseClient _client;
+
+  /// Quand l'utilisateur a lui-même mis fin à sa session ici : la fin de
+  /// session qui suit n'est pas « perdue ».
+  DateTime? _finVoulueLe;
+
+  @override
+  late final Stream<void> sessionPerdue = _client.auth.onAuthStateChange
+      .where((etat) => etat.event == AuthChangeEvent.signedOut)
+      .where((_) {
+        final voulue = _finVoulueLe;
+        return voulue == null ||
+            DateTime.now().difference(voulue) > const Duration(seconds: 30);
+      })
+      .map((_) {});
 
   /// Code d'erreur Postgres pour une violation de contrainte d'unicité.
   static const String _codeDoublon = '23505';
@@ -43,7 +59,7 @@ class AuthServiceSupabase implements AuthService {
 
     final compte = reponse.user;
     if (compte == null) {
-      throw const ErreurAuth('Connexion impossible. Réessayez.');
+      throw ErreurAuth(tr.connexionImpossibleReessayez);
     }
     return _profilDe(compte);
   }
@@ -84,13 +100,13 @@ class AuthServiceSupabase implements AuthService {
 
     final compte = reponse.user;
     if (compte == null) {
-      throw const ErreurAuth('Création du compte impossible. Réessayez.');
+      throw ErreurAuth(tr.creationDuCompteImpossibleReessayez);
     }
     // L'adresse a déjà un compte : pour ne pas le révéler à n'importe
     // qui, Supabase répond comme à une inscription, mais sans identité
     // ni e-mail envoyé. Attendre une confirmation serait sans fin.
     if (compte.identities?.isEmpty ?? false) {
-      throw const ErreurAuth('Un compte existe déjà avec cette adresse.');
+      throw ErreurAuth(tr.unCompteExisteDejaAvec);
     }
 
     // Sans session, l'utilisateur doit d'abord confirmer son e-mail :
@@ -103,7 +119,7 @@ class AuthServiceSupabase implements AuthService {
     await _creerProfil(
       id: compte.id,
       pseudo: pseudo,
-      messageDoublon: 'Ce pseudo est déjà pris.',
+      messageDoublon: tr.cePseudoEstDejaPris,
     );
 
     return InscriptionReussie(
@@ -127,12 +143,12 @@ class AuthServiceSupabase implements AuthService {
       );
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) return null;
-      throw const ErreurAuth('Connexion avec Apple impossible. Réessayez.');
+      throw ErreurAuth(tr.connexionAvecAppleImpossibleReessayez);
     }
 
     final identityToken = credential.identityToken;
     if (identityToken == null) {
-      throw const ErreurAuth('Connexion avec Apple impossible. Réessayez.');
+      throw ErreurAuth(tr.connexionAvecAppleImpossibleReessayez);
     }
 
     final AuthResponse reponse;
@@ -148,7 +164,7 @@ class AuthServiceSupabase implements AuthService {
 
     final compte = reponse.user;
     if (compte == null) {
-      throw const ErreurAuth('Connexion avec Apple impossible. Réessayez.');
+      throw ErreurAuth(tr.connexionAvecAppleImpossibleReessayez);
     }
     return _resultatConnexionOAuth(compte);
   }
@@ -166,12 +182,12 @@ class AuthServiceSupabase implements AuthService {
       compteGoogle = await googleSignIn.authenticate();
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
-      throw const ErreurAuth('Connexion avec Google impossible. Réessayez.');
+      throw ErreurAuth(tr.connexionAvecGoogleImpossibleReessayez);
     }
 
     final idToken = compteGoogle.authentication.idToken;
     if (idToken == null) {
-      throw const ErreurAuth('Connexion avec Google impossible. Réessayez.');
+      throw ErreurAuth(tr.connexionAvecGoogleImpossibleReessayez);
     }
 
     final AuthResponse reponse;
@@ -186,7 +202,7 @@ class AuthServiceSupabase implements AuthService {
 
     final compte = reponse.user;
     if (compte == null) {
-      throw const ErreurAuth('Connexion avec Google impossible. Réessayez.');
+      throw ErreurAuth(tr.connexionAvecGoogleImpossibleReessayez);
     }
     return _resultatConnexionOAuth(compte);
   }
@@ -200,7 +216,7 @@ class AuthServiceSupabase implements AuthService {
     await _creerProfil(
       id: id,
       pseudo: pseudo,
-      messageDoublon: 'Ce pseudo est déjà pris.',
+      messageDoublon: tr.cePseudoEstDejaPris,
     );
     return Utilisateur(id: id, email: email, pseudo: pseudo);
   }
@@ -209,6 +225,7 @@ class AuthServiceSupabase implements AuthService {
   Future<void> deconnexion() async {
     // Tant qu'on est encore connecté : la ligne de l'appareil est à moi.
     await oublierCetAppareil(_client);
+    _finVoulueLe = DateTime.now();
     await _client.auth.signOut();
   }
 
@@ -217,6 +234,7 @@ class AuthServiceSupabase implements AuthService {
     // Seule la fonction Edge a le droit de supprimer un compte ; elle
     // lève une `FunctionException` si elle n'a pas abouti.
     await _client.functions.invoke('supprimer-compte');
+    _finVoulueLe = DateTime.now();
     try {
       await _client.auth.signOut();
     } catch (e) {
@@ -268,7 +286,7 @@ class AuthServiceSupabase implements AuthService {
 
     final pseudoMemorise = compte.userMetadata?['pseudo'] as String?;
     if (pseudoMemorise == null) {
-      throw const ErreurAuth('Profil introuvable. Contacte le support.');
+      throw ErreurAuth(tr.profilIntrouvableContacteLeSupport);
     }
 
     // Le pseudo choisi à l'inscription a pu être pris par quelqu'un
@@ -277,9 +295,7 @@ class AuthServiceSupabase implements AuthService {
     await _creerProfil(
       id: compte.id,
       pseudo: pseudoMemorise,
-      messageDoublon:
-          'Ce pseudo est déjà pris. Contacte le support pour en choisir un '
-          'autre.',
+      messageDoublon: tr.cePseudoEstDejaPrisContacte,
     );
     return Utilisateur(
       id: compte.id,

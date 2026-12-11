@@ -171,18 +171,6 @@ class _FeedSansBloques extends _FauxSouvenirService {
   ];
 }
 
-class _FausseMemoireSuggestions implements MemoireSuggestions {
-  _FausseMemoireSuggestions([this.vueLe]);
-
-  DateTime? vueLe;
-
-  @override
-  Future<DateTime?> derniereApparition() async => vueLe;
-
-  @override
-  Future<void> noterApparition(DateTime quand) async => vueLe = quand;
-}
-
 const _anna = SuggestionAmi(
   profil: ProfilPublic(
     id: 'anna-id',
@@ -505,9 +493,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Le Comptoir'), findsOneWidget);
-    // Le mot seul, sans pseudo devant ni guillemets.
-    expect(find.text('Onze petites assiettes.'), findsOneWidget);
+    expect(find.text('LE COMPTOIR'), findsOneWidget);
+    // Le mot, le pseudo en gras devant, sans guillemets.
+    expect(
+      find.textContaining('Onze petites assiettes.', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.textContaining('Paris'), findsOneWidget);
     expect(find.textContaining('martin'), findsWidgets);
     // Comme la maquette : le nombre à côté des émojis et de la bulle,
@@ -519,6 +510,34 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     expect(find.textContaining('aimé'), findsNothing);
     expect(find.text('Bientôt ici, des'), findsNothing);
+  });
+
+  testWidgets('retoucher l\'onglet du Fil le ramène tout en haut', (
+    tester,
+  ) async {
+    final remonter = ValueNotifier(0);
+    addTearDown(remonter.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EcranFeed(
+          souvenirService: _FauxSouvenirService(
+            souvenirs: [for (var i = 0; i < 12; i++) _souvenirDeTest(id: '$i')],
+          ),
+          abonnementService: _FauxAbonnementService(),
+          remonter: remonter,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final liste = find.byType(Scrollable).first;
+    await tester.drag(liste, const Offset(0, -6000));
+    await tester.pumpAndSettle();
+    double position() => tester.state<ScrollableState>(liste).position.pixels;
+    expect(position(), greaterThan(1000));
+
+    remonter.value++;
+    await tester.pumpAndSettle();
+    expect(position(), 0);
   });
 
   testWidgets('réagir : le nombre monte tout de suite', (tester) async {
@@ -549,7 +568,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Réagir avec 🤤'));
     await tester.pumpAndSettle();
-    expect(find.text('Vous et 3 autres'), findsOneWidget);
+    expect(find.text('4'), findsOneWidget);
   });
 
   testWidgets('tirer pour rafraîchir garde la liste jusqu\'à la nouvelle, '
@@ -569,22 +588,22 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Le Comptoir'), findsOneWidget);
+    expect(find.text('LE COMPTOIR'), findsOneWidget);
 
     // Tirer d'un quart de l'écran au moins (la surface fait 2400 px).
-    await tester.fling(find.text('Le Comptoir'), const Offset(0, 1200), 1000);
+    await tester.fling(find.text('LE COMPTOIR'), const Offset(0, 1200), 1000);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(service.lectures, 2);
     // Pendant la lecture : l'ancienne liste, pas de roue à sa place.
-    expect(find.text('Le Comptoir'), findsOneWidget);
+    expect(find.text('LE COMPTOIR'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
 
     suite.complete([_souvenirDeTest(restaurantNom: 'Bibo')]);
     await tester.pumpAndSettle();
-    expect(find.text('Bibo'), findsOneWidget);
-    expect(find.text('Le Comptoir'), findsNothing);
+    expect(find.text('BIBO'), findsOneWidget);
+    expect(find.text('LE COMPTOIR'), findsNothing);
   });
 
   testWidgets('au lancement, le Feed déjà vu s\'affiche tout de suite, '
@@ -604,13 +623,13 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(find.text('Le Comptoir'), findsOneWidget);
+    expect(find.text('LE COMPTOIR'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
 
     suite.complete([_souvenirDeTest(restaurantNom: 'Bibo')]);
     await tester.pumpAndSettle();
-    expect(find.text('Bibo'), findsOneWidget);
-    expect(find.text('Le Comptoir'), findsNothing);
+    expect(find.text('BIBO'), findsOneWidget);
+    expect(find.text('LE COMPTOIR'), findsNothing);
   });
 
   testWidgets('erreur de chargement → message générique affiché', (
@@ -656,7 +675,7 @@ void main() {
 
     expect(find.bySemanticsLabel('Réagir avec 🔥'), findsNothing);
     expect(find.bySemanticsLabel('Votre réaction : 🔥'), findsOneWidget);
-    expect(find.text('Vous'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
     expect(service.appelsReaction, [('1', '🔥', null)]);
   });
 
@@ -684,13 +703,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Vous et 1 autre'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
     await tester.tap(find.byType(TablReactionsPublication));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Retirer 😍'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Réagir avec 😂'));
     await tester.pumpAndSettle();
-    expect(find.text('Vous et 1 autre'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
     expect(find.bySemanticsLabel('Votre réaction : 😂'), findsOneWidget);
 
     await tester.tap(find.byType(TablReactionsPublication));
@@ -756,7 +775,8 @@ void main() {
     await tester.tap(find.byTooltip('Options').first);
     await tester.pumpAndSettle();
     expect(find.text('Modifier'), findsOneWidget);
-    expect(find.text('Qui peut voir'), findsOneWidget);
+    // Qui peut voir se change dans « Modifier ».
+    expect(find.text('Qui peut voir'), findsNothing);
     expect(find.text('Supprimer'), findsOneWidget);
     expect(find.text('Signaler'), findsNothing);
     await tester.tapAt(const Offset(20, 20));
@@ -824,7 +844,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Le Comptoir'), findsWidgets);
+    expect(find.text('LE COMPTOIR'), findsWidgets);
 
     await tester.ensureVisible(find.byTooltip('Options').last);
     await tester.tap(find.byTooltip('Options').last);
@@ -841,8 +861,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(abonnements.bloques, ['martin-id']);
-    expect(find.text('Le Comptoir'), findsNothing);
-    expect(find.text('Bibo'), findsWidgets);
+    expect(find.text('LE COMPTOIR'), findsNothing);
+    expect(find.text('BIBO'), findsWidgets);
     expect(find.text('Compte bloqué.'), findsOneWidget);
   });
 
@@ -1194,7 +1214,6 @@ void main() {
     Future<_FauxAbonnementService> ouvrir(
       WidgetTester tester, {
       required List<SouvenirFeed> souvenirs,
-      _FausseMemoireSuggestions? memoire,
     }) async {
       _agrandirSurface(tester);
       final abonnements = _FauxAbonnementService(
@@ -1205,7 +1224,6 @@ void main() {
           home: EcranFeed(
             souvenirService: _FauxSouvenirService(souvenirs: souvenirs),
             abonnementService: abonnements,
-            memoireSuggestions: memoire ?? _FausseMemoireSuggestions(),
           ),
         ),
       );
@@ -1216,10 +1234,9 @@ void main() {
     // Un seul : une publication occupe déjà presque tout l'écran de test.
     final unPost = [_souvenirDeTest(restaurantNom: 'Bibo')];
 
-    testWidgets('la carte se glisse après les publications, et la date est '
-        'retenue', (tester) async {
-      final memoire = _FausseMemoireSuggestions();
-      await ouvrir(tester, souvenirs: unPost, memoire: memoire);
+    testWidgets('la carte se glisse après les publications, à chaque '
+        'Feed', (tester) async {
+      await ouvrir(tester, souvenirs: unPost);
 
       final titre = find.text('Vous les connaissez peut-être');
       expect(titre, findsOneWidget);
@@ -1227,23 +1244,13 @@ void main() {
       // Feed court : après la dernière publication.
       expect(
         tester.getTopLeft(titre).dy,
-        greaterThan(tester.getTopLeft(find.text('Bibo')).dy),
-      );
-      expect(memoire.vueLe, isNotNull);
-    });
-
-    testWidgets('vue il y a moins de trois jours : pas de carte', (
-      tester,
-    ) async {
-      await ouvrir(
-        tester,
-        souvenirs: unPost,
-        memoire: _FausseMemoireSuggestions(
-          DateTime.now().subtract(const Duration(days: 1)),
-        ),
+        greaterThan(tester.getTopLeft(find.text('BIBO')).dy),
       );
 
-      expect(find.text('Vous les connaissez peut-être'), findsNothing);
+      // Rouvert : elle est encore là.
+      await tester.pumpWidget(const SizedBox());
+      await ouvrir(tester, souvenirs: unPost);
+      expect(titre, findsOneWidget);
     });
 
     testWidgets('« Suivre en retour » la suit, et le bouton le dit', (
@@ -1271,13 +1278,10 @@ void main() {
       expect(find.text('Vous les connaissez peut-être'), findsNothing);
     });
 
-    testWidgets('Feed vide : les suggestions sous l’invitation, même vues '
-        'récemment', (tester) async {
-      await ouvrir(
-        tester,
-        souvenirs: const [],
-        memoire: _FausseMemoireSuggestions(DateTime.now()),
-      );
+    testWidgets('Feed vide : les suggestions sous l’invitation', (
+      tester,
+    ) async {
+      await ouvrir(tester, souvenirs: const []);
 
       expect(find.text('Bientôt ici, des'), findsOneWidget);
       expect(find.text('Vous les connaissez peut-être'), findsOneWidget);

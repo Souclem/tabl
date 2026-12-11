@@ -15,6 +15,8 @@ import '../note_publication.dart';
 import 'fiche_infos.dart';
 import 'badge_fiche.dart';
 
+import '../../l10n/textes.dart';
+
 // La fiche d'un restaurant (artefacts « Fiche Resto v36 », puis « 39a ») :
 // le menu (le nom, toutes les notes), les publications et la barre du bas ;
 // le reste est dans `fiche_infos.dart`, `fiche_classement.dart` et
@@ -45,7 +47,6 @@ typedef VisiteMenu = ({
 
 /// Une publication, en carte : sa photo, sa note, son auteur et le mois.
 typedef CartePublication = ({
-  Object cleHero,
   String? photoUrl,
   String? note,
   String pseudo,
@@ -512,7 +513,7 @@ class TablNoteMenu extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Semantics(
-          label: '$note sur 5',
+          label: tr.noteSur5(note),
           excludeSemantics: true,
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -714,7 +715,7 @@ class _TablRessortMenuState extends State<TablRessortMenu> {
         Row(
           children: [
             Expanded(
-              child: Text('Ce qui ressort'.toUpperCase(), style: c.rubrique),
+              child: Text(tr.ceQuiRessort.toUpperCase(), style: c.rubrique),
             ),
             if (widget.libelleTout case final libelle?)
               _PiluleContour(
@@ -964,7 +965,7 @@ class TablVisitesMenu extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Dernières visites'.toUpperCase(), style: c.rubrique),
+              child: Text(tr.dernieresVisites.toUpperCase(), style: c.rubrique),
             ),
             if (tendance != null)
               _PiluleContour(
@@ -1171,9 +1172,9 @@ class TablPublicationsFiche extends StatelessWidget {
           return Semantics(
             button: true,
             label: [
-              'Publication de ${p.pseudo}',
+              tr.publicationDePseudo(p.pseudo),
               p.quand,
-              if (p.note case final note?) 'note $note',
+              if (p.note case final note?) tr.noteNote(note),
             ].join(', '),
             excludeSemantics: true,
             child: GestureDetector(
@@ -1195,22 +1196,19 @@ class TablPublicationsFiche extends StatelessWidget {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            Hero(
-                              tag: p.cleHero,
-                              child: photoUrl == null
-                                  ? ColoredBox(
-                                      color: c.bordFin,
-                                      child: Icon(
-                                        Icons.restaurant_rounded,
-                                        color: c.texteEteint,
-                                      ),
-                                    )
-                                  : TablImageReseau(
-                                      photoUrl,
-                                      width: _largeur,
-                                      height: _hauteurPhoto,
+                            photoUrl == null
+                                ? ColoredBox(
+                                    color: c.bordFin,
+                                    child: Icon(
+                                      Icons.restaurant_rounded,
+                                      color: c.texteEteint,
                                     ),
-                            ),
+                                  )
+                                : TablImageReseau(
+                                    photoUrl,
+                                    width: _largeur,
+                                    height: _hauteurPhoto,
+                                  ),
                             if (p.note case final note?)
                               Positioned(
                                 top: 8,
@@ -1301,8 +1299,8 @@ class TablBarreFiche extends StatelessWidget {
                       bulles: visages.take(2).toList(),
                     ),
             ),
-            titre: 'On y va ?',
-            detail: 'Ce soir, ce week-end…',
+            titre: tr.onYVa,
+            detail: tr.ceSoirCeWeekEnd,
             onPresse: onYVa!,
           );
     final fond = gardee ? c.accent : c.texte;
@@ -1314,20 +1312,23 @@ class TablBarreFiche extends StatelessWidget {
         Semantics(
           button: true,
           toggled: gardee,
-          label: 'Enregistrer',
+          label: tr.enregistrer,
           excludeSemantics: true,
           child: GestureDetector(
             onTap: onGarder,
             child: AnimatedContainer(
               duration: TablTokens.duree,
               width: 80,
-              height: 68,
+              // 68 px, plus si le texte du téléphone est plus grand.
+              constraints: const BoxConstraints(minHeight: 68),
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
               decoration: BoxDecoration(
                 color: fond,
                 borderRadius: BorderRadius.circular(34),
                 boxShadow: c.ombreFlottant,
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
@@ -1338,9 +1339,12 @@ class TablBarreFiche extends StatelessWidget {
                     color: encre,
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    gardee ? 'Enregistré' : 'Enregistrer',
-                    style: c.libelleOnglet.copyWith(color: encre),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      gardee ? tr.enregistre : tr.enregistrer,
+                      style: c.libelleOnglet.copyWith(color: encre),
+                    ),
                   ),
                 ],
               ),

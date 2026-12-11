@@ -1,6 +1,7 @@
 import 'brouillon_local.dart';
 import 'presentation_finalisation.dart';
-import 'presentation_souvenir.dart';
+
+import '../../l10n/textes.dart';
 
 /// Les brouillons que « + » propose de reprendre, le plus récemment modifié
 /// d'abord : ceux qui ont au moins une photo, sauf ceux que l'auteur a
@@ -35,18 +36,16 @@ List<Brouillon> brouillonsAReprendre(
 
 /// Le lieu choisi, ou « Repas en cours » tant qu'il ne l'est pas.
 String titreBrouillon(Brouillon brouillon) =>
-    brouillon.lieu?.nom ?? 'Repas en cours';
+    brouillon.lieu?.nom ?? tr.repasEnCours;
 
 /// « Aujourd'hui · déjeuner · 12 h 30 · 3 photos ».
 String detailBrouillon(Brouillon brouillon, {DateTime? maintenant}) =>
     '${dateLisibleBrouillon(brouillon.priseLe, maintenant: maintenant)} · '
-    '${pluriel(brouillon.photos.length, 'photo')}';
+    '${tr.nbPhotos(brouillon.photos.length)}';
 
 /// La confirmation avant d'effacer un brouillon : « Ses 3 photos seront
 /// effacées de ce téléphone. »
 String detailSuppressionBrouillon(Brouillon brouillon) {
   final n = brouillon.photos.length;
-  return n > 1
-      ? 'Ses $n photos seront effacées de ce téléphone.'
-      : 'Sa photo sera effacée de ce téléphone.';
+  return n > 1 ? tr.sesNPhotosSerontEffacees(n) : tr.saPhotoSeraEffaceeDe;
 }

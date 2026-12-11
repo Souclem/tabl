@@ -44,6 +44,9 @@ class _FauxEnvois extends EnvoiPublicationsSimule {
   ];
 }
 
+/// Ce qu'on laisse, au plus, à une écriture sur le disque.
+const _patience = Duration(seconds: 10);
+
 void main() {
   late Directory racine;
   late BrouillonsLocaux brouillons;
@@ -144,13 +147,14 @@ void main() {
 
   /// Le brouillon retenu comme ouvert, une fois les écritures faites :
   /// relu par petits tours jusqu'à valoir [attendu] (ou abandonné après
-  /// une seconde ; on rend alors ce qui est lu).
+  /// [_patience] ; on rend alors ce qui est lu).
   Future<BrouillonOuvert?> ouvertApres(
     WidgetTester tester,
     BrouillonOuvert? attendu,
   ) async {
     BrouillonOuvert? lu;
-    for (var i = 0; i < 40; i++) {
+    final montre = Stopwatch()..start();
+    while (montre.elapsed < _patience) {
       await attendre(tester, tours: 1);
       // Relu par un autre accès : celui de l'écran a sa file à lui.
       lu = await tester.runAsync<BrouillonOuvert?>(
@@ -164,14 +168,25 @@ void main() {
   /// Les brouillons du téléphone, relus par un autre accès : la file de
   /// celui de l'écran peut attendre un tour de l'horloge simulée, que
   /// `runAsync` ne donne jamais.
-  Future<List<Brouillon>?> relire(WidgetTester tester) =>
-      tester.runAsync(() => BrouillonsLocaux(racine).lister());
+  /// Relus jusqu'à en compter [attendus] : l'écran écrit sans faire
+  /// attendre, et un disque chargé (toute la suite à la fois) tarde.
+  Future<List<Brouillon>?> relire(WidgetTester tester, {int? attendus}) async {
+    List<Brouillon>? lus;
+    final montre = Stopwatch()..start();
+    do {
+      lus = await tester.runAsync(() => BrouillonsLocaux(racine).lister());
+      if (attendus == null || lus?.length == attendus) break;
+      await attendre(tester, tours: 1);
+    } while (montre.elapsed < _patience);
+    return lus;
+  }
 
   /// Le parcours a rendu la main au Fil ; les transitions (en temps simulé)
   /// se terminent ensuite.
   Future<void> attendreRetourAuFil(WidgetTester tester) async {
     await attendreJusque(tester, () => termine, attendu: 'le retour au Fil');
-    await attendre(tester, tours: 10);
+    // La caméra repart vers la droite, comme une page de l'iPhone.
+    await attendre(tester, tours: 14);
     // La dernière écriture du parcours : le brouillon n'est plus « ouvert ».
     // Avant elle, la file de l'écran est occupée, et la lire hors du temps
     // simulé (runAsync) l'attendrait sans fin.
@@ -179,7 +194,7 @@ void main() {
   }
 
   group('brouillon ouvert', () {
-    testWidgets('la première photo le retient ; « Plus tard » le ferme', (
+    testWidgets('la première photo le retient ; la flèche de retour le ferme', (
       tester,
     ) async {
       await demarrer(tester);
@@ -187,7 +202,7 @@ void main() {
       const ouvert = (brouillonId: 'id1', etape: EtapeCreation.camera);
       expect(await ouvertApres(tester, ouvert), ouvert);
 
-      await tester.tap(find.text('Plus tard'));
+      await tester.tap(find.byTooltip('Retour'));
       await attendreRetourAuFil(tester);
       expect(await ouvertApres(tester, null), isNull);
     });
@@ -236,7 +251,7 @@ void main() {
 
     expect(find.byType(EcranCamera), findsOneWidget);
     expect(find.byType(EcranFinalisation), findsOneWidget);
-    expect(find.text('Plus tard'), findsOneWidget);
+    expect(find.byTooltip('Retour'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (w) => w is TablBoutonAudience && w.libelle == 'Tout le monde',
@@ -244,7 +259,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Publier'), findsOneWidget);
-    expect(find.text('Importer'), findsOneWidget);
+    expect(find.byTooltip('Vos photos'), findsOneWidget);
   });
 
   testWidgets('photo, emoji, « Publier » → cloche → résultat rendu au Fil', (
@@ -288,11 +303,13 @@ void main() {
     expect(relu?.emotion, Emotion.inoubliable);
   });
 
-  testWidgets('« Plus tard » revient au Fil, sans résultat', (tester) async {
+  testWidgets('la flèche de retour revient au Fil, sans résultat', (
+    tester,
+  ) async {
     await demarrer(tester);
     await prendreUnePhoto(tester);
 
-    await tester.tap(find.text('Plus tard'));
+    await tester.tap(find.byTooltip('Retour'));
     await attendreRetourAuFil(tester);
 
     expect(termine, isTrue);
@@ -300,22 +317,49 @@ void main() {
     expect(find.byType(EcranCamera), findsNothing);
     expect(find.text('Fil'), findsOneWidget);
     expect(envois.envoyes, isEmpty);
-    expect(await relire(tester), hasLength(1));
+    expect(await relire(tester, attendus: 1), hasLength(1));
   });
 
-  testWidgets('« Plus tard » sans photo : retour au Fil, aucun brouillon', (
-    tester,
-  ) async {
+  testWidgets('glisser depuis le bord gauche, comme sur iPhone : retour au '
+      'Fil, le brouillon gardé', (tester) async {
     await demarrer(tester);
+    await prendreUnePhoto(tester);
+    const ouvert = (brouillonId: 'id1', etape: EtapeCreation.camera);
+    expect(await ouvertApres(tester, ouvert), ouvert);
 
-    await tester.tap(find.text('Plus tard'));
+    final hauteur =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    final g = await tester.startGesture(Offset(4, hauteur / 2));
+    for (var i = 0; i < 12; i++) {
+      await g.moveBy(const Offset(30, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
     await attendreRetourAuFil(tester);
 
-    expect(termine, isTrue);
     expect(resultat, isNull);
-    expect(find.text('Fil'), findsOneWidget);
-    expect(await relire(tester), isEmpty);
+    expect(find.byType(EcranCamera), findsNothing);
+    expect(
+      find.text('Brouillon gardé · retrouvez-le avec « + »'),
+      findsOneWidget,
+    );
+    expect(await relire(tester, attendus: 1), hasLength(1));
   });
+
+  testWidgets(
+    'la flèche de retour sans photo : retour au Fil, aucun brouillon',
+    (tester) async {
+      await demarrer(tester);
+
+      await tester.tap(find.byTooltip('Retour'));
+      await attendreRetourAuFil(tester);
+
+      expect(termine, isTrue);
+      expect(resultat, isNull);
+      expect(find.text('Fil'), findsOneWidget);
+      expect(await relire(tester), isEmpty);
+    },
+  );
 
   group('brouillons en cours', () {
     testWidgets('« + » ouvre la caméra ; « Brouillons » ② à la place de '
@@ -326,7 +370,7 @@ void main() {
       expect(find.byType(EcranCamera), findsOneWidget);
       expect(_boutonBrouillons(2), findsOneWidget);
       expect(find.text('Publier'), findsNothing);
-      expect(find.text('Importer'), findsOneWidget);
+      expect(find.byTooltip('Vos photos'), findsOneWidget);
     });
 
     testWidgets('la liste, par-dessus la caméra : le plus récent d\'abord, '
@@ -352,7 +396,6 @@ void main() {
 
       await tester.tap(find.text('Bibo'));
       await attendreAffichage(tester, find.byType(PilePhotosCamera));
-      expect(find.text('Importer'), findsNothing);
       expect(find.text('Bibo'), findsOneWidget);
       expect(find.text('Chez Paul'), findsNothing);
       expect(find.text('Publier'), findsOneWidget);
@@ -378,7 +421,7 @@ void main() {
         find.widgetWithText(TablBoutonPrincipalFinalisation, 'Brouillons'),
         findsNothing,
       );
-      expect(await relire(tester), hasLength(2));
+      expect(await relire(tester, attendus: 2), hasLength(2));
     });
 
     testWidgets('fermer la liste : on reste sur la caméra', (tester) async {

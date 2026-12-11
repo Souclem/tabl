@@ -84,7 +84,7 @@ void main() {
     expect(s.estSouvenir, isFalse);
     expect(s.jourConnu, isTrue);
     expect(s.recetteTexte, isNull);
-    expect(s.recettePhotoUrl, isNull);
+    expect(s.recettePhotosUrls, isEmpty);
   });
 
   group('photos', () {
@@ -145,8 +145,40 @@ void main() {
       ]) {
         final s = _lire({..._ligne, 'recettes': forme}, complements: urls);
         expect(s.recetteTexte, 'Pâtes au pesto');
-        expect(s.recettePhotoUrl, 'https://r');
+        expect(s.recettePhotosUrls, ['https://r']);
       }
+    });
+
+    test('plusieurs photos : `photos` dans l’ordre, signées toutes', () {
+      const recette = {
+        'texte': null,
+        'photo_url': 'lea/r-0.jpg',
+        'photos': ['lea/r-0.jpg', 'lea/r-1.jpg', 'lea/r-2.jpg'],
+      };
+      final ligne = {..._ligne, 'recettes': recette};
+      expect(
+        cheminsASigner([ligne]),
+        containsAllInOrder(['lea/r-0.jpg', 'lea/r-1.jpg', 'lea/r-2.jpg']),
+      );
+      const urls = ComplementsMoments(
+        urlParChemin: {
+          'lea/r-0.jpg': 'https://0',
+          'lea/r-1.jpg': 'https://1',
+          'lea/r-2.jpg': 'https://2',
+        },
+      );
+      final s = _lire(ligne, complements: urls);
+      expect(s.recettePhotosUrls, ['https://0', 'https://1', 'https://2']);
+      expect(s.aUneRecette, isTrue);
+    });
+
+    test('`photos` vide (avant la migration, ou une seule photo) : '
+        '`photo_url`', () {
+      expect(cheminsRecette({'photo_url': 'lea/r.jpg', 'photos': <String>[]}), [
+        'lea/r.jpg',
+      ]);
+      expect(cheminsRecette({'texte': 'Pâtes', 'photo_url': null}), isEmpty);
+      expect(cheminsRecette(null), isEmpty);
     });
 
     test('un texte vide n’est pas une recette', () {
@@ -238,7 +270,7 @@ void main() {
     expect(s.premieresReactions, [emma]);
     expect(s.monVisage, moi);
     expect(s.nombreCommentaires, 1);
-    expect(s.dernierCommentaire?.id, 'c1');
+    expect([for (final c in s.derniersCommentaires) c.id], ['c1']);
     expect(s.presents.single.id, 'emma');
     expect(s.estEnvie, isTrue);
     expect(s.rangVisite, 3);
@@ -262,7 +294,7 @@ void main() {
     expect(s.nombreReactions, 0);
     expect(s.jaiReagi, isFalse);
     expect(s.nombreCommentaires, 0);
-    expect(s.dernierCommentaire, isNull);
+    expect(s.derniersCommentaires, isEmpty);
     expect(s.estEnvie, isFalse);
     expect(s.rangVisite, isNull);
     expect(s.estSouvenir, isFalse);

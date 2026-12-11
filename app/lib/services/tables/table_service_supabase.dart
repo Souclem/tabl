@@ -1,7 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../restaurants/lieu_restaurant.dart';
-import '../restaurants/registre_restaurants.dart';
+import '../restaurants/annuaire_restaurants.dart';
 import '../souvenirs/emotion.dart';
 import '../stockage/liens_signes.dart';
 import 'candidat_date_proposition.dart';
@@ -13,10 +13,13 @@ import 'groupe_table.dart';
 import 'membre_table.dart';
 import 'message_organisation.dart';
 import 'mosaique_table.dart';
+import 'presentation_table.dart';
 import 'proposition_table.dart';
 import 'resume_table.dart';
 import 'statut_membre_table.dart';
 import 'table_service.dart';
+
+import '../../l10n/textes.dart';
 
 /// Tables adossées à Supabase (voir la migration
 /// `20260917010000_tables_groupes.sql` pour le schéma et les policies
@@ -25,7 +28,9 @@ import 'table_service.dart';
 /// aux membres actifs d'une Table associée — "Notre histoire" lit donc
 /// `souvenirs` directement, sans passer par une fonction à part.
 class TableServiceSupabase implements TableService {
-  TableServiceSupabase(this._client);
+  TableServiceSupabase(this._client, {required this._restaurants});
+
+  final RegistreRestaurants _restaurants;
 
   final SupabaseClient _client;
 
@@ -62,29 +67,31 @@ class TableServiceSupabase implements TableService {
     final tableIds = mesMembership.map((l) => l['table_id'] as String).toList();
     if (tableIds.isEmpty) return [];
 
-    final (tablesRows, membresActifs, propositionsActives, photosChemins) =
-        await (
-          _client
-              .from('tables')
-              .select('id, nom, emoji, couverture_photo_url')
-              .inFilter('id', tableIds),
-          _client
-              .from('membres_table')
-              .select('table_id')
-              .inFilter('table_id', tableIds)
-              .eq('statut', 'active'),
-          _client
-              .from('table_propositions')
-              .select('id, table_id')
-              .inFilter('table_id', tableIds)
-              .eq('etat', 'active'),
-          // Mosaïque : une expérience récente par Table suffit pour la row
-          // compacte de la home (règle 84 : ne charger que le nécessaire,
-          // pas toute l'histoire).
-          Future.wait(
-            tableIds.map((id) => _cheminsPhotosRecents(id, limite: 6)),
-          ),
-        ).wait;
+    final (
+      tablesRows,
+      membresActifs,
+      propositionsActives,
+      photosChemins,
+    ) = await (
+      _client
+          .from('tables')
+          .select('id, nom, emoji, couverture_photo_url')
+          .inFilter('id', tableIds),
+      _client
+          .from('membres_table')
+          .select('table_id')
+          .inFilter('table_id', tableIds)
+          .eq('statut', 'active'),
+      _client
+          .from('table_propositions')
+          .select('id, table_id')
+          .inFilter('table_id', tableIds)
+          .eq('etat', 'active'),
+      // Mosaïque : une expérience récente par Table suffit pour la row
+      // compacte de la home (règle 84 : ne charger que le nécessaire,
+      // pas toute l'histoire).
+      Future.wait(tableIds.map((id) => _cheminsPhotosRecents(id, limite: 6))),
+    ).wait;
     final nombreMembresParTable = <String, int>{};
     for (final l in membresActifs) {
       final id = l['table_id'] as String;
@@ -94,7 +101,8 @@ class TableServiceSupabase implements TableService {
     final photosChaminsParTable = Map.fromIterables(tableIds, photosChemins);
     final tousChemins = <String>{
       for (final l in tablesRows)
-        if (l['couverture_photo_url'] != null) l['couverture_photo_url'] as String,
+        if (l['couverture_photo_url'] != null)
+          l['couverture_photo_url'] as String,
       for (final chemins in photosChemins) ...chemins,
     }.toList();
 
@@ -115,33 +123,24 @@ class TableServiceSupabase implements TableService {
     final propositionsActivesParTable = <String, List<String>>{};
     for (final l in propositionsActives) {
       final tableId = l['table_id'] as String;
-      propositionsActivesParTable.putIfAbsent(tableId, () => []).add(l['id'] as String);
+      propositionsActivesParTable
+          .putIfAbsent(tableId, () => [])
+          .add(l['id'] as String);
     }
 
     final resultats = tablesRows.map((l) {
       final id = l['id'] as String;
       final nombreMembres = nombreMembresParTable[id] ?? 0;
       final propositionsTable = propositionsActivesParTable[id] ?? const [];
-      final enAttenteDeMoi = propositionsTable
-          .any((p) => !propositionsRepondues.contains(p));
+      final enAttenteDeMoi = propositionsTable.any(
+        (p) => !propositionsRepondues.contains(p),
+      );
 
-      final String etatTexte;
-      final bool actionRequise;
-      if (enAttenteDeMoi) {
-        etatTexte = 'À vous de voter';
-        actionRequise = true;
-      } else if (propositionsTable.isNotEmpty) {
-        etatTexte = propositionsTable.length == 1
-            ? '1 proposition'
-            : '${propositionsTable.length} propositions';
-        actionRequise = false;
-      } else if (nombreMembres <= 1) {
-        etatTexte = 'En attente de votre premier membre.';
-        actionRequise = false;
-      } else {
-        etatTexte = 'Rien de nouveau';
-        actionRequise = false;
-      }
+      final etat = etatDeTable(
+        attendMaReponse: enAttenteDeMoi,
+        propositions: propositionsTable.length,
+        membres: nombreMembres,
+      );
 
       final chemin = l['couverture_photo_url'] as String?;
       final mosaique = (photosChaminsParTable[id] ?? const [])
@@ -157,13 +156,10 @@ class TableServiceSupabase implements TableService {
           couverturePhotoUrl: chemin == null ? null : urlParChemin[chemin],
           mosaiquePhotosUrls: selectionnerMosaique(mosaique),
           nombreMembres: nombreMembres,
-          etatTexte: etatTexte,
-          actionRequise: actionRequise,
+          etatTexte: etat.texte,
+          actionRequise: etat.actionRequise,
         ),
-        prioriteTri: (
-          enAttenteDeMoi ? 0 : 1,
-          -propositionsTable.length,
-        ),
+        prioriteTri: (enAttenteDeMoi ? 0 : 1, -propositionsTable.length),
       );
     }).toList();
 
@@ -191,7 +187,7 @@ class TableServiceSupabase implements TableService {
         nom: table['nom'] as String,
         emoji: table['emoji'] as String?,
         nombreMembres: 0,
-        etatTexte: 'Invitation en attente',
+        etatTexte: tr.invitationEnAttente,
         actionRequise: true,
       );
     }).toList();
@@ -275,7 +271,9 @@ class TableServiceSupabase implements TableService {
       nom: ligne['nom'] as String,
       emoji: ligne['emoji'] as String?,
       signature: ligne['signature'] as String?,
-      couverturePhotoUrl: couvertureChemin == null ? null : urlParChemin[couvertureChemin],
+      couverturePhotoUrl: couvertureChemin == null
+          ? null
+          : urlParChemin[couvertureChemin],
       mosaiquePhotosUrls: selectionnerMosaique(
         cheminsRecents.map((c) => urlParChemin[c]).whereType<String>().toList(),
       ),
@@ -357,7 +355,10 @@ class TableServiceSupabase implements TableService {
     final lignes = await _lignesHistoire(tableId);
 
     final chemins = lignes
-        .map((l) => (l['souvenirs'] as Map<String, dynamic>)['photo_url'] as String?)
+        .map(
+          (l) =>
+              (l['souvenirs'] as Map<String, dynamic>)['photo_url'] as String?,
+        )
         .whereType<String>()
         .toList();
     final urlParChemin = await liensSignes(_client, 'souvenirs', chemins);
@@ -384,11 +385,14 @@ class TableServiceSupabase implements TableService {
           (comptesParRestaurant[e.restaurantNom] ?? 0) + 1;
     }
     // Une vraie récurrence (règle 21), pas une avec une seule visite.
-    final laOuOnRevient = comptesParRestaurant.entries
-        .where((e) => e.value >= 2)
-        .map((e) => RecurrenceTable(restaurantNom: e.key, nombreFois: e.value))
-        .toList()
-      ..sort((a, b) => b.nombreFois.compareTo(a.nombreFois));
+    final laOuOnRevient =
+        comptesParRestaurant.entries
+            .where((e) => e.value >= 2)
+            .map(
+              (e) => RecurrenceTable(restaurantNom: e.key, nombreFois: e.value),
+            )
+            .toList()
+          ..sort((a, b) => b.nombreFois.compareTo(a.nombreFois));
 
     return (experiences: experiences, laOuOnRevient: laOuOnRevient);
   }
@@ -418,7 +422,9 @@ class TableServiceSupabase implements TableService {
     for (final l in interets) {
       final id = l['proposition_id'] as String;
       final estGo = l['interet'] == 'go';
-      if (estGo) nombreGoParProposition[id] = (nombreGoParProposition[id] ?? 0) + 1;
+      if (estGo) {
+        nombreGoParProposition[id] = (nombreGoParProposition[id] ?? 0) + 1;
+      }
       if (l['profil_id'] == _monId) monInteretParProposition[id] = estGo;
     }
 
@@ -435,8 +441,8 @@ class TableServiceSupabase implements TableService {
         ville: restaurant?['ville'] as String? ?? '',
         proposePar: auteur?['pseudo'] as String? ?? '',
         parMoi: l['cree_par'] == _monId,
-        etatTexte: _etatPropositionTexte(etat, monInteret),
-        active: _etatEstActif(etat),
+        etatTexte: etatDeProposition(etat, monInteret: monInteret),
+        active: propositionEnJeu(etat),
         nombreGo: nombreGoParProposition[id] ?? 0,
         monInteret: monInteret,
       );
@@ -449,9 +455,9 @@ class TableServiceSupabase implements TableService {
     required String nomRestaurant,
     required String ville,
   }) async {
-    final restaurantId = await RegistreRestaurants(
-      _client,
-    ).idPour(LieuRestaurant.manuel(nom: nomRestaurant, ville: ville));
+    final restaurantId = await _restaurants.idPour(
+      LieuRestaurant.manuel(nom: nomRestaurant, ville: ville),
+    );
 
     final existante = await _client
         .from('table_propositions')
@@ -485,7 +491,7 @@ class TableServiceSupabase implements TableService {
         ville: ville.trim(),
         proposePar: '',
         parMoi: true,
-        etatTexte: 'Proposé',
+        etatTexte: tr.propose,
         active: true,
         nombreGo: 0,
         monInteret: null,
@@ -495,7 +501,10 @@ class TableServiceSupabase implements TableService {
   }
 
   @override
-  Future<void> repondreProposition(String propositionId, {required bool go}) async {
+  Future<void> repondreProposition(
+    String propositionId, {
+    required bool go,
+  }) async {
     await _client.from('interets_proposition').upsert({
       'proposition_id': propositionId,
       'profil_id': _monId,
@@ -512,7 +521,9 @@ class TableServiceSupabase implements TableService {
         .eq('table_id', tableId)
         .eq('statut', 'active')
         .neq('profil_id', _monId);
-    final autresIds = autresMembres.map((l) => l['profil_id'] as String).toList();
+    final autresIds = autresMembres
+        .map((l) => l['profil_id'] as String)
+        .toList();
     if (autresIds.isEmpty) return [];
 
     final mesVisites = await _client
@@ -537,13 +548,17 @@ class TableServiceSupabase implements TableService {
         .inFilter('auteur_id', autresIds)
         .eq('statut', 'publie');
 
-    final parRestaurant = <String, ({
-      String nom,
-      String ville,
-      String? quartier,
-      Set<String> pseudos,
-      Set<String> emotions,
-    })>{};
+    final parRestaurant =
+        <
+          String,
+          ({
+            String nom,
+            String ville,
+            String? quartier,
+            Set<String> pseudos,
+            Set<String> emotions,
+          })
+        >{};
     for (final l in souvenirsAutres) {
       final restaurantId = l['restaurant_id'] as String;
       if (restaurantsVisitesParMoi.contains(restaurantId)) continue;
@@ -569,7 +584,9 @@ class TableServiceSupabase implements TableService {
         .select('restaurant_id')
         .eq('profil_id', _monId)
         .inFilter('restaurant_id', parRestaurant.keys.toList());
-    final restaurantsGardes = gardes.map((l) => l['restaurant_id'] as String).toSet();
+    final restaurantsGardes = gardes
+        .map((l) => l['restaurant_id'] as String)
+        .toSet();
 
     final resultats = parRestaurant.entries
         .map(
@@ -587,7 +604,8 @@ class TableServiceSupabase implements TableService {
     // Règle 39 : plusieurs membres qui connaissent d'abord, discrètement
     // — jamais un score affiché à l'utilisateur.
     resultats.sort(
-      (a, b) => b.pseudosConnaisseurs.length.compareTo(a.pseudosConnaisseurs.length),
+      (a, b) =>
+          b.pseudosConnaisseurs.length.compareTo(a.pseudosConnaisseurs.length),
     );
     return resultats;
   }
@@ -624,10 +642,14 @@ class TableServiceSupabase implements TableService {
     final candidatIds = candidatsRows.map((l) => l['id'] as String).toList();
 
     final resultatsRows =
-        await _client.rpc('resultats_disponibilite', params: {'p_proposition_id': propositionId})
+        await _client.rpc(
+              'resultats_disponibilite',
+              params: {'p_proposition_id': propositionId},
+            )
             as List;
     final resultatParId = <String, Map<String, dynamic>>{
-      for (final r in resultatsRows) r['date_candidate_id'] as String: r as Map<String, dynamic>,
+      for (final r in resultatsRows)
+        r['date_candidate_id'] as String: r as Map<String, dynamic>,
     };
 
     final mesDisponibilites = candidatIds.isEmpty
@@ -642,7 +664,11 @@ class TableServiceSupabase implements TableService {
         .toSet();
 
     final aujourdhui = DateTime.now();
-    final aujourdhuiSansHeure = DateTime(aujourdhui.year, aujourdhui.month, aujourdhui.day);
+    final aujourdhuiSansHeure = DateTime(
+      aujourdhui.year,
+      aujourdhui.month,
+      aujourdhui.day,
+    );
     final candidats = candidatsRows.map((l) {
       final id = l['id'] as String;
       final date = DateTime.parse(l['date_locale'] as String);
@@ -665,11 +691,17 @@ class TableServiceSupabase implements TableService {
         .maybeSingle();
 
     final progressionRows =
-        await _client.rpc('progression_disponibilite', params: {'p_proposition_id': propositionId})
+        await _client.rpc(
+              'progression_disponibilite',
+              params: {'p_proposition_id': propositionId},
+            )
             as List;
-    final progressionSoumis = progressionRows.isEmpty ? 0 : progressionRows.first['soumis'] as int;
-    final progressionEligibles =
-        progressionRows.isEmpty ? 0 : progressionRows.first['eligibles'] as int;
+    final progressionSoumis = progressionRows.isEmpty
+        ? 0
+        : progressionRows.first['soumis'] as int;
+    final progressionEligibles = progressionRows.isEmpty
+        ? 0
+        : progressionRows.first['eligibles'] as int;
 
     final confirmationRow = await _client
         .from('confirmations_proposition')
@@ -680,7 +712,10 @@ class TableServiceSupabase implements TableService {
         ? null
         : ConfirmationProposition(
             date: DateTime.parse(confirmationRow['date_confirmee'] as String),
-            heure: (confirmationRow['heure_confirmee'] as String?)?.substring(0, 5),
+            heure: (confirmationRow['heure_confirmee'] as String?)?.substring(
+              0,
+              5,
+            ),
             fuseauHoraire: confirmationRow['fuseau_horaire'] as String,
           );
 
@@ -708,8 +743,8 @@ class TableServiceSupabase implements TableService {
       ville: restaurant?['ville'] as String? ?? '',
       proposePar: auteur?['pseudo'] as String? ?? '',
       parMoi: parMoi,
-      active: _etatEstActif(etat),
-      etatTexte: _etatPropositionTexte(etat, monInteret),
+      active: propositionEnJeu(etat),
+      etatTexte: etatDeProposition(etat, monInteret: monInteret),
       nombreGo: nombreGo,
       monInteret: monInteret,
       candidats: candidats,
@@ -743,12 +778,17 @@ class TableServiceSupabase implements TableService {
         if (!joursVoulus.contains(entry.key)) entry.value,
     ];
     if (idsASupprimer.isNotEmpty) {
-      await _client.from('dates_candidates_proposition').delete().inFilter('id', idsASupprimer);
+      await _client
+          .from('dates_candidates_proposition')
+          .delete()
+          .inFilter('id', idsASupprimer);
     }
 
     // Règle 32 : une date nouvellement ajoutée démarre sans réponse,
     // les réponses déjà données pour les autres dates restent valides.
-    final joursAAjouter = joursVoulus.where((j) => !idParJourExistant.containsKey(j)).toList();
+    final joursAAjouter = joursVoulus
+        .where((j) => !idParJourExistant.containsKey(j))
+        .toList();
     if (joursAAjouter.isNotEmpty) {
       await _client.from('dates_candidates_proposition').insert([
         for (final jour in joursAAjouter)
@@ -772,7 +812,9 @@ class TableServiceSupabase implements TableService {
         .from('dates_candidates_proposition')
         .select('id')
         .eq('proposition_id', propositionId);
-    final idsDeLaProposition = mesDatesPourCetteProposition.map((l) => l['id'] as String).toList();
+    final idsDeLaProposition = mesDatesPourCetteProposition
+        .map((l) => l['id'] as String)
+        .toList();
 
     // Règle 12 : "modifier mes disponibilités" remplace, ne duplique
     // jamais — suppression de mon ancienne sélection avant réinsertion.
@@ -785,7 +827,8 @@ class TableServiceSupabase implements TableService {
     }
     if (dateCandidateIds.isNotEmpty) {
       await _client.from('disponibilites_proposition').insert([
-        for (final id in dateCandidateIds) {'date_candidate_id': id, 'profil_id': _monId},
+        for (final id in dateCandidateIds)
+          {'date_candidate_id': id, 'profil_id': _monId},
       ]);
     }
 
@@ -816,11 +859,17 @@ class TableServiceSupabase implements TableService {
     });
     await _client
         .from('table_propositions')
-        .update({'etat': 'confirmed', 'maj_le': DateTime.now().toIso8601String()})
+        .update({
+          'etat': 'confirmed',
+          'maj_le': DateTime.now().toIso8601String(),
+        })
         .eq('id', propositionId);
 
     final date = DateTime.parse(candidat['date_locale'] as String);
-    await _messageSysteme(propositionId, 'Date confirmée : ${_jourMoisLisible(date)}.');
+    await _messageSysteme(
+      propositionId,
+      tr.dateConfirmeeValeur(jourDeSortie(date)),
+    );
   }
 
   @override
@@ -829,14 +878,20 @@ class TableServiceSupabase implements TableService {
         .from('confirmations_proposition')
         .update({'heure_confirmee': '$heure:00'})
         .eq('proposition_id', propositionId);
-    await _messageSysteme(propositionId, 'Heure fixée : ${heure.replaceFirst(':', 'h')}.');
+    await _messageSysteme(
+      propositionId,
+      tr.heureFixeeValeur(heureDeSortie(heure)),
+    );
   }
 
   @override
   Future<void> replanifier(String propositionId) async {
     // Règle 52 : réouvre une nouvelle phase de dates sur la même
     // proposition, ne crée jamais une nouvelle publication.
-    await _client.from('confirmations_proposition').delete().eq('proposition_id', propositionId);
+    await _client
+        .from('confirmations_proposition')
+        .delete()
+        .eq('proposition_id', propositionId);
     await _client
         .from('dates_candidates_proposition')
         .delete()
@@ -847,20 +902,25 @@ class TableServiceSupabase implements TableService {
         .eq('id', propositionId);
 
     final pseudo = await _monPseudo();
-    await _messageSysteme(propositionId, '$pseudo a lancé une nouvelle recherche de dates.');
+    await _messageSysteme(propositionId, tr.pseudoALanceUneNouvelle(pseudo));
   }
 
   @override
   Future<void> annulerProposition(String propositionId) async {
     await _client
         .from('table_propositions')
-        .update({'etat': 'cancelled', 'maj_le': DateTime.now().toIso8601String()})
+        .update({
+          'etat': 'cancelled',
+          'maj_le': DateTime.now().toIso8601String(),
+        })
         .eq('id', propositionId);
-    await _messageSysteme(propositionId, 'La sortie a été annulée.');
+    await _messageSysteme(propositionId, tr.laSortieAEteAnnulee);
   }
 
   @override
-  Future<List<MessageOrganisation>> messagesOrganisation(String propositionId) async {
+  Future<List<MessageOrganisation>> messagesOrganisation(
+    String propositionId,
+  ) async {
     final lignes = await _client
         .from('messages_organisation')
         .select('id, auteur_id, contenu, cree_le, profils(pseudo)')
@@ -881,7 +941,10 @@ class TableServiceSupabase implements TableService {
   }
 
   @override
-  Future<void> envoyerMessageOrganisation(String propositionId, String contenu) async {
+  Future<void> envoyerMessageOrganisation(
+    String propositionId,
+    String contenu,
+  ) async {
     final texte = contenu.trim();
     if (texte.isEmpty) return;
     await _client.from('messages_organisation').insert({
@@ -908,15 +971,13 @@ class TableServiceSupabase implements TableService {
   }
 
   Future<String> _monPseudo() async {
-    final ligne = await _client.from('profils').select('pseudo').eq('id', _monId).single();
+    final ligne = await _client
+        .from('profils')
+        .select('pseudo')
+        .eq('id', _monId)
+        .single();
     return ligne['pseudo'] as String;
   }
-
-  static const _joursAbreges = [
-    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
-  ];
-
-  String _jourMoisLisible(DateTime date) => '${_joursAbreges[date.weekday - 1]} ${date.day}';
 
   String _dateSeule(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'
@@ -925,10 +986,16 @@ class TableServiceSupabase implements TableService {
 
   /// Chemins de photo des expériences les plus récentes de la Table,
   /// pour la mosaïque — pas la liste complète (règle 84).
-  Future<List<String>> _cheminsPhotosRecents(String tableId, {required int limite}) async {
+  Future<List<String>> _cheminsPhotosRecents(
+    String tableId, {
+    required int limite,
+  }) async {
     final lignes = await _lignesHistoire(tableId);
     return lignes
-        .map((l) => (l['souvenirs'] as Map<String, dynamic>)['photo_url'] as String?)
+        .map(
+          (l) =>
+              (l['souvenirs'] as Map<String, dynamic>)['photo_url'] as String?,
+        )
         .whereType<String>()
         .take(limite)
         .toList();
@@ -951,33 +1018,5 @@ class TableServiceSupabase implements TableService {
         .eq('souvenirs.statut', 'publie')
         .order('date_visite', referencedTable: 'souvenirs', ascending: false);
     return (lignes as List).cast<Map<String, dynamic>>();
-  }
-
-  String _etatPropositionTexte(String etat, bool? monInteret) {
-    switch (etat) {
-      case 'active':
-        if (monInteret == null) return 'À vous de voter';
-        return monInteret ? 'Vous êtes partant' : 'Vous avez dit non';
-      case 'cancelled':
-        return 'Annulée';
-      case 'declined':
-        return 'Déclinée';
-      case 'expired':
-        return 'Expirée';
-      case 'confirmed':
-        return 'Confirmée';
-      case 'completed':
-        return 'Passé';
-      default:
-        // polling / date_selection : détail précis au Bloc 4.
-        return 'Choisissez vos dates';
-    }
-  }
-
-  bool _etatEstActif(String etat) {
-    return etat == 'active' ||
-        etat == 'polling' ||
-        etat == 'date_selection' ||
-        etat == 'confirmed';
   }
 }

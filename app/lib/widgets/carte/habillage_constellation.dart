@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../verre.dart';
 
+import '../../l10n/textes.dart';
+
 /// « Constellation », en grand, et ce qu'elle compte (« 298 tables ·
 /// 971 repas · 55 villes »), posés sur le ciel.
 ///
@@ -21,7 +23,7 @@ class TablTitreConstellation extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Constellation',
+          tr.constellation,
           style: c.titreAccueil.copyWith(shadows: TablSurPhoto.ombreTexte),
         ),
         if (compteurs.isNotEmpty) ...[
@@ -55,7 +57,7 @@ class TablAideConstellation extends StatelessWidget {
       opacity: visible ? 1 : 0,
       duration: const Duration(milliseconds: 600),
       child: Text(
-        'Pincez pour zoomer · touchez une ville pour l\'ouvrir',
+        tr.pincezPourZoomerTouchezUne,
         style: c.detail.copyWith(
           color: c.texteDoux,
           shadows: TablSurPhoto.ombreTexte,
@@ -125,7 +127,7 @@ class TablFicheEtoile extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'Vous y retournez',
+                    tr.vousYRetournez,
                     style: c.petit.copyWith(
                       fontWeight: FontWeight.w600,
                       color: c.surAccent,

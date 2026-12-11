@@ -6,12 +6,15 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import '../navigation/fournisseur_services.dart';
+import 'ecran_camera.dart';
+import 'ecran_carte.dart';
 import 'ecran_finalisation.dart';
 import 'ecran_profil_autre.dart';
-import 'feuille_audience.dart';
 import 'feuille_commentaires.dart';
 import 'feuille_restaurant.dart';
 import 'moderation.dart';
+
+import '../l10n/textes.dart';
 
 /// Ce que partagent tous les écrans qui affichent une liste de
 /// publications (Feed, profils) : la liste chargée, la réaction
@@ -25,7 +28,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   /// pas de menu « ⋯ ».
   AbonnementService? get abonnementService => null;
 
-  /// Pour « Qui peut voir » et « Modifier » ; `null` (par défaut) : ceux
+  /// Pour « Modifier » ; `null` (par défaut) : ceux
   /// des services de l'app ([FournisseurServices]).
   TableService? get tableService => null;
   RechercheLieuService? get rechercheLieuService => null;
@@ -139,6 +142,28 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     }
   }
 
+  /// Le cœur d'un commentaire montré sous une publication : mon j'aime,
+  /// posé ou retiré sur place. Optimiste, comme la réaction.
+  Future<void> aimerCommentaire(String souvenirId, Commentaire c) async {
+    final aimer = !c.jaiAime;
+    void marquer(bool valeur) {
+      final actuel = souvenirs?.where((s) => s.id == souvenirId).firstOrNull;
+      if (actuel != null) {
+        remplacer(actuel.avecJaimeCommentaire(c.id, aimer: valeur));
+      }
+    }
+
+    marquer(aimer);
+    try {
+      await souvenirService.basculerJaimeCommentaire(c.id, aimer: aimer);
+    } catch (e) {
+      debugPrint('Publication : j\'aime d\'un commentaire : $e');
+      if (!mounted) return;
+      marquer(!aimer);
+      afficherErreur(context);
+    }
+  }
+
   /// "Enregistrer" : ajoute le restaurant à mes envies (ou l'en retire).
   /// Optimiste, comme la réaction, et même retour ; tous les posts du
   /// même restaurant changent ensemble, puisque l'envie porte sur le lieu.
@@ -212,6 +237,26 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     recharger();
   }
 
+  /// La ville d'une publication : son restaurant sur la carte de
+  /// l'Explorer, en page par-dessus l'écran (le retour y ramène).
+  void voirSurLaCarte(String restaurantId) {
+    final services = FournisseurServices.of(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranCarte(
+          carteService: services.carte,
+          positionService: services.position,
+          tableService: services.tables,
+          abonnementService: services.abonnements,
+          souvenirService: services.souvenirs,
+          avisService: services.avis,
+          estOnglet: false,
+          restaurantAMontrer: restaurantId,
+        ),
+      ),
+    );
+  }
+
   /// Le profil de l'auteur d'une publication.
   Future<void> ouvrirProfil(SouvenirFeed souvenir) async {
     final auteurId = souvenir.auteurId;
@@ -276,8 +321,8 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     );
   }
 
-  /// Le menu « ⋯ » d'une publication : l'une des miennes (la modifier,
-  /// choisir qui la voit, la supprimer), un moment publié chez moi (en
+  /// Le menu « ⋯ » d'une publication : l'une des miennes (la modifier —
+  /// qui la voit compris — ou la supprimer), un moment publié chez moi (en
   /// retirer mon nom), un moment où je suis tagué (m'en retirer), celle
   /// d'un autre (la signaler, bloquer son auteur).
   Future<void> optionsPublication(SouvenirFeed souvenir) async {
@@ -289,32 +334,25 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
               OptionFeuilleMenu(
                 valeur: retirerMonNom,
                 icone: Icons.home_outlined,
-                libelle: 'Retirer mon nom de ce lieu',
+                libelle: tr.retirerMonNomDeCe,
               ),
             if (souvenir.jeSuisTague)
               OptionFeuilleMenu(
                 valeur: retirerMonTag,
                 icone: Icons.person_remove_outlined,
-                libelle: 'Retirer mon tag',
+                libelle: tr.retirerMonTag,
               ),
             if (souvenir.estAMoi) ...[
-              // Un souvenir se range par sa date : il a son propre
-              // écran, pas encore modifiable.
-              if (!souvenir.estSouvenir)
-                OptionFeuilleMenu(
-                  valeur: modifierPublication,
-                  icone: Icons.edit_outlined,
-                  libelle: 'Modifier',
-                ),
+              // Tout se modifie, un souvenir (un repas d'avant) aussi.
               OptionFeuilleMenu(
-                valeur: modifierAudience,
-                icone: Icons.visibility_outlined,
-                libelle: 'Qui peut voir',
+                valeur: modifierPublication,
+                icone: Icons.edit_outlined,
+                libelle: tr.modifier,
               ),
               OptionFeuilleMenu(
                 valeur: supprimerPublication,
                 icone: Icons.delete_outline_rounded,
-                libelle: 'Supprimer',
+                libelle: tr.supprimer,
                 destructive: true,
               ),
             ],
@@ -322,13 +360,13 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
               OptionFeuilleMenu(
                 valeur: signalerPublication,
                 icone: Icons.flag_outlined,
-                libelle: 'Signaler',
+                libelle: tr.signaler,
               ),
               if (abonnementService != null && souvenir.auteurId != null)
                 OptionFeuilleMenu(
                   valeur: bloquerAuteur,
                   icone: Icons.block_rounded,
-                  libelle: 'Bloquer ${souvenir.auteurPseudo}',
+                  libelle: tr.bloquerAuteurPseudo(souvenir.auteurPseudo),
                   destructive: true,
                 ),
             ],
@@ -370,70 +408,40 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   TableService get _tables =>
       tableService ?? FournisseurServices.of(context).tables;
 
-  /// Le moment s'ouvre dans la finalisation, en mode édition : prérempli,
-  /// sans cloche.
+  /// Le moment s'ouvre exactement comme à la création — la caméra, ses
+  /// photos dans la pile, la finalisation posée dessus — prérempli, sans
+  /// cloche : « Enregistrer » à la place de « Publier ».
   Future<void> modifierPublication(SouvenirFeed souvenir) async {
     final abonnements = abonnementService;
     if (abonnements == null) return;
+    final services = FournisseurServices.of(context);
+    final position = positionService ?? services.position;
+    final camera = services.nouvelleCamera();
     final modifie = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
+        fullscreenDialog: true,
         builder: (_) => EcranFinalisation(
           souvenirService: souvenirService,
           abonnementService: abonnements,
+          brouillons: services.envois.brouillons,
           tableService: _tables,
-          rechercheLieuService:
-              rechercheLieuService ??
-              FournisseurServices.of(context).rechercheLieu,
-          positionService:
-              positionService ?? FournisseurServices.of(context).position,
+          rechercheLieuService: rechercheLieuService ?? services.rechercheLieu,
+          positionService: position,
           aModifier: souvenir,
+          camera: (pieces, brouillons, brouillon, _) => EcranCamera(
+            camera: camera,
+            brouillons: brouillons,
+            brouillon: brouillon,
+            pieces: pieces,
+            positionService: position,
+          ),
         ),
       ),
     );
     if (modifie != true || !mounted) return;
     _revenirIci();
     recharger();
-    afficherMessage(context, 'Modifications enregistrées.');
-  }
-
-  Future<void> modifierAudience(SouvenirFeed souvenir) async {
-    final abonnements = abonnementService;
-    if (abonnements == null) return;
-    final ({AudienceSouvenir audience, Set<String> amisTaguesIds}) actuelle;
-    try {
-      actuelle = await souvenirService.audienceActuelle(souvenir.id);
-    } catch (_) {
-      if (!mounted) return;
-      afficherErreur(context);
-      return;
-    }
-    if (!mounted) return;
-    final choisie = await ouvrirFeuilleAudience(
-      context,
-      audienceInitiale: actuelle.audience,
-      abonnementService: abonnements,
-      tableService: _tables,
-      amisTaguesIds: actuelle.amisTaguesIds,
-    );
-    if (choisie == null || !mounted) return;
-    try {
-      final tablesEnEchec = await souvenirService.modifierAudience(
-        souvenir.id,
-        choisie,
-      );
-      if (!mounted) return;
-      afficherMessage(
-        context,
-        tablesEnEchec.isEmpty
-            ? 'Audience mise à jour.'
-            : 'Mise à jour, mais impossible de partager avec '
-                  '${pluriel(tablesEnEchec.length, 'Table')}.',
-      );
-      recharger();
-    } catch (_) {
-      if (!mounted) return;
-      afficherErreur(context);
-    }
+    afficherMessage(context, tr.modificationsEnregistrees);
   }
 
   /// Un moment publié chez moi : après confirmation, le lieu devient
@@ -443,12 +451,13 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     if (restaurantId == null) return;
     final confirme = await demanderConfirmation(
       context,
-      titre: 'Retirer votre nom ?',
-      texte:
-          'Le lieu ne dira plus « Chez ${souvenir.hotePseudo ?? 'vous'} » '
-          'mais « Chez quelqu\'un », sur ce moment et sur ceux publiés au '
-          'même endroit. Aucune adresse n\'est jamais enregistrée.',
-      action: 'Retirer',
+      titre: tr.retirerVotreNom,
+      texte: tr.leLieuNeDiraPlus(
+        souvenir.hotePseudo == null
+            ? tr.chezVous
+            : tr.chezPseudo(souvenir.hotePseudo!),
+      ),
+      action: tr.retirer,
     );
     if (confirme != true || !mounted) return;
     try {
@@ -461,7 +470,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     if (!mounted) return;
     _revenirIci();
     recharger();
-    afficherMessage(context, 'Votre nom est retiré de ce lieu.');
+    afficherMessage(context, tr.votreNomEstRetireDe);
   }
 
   /// Je ne figure plus parmi les présents ; le moment reste à son auteur.
@@ -476,19 +485,17 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     if (!mounted) return;
     _revenirIci();
     recharger();
-    afficherMessage(context, 'Votre tag est retiré.');
+    afficherMessage(context, tr.votreTagEstRetire);
   }
 
   /// Après confirmation : c'est définitif.
   Future<void> supprimerPublication(SouvenirFeed souvenir) async {
-    final quoi = souvenir.estSouvenir ? 'ce souvenir' : 'ce moment';
+    final quoi = souvenir.estSouvenir ? tr.ceSouvenir : tr.ceMoment;
     final confirme = await demanderConfirmation(
       context,
-      titre: 'Supprimer $quoi ?',
-      texte:
-          'Il disparaîtra de votre profil, avec ses photos, ses réactions '
-          'et ses commentaires. C\'est définitif.',
-      action: 'Supprimer',
+      titre: tr.supprimerQuoi(quoi),
+      texte: tr.ilDisparaitraDeVotreProfil,
+      action: tr.supprimer,
       destructive: true,
     );
     if (confirme != true || !mounted) return;
@@ -504,7 +511,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     recharger();
     afficherMessage(
       context,
-      souvenir.estSouvenir ? 'Souvenir supprimé.' : 'Moment supprimé.',
+      souvenir.estSouvenir ? tr.souvenirSupprime : tr.momentSupprime,
     );
   }
 
@@ -548,7 +555,11 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       photoUrl: souvenir.photoUrl,
       autresPhotosUrls: souvenir.autresPhotosUrls,
       restaurantNom: souvenir.restaurantNom,
-      sousTitre: sousTitreLieu(souvenir),
+      ville: souvenir.lieuPersonnel ? '' : souvenir.ville,
+      onVoirSurLaCarte: switch (souvenir.restaurantId) {
+        final id? when !souvenir.lieuPersonnel => () => voirSurLaCarte(id),
+        _ => null,
+      },
       lieuPrive: souvenir.lieuPersonnel,
       hotePseudo: souvenir.hotePseudo,
       hotePhotoUrl: souvenir.hotePhotoUrl,
@@ -557,7 +568,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       maReaction: souvenir.maReaction,
       emojisReactions: souvenir.emojisAffiches,
       choixReactions: emojisReaction,
-      resumeReactions: resumeReactions(souvenir),
+      compteReactions: compteReactions(souvenir),
       compteCommentaires: compteLisible(souvenir.nombreCommentaires),
       onVoirPresents: () => voirPresents(souvenir),
       presents: [
@@ -565,15 +576,15 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
           BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),
       ],
       libellePresents: libellePresents(souvenir),
-      libelleCommentaires: libelleVoirTousLesCommentaires(souvenir),
-      commentaire: switch (souvenir.dernierCommentaire) {
-        final c? => (
-          pseudo: c.auteurPseudo,
-          photoUrl: c.auteurPhotoUrl,
-          texte: c.texte,
-        ),
-        null => null,
-      },
+      commentaires: [
+        for (final c in souvenir.derniersCommentaires)
+          (
+            pseudo: c.auteurPseudo,
+            texte: c.texte,
+            jaiAime: c.jaiAime,
+            onAimer: () => aimerCommentaire(souvenir.id, c),
+          ),
+      ],
       visite: switch (souvenir.rangVisite) {
         final rang? when !souvenir.lieuPersonnel => libelleVisite(rang),
         _ => null,
@@ -615,7 +626,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
         personnes: [
           for (final p in souvenir.presents)
             (
-              pseudo: p.estMoi ? 'Vous' : p.pseudo,
+              pseudo: p.estMoi ? tr.vous : p.pseudo,
               photoUrl: p.photoUrl,
               onPresse: switch ((p.estMoi, ouvrirMonProfil)) {
                 (true, final monProfil?) => () {
@@ -637,7 +648,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   Future<void> voirRecette(SouvenirFeed souvenir) => TablRecette.ouvrir(
     context,
     lieu: souvenir.restaurantNom,
-    photoUrl: souvenir.recettePhotoUrl,
+    photosUrls: souvenir.recettePhotosUrls,
     texte: souvenir.recetteTexte,
   );
 }

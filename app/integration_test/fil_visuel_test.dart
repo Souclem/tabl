@@ -111,13 +111,15 @@ class _Fil extends SouvenirServiceSimule {
       nombreReactions: 12,
       reactionsParEmoji: const {'😋': 5, '😍': 4, '🔥': 3},
       nombreCommentaires: 6,
-      dernierCommentaire: Commentaire(
-        id: 'c1',
-        texte: 'On cale une date en décembre ?',
-        creeLe: DateTime(2026, 11, 15),
-        auteurPseudo: 'Tom',
-        estLeMien: false,
-      ),
+      derniersCommentaires: [
+        Commentaire(
+          id: 'c1',
+          texte: 'On cale une date en décembre ?',
+          creeLe: DateTime(2026, 11, 15),
+          auteurPseudo: 'Tom',
+          estLeMien: false,
+        ),
+      ],
       presents: const [PersonnePresente(id: 'tom', pseudo: 'Tom')],
     ),
     SouvenirFeed(
@@ -224,7 +226,10 @@ void main() {
     await tester.tap(find.byType(TablSceauRessenti).first);
     await tester.pumpAndSettle();
 
-    await tester.drag(find.text('Kumo'), const Offset(0, -420));
+    await tester.drag(
+      find.byType(TablReactionsPublication).first,
+      const Offset(0, -420),
+    );
     await tester.pumpAndSettle();
     await capture('fil_5_defile');
   });

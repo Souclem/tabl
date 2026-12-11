@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:app/services/services.dart';
 
 import '../navigation/fournisseur_services.dart';
@@ -199,8 +199,11 @@ class ParcoursCreation {
     final ecran = _EcranCreation(brouillon, aReprendre);
     navigateur
         .push<ResultatCloche>(
-          MaterialPageRoute<ResultatCloche>(
-            fullscreenDialog: true,
+          // Le geste de l'iPhone (2026-12-07) : la caméra arrive de la
+          // droite, et un glissement depuis le bord gauche revient en
+          // arrière, comme la flèche. Seulement depuis le bord : ailleurs,
+          // glisser reste aux emojis, à l'objectif, à l'éventail.
+          CupertinoPageRoute<ResultatCloche>(
             builder: (_) => ListenableBuilder(
               listenable: ecran,
               builder: (_, _) => _finalisation(ecran),
@@ -231,9 +234,9 @@ class ParcoursCreation {
       maintenant: maintenant ?? DateTime.now,
       nombreBrouillons: brouillon == null ? ecran.aReprendre.length : 0,
       onBrouillons: () => _choisirBrouillon(ecran),
-      camera: (pieces, surBrouillon) => EcranCamera(
+      camera: (pieces, brouillons, brouillon, surBrouillon) => EcranCamera(
         camera: camera,
-        brouillons: _brouillons,
+        brouillons: brouillons,
         brouillon: brouillon,
         pieces: pieces,
         surBrouillon: (b) {

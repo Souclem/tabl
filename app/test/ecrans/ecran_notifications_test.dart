@@ -242,7 +242,8 @@ void main() {
       await tester.tap(find.textContaining('a aimé votre moment'));
       await tester.pumpAndSettle();
     });
-    expect(find.byType(TablVisionneuseMoment), findsOneWidget);
+    // Comme dans le Feed.
+    expect(find.byType(TablPublication), findsOneWidget);
 
     await tester.tap(find.byType(TablReactionsPublication));
     await tester.pumpAndSettle();

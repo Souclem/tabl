@@ -99,4 +99,8 @@ abstract interface class AbonnementService {
   /// Lève le blocage. Les abonnements et les tags retirés ne reviennent
   /// pas.
   Future<void> debloquer(String profilId);
+
+  /// Les comptes que j'ai bloqués, du plus récent au plus ancien : on les
+  /// débloque depuis les Réglages (leur profil n'est plus trouvable).
+  Future<List<ProfilPublic>> comptesBloques();
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// « On y va ? » (maquette « 39a ») : les têtes des comptes que je suis,
 /// une ou plusieurs à choisir, quand (ce soir, demain…), et l'envoi.
 /// Chacune reçoit la proposition seule. Pour la fiche et l'Explorer.
@@ -16,10 +18,7 @@ Future<void> proposerUnRestaurant(
   required List<ProfilPublic> personnes,
 }) async {
   if (personnes.isEmpty) {
-    afficherMessage(
-      context,
-      'Suivez quelqu\'un pour lui proposer une adresse.',
-    );
+    afficherMessage(context, tr.suivezQuelquUnPourLui);
     return;
   }
   final c = TablCouleurs.of(context);
@@ -110,9 +109,9 @@ class _FeuilleProposerState extends State<_FeuilleProposer> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('On y va ?', style: c.titreEcran),
+                  Text(tr.onYVa, style: c.titreEcran),
                   const SizedBox(height: 2),
-                  Text('${widget.nom}, avec qui ?', style: c.detail),
+                  Text(tr.nomAvecQui(widget.nom), style: c.detail),
                 ],
               ),
             ),

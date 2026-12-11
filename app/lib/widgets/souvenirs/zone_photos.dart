@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import 'apercu_photos.dart';
 
+import '../../l10n/textes.dart';
+
 /// Les photos d'un souvenir ou d'un moment en cours de création (ou de
 /// modification) : en grand, la photo regardée — « ★ Principale » et
 /// « Retirer » posés dessus, quand on peut les ranger —, les vignettes
@@ -52,7 +54,7 @@ class TablZonePhotos extends StatelessWidget {
         ? null
         : TablApercuSansPhoto(
             actions: actionsAjout,
-            titre: photos.isEmpty ? titreAjout : 'Une autre photo ?',
+            titre: photos.isEmpty ? titreAjout : tr.uneAutrePhoto,
           );
     final surUnePhoto = page < photos.length;
     final principale = page > 0 ? onRendrePrincipale : null;
@@ -82,7 +84,7 @@ class TablZonePhotos extends StatelessWidget {
                             if (principale != null)
                               TablPiluleVerre(
                                 icone: Icons.star_rounded,
-                                libelle: 'Principale',
+                                libelle: tr.principale,
                                 onPresse: principale,
                               ),
                             if (principale != null && onRetirer != null)
@@ -90,7 +92,7 @@ class TablZonePhotos extends StatelessWidget {
                             if (onRetirer != null)
                               TablPiluleVerre(
                                 icone: Icons.delete_outline_rounded,
-                                libelle: 'Retirer',
+                                libelle: tr.retirer,
                                 onPresse: onRetirer,
                               ),
                           ],

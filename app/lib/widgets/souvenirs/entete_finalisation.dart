@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le haut de la finalisation, posé sur la photo sous « Plus tard » : le
 /// lieu (touchez pour le changer), le moment du repas, et le mot quand il
 /// y en a un (touchez pour le reprendre). Le texte arrive déjà prêt à
@@ -15,6 +17,7 @@ class TablEnteteFinalisation extends StatelessWidget {
     required this.legende,
     required this.onPresseLieu,
     required this.onPresseLegende,
+    this.onPresseDate,
     this.lieuPrive = false,
     this.hotePseudo,
     this.hotePhotoUrl,
@@ -43,7 +46,54 @@ class TablEnteteFinalisation extends StatelessWidget {
   final VoidCallback onPresseLieu;
   final VoidCallback onPresseLegende;
 
+  /// Toucher la date la change (un moment qu'on modifie) ; `null` : elle
+  /// n'est que lue.
+  final VoidCallback? onPresseDate;
+
   static const _ombre = TablSurPhoto.ombreTexte;
+
+  Widget _date(TablCouleurs c) {
+    final style = TablTokens.policeCreation.copyWith(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w500,
+      color: c.texteDoux,
+      shadows: _ombre,
+    );
+    final presse = onPresseDate;
+    final texte = Text(
+      dateLisible,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+    if (presse == null) return texte;
+    return Semantics(
+      button: true,
+      label: tr.changerLaDateDateLisible(dateLisible),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: presse,
+        behavior: HitTestBehavior.opaque,
+        // Une cible assez grande pour le doigt (elle en faisait ~25 pt).
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 0, 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: texte),
+              const SizedBox(width: 2),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 15,
+                color: c.texteDetail,
+                shadows: _ombre,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +131,7 @@ class TablEnteteFinalisation extends StatelessWidget {
         const SizedBox(width: 6),
         Flexible(
           child: Text(
-            lieu ?? 'Où étiez-vous ?',
+            lieu ?? tr.ouEtiezVous,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: texteLieu,
@@ -98,46 +148,58 @@ class TablEnteteFinalisation extends StatelessWidget {
         ],
       ],
     );
-    return ConstrainedBox(
+    final lieuTouchable = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 330),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            button: true,
-            child: GestureDetector(
-              onTap: onPresseLieu,
-              behavior: HitTestBehavior.opaque,
-              child: _Respire(
-                actif: rappelLieu,
-                child: lieu != null
-                    ? ligne
-                    // Le pointillé seul, sans fond : rien ne cache la photo.
-                    : CustomPaint(
-                        painter: _Pointilles(couleur: c.texte),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
-                          child: ligne,
-                        ),
-                      ),
-              ),
-            ),
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          onTap: onPresseLieu,
+          behavior: HitTestBehavior.opaque,
+          child: _Respire(
+            actif: rappelLieu,
+            child: lieu != null
+                ? ligne
+                // Le pointillé seul, sans fond : rien ne cache la photo.
+                : CustomPaint(
+                    painter: _Pointilles(couleur: c.texte),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
+                      child: ligne,
+                    ),
+                  ),
           ),
-          if (dateLisible.isNotEmpty) ...[
-            const SizedBox(height: 3),
-            Text(
-              dateLisible,
-              style: TablTokens.policeCreation.copyWith(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-                color: c.texteDoux,
-                shadows: _ombre,
-              ),
-            ),
-          ],
-          if (legende != null)
-            Semantics(
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // La date à droite, sous « Qui peut voir » (2026-12-07) ; le lieu
+        // se réduit pour lui laisser sa place.
+        LayoutBuilder(
+          builder: (context, contraintes) => Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(child: lieuTouchable),
+              if (dateLisible.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  // Jamais plus de la moitié : le lieu reste lisible.
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: contraintes.maxWidth / 2,
+                    ),
+                    child: _date(c),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (legende != null)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 330),
+            child: Semantics(
               button: true,
               child: GestureDetector(
                 onTap: onPresseLegende,
@@ -153,8 +215,8 @@ class TablEnteteFinalisation extends StatelessWidget {
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

@@ -4,6 +4,8 @@ import '../theme/tokens.dart';
 import 'feuille_menu.dart';
 import 'ligne_personne.dart';
 
+import '../l10n/textes.dart';
+
 /// Une personne qui était là, prête à afficher ; [onPresse] ouvre son
 /// profil (`null` : pas touchable, c'est soi).
 typedef PersonneDeLaFeuille = ({
@@ -51,7 +53,7 @@ class TablFeuillePresents extends StatelessWidget {
                 TablTokens.margeFeuille,
                 TablTokens.espaceXs,
               ),
-              child: Text('Qui était là', style: c.titreFeuille),
+              child: Text(tr.quiEtaitLa, style: c.titreFeuille),
             ),
             Flexible(
               child: ListView(

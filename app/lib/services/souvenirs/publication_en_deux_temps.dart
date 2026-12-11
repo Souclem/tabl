@@ -84,14 +84,14 @@ const statutPublie = 'publie';
 String cheminPhotoMoment(String monId, String momentId, int rang) =>
     '$monId/$momentId-$rang.jpg';
 
-/// La recette jointe à un moment : son texte, le chemin de sa photo ; l'un
-/// des deux au moins.
-typedef RecetteAEcrire = ({String? texte, String? cheminPhoto});
+/// La recette jointe à un moment : son texte, les chemins de ses photos ;
+/// un texte ou une photo au moins.
+typedef RecetteAEcrire = ({String? texte, List<String> cheminsPhotos});
 
 /// À côté des photos du moment : part avec elles (voir
 /// [DepotPublication.fichiersDuMoment]).
-String cheminPhotoRecette(String monId, String momentId) =>
-    '$monId/$momentId-recette.jpg';
+String cheminPhotoRecette(String monId, String momentId, int rang) =>
+    '$monId/$momentId-recette-$rang.jpg';
 
 class PublicationEnDeuxTemps implements PublicationService {
   PublicationEnDeuxTemps(this._depot);
@@ -139,13 +139,20 @@ class PublicationEnDeuxTemps implements PublicationService {
             .then((_) => surProgression?.call(++envoyees, total))
             .then((_) => cheminPhotoMoment(monId, demande.id, rang)),
     ]);
-    final recettePhoto = demande.recettePhoto;
-    final cheminRecette = recettePhoto == null
-        ? null
-        : cheminPhotoRecette(monId, demande.id);
-    if (cheminRecette != null) {
-      await _depot.deposerPhoto(cheminRecette, sansMetadonnees(recettePhoto!));
-    }
+    final photosRecette = demande.recettePhotos
+        .take(nombreMaxPhotosRecette)
+        .toList();
+    final cheminsRecette = [
+      for (var rang = 0; rang < photosRecette.length; rang++)
+        cheminPhotoRecette(monId, demande.id, rang),
+    ];
+    await Future.wait([
+      for (var rang = 0; rang < photosRecette.length; rang++)
+        _depot.deposerPhoto(
+          cheminsRecette[rang],
+          sansMetadonnees(photosRecette[rang]),
+        ),
+    ]);
     final texteSaisi = demande.recetteTexte?.trim() ?? '';
     final texteRecette = texteSaisi.isEmpty ? null : texteSaisi;
 
@@ -179,9 +186,9 @@ class PublicationEnDeuxTemps implements PublicationService {
       empreintes: demande.empreintes.toSet(),
       amisTaguesIds: demande.amisTaguesIds,
       personnesAudienceIds: audience.personneIds,
-      recette: texteRecette == null && cheminRecette == null
+      recette: texteRecette == null && cheminsRecette.isEmpty
           ? null
-          : (texte: texteRecette, cheminPhoto: cheminRecette),
+          : (texte: texteRecette, cheminsPhotos: cheminsRecette),
     );
     final tablesEnEchec = await _depot.associerTables(
       demande.id,

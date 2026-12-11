@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
+import '../l10n/textes.dart';
+
 // Tout ce qui s'affiche un instant par-dessus un écran (un message, une
 // question avant un geste qui compte) vit ici, et seulement ici :
 // `test/architecture/messages_test.dart` refuse un `SnackBar`, un
@@ -12,7 +14,7 @@ import '../theme/tokens.dart';
 /// Message générique pour une erreur inattendue (réseau, serveur...) — pas
 /// une erreur métier typée, qui porte déjà un message présentable.
 /// Mieux vaut ça qu'un écran silencieusement figé sans aucun retour.
-const String messageErreurGenerique = 'Une erreur est survenue. Réessayez.';
+String get messageErreurGenerique => tr.uneErreurEstSurvenueReessayez;
 
 /// Un message furtif (« Moment supprimé. », « Flash auto ») : une capsule
 /// qui descend en haut de l'écran, au-dessus de tout (une feuille ouverte
@@ -33,10 +35,12 @@ Duration dureeMessage(String texte) =>
 
 /// Une erreur dite en passant : le même message, avec son signe. Sans
 /// [texte], l'erreur générique.
-void afficherErreur(
-  BuildContext context, [
-  String texte = messageErreurGenerique,
-]) => _MessageFurtif.montrer(context, texte, erreur: true);
+void afficherErreur(BuildContext context, [String? texte]) =>
+    _MessageFurtif.montrer(
+      context,
+      texte ?? messageErreurGenerique,
+      erreur: true,
+    );
 
 /// Une question avant un geste qui compte (« Bloquer bibo ? ») : `true`
 /// si l'on confirme, `false` si l'on annule ou touche à côté.
@@ -47,7 +51,7 @@ Future<bool> demanderConfirmation(
   required String titre,
   String? texte,
   required String action,
-  String annuler = 'Annuler',
+  String? annuler,
   bool destructive = false,
 }) async {
   final confirme = await ouvrirDialogue<bool>(
@@ -62,7 +66,7 @@ Future<bool> demanderConfirmation(
           style: destructive ? StyleAction.destructive : StyleAction.principale,
         ),
         (
-          libelle: annuler,
+          libelle: annuler ?? tr.annulerCancel,
           onPresse: () => Navigator.of(contexte).pop(false),
           style: StyleAction.refus,
         ),

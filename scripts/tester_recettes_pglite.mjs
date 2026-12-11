@@ -1,4 +1,5 @@
-// Test PGlite des recettes (migration 20261124000000_recettes.sql) :
+// Test PGlite des recettes (migrations 20261124000000_recettes.sql et
+// 20261207000000_recettes_photos.sql, plusieurs photos) :
 // rejoue toutes les migrations avec de faux éléments Supabase, puis vérifie
 // qui lit, écrit, change et supprime une recette, et qui voit sa photo dans
 // le stockage.
@@ -148,8 +149,18 @@ const momentSansRecette = await momentChezMoi();
 const photoBrouillon = `${AUTEUR}/m2-recette.jpg`;
 const photoAutreDossier = `${ETRANGER}/vol.jpg`;
 const momentVol = await momentChezMoi();
+// Plusieurs photos : `photos` les garde toutes, `photo_url` la première.
+const momentPhotos = await momentChezMoi();
+const photosPlusieurs = [0, 1, 2].map((n) => `${AUTEUR}/m5-recette-${n}.jpg`);
+const photoVoleePhotos = `${ETRANGER}/vol-2.jpg`;
 await db.query(`grant select on storage.objects to authenticated`);
-for (const nom of [photoRecette, photoBrouillon, photoAutreDossier]) {
+for (const nom of [
+  photoRecette,
+  photoBrouillon,
+  photoAutreDossier,
+  ...photosPlusieurs,
+  photoVoleePhotos,
+]) {
   await db.query(`insert into storage.objects (bucket_id, name) values ('souvenirs', $1)`, [nom]);
 }
 
@@ -231,6 +242,69 @@ await test('personne d\'autre ne la supprime', async () => {
   const r = await lu(ABONNE, `delete from public.recettes where souvenir_id = $1`, [moment]);
   assert.equal(r.ok && r.nb > 0, false);
 });
+console.log('Plusieurs photos');
+const ecritPhotos = (uid, souvenir, photos) =>
+  lu(
+    uid,
+    `insert into public.recettes (souvenir_id, auteur_id, photo_url, photos) values ($1, $2, $3, $4)`,
+    [souvenir, AUTEUR, photos[0] ?? null, photos],
+  );
+await test('une recette de photos seules, sans texte', async () => {
+  reussit(await ecritPhotos(AUTEUR, momentPhotos, photosPlusieurs));
+});
+await test('son abonné voit chacune de ses photos, un inconnu aucune', async () => {
+  for (const nom of photosPlusieurs) {
+    assert.equal(await voit(ABONNE, nom), true, nom);
+    assert.equal(await voit(ETRANGER, nom), false, nom);
+  }
+});
+await test('l\'auteur en retire une : elle ne se voit plus', async () => {
+  const r = await lu(
+    AUTEUR,
+    `update public.recettes set photos = $2, photo_url = $3 where souvenir_id = $1`,
+    [momentPhotos, photosPlusieurs.slice(1), photosPlusieurs[1]],
+  );
+  reussit(r);
+  assert.equal(r.nb, 1);
+  assert.equal(await voit(ABONNE, photosPlusieurs[0]), false);
+  assert.equal(await voit(ABONNE, photosPlusieurs[2]), true);
+});
+await test('une photo d\'un autre dossier dans `photos` ne s\'ouvre pas', async () => {
+  reussit(
+    await lu(AUTEUR, `update public.recettes set photos = $2 where souvenir_id = $1`, [
+      momentPhotos,
+      [...photosPlusieurs.slice(1), photoVoleePhotos],
+    ]),
+  );
+  assert.equal(await voit(ABONNE, photoVoleePhotos), false);
+});
+await test('douze photos au plus, des chemins de taille raisonnable', async () => {
+  const treize = Array.from({ length: 13 }, (_, n) => `${AUTEUR}/x-${n}.jpg`);
+  refuse(
+    await lu(AUTEUR, `update public.recettes set photos = $2 where souvenir_id = $1`, [momentPhotos, treize]),
+    '23514',
+  );
+  refuse(
+    await lu(AUTEUR, `update public.recettes set photos = $2 where souvenir_id = $1`, [
+      momentPhotos,
+      [`${AUTEUR}/${'a'.repeat(4100)}.jpg`],
+    ]),
+    '23514',
+  );
+});
+await test('toujours ni vide : ni texte, ni photo_url, ni photos', async () => {
+  refuse(
+    await lu(AUTEUR, `update public.recettes set photos = '{}', photo_url = null, texte = null where souvenir_id = $1`, [
+      momentPhotos,
+    ]),
+    '23514',
+  );
+});
+await test('personne d\'autre ne change ses photos', async () => {
+  const r = await lu(ABONNE, `update public.recettes set photos = '{}' where souvenir_id = $1`, [momentPhotos]);
+  assert.equal(r.ok && r.nb > 0, false);
+});
+
 await test('elle part avec son moment', async () => {
   reussit(await lu(AUTEUR, `delete from public.souvenirs where id = $1`, [moment]));
   const r = await db.query(`select count(*)::int as n from public.recettes where souvenir_id = $1`, [moment]);

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// « Vous y êtes allé ? Cochez ce que vous avez vu » : en deux étapes, au
 /// bas de la fiche d'un restaurant (maquette « 39a »). Le prix d'un plat et
 /// avec qui on y était (qui ne sert qu'à choisir les cases, et reste sur le
@@ -161,10 +163,10 @@ class _FormulaireInfosState extends State<FormulaireInfos> {
   );
 
   Widget _premiere() => _colonne([
-    const TablEtapeFormulaire(
-      etape: '1 sur 2',
-      question: 'Vous y étiez comment ?',
-      aide: 'Touchez ce qui vous concerne.',
+    TablEtapeFormulaire(
+      etape: tr.n1Sur2,
+      question: tr.vousYEtiezComment,
+      aide: tr.touchezCeQuiVousConcerne,
     ),
     TablPrixFormulaire(
       tranches: tranchesPrix,
@@ -172,7 +174,7 @@ class _FormulaireInfosState extends State<FormulaireInfos> {
       onChoisir: (i) => setState(() => _prix = _prix == i + 1 ? null : i + 1),
     ),
     TablGroupeFormulaire(
-      titre: 'Vous étiez avec qui ?',
+      titre: tr.vousEtiezAvecQui,
       child: TablTuilesFormulaire(
         tuiles: [
           for (final contexte in ContexteVisite.values)
@@ -195,7 +197,7 @@ class _FormulaireInfosState extends State<FormulaireInfos> {
       ),
     ),
     TablBoutonFiche(
-      libelle: _contextes.isEmpty && _prix == null ? 'Passer' : 'Continuer',
+      libelle: _contextes.isEmpty && _prix == null ? tr.passer : tr.continuer,
       contour: _contextes.isEmpty && _prix == null,
       hauteur: 54,
       onPresse: () => _allerA(2),
@@ -206,12 +208,12 @@ class _FormulaireInfosState extends State<FormulaireInfos> {
     final dAbord = infosDAbord(_contextes);
     final vide = _prix == null && _vues.isEmpty;
     return _colonne([
-      const TablEtapeFormulaire(
-        etape: '2 sur 2',
-        question: 'Qu\'avez-vous remarqué ?',
-        aide: 'Touchez ce que vous avez vu.',
+      TablEtapeFormulaire(
+        etape: tr.n2Sur2,
+        question: tr.quAvezVousRemarque,
+        aide: tr.touchezCeQueVousAvez,
       ),
-      TablGroupeFormulaire(titre: 'À boire', child: _puces(infosABoire)),
+      TablGroupeFormulaire(titre: tr.aBoire, child: _puces(infosABoire)),
       TablGroupeFormulaire(titre: dAbord.titre, child: _tuiles(dAbord.infos)),
       if (_toutVoir)
         for (final g in autresInfos(_contextes))
@@ -219,19 +221,19 @@ class _FormulaireInfosState extends State<FormulaireInfos> {
       else
         Center(
           child: TablBoutonTexte(
-            libelle: 'Voir d\'autres infos',
+            libelle: tr.voirDAutresInfos,
             onPresse: () => setState(() => _toutVoir = true),
           ),
         ),
       TablGroupeFormulaire(
-        titre: 'Au menu',
-        note: 'Halal et casher : votre avis, pas une certification.',
+        titre: tr.auMenu,
+        note: tr.halalEtCasherVotreAvis,
         child: _puces(infosAuMenu),
       ),
       Row(
         children: [
           TablBoutonFiche(
-            libelle: 'Retour',
+            libelle: tr.retour,
             contour: true,
             hauteur: 54,
             onPresse: () => _allerA(1),
@@ -239,7 +241,7 @@ class _FormulaireInfosState extends State<FormulaireInfos> {
           const SizedBox(width: 8),
           Expanded(
             child: TablBoutonFiche(
-              libelle: vide ? 'Cochez au moins une case' : 'Envoyer',
+              libelle: vide ? tr.cochezAuMoinsUneCase : tr.envoyer,
               hauteur: 54,
               onPresse: vide || _envoi ? null : _envoyer,
             ),

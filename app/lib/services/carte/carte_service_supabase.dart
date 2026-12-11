@@ -4,13 +4,15 @@ import '../restaurants/envies_restaurants.dart';
 import '../social/photo_profil.dart';
 import '../stockage/liens_signes.dart';
 import '../restaurants/lieu_restaurant.dart';
-import '../restaurants/registre_restaurants.dart';
+import '../restaurants/annuaire_restaurants.dart';
 import 'carte_service.dart';
 import 'filtres_carte.dart';
 import 'lieu_carte.dart';
 
 class CarteServiceSupabase implements CarteService {
-  CarteServiceSupabase(this._client);
+  CarteServiceSupabase(this._client, {required this._restaurants});
+
+  final RegistreRestaurants _restaurants;
 
   final SupabaseClient _client;
 
@@ -29,7 +31,14 @@ class CarteServiceSupabase implements CarteService {
         'p_ouest': zone.ouest,
         'p_nord': zone.nord,
         'p_est': zone.est,
-        'p_personne': filtres.personneId,
+        // Un seul proche : `p_personne`, que toutes les versions de la
+        // base connaissent ; plusieurs : `p_personnes`
+        // (20261207010000_carte_plusieurs_proches).
+        'p_personne': filtres.personnesIds.length == 1
+            ? filtres.personnesIds.single
+            : null,
+        if (filtres.personnesIds.length > 1)
+          'p_personnes': filtres.personnesIds.toList(),
         'p_table': filtres.tableId,
         'p_categories': filtres.categories,
         'p_mes_envies': filtres.mesEnvies,
@@ -149,7 +158,7 @@ class CarteServiceSupabase implements CarteService {
   @override
   Future<String> idRestaurant(LieuCarte lieu) async {
     return lieu.restaurantId ??
-        await RegistreRestaurants(_client).idPour(
+        await _restaurants.idPour(
           LieuRestaurant(
             fsqPlaceId: lieu.fsqPlaceId,
             nom: lieu.nom,

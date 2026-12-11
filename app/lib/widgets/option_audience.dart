@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
+import '../l10n/textes.dart';
+
 /// Une option de la feuille "Qui peut voir ?" : un rond à cocher, un
 /// titre, une précision, et — seulement si elle est cochée — son
 /// contenu détaillé juste en dessous ([detail]), pour ne jamais montrer
@@ -152,7 +154,7 @@ class TablLigneAudience extends StatelessWidget {
                 color: c.accentTexte,
               ),
               const SizedBox(width: TablTokens.espaceS),
-              Text('Qui peut voir', style: c.corps),
+              Text(tr.quiPeutVoirSeul, style: c.corps),
               const SizedBox(width: TablTokens.espaceM),
               Expanded(
                 child: Text(

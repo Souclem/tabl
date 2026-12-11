@@ -3,13 +3,18 @@ import 'package:flutter/services.dart';
 
 import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
+import '../visionneuse_zoom.dart';
 import 'feuille_creation.dart';
+
+import '../../l10n/textes.dart';
 
 const _c = TablCouleurs.nuit;
 
-/// « La recette », pour un repas fait chez soi ou chez quelqu'un : une
-/// photo (prise ou choisie dans la photothèque), quelques lignes, ou les
-/// deux. Sombre, comme les autres feuilles de la finalisation.
+/// « La recette », pour un repas fait chez soi ou chez quelqu'un : des
+/// photos (prises ou choisies dans la photothèque, [photosMax] au plus),
+/// quelques lignes, ou les deux. Sombre, comme les autres feuilles de la
+/// finalisation. Une photo touchée s'ouvre en grand, à lire et agrandir
+/// ([TablVisionneuseZoom]).
 class TablFeuilleRecette extends StatelessWidget {
   const TablFeuilleRecette({
     super.key,
@@ -20,7 +25,8 @@ class TablFeuilleRecette extends StatelessWidget {
     required this.onChoisirPhoto,
     required this.onRetirerPhoto,
     required this.onValider,
-    this.photo,
+    required this.photosMax,
+    this.photos = const [],
     this.compteur,
   });
 
@@ -31,37 +37,41 @@ class TablFeuilleRecette extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onPrendrePhoto;
   final VoidCallback onChoisirPhoto;
-  final VoidCallback onRetirerPhoto;
+
+  /// La photo à ce rang.
+  final ValueChanged<int> onRetirerPhoto;
   final VoidCallback onValider;
 
-  /// La photo de la recette ; `null` : les deux boutons pour en ajouter une.
-  final ImageProvider? photo;
+  /// Les photos de la recette, dans l'ordre ; aucune : les deux boutons
+  /// pour en ajouter.
+  final List<ImageProvider> photos;
+
+  /// Au-delà, plus de quoi en ajouter.
+  final int photosMax;
 
   /// « 3 850 / 4 000 », quand la limite approche.
   final String? compteur;
 
+  static const double _hauteurVignette = 132;
+
   @override
   Widget build(BuildContext context) {
-    final photo = this.photo;
     return TablCadreFeuilleCreation(
-      titre: 'La recette',
-      note: 'facultatif',
-      libelleAction: 'OK',
+      titre: tr.laRecette,
+      libelleAction: tr.ok,
       onAction: onValider,
       contenu: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const TablRubriqueCreation('En photo', premiere: true),
-          if (photo != null)
-            _Photo(image: photo, onRetirer: onRetirerPhoto)
-          else
+          TablRubriqueCreation(tr.enPhoto, premiere: true),
+          if (photos.isEmpty)
             Row(
               children: [
                 Expanded(
                   child: _BoutonPhoto(
                     icone: Icons.photo_camera_outlined,
-                    libelle: 'Appareil photo',
+                    libelle: tr.appareilPhoto,
                     onPresse: onPrendrePhoto,
                   ),
                 ),
@@ -69,13 +79,54 @@ class TablFeuilleRecette extends StatelessWidget {
                 Expanded(
                   child: _BoutonPhoto(
                     icone: Icons.photo_library_outlined,
-                    libelle: 'Photothèque',
+                    libelle: tr.phototheque,
                     onPresse: onChoisirPhoto,
                   ),
                 ),
               ],
+            )
+          else
+            SizedBox(
+              height: _hauteurVignette,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                children: [
+                  for (final (i, image) in photos.indexed) ...[
+                    _Photo(
+                      image: image,
+                      rang: i + 1,
+                      onOuvrir: () => TablVisionneuseZoom.ouvrir(
+                        context,
+                        nombre: photos.length,
+                        depart: i,
+                        photo: (_, j) => Image(
+                          image: photos[j],
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
+                        ),
+                      ),
+                      onRetirer: () => onRetirerPhoto(i),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  if (photos.length < photosMax) ...[
+                    _AjoutCompact(
+                      icone: Icons.photo_camera_outlined,
+                      libelle: tr.appareilPhoto,
+                      onPresse: onPrendrePhoto,
+                    ),
+                    const SizedBox(width: 8),
+                    _AjoutCompact(
+                      icone: Icons.photo_library_outlined,
+                      libelle: tr.phototheque,
+                      onPresse: onChoisirPhoto,
+                    ),
+                  ],
+                ],
+              ),
             ),
-          const TablRubriqueCreation('Par écrit'),
+          TablRubriqueCreation(tr.parEcrit),
           _Champ(
             controleur: controleur,
             longueurMax: longueurMax,
@@ -94,6 +145,47 @@ class TablFeuilleRecette extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Ajouter une photo de plus, à côté de celles déjà là : l'icône seule.
+class _AjoutCompact extends StatelessWidget {
+  const _AjoutCompact({
+    required this.icone,
+    required this.libelle,
+    required this.onPresse,
+  });
+
+  final IconData icone;
+  final String libelle;
+  final VoidCallback onPresse;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: libelle,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPresse,
+        child: Container(
+          width: 64,
+          decoration: BoxDecoration(
+            color: _c.bord,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.add_rounded, size: 16, color: _c.texteDoux),
+              const SizedBox(height: 2),
+              Icon(icone, size: 22, color: _c.texte),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -118,12 +210,15 @@ class _BoutonPhoto extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onPresse,
         child: Container(
-          height: 76,
+          // 76 px, plus si le texte du téléphone est plus grand.
+          constraints: const BoxConstraints(minHeight: 76),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           decoration: BoxDecoration(
             color: _c.bord,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icone, size: 22, color: _c.texte),
@@ -144,49 +239,69 @@ class _BoutonPhoto extends StatelessWidget {
   }
 }
 
+/// Une photo de la recette, en vignette : touchée, elle s'ouvre en grand ;
+/// la croix la retire.
 class _Photo extends StatelessWidget {
-  const _Photo({required this.image, required this.onRetirer});
+  const _Photo({
+    required this.image,
+    required this.rang,
+    required this.onOuvrir,
+    required this.onRetirer,
+  });
 
   final ImageProvider image;
+  final int rang;
+  final VoidCallback onOuvrir;
   final VoidCallback onRetirer;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: SizedBox(
-        height: 200,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: Semantics(
-                button: true,
-                label: 'Retirer la photo',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onRetirer,
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: TablSurPhoto.encre.withValues(alpha: 0.55),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                      color: TablSurPhoto.ivoire,
-                    ),
+    return SizedBox(
+      width: 100,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Semantics(
+            button: true,
+            label: tr.photoValeurDeLaRecette(rang),
+            child: GestureDetector(
+              onTap: onOuvrir,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image(
+                  image: image,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: Semantics(
+              button: true,
+              label: tr.retirerLaPhotoRang(rang),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onRetirer,
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: TablSurPhoto.encre.withValues(alpha: 0.55),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: TablSurPhoto.ivoire,
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -227,7 +342,7 @@ class _Champ extends StatelessWidget {
         style: style,
         cursorColor: _c.accent,
         decoration: TablTheme.champNu(
-          indication: 'Les ingrédients, les étapes…',
+          indication: tr.lesIngredientsLesEtapes,
           styleIndication: style.copyWith(color: _c.texteIndication),
         ),
       ),

@@ -1,6 +1,10 @@
 import 'categories_lieu.dart';
 import 'distance.dart';
 
+import '../../l10n/textes.dart';
+
+import '../recherche_texte.dart';
+
 /// Où l'on a mangé. Hors restaurant, le lieu est personnel : jamais
 /// d'adresse ni de position, ni en base (contrainte
 /// `lieu_personnel_sans_adresse`) ni sur aucune carte.
@@ -62,8 +66,8 @@ String nomSansChez(String nom) {
 /// Le nom d'un lieu personnel : `null` s'il va, sinon le message.
 String? erreurNomLieuPersonnel(String nom) {
   final n = nom.trim();
-  if (n.isEmpty) return 'Donnez-lui un nom.';
-  if (n.length > 60) return '60 caractères au plus.';
+  if (n.isEmpty) return tr.donnezLuiUnNom;
+  if (n.length > 60) return tr.n60CaracteresAuPlus;
   return null;
 }
 
@@ -97,7 +101,12 @@ String? erreurNomLieuPersonnel(String nom) {
 }
 
 /// Les « chez personne » proposés d'office.
-const lieuxAilleurs = ['Pique-nique', 'Au travail', 'En voyage', 'Une fête'];
+List<String> get lieuxAilleurs => [
+  tr.piqueNique,
+  tr.auTravail,
+  tr.enVoyage,
+  tr.uneFete,
+];
 
 /// Le lieu d'un moment tel qu'on le lit : « Chez vous » pour soi,
 /// « Chez Léa » pour les autres ; chez une personne de Tabl, son
@@ -112,17 +121,28 @@ String libelleLieu({
 }) {
   switch (genre) {
     case GenreLieu.domicile:
-      if (auteurEstMoi) return 'Chez vous';
+      if (auteurEstMoi) return tr.chezVous;
       final auteur = auteurPseudo?.trim() ?? '';
-      return auteur.isEmpty ? nom : 'Chez $auteur';
+      return auteur.isEmpty ? nomPersonnelLisible(nom) : tr.chezPseudo(auteur);
     case GenreLieu.chez:
-      if (hoteEstMoi) return 'Chez vous';
+      if (hoteEstMoi) return tr.chezVous;
       final hote = hotePseudo?.trim() ?? '';
-      return hote.isEmpty ? nom : 'Chez $hote';
+      return hote.isEmpty ? nomPersonnelLisible(nom) : tr.chezPseudo(hote);
     case GenreLieu.restaurant:
     case GenreLieu.ailleurs:
       return nom;
   }
+}
+
+/// Un nom de lieu personnel enregistré (« Chez moi », « Chez quelqu'un »,
+/// « Chez Mamie », en français en base) dans la langue de l'app.
+String nomPersonnelLisible(String nom) {
+  final n = nom.trim();
+  if (n == nomDomicile) return tr.chezMoi;
+  if (n == nomChezQuelquun) return tr.chezQuelquUn;
+  if (!chezEnTete.hasMatch(n)) return nom;
+  final qui = n.replaceFirst(chezEnTete, '');
+  return qui.isEmpty ? nom : tr.chezPseudo(qui);
 }
 
 /// La fin d'une phrase sur mon moment (« Emma a aimé votre moment
@@ -133,26 +153,35 @@ String? chezDansUnePhrase(String? nom, String? genre) {
   if (n.isEmpty) return null;
   switch (genre) {
     case 'domicile':
-      return 'chez vous';
+      return tr.chezVousMinuscule;
     case 'ailleurs':
       return null;
   }
   // « Chez Mamie », « Chez quelqu'un » : le « chez » y est déjà.
+  if (n == nomChezQuelquun) return tr.chezQuelquUnMinuscule;
   final sansChez = RegExp(r'^chez\s+', caseSensitive: false);
-  if (sansChez.hasMatch(n)) return 'chez ${n.replaceFirst(sansChez, '')}';
-  return 'chez $n';
+  if (sansChez.hasMatch(n)) {
+    return tr.chezValeurAtS(n.replaceFirst(sansChez, ''));
+  }
+  return tr.chezNAt(n);
 }
+
+/// Un lieu chez un annuaire consulté en direct (Google Places…) : le nom
+/// de la source (« google ») et l'identifiant du lieu chez elle.
+typedef RefAnnuaire = ({String source, String id});
 
 /// Un lieu tel qu'on le choisit au moment de publier (ou de le proposer
 /// à une Table) : un restaurant déjà dans Tabl ([restaurantId]), trouvé
-/// dans l'annuaire ([fsqPlaceId]) ou saisi à la main (ni l'un ni
-/// l'autre) ; ou un lieu personnel ([genre] autre que restaurant).
+/// dans l'annuaire copié dans la base ([fsqPlaceId]) ou dans un annuaire
+/// consulté en direct ([annuaire]), ou saisi à la main (rien de tout
+/// ça) ; ou un lieu personnel ([genre] autre que restaurant).
 class LieuRestaurant {
   const LieuRestaurant({
     required this.nom,
     required this.ville,
     this.restaurantId,
     this.fsqPlaceId,
+    this.annuaire,
     this.adresse,
     this.latitude,
     this.longitude,
@@ -172,6 +201,7 @@ class LieuRestaurant {
     this.longitude,
   }) : restaurantId = null,
        fsqPlaceId = null,
+       annuaire = null,
        adresse = null,
        categories = const [],
        distanceM = null,
@@ -192,6 +222,7 @@ class LieuRestaurant {
     this.hotePhotoUrl,
   }) : ville = '',
        fsqPlaceId = null,
+       annuaire = null,
        adresse = null,
        latitude = null,
        longitude = null,
@@ -229,6 +260,11 @@ class LieuRestaurant {
   /// Identifiant Foursquare OS Places : évite tout doublon quand deux
   /// personnes choisissent le même lieu de l'annuaire.
   final String? fsqPlaceId;
+
+  /// Trouvé dans un annuaire consulté en direct (voir `ApiLieux`) :
+  /// sa source et son identifiant chez elle, gardés quand il entre dans
+  /// Tabl pour ne jamais le créer deux fois.
+  final RefAnnuaire? annuaire;
 
   final String? adresse;
   final double? latitude;
@@ -269,7 +305,10 @@ class LieuRestaurant {
   );
 
   bool get estManuel =>
-      restaurantId == null && fsqPlaceId == null && !personnel;
+      restaurantId == null &&
+      fsqPlaceId == null &&
+      annuaire == null &&
+      !personnel;
 
   /// Le même lieu, avec sa distance à [latitude], [longitude] (l'endroit
   /// d'une photo, plutôt que le téléphone) ; inchangé sans position.
@@ -281,6 +320,7 @@ class LieuRestaurant {
       ville: ville,
       restaurantId: restaurantId,
       fsqPlaceId: fsqPlaceId,
+      annuaire: annuaire,
       adresse: adresse,
       latitude: lat,
       longitude: lng,
@@ -294,7 +334,12 @@ class LieuRestaurant {
   /// soit déjà enregistré ou non : « Chez moi » est toujours « Chez moi ».
   String get cle => personnel
       ? 'perso|${genre.name}|${hoteId ?? nom.trim().toLowerCase()}'
-      : restaurantId ?? fsqPlaceId ?? '$nom|$ville|$latitude|$longitude';
+      : restaurantId ??
+            fsqPlaceId ??
+            switch (annuaire) {
+              final a? => '${a.source}:${a.id}',
+              null => '$nom|$ville|$latitude|$longitude',
+            };
 
   /// "Italien · Rue du Pont 16, Liège · 350 m" — tout ce qui aide à
   /// reconnaître le bon lieu dans une liste de suggestions.

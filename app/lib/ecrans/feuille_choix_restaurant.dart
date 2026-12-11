@@ -6,6 +6,8 @@ import 'package:app/widgets/widgets.dart';
 
 import 'recherche_lieu_en_direct.dart';
 
+import '../l10n/textes.dart';
+
 /// « Quel restaurant ? » pour un souvenir ou un moment : ceux près des
 /// [endroits] d'abord — ceux des photos, ou là où l'on est, selon
 /// [repere] — (un par liste de [prochesParEndroit]), en liste ou sur la
@@ -182,22 +184,13 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
 
   Future<void> _placerEpingle() async {
     FocusScope.of(context).unfocus();
-    // Là où l'épingle est déjà, sinon comme la carte des restaurants :
-    // les photos, puis là où l'on est (attendu un instant), jamais
-    // Bruxelles parce que la position n'est pas encore arrivée.
-    final depart =
-        _epingle ??
-        await departChoixSurCarte(
-          endroits: widget.endroits,
-          position: position,
-          positionService: positionService,
-        );
-    if (!mounted) return;
-    final placee = await placerEpingle(
+    final placee = await placerEpingleDuRestaurant(
       context,
       nom: _nom.text,
-      depart: depart,
-      reperes: widget.endroits,
+      epingle: _epingle,
+      endroits: widget.endroits,
+      position: position,
+      positionService: positionService,
     );
     if (placee != null && mounted) setState(() => _epingle = placee);
   }
@@ -222,12 +215,10 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
               ),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text('Quel restaurant ?', style: c.titreEcran),
-                  ),
+                  Expanded(child: Text(tr.quelRestaurant, style: c.titreEcran)),
                   if (!_aLaMain && !_nouveauLieuPersonnel)
                     TablSegmentModeCarte(
-                      options: const ['Liste', 'Carte'],
+                      options: [tr.liste, tr.carte],
                       selectionne: _surLaCarte ? 1 : 0,
                       onSelection: (i) {
                         FocusScope.of(context).unfocus();
@@ -289,7 +280,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
       ),
       children: [
         TablChampTexte(
-          libelle: 'Restaurant',
+          libelle: tr.restaurant,
           controleur: _nom,
           longueurMax: longueurMaxNomLieu,
           indication: 'Le Comptoir',
@@ -297,7 +288,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
         ),
         const SizedBox(height: TablTokens.espaceM),
         TablChampTexte(
-          libelle: 'Ville',
+          libelle: tr.ville,
           controleur: _ville,
           longueurMax: longueurMaxVille,
           indication: 'Paris',
@@ -308,27 +299,27 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
         const SizedBox(height: TablTokens.espaceM),
         Text(
           _epingle == null
-              ? 'Facultatif : sans épingle, il n\'apparaît sur aucune carte.'
-              : 'Ce lieu sera visible sur la carte par vos abonnés.',
+              ? tr.facultatifSansEpingleIlN
+              : tr.ceLieuSeraVisibleSur,
           style: TablCouleurs.of(context).detail,
         ),
         Wrap(
           children: [
             TablBoutonTexte(
               libelle: _epingle == null
-                  ? 'Placer sur la carte'
-                  : 'Déplacer l\'épingle',
+                  ? tr.placerSurLaCarte
+                  : tr.deplacerLEpingle,
               onPresse: _placerEpingle,
             ),
             if (_epingle != null)
               TablBoutonTexte(
-                libelle: 'Retirer l\'épingle',
+                libelle: tr.retirerLEpingle,
                 onPresse: () => setState(() => _epingle = null),
               ),
           ],
         ),
         const SizedBox(height: TablTokens.espaceM),
-        TablBouton(libelle: 'Valider', onPresse: _validerALaMain),
+        TablBouton(libelle: tr.valider, onPresse: _validerALaMain),
       ],
     );
   }
@@ -355,28 +346,21 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
               ),
             ),
             const SizedBox(width: TablTokens.espaceS),
-            Expanded(
-              child: Text(
-                'Un lieu à vous, comme « Chez mes parents ». Seul son nom '
-                'apparaît sur vos souvenirs : jamais d\'adresse ni de '
-                'position, et personne d\'autre ne le retrouve.',
-                style: c.detail,
-              ),
-            ),
+            Expanded(child: Text(tr.unLieuAVousComme, style: c.detail)),
           ],
         ),
         const SizedBox(height: TablTokens.espaceM),
         TablChampTexte(
-          libelle: 'Nom du lieu',
+          libelle: tr.nomDuLieu,
           controleur: _nomLieuPersonnel,
           longueurMax: longueurMaxNomLieu,
-          indication: 'Chez mes parents',
+          indication: tr.chezMesParents,
           erreur: _erreurLieuPersonnel,
           actionClavier: TextInputAction.done,
           onSoumis: (_) => _validerLieuPersonnel(),
         ),
         const SizedBox(height: TablTokens.espaceL),
-        TablBouton(libelle: 'Créer ce lieu', onPresse: _validerLieuPersonnel),
+        TablBouton(libelle: tr.creerCeLieu, onPresse: _validerLieuPersonnel),
       ],
     );
   }
@@ -412,7 +396,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
         TablChampTexte(
           libelle: '',
           controleur: recherche,
-          indication: 'Chercher un restaurant',
+          indication: tr.chercherUnRestaurant,
           longueurMax: null,
           iconePrefixe: Icons.search_rounded,
           onChanged: (texte) {
@@ -426,7 +410,7 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
             backgroundColor: Colors.transparent,
           ),
         if (aCherche && mesLieux.isNotEmpty) ...[
-          section('MES LIEUX'),
+          section(tr.mesLieux),
           for (final lieu in mesLieux) ligne(lieu),
         ],
         if (aCherche) ...[
@@ -434,29 +418,26 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
           if (!rechercheEnCours && suggestions.isEmpty && mesLieux.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: TablTokens.espaceM),
-              child: Text('Aucun restaurant trouvé.', style: c.detail),
+              child: Text(tr.aucunRestaurantTrouve, style: c.detail),
             ),
         ] else
           for (var i = 0; i < widget.prochesParEndroit.length; i++)
             if (widget.prochesParEndroit[i].isNotEmpty) ...[
               section(switch ((widget.repere, i)) {
-                (RepereDistance.vous, _) => 'PRÈS DE VOUS',
-                (_, 0) => 'PRÈS DE VOS PHOTOS',
-                _ => 'PRÈS D\'UNE AUTRE PHOTO',
+                (RepereDistance.vous, _) => tr.presDeVous,
+                (_, 0) => tr.presDeVosPhotos,
+                _ => tr.presDUneAutrePhoto,
               }),
               for (final lieu in widget.prochesParEndroit[i]) ligne(lieu),
             ],
         if (!aCherche && mesLieux.isNotEmpty) ...[
-          section('MES LIEUX'),
+          section(tr.mesLieux),
           for (final lieu in mesLieux) ligne(lieu),
         ],
         const SizedBox(height: TablTokens.espaceS),
+        TablBoutonTexte(libelle: tr.jeNeTrouvePasMon, onPresse: _passerALaMain),
         TablBoutonTexte(
-          libelle: 'Je ne trouve pas mon restaurant',
-          onPresse: _passerALaMain,
-        ),
-        TablBoutonTexte(
-          libelle: 'Créer un lieu personnel',
+          libelle: tr.creerUnLieuPersonnel,
           onPresse: _creerUnLieuPersonnel,
         ),
       ],
@@ -474,32 +455,6 @@ class _FeuilleRestaurantState extends State<_FeuilleRestaurant>
     onChoisir: (lieu) => Navigator.of(context).pop(lieu),
   );
 }
-
-/// Choisir un restaurant en le touchant sur une carte, dans une feuille
-/// à part (« Où et quand ») : la même carte que « Quel restaurant ? ».
-/// `null` : fermée sans choisir.
-Future<LieuRestaurant?> choisirSurLaCarte(
-  BuildContext context, {
-  required RechercheLieuService? rechercheLieuService,
-  required Coordonnees? position,
-  required PositionService? positionService,
-  List<Coordonnees> endroits = const [],
-  List<List<LieuRestaurant>> prochesParEndroit = const [],
-  RepereDistance repere = RepereDistance.photo,
-  LieuRestaurant? choisi,
-}) => _feuilleCarte<LieuRestaurant>(
-  context,
-  (contexteFeuille) => CarteChoixRestaurant(
-    rechercheLieuService: rechercheLieuService,
-    position: position,
-    positionService: positionService,
-    endroits: endroits,
-    prochesParEndroit: prochesParEndroit,
-    repere: repere,
-    choisi: choisi,
-    onChoisir: (lieu) => Navigator.of(contexteFeuille).pop(lieu),
-  ),
-);
 
 /// Une feuille presque plein écran qui n'est qu'une carte : la carte
 /// prend les gestes (glisser vers le bas ne la ferme pas), d'où le
@@ -557,9 +512,19 @@ class CarteChoixRestaurant extends StatefulWidget {
     required this.repere,
     required this.choisi,
     required this.onChoisir,
+    this.zoomInitial = 17,
+    this.depart,
   });
 
   final RechercheLieuService? rechercheLieuService;
+
+  /// Là où s'ouvrir, imposé (une ville, un quartier touché dans la
+  /// recherche) ; sinon [departChoixSurCarte].
+  final Coordonnees? depart;
+
+  /// Quelques rues (17) ; une ville entière (14) quand on sait seulement
+  /// la ville (une publication partagée).
+  final double zoomInitial;
 
   /// Là où l'on est, si on le sait déjà ; sinon demandé à
   /// [positionService] : la carte s'ouvre là ([departChoixSurCarte]).
@@ -596,15 +561,17 @@ class _CarteChoixRestaurantState extends State<CarteChoixRestaurant> {
   @override
   void initState() {
     super.initState();
-    final depart = departChoixSurCarte(
-      endroits: widget.endroits,
-      position: widget.position,
-      positionService: widget.positionService,
-      lieux: [
-        ?widget.choisi,
-        for (final proches in widget.prochesParEndroit) ...proches,
-      ],
-    );
+    final FutureOr<Coordonnees> depart =
+        widget.depart ??
+        departChoixSurCarte(
+          endroits: widget.endroits,
+          position: widget.position,
+          positionService: widget.positionService,
+          lieux: [
+            ?widget.choisi,
+            for (final proches in widget.prochesParEndroit) ...proches,
+          ],
+        );
     if (depart is Future<Coordonnees>) {
       depart.then((centre) {
         if (mounted) setState(() => _centre = centre);
@@ -672,7 +639,7 @@ class _CarteChoixRestaurantState extends State<CarteChoixRestaurant> {
                 longitudeInitiale: centre.longitude,
                 // Quelques rues : les noms autour de soi, les rues
                 // serrées en bulles.
-                zoomInitial: 17,
+                zoomInitial: widget.zoomInitial,
                 onTapLieu: _choix.toucherLieu,
                 onTapCarte: _choix.toucherCarte,
                 onZoneVisible: (sud, ouest, nord, est, zoom) => _choix.voirZone(
@@ -703,18 +670,18 @@ class _CarteChoixRestaurantState extends State<CarteChoixRestaurant> {
                 bottom: TablTokens.espaceL,
                 child: Center(
                   child: _choix.tropLoin
-                      ? const TablPiluleVerre(
+                      ? TablPiluleVerre(
                           icone: Icons.zoom_in_rounded,
-                          libelle: 'Rapprochez-vous pour voir les restaurants',
+                          libelle: tr.rapprochezVousPourVoirLes,
                         )
                       : widget.endroits.isNotEmpty
                       ? TablPiluleVerre(
                           icone: Icons.circle_outlined,
                           libelle: widget.repere == RepereDistance.vous
-                              ? 'Rond blanc : là où vous êtes'
+                              ? tr.rondBlancLaOuVous
                               : widget.endroits.length > 1
-                              ? 'Ronds blancs : les endroits de vos photos'
-                              : 'Rond blanc : l\'endroit de vos photos',
+                              ? tr.rondsBlancsLesEndroitsDe
+                              : tr.rondBlancLEndroitDe,
                         )
                       : const SizedBox.shrink(),
                 ),
@@ -727,7 +694,7 @@ class _CarteChoixRestaurantState extends State<CarteChoixRestaurant> {
                 child: TablCarteChoixLieu(
                   nom: touche.nom,
                   detail: _detail(touche),
-                  libelleBouton: 'Choisir ce restaurant',
+                  libelleBouton: tr.choisirCeRestaurant,
                   onChoisir: () => widget.onChoisir(touche),
                 ),
               ),
@@ -736,6 +703,29 @@ class _CarteChoixRestaurantState extends State<CarteChoixRestaurant> {
       },
     );
   }
+}
+
+/// Placer l'épingle d'un restaurant qu'on écrit à la main : la carte
+/// s'ouvre là où l'[epingle] est déjà, sinon comme celle des restaurants
+/// (les photos, puis là où l'on est, attendu un instant), jamais à
+/// Bruxelles parce que la position n'est pas encore arrivée.
+Future<Coordonnees?> placerEpingleDuRestaurant(
+  BuildContext context, {
+  required String nom,
+  required Coordonnees? epingle,
+  required List<Coordonnees> endroits,
+  required Coordonnees? position,
+  required PositionService? positionService,
+}) async {
+  final depart =
+      epingle ??
+      await departChoixSurCarte(
+        endroits: endroits,
+        position: position,
+        positionService: positionService,
+      );
+  if (!context.mounted) return null;
+  return placerEpingle(context, nom: nom, depart: depart, reperes: endroits);
 }
 
 /// Placer soi-même un restaurant qui n'est pas dans Tabl : une carte,
@@ -784,9 +774,9 @@ Future<Coordonnees?> placerEpingle(
           right: TablTokens.espaceM,
           bottom: TablTokens.espaceL,
           child: TablCarteChoixLieu(
-            nom: titre.isEmpty ? 'Votre restaurant' : titre,
-            detail: 'Ce lieu sera visible sur la carte par vos abonnés.',
-            libelleBouton: 'Placer ici',
+            nom: titre.isEmpty ? tr.votreRestaurant : titre,
+            detail: tr.ceLieuSeraVisibleSur,
+            libelleBouton: tr.placerIci,
             onChoisir: () =>
                 Navigator.of(contexteFeuille).pop(centre ?? depart),
           ),

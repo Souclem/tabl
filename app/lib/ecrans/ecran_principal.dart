@@ -5,12 +5,16 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import '../navigation/fournisseur_services.dart';
+import 'ecran_accueil.dart';
 import 'ecran_carte.dart';
 import 'ecran_feed.dart';
 import 'ecran_notifications.dart';
 import 'ecran_profil.dart';
 import 'ecran_tables.dart';
+import 'feuille_publication_partagee.dart';
 import 'parcours_creation.dart';
+
+import '../l10n/textes.dart';
 
 /// Coquille de l'app une fois connecté : barre de navigation en bas
 /// (Feed, Explorer, publier, Wishlist, Profil). Wishlist attend encore
@@ -64,6 +68,10 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   /// Change à chaque moment publié : le Feed repart de zéro et le montre.
   int _versionFeed = 0;
 
+  /// Sonne quand on retouche l'onglet du Fil déjà ouvert : il remonte en
+  /// haut.
+  final _remonterFil = ValueNotifier(0);
+
   /// La barre se resserre en suivant le doigt quand on descend dans une
   /// liste, et reprend sa taille quand on remonte ; arrêtée entre les deux,
   /// elle finit d'un côté ou de l'autre.
@@ -101,7 +109,25 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   /// Un autre onglet, une autre page : la barre reprend sa taille.
   void _deplierBarre() {
     _arret?.cancel();
+    _retourBarre?.cancel();
     _barre.value = (tassement: 0, suitLeDoigt: false);
+  }
+
+  Timer? _retourBarre;
+
+  /// Sur la carte de l'Explorer, comme dans le Fil : la barre se resserre
+  /// quand on déplace ou zoome la carte du doigt, et reprend sa taille un
+  /// instant après que la carte s'est arrêtée.
+  void _carteDeplacee(bool enCours) {
+    _arret?.cancel();
+    _retourBarre?.cancel();
+    if (enCours) {
+      _barre.value = (tassement: 1, suitLeDoigt: false);
+      return;
+    }
+    _retourBarre = Timer(const Duration(milliseconds: 600), () {
+      if (mounted && _onglet == TablOnglet.carte) _deplierBarre();
+    });
   }
 
   /// Les notifications du téléphone : autorisées et enregistrées une
@@ -109,9 +135,21 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   /// brouillon rouvre ce brouillon.
   StreamSubscription<NotificationTouchee>? _touchees;
 
+  /// La session a pris fin ailleurs (révoquée, compte supprimé sur un
+  /// autre téléphone) : retour à l'accueil.
+  StreamSubscription<void>? _sessionPerdue;
+
   @override
   void initState() {
     super.initState();
+    _sessionPerdue = _services.auth.sessionPerdue.listen((_) {
+      if (!mounted) return;
+      afficherMessage(context, tr.votreSessionAPrisFin);
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).pushAndRemoveUntil(EcranAccueil.route(), (route) => false);
+    });
     final systeme = _services.notificationsSysteme;
     if (systeme != null) {
       _touchees = systeme.touchees.listen(
@@ -126,6 +164,33 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     WidgetsBinding.instance.addObserver(this);
     // L'app avait été fermée en plein parcours : on y retourne.
     WidgetsBinding.instance.addPostFrameCallback((_) => _rouvrirBrouillon());
+    // Une publication partagée depuis TikTok, Instagram… a ouvert l'app.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _ouvrirPartages());
+  }
+
+  bool _partagesOuverts = false;
+
+  /// Ce que les autres apps ont partagé vers Tabl : une feuille par
+  /// publication, l'une après l'autre (« C'est quel restaurant ? »).
+  Future<void> _ouvrirPartages() async {
+    if (_partagesOuverts) return;
+    _partagesOuverts = true;
+    try {
+      final recus = await _services.partage.prendreRecus();
+      for (final recu in recus) {
+        if (!mounted) return;
+        final publication = lirePartage(recu);
+        if (publication == null) {
+          afficherMessage(context, tr.aucunLienDansCePartage);
+          continue;
+        }
+        await ouvrirPublicationPartagee(context, publication);
+      }
+    } catch (e) {
+      debugPrint('EcranPrincipal: partages : $e');
+    } finally {
+      _partagesOuverts = false;
+    }
   }
 
   Future<void> _demarrer() async {
@@ -139,7 +204,10 @@ class _EcranPrincipalState extends State<EcranPrincipal>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState etat) {
-    if (etat == AppLifecycleState.resumed) unawaited(_compterBrouillons());
+    if (etat == AppLifecycleState.resumed) {
+      unawaited(_compterBrouillons());
+      unawaited(_ouvrirPartages());
+    }
   }
 
   /// Y a-t-il un moment commencé à terminer (le point sur le « + ») ?
@@ -194,8 +262,11 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _arret?.cancel();
+    _retourBarre?.cancel();
     _barre.dispose();
+    _remonterFil.dispose();
     _touchees?.cancel();
+    _sessionPerdue?.cancel();
     super.dispose();
   }
 
@@ -245,7 +316,7 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   }
 
   // Les onglets Tables et Carte ne sont construits qu'une fois réellement
-  // ouverts : IndexedStack construit sinon tous ses enfants dès le
+  // ouverts : les onglets construisent sinon tous leurs écrans dès le
   // premier affichage, ce qui déclencherait des appels réseau même pour
   // qui ne les visite jamais — et la carte Mapbox est lourde à démarrer.
   // L'onglet Tables est en construction : il montre seulement une page
@@ -278,7 +349,19 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     _selectionnerOnglet(TablOnglet.carte);
   }
 
+  /// Un onglet qui arrive du bord se montre déjà construit — sauf
+  /// l'Explorer : sa carte, lourde à créer, figerait le glissement ; elle
+  /// se crée une fois l'onglet posé.
+  void _approcherOnglet(int index) {
+    final onglet = TablOnglet.values[index];
+    if (onglet == TablOnglet.carte || _ongletsConstruits.contains(onglet)) {
+      return;
+    }
+    setState(() => _ongletsConstruits.add(onglet));
+  }
+
   void _selectionnerOnglet(TablOnglet onglet) {
+    if (onglet == _onglet && onglet == TablOnglet.feed) _remonterFil.value++;
     _deplierBarre();
     setState(() {
       _onglet = onglet;
@@ -348,17 +431,16 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     onMonProfil: () => _selectionnerOnglet(TablOnglet.profil),
     onRepasDAvant: _importerDesRepas,
     idMoi: widget.utilisateur.id,
+    remonter: _remonterFil,
   );
 
   Widget _tables(ServicesTabl services) =>
       !_ongletsConstruits.contains(TablOnglet.tables)
       ? const SizedBox.shrink()
       : _tablesEnConstruction
-      ? const TablEnConstruction(
-          titre: 'Vos Tables',
-          message:
-              'Cette page est en construction.\n'
-              'Elle arrive bientôt.',
+      ? TablEnConstruction(
+          titre: tr.vosTables,
+          message: tr.cettePageEstEnConstruction,
         )
       : EcranTables(
           tableService: services.tables,
@@ -384,6 +466,7 @@ class _EcranPrincipalState extends State<EcranPrincipal>
               setState(() => _immersion = immersion);
             }
           },
+          onDeplacement: _carteDeplacee,
         );
 
   Widget _profil(ServicesTabl services) => EcranProfil(
@@ -410,10 +493,13 @@ class _EcranPrincipalState extends State<EcranPrincipal>
           NotificationListener<ScrollUpdateNotification>(
             onNotification: _defilement,
             // Hors de son onglet, un écran s'arrête (TickerMode) : ses
-            // animations, et ses premiers pas.
-            child: IndexedStack(
+            // animations, et ses premiers pas. Depuis le bord de l'écran,
+            // on glisse jusqu'à l'onglet d'à côté.
+            child: TablOngletsGlissants(
               index: _onglet.index,
-              children: [
+              onGlisse: (i) => _selectionnerOnglet(TablOnglet.values[i]),
+              onApproche: _approcherOnglet,
+              pages: [
                 for (final (onglet, ecran) in [
                   (TablOnglet.feed, _feed(services)),
                   (TablOnglet.tables, _tables(services)),

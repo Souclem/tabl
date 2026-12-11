@@ -19,6 +19,35 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "NotificationsTabl") {
       NotificationsTabl.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PartagesTabl") {
+      PartagesTabl.register(with: registrar)
+    }
+  }
+}
+
+/// Les publications partagées vers Tabl (TikTok, Instagram…), pour Dart
+/// (`PartageServiceSupabase`, canal `tabl/partages`) : l'extension de
+/// partage (ios/Partage/) les range dans le groupe d'apps commun ;
+/// `prendre` les rend et les oublie, chacune n'arrive qu'une fois.
+final class PartagesTabl: NSObject, FlutterPlugin {
+  private static let groupe = "group.be.tabl.app"
+  private static let cle = "partages_en_attente"
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let canal = FlutterMethodChannel(
+      name: "tabl/partages", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(PartagesTabl(), channel: canal)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "prendre" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    let commun = UserDefaults(suiteName: Self.groupe)
+    let recus = commun?.stringArray(forKey: Self.cle) ?? []
+    commun?.removeObject(forKey: Self.cle)
+    result(recus)
   }
 }
 

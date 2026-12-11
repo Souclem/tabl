@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// La Constellation de l'Explorer, en plein écran : mon ciel (voir
 /// [cielConstellation]), son titre, le bouton pour en sortir, et la fiche
 /// de l'étoile touchée. Rien d'autre : c'est un moment à soi.
@@ -145,7 +147,7 @@ class _VueConstellationState extends State<VueConstellation>
           EtoileDuCiel(
             cle: e.cle,
             nom: e.nom,
-            detail: '${e.repas} repas',
+            detail: tr.repasNombreRepas(e.repas),
             x: e.x,
             y: e.y,
             poids: e.repas,
@@ -277,8 +279,7 @@ class _VueConstellationState extends State<VueConstellation>
                     builder: (context) {
                       final c = TablCouleurs.of(context);
                       return Text(
-                        'Vos souvenirs apparaîtront ici, une étoile par '
-                        'restaurant.',
+                        tr.vosSouvenirsApparaitrontIciUne,
                         textAlign: TextAlign.center,
                         style: c.corps.copyWith(color: c.texteDoux),
                       );

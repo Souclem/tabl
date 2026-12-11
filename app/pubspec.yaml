@@ -1,7 +1,7 @@
 name: app
 description: "Tabl — application mobile."
 publish_to: 'none'
-version: 0.1.0+12
+version: 0.1.0+13
 
 environment:
   sdk: ^3.12.2
@@ -9,10 +9,17 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Les textes de Flutter lui-même en français (Copier, Coller, les
+  # sélecteurs, ce que lit VoiceOver) : dans le SDK, pas un paquet de plus.
+  flutter_localizations:
+    sdk: flutter
+  # Les traductions (lib/l10n, `flutter gen-l10n`) : déjà dans l'app par
+  # flutter_localizations, la version que le SDK fixe.
+  intl: any
   supabase_flutter: ^2.17.1
   shared_preferences: ^2.5.5
   google_sign_in: ^7.0.0
-  sign_in_with_apple: ^6.1.0
+  sign_in_with_apple: ^8.2.0
   crypto: ^3.0.3
   image_picker: ^1.1.2
   google_fonts: ^8.2.1
@@ -27,6 +34,9 @@ dependencies:
   camera: ^0.12.2
   path_provider: ^2.1.6
   uuid: ^4.6.0
+  # Le client HTTP de Supabase, avec un délai par requête
+  # (services/client_avec_delai.dart) : déjà dans l'app par supabase.
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:
@@ -39,6 +49,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Les textes traduits (lib/l10n/*.arb → traductions*.dart, l10n.yaml).
+  generate: true
 
   # Le fond de la Constellation : terres, frontières et grandes routes du
   # monde (Natural Earth, domaine public), simplifiées.

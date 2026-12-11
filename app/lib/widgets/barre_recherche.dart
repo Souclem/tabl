@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/tabl_theme.dart';
 import '../theme/tokens.dart';
 
+import '../l10n/textes.dart';
+
 /// Barre de recherche en pilule, loupe à gauche ; une croix apparaît
 /// dès qu'il y a du texte, pour tout effacer d'un geste.
 class TablBarreRecherche extends StatelessWidget {
@@ -54,7 +56,7 @@ class TablBarreRecherche extends StatelessWidget {
             builder: (context, valeur, _) => valeur.text.isEmpty
                 ? const SizedBox(width: 14)
                 : IconButton(
-                    tooltip: 'Effacer',
+                    tooltip: tr.effacer,
                     onPressed: () {
                       controleur.clear();
                       onChanged('');

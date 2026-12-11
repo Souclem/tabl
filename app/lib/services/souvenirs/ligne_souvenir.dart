@@ -60,6 +60,15 @@ Map<String, dynamic>? recetteDeLigne(Map<String, dynamic> ligne) =>
       _ => null,
     };
 
+/// Les photos d'une recette, dans l'ordre : `photos`, ou la seule
+/// `photo_url` d'une recette écrite avant qu'elle en ait plusieurs (ou
+/// d'une seule photo).
+List<String> cheminsRecette(Map<String, dynamic>? recette) {
+  final photos = (recette?['photos'] as List?)?.cast<String>() ?? const [];
+  if (photos.isNotEmpty) return photos;
+  return [?recette?['photo_url'] as String?];
+}
+
 /// Les photos d'un moment après la principale, dans leur ordre.
 List<String> autresCheminsDeLigne(Map<String, dynamic> ligne) => [
   for (final p in [
@@ -69,12 +78,12 @@ List<String> autresCheminsDeLigne(Map<String, dynamic> ligne) => [
 ];
 
 /// Tous les chemins de photos à signer pour afficher ces moments : la
-/// principale, les suivantes et celle de la recette.
+/// principale, les suivantes et celles de la recette.
 List<String> cheminsASigner(List<Map<String, dynamic>> lignes) => [
   for (final l in lignes) ...[
     ?l['photo_url'] as String?,
     ...autresCheminsDeLigne(l),
-    ?recetteDeLigne(l)?['photo_url'] as String?,
+    ...cheminsRecette(recetteDeLigne(l)),
   ],
 ];
 
@@ -96,7 +105,6 @@ SouvenirFeed souvenirDepuisLigne(
   final hoteId = restaurant?['hote_id'] as String?;
   final chemin = l['photo_url'] as String?;
   final recette = recetteDeLigne(l);
-  final cheminRecette = recette?['photo_url'] as String?;
   final recetteTexte = (recette?['texte'] as String?)?.trim();
   final id = l['id'] as String;
   final urls = complements.urlParChemin;
@@ -133,7 +141,7 @@ SouvenirFeed souvenirDepuisLigne(
     maReaction: reactions.maReaction,
     reactionsParEmoji: reactions.parEmoji,
     nombreCommentaires: commentaires.length,
-    dernierCommentaire: commentaireEnApercu(commentaires),
+    derniersCommentaires: commentairesEnApercu(commentaires),
     notes: notesDepuisBase(l['notes']),
     rangVisite: complements.rangs[id],
     emotion: Emotion.depuisEmoji(l['emotion'] as String?),
@@ -161,6 +169,6 @@ SouvenirFeed souvenirDepuisLigne(
     recetteTexte: recetteTexte == null || recetteTexte.isEmpty
         ? null
         : recetteTexte,
-    recettePhotoUrl: cheminRecette == null ? null : urls[cheminRecette],
+    recettePhotosUrls: [for (final c in cheminsRecette(recette)) ?urls[c]],
   );
 }

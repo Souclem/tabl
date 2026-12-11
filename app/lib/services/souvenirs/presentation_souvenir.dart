@@ -1,47 +1,13 @@
-import '../restaurants/categories_lieu.dart';
 import 'personne_qui_aime.dart';
 import 'souvenir_feed.dart';
 
-const List<String> _moisAnnee = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
-];
+import '../../l10n/textes.dart';
 
 /// "janvier" … "décembre" ([mois] de 1 à 12).
-String nomDuMois(int mois) => _moisAnnee[mois - 1];
-
-const List<String> _moisCourts = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-];
+String nomDuMois(int mois) => nomsDesMois[mois - 1];
 
 /// "janv." … "déc." ([mois] de 1 à 12) : là où la place manque.
-String moisCourt(int mois) => _moisCourts[mois - 1];
-
-/// "8 moments", "1 adresse"… : [nombre] suivi de [mot], au pluriel au-delà
-/// de 1.
-String pluriel(int nombre, String mot) =>
-    '$nombre $mot${nombre > 1 ? 's' : ''}';
+String moisCourt(int mois) => nomsCourtsDesMois[mois - 1];
 
 /// Les moments du repas, tels que stockés en base (`souvenirs.moment`),
 /// dans l'ordre de la journée.
@@ -50,9 +16,9 @@ const momentsRepas = ['matin', 'midi', 'soir'];
 /// "Petit-déjeuner", "Déjeuner" ou "Dîner" pour la valeur stockée en base
 /// (`'matin'`, `'midi'`, `'soir'`), `null` pour toute autre.
 String? libelleMomentRepas(String moment) => switch (moment) {
-  'matin' => 'Petit-déjeuner',
-  'midi' => 'Déjeuner',
-  'soir' => 'Dîner',
+  'matin' => tr.petitDejeunerMajuscule,
+  'midi' => tr.dejeunerMajuscule,
+  'soir' => tr.dinerMajuscule,
   _ => null,
 };
 
@@ -63,13 +29,13 @@ String? invitationRepas(DateTime maintenant) {
   final minutes = maintenant.hour * 60 + maintenant.minute;
   bool entre(int debut, int fin) => minutes >= debut && minutes < fin;
   if (entre(7 * 60, 10 * 60 + 30)) {
-    return 'Un petit-déjeuner en cours ? Partagez-le avec +';
+    return tr.unPetitDejeunerEnCours;
   }
   if (entre(11 * 60 + 45, 14 * 60 + 30)) {
-    return 'À table pour déjeuner ? Partagez-le avec +';
+    return tr.aTablePourDejeunerPartagez;
   }
   if (entre(18 * 60 + 30, 22 * 60 + 30)) {
-    return 'À table pour dîner ? Partagez-le avec +';
+    return tr.aTablePourDinerPartagez;
   }
   return null;
 }
@@ -78,7 +44,7 @@ String? invitationRepas(DateTime maintenant) {
 /// l'heure d'un repas, l'invitation du repas ([invitationRepas]) ; sinon
 /// une invitation au premier moment.
 String invitationPremierMoment(DateTime maintenant) =>
-    invitationRepas(maintenant) ?? 'Votre premier moment se publie avec +';
+    invitationRepas(maintenant) ?? tr.votrePremierMomentSePublie;
 
 /// "Arthur", "Arthur et Emma", "Arthur, Emma et Louise" ; au-delà de
 /// trois : "Arthur, Emma et 2 autres".
@@ -86,9 +52,16 @@ String listeDeNoms(List<String> noms) {
   if (noms.isEmpty) return '';
   if (noms.length == 1) return noms.first;
   if (noms.length > 3) {
-    return '${noms[0]}, ${noms[1]} et ${pluriel(noms.length - 2, 'autre')}';
+    return tr.valeurValeur2EtValeur3(
+      noms[0],
+      noms[1],
+      tr.nbAutres(noms.length - 2),
+    );
   }
-  return '${noms.sublist(0, noms.length - 1).join(', ')} et ${noms.last}';
+  return tr.valeurEtLast(
+    noms.sublist(0, noms.length - 1).join(', '),
+    noms.last,
+  );
 }
 
 /// Date d'un souvenir telle qu'affichée sur une publication : "12 mars"
@@ -100,80 +73,65 @@ String dateLisibleSouvenir(
   bool jourConnu = true,
   DateTime? maintenant,
 }) {
-  if (!jourConnu) return '${_moisAnnee[date.month - 1]} ${date.year}';
-  final jour = '${date.day} ${_moisAnnee[date.month - 1]}';
+  final mois = nomDuMois(date.month);
+  if (!jourConnu) return tr.dateMoisAnnee(mois, date.year);
   final annee = (maintenant ?? DateTime.now()).year;
-  return date.year == annee ? jour : '$jour ${date.year}';
+  return date.year == annee
+      ? tr.dateJourMois(date.day, mois)
+      : tr.dateJourMoisAnnee(date.day, mois, date.year);
 }
 
 /// À côté de l'auteur d'une publication, le mois et l'année seulement :
 /// « nov. 2026 », jamais le jour.
 String moisLisibleSouvenir(DateTime date) =>
-    '${_moisCourts[date.month - 1]} ${date.year}';
-
-/// Sous le nom du lieu d'une publication : la ville puis la cuisine
-/// (« Châtelain · Japonais ») ; ce qu'on en sait seulement. Rien pour un
-/// lieu personnel.
-String sousTitreLieu(SouvenirFeed s) {
-  if (s.lieuPersonnel) return '';
-  final categorie = s.categories.firstOrNull;
-  return [
-    if (s.ville.isNotEmpty) s.ville,
-    if (categorie != null && categorie.trim().isNotEmpty)
-      libelleCategorie(categorie),
-  ].join(' · ');
-}
+    tr.dateMoisAnnee(moisCourt(date.month), date.year);
 
 /// Quand un commentaire a été écrit : "à l’instant", "5 min", "3 h",
 /// "hier", "4 j", puis la date ("12 mars") passé une semaine.
 String dateLisibleCommentaire(DateTime creeLe, {DateTime? maintenant}) {
   final local = creeLe.toLocal();
   final ecart = (maintenant ?? DateTime.now()).difference(local);
-  if (ecart.inMinutes < 1) return 'à l’instant';
-  if (ecart.inHours < 1) return '${ecart.inMinutes} min';
-  if (ecart.inDays < 1) return '${ecart.inHours} h';
-  if (ecart.inDays == 1) return 'hier';
-  if (ecart.inDays < 7) return '${ecart.inDays} j';
+  if (ecart.inMinutes < 1) return tr.aLInstant;
+  if (ecart.inHours < 1) return tr.mMin(ecart.inMinutes);
+  if (ecart.inDays < 1) return tr.valeurH(ecart.inHours);
+  if (ecart.inDays == 1) return tr.hierMinuscule;
+  if (ecart.inDays < 7) return tr.inDaysJ(ecart.inDays);
   return dateLisibleSouvenir(local, maintenant: maintenant);
 }
 
 /// "Commentaires" tant qu'il n'y en a aucun, "1 commentaire",
 /// "3 commentaires" ensuite.
 String titreCommentaires(int nombre) =>
-    nombre == 0 ? 'Commentaires' : pluriel(nombre, 'commentaire');
+    nombre == 0 ? tr.commentaires : tr.nbCommentaires(nombre);
 
 /// "1 j'aime", "12 j'aime" sous un commentaire ; `null` tant que
 /// personne ne l'a aimé.
 String? libelleJaimeCommentaire(int nombre) =>
-    nombre == 0 ? null : '$nombre j\'aime';
+    nombre == 0 ? null : tr.nbJaime(nombre);
 
 /// Pour déplier les réponses à un commentaire : "Voir la réponse",
 /// "Voir les 3 réponses".
 String libelleVoirReponses(int nombre) =>
-    nombre == 1 ? 'Voir la réponse' : 'Voir les $nombre réponses';
+    nombre == 1 ? tr.voirLaReponse : tr.voirLesNombreReponses(nombre);
 
 /// Sous une publication, pour ouvrir les commentaires : "Voir le
 /// commentaire", "Voir les 23 commentaires" ; `null` tant qu'il n'y en a
 /// aucun.
 String? libelleVoirCommentaires(int nombre) => switch (nombre) {
   0 => null,
-  1 => 'Voir le commentaire',
-  _ => 'Voir les $nombre commentaires',
+  1 => tr.voirLeCommentaire,
+  _ => tr.voirLesNombreCommentaires(nombre),
 };
-
-/// Au-dessus du commentaire montré sous une publication : « Voir les 23
-/// commentaires » ; `null` quand il n'y en a aucun, ou qu'il n'y en a
-/// qu'un, déjà montré.
-String? libelleVoirTousLesCommentaires(SouvenirFeed s) =>
-    s.dernierCommentaire != null && s.nombreCommentaires <= 1
-    ? null
-    : libelleVoirCommentaires(s.nombreCommentaires);
 
 /// Qui était là : "avec Léa", "avec vous et Hugo", "avec Léa, Hugo et
 /// 8 autres" ; `null` si personne n'est tagué.
 String? libellePresents(SouvenirFeed s) {
   if (s.presents.isEmpty) return null;
-  return 'avec ${listeDeNoms([for (final p in s.presents) p.estMoi ? 'vous' : p.pseudo])}';
+  return tr.avecValeur(
+    listeDeNoms([
+      for (final p in s.presents) p.estMoi ? tr.vousMinuscule : p.pseudo,
+    ]),
+  );
 }
 
 /// Le mot d'un moment sans les guillemets que l'auteur aurait tapés :
@@ -196,49 +154,37 @@ String? legendeAffichee(String? legende) {
 
 /// "Aucun moment", "1 moment", "12 moments" — en-tête d'un profil.
 String libelleNombreMoments(int nombre) =>
-    nombre == 0 ? 'Aucun moment' : '$nombre moment${nombre > 1 ? 's' : ''}';
+    nombre == 0 ? tr.aucunMoment : tr.nbMoments(nombre);
 
 /// Reprend l'algorithme `proofText` du prototype : jamais un chiffre brut
 /// mis en avant, toujours une phrase ("a aimé"/"ont aimé"/"avez aimé"/
 /// "Personne n'a encore aimé").
 String libelleReactionsSouvenir(SouvenirFeed s) {
-  if (s.nombreReactions == 0) return "Personne n'a encore aimé";
+  if (s.nombreReactions == 0) return tr.personneNAEncoreAime;
   // J'ai aimé : la phrase commence par moi ("Vous et 3 autres avez
   // aimé"), jamais "Emma, Lucas et 2 autres avez aimé".
   if (s.jaiReagi) {
     final autres = s.nombreReactions - 1;
-    return autres == 0
-        ? 'Vous avez aimé'
-        : 'Vous et $autres autre${autres > 1 ? 's' : ''} avez aimé';
+    return autres == 0 ? tr.vousAvezAime : tr.vousEtNbAutresAvezAime(autres);
   }
-  final verbe = s.nombreReactions > 1 ? 'ont aimé' : 'a aimé';
+  final verbe = s.nombreReactions > 1 ? tr.ontAime : tr.aAime;
   final noms = [for (final p in s.premieresReactions) p.pseudo];
   if (noms.isEmpty) return verbe;
   final reste = s.nombreReactions - noms.length;
   final tete = noms.join(', ');
-  return reste > 0
-      ? '$tete et $reste autre${reste > 1 ? 's' : ''} $verbe'
-      : '$tete $verbe';
+  return reste > 0 ? tr.nomsEtNbAutresOntAime(tete, reste) : '$tete $verbe';
 }
 
-/// La ligne des réactions sous un moment du Fil, après leurs émojis,
-/// comme Facebook : « Vous et 2 autres » quand j'ai réagi (« Vous »
-/// seul), sinon combien (« 12 ») ; `null` : personne n'a réagi.
-String? resumeReactions(SouvenirFeed s) {
-  final total = s.jaiReagi
-      ? (s.nombreReactions < 1 ? 1 : s.nombreReactions)
-      : s.nombreReactions;
-  if (total <= 0) return null;
-  if (!s.jaiReagi) return compteLisible(total);
-  final autres = total - 1;
-  if (autres == 0) return 'Vous';
-  return 'Vous et ${compteLisible(autres)} autre${autres > 1 ? 's' : ''}';
-}
+/// Dans la capsule des réactions d'une publication, après leurs émojis :
+/// combien en tout, la mienne comprise (« 6 », « 1,2 k ») ; `null` :
+/// personne n'a réagi (l'étiquette du Fil, 2026-12-07).
+String? compteReactions(SouvenirFeed s) =>
+    compteLisible(s.jaiReagi && s.nombreReactions < 1 ? 1 : s.nombreReactions);
 
 /// « 48 210 » : les milliers séparés d'une espace insécable.
 String nombreLisible(int nombre) => '$nombre'.replaceAllMapped(
   RegExp(r'(\d)(?=(\d{3})+$)'),
-  (m) => '${m[1]}\u00A0',
+  (m) => '${m[1]}${tr.localeName == 'fr' ? '\u00A0' : ','}',
 );
 
 /// Un nombre à côté d'un geste d'une publication (j'aime, commentaires) :
@@ -246,8 +192,9 @@ String nombreLisible(int nombre) => '$nombre'.replaceAllMapped(
 String? compteLisible(int nombre) {
   if (nombre <= 0) return null;
   if (nombre < 1000) return '$nombre';
-  final milliers = (nombre / 1000).toStringAsFixed(1).replaceAll('.', ',');
-  return '${milliers.endsWith(',0') ? milliers.substring(0, milliers.length - 2) : milliers} k';
+  final milliers = nombreDecimal(nombre / 1000, 1);
+  final rond = milliers.endsWith(',0') || milliers.endsWith('.0');
+  return '${rond ? milliers.substring(0, milliers.length - 2) : milliers} k';
 }
 
 /// Les têtes à côté de « a aimé » : la mienne d'abord si j'ai aimé

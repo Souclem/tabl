@@ -235,7 +235,7 @@ void main() {
     // Ses moments comme dans le Feed : son nom et sa tête sur la photo,
     // « ⋯ » pour le signaler, et Enregistrer.
     final bibo = find.ancestor(
-      of: find.text('Bibo'),
+      of: find.text('BIBO'),
       matching: find.byType(TablPublication),
     );
     expect(bibo, findsOneWidget);
@@ -405,7 +405,7 @@ void main() {
     tester.takeException();
 
     final carte = tester.widget<EcranCarte>(find.byType(EcranCarte));
-    expect(carte.filtresInitiaux.personneId, 'emma-id');
+    expect(carte.filtresInitiaux.personnesIds, {'emma-id'});
     expect(carte.personneFiltree?.pseudo, 'emma');
     expect(carte.estOnglet, isFalse);
   });

@@ -8,7 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../notifications/notifications_systeme.dart';
 import '../restaurants/lieu_restaurant.dart';
 import '../restaurants/envies_restaurants.dart';
-import '../restaurants/registre_restaurants.dart';
+import '../restaurants/annuaire_restaurants.dart';
 import 'audience_souvenir.dart';
 import 'commentaire.dart';
 import 'compteur_visites.dart';
@@ -17,6 +17,7 @@ import 'depot_publication_supabase.dart';
 import '../social/photo_profil.dart';
 import '../stockage/liens_signes.dart';
 import '../stockage/sans_metadonnees.dart';
+import 'date_souvenir.dart';
 import 'emotion.dart';
 import 'filtre_reseau.dart';
 import 'ligne_souvenir.dart';
@@ -46,8 +47,7 @@ const colonnesLieu =
     'hote:profils!restaurants_hote_id_fkey(pseudo, photo_url)';
 
 class SouvenirServiceSupabase implements SouvenirService {
-  SouvenirServiceSupabase(this._client)
-    : _restaurants = RegistreRestaurants(_client) {
+  SouvenirServiceSupabase(this._client, {required this._restaurants}) {
     // Déconnexion (ou compte supprimé) : rien ne reste sur le téléphone.
     _client.auth.onAuthStateChange.listen((etat) {
       if (etat.event == AuthChangeEvent.signedOut) {
@@ -220,7 +220,9 @@ class SouvenirServiceSupabase implements SouvenirService {
           .from('souvenirs')
           .select(
             'legende, emotion, impressions, boisson_texte, notes, restaurant_id, '
-            'restaurants($colonnesLieu)',
+            'photo_url, date_visite, jour_connu, moment, '
+            'souvenirs_photos(chemin, rang), restaurants($colonnesLieu), '
+            'recettes(*)',
           )
           .eq('id', souvenirId)
           .single(),
@@ -262,6 +264,30 @@ class SouvenirServiceSupabase implements SouvenirService {
       boissonTexte: ligne['boisson_texte'] as String?,
       notes: notesDepuisBase(ligne['notes']),
       audience: actuelle.audience,
+      photos: [
+        for (final chemin in [
+          ?ligne['photo_url'] as String?,
+          ...autresCheminsDeLigne(ligne),
+        ])
+          PhotoPubliee(chemin),
+      ],
+      quand: (
+        date: dateSouvenirDepuisBase(
+          DateTime.parse(ligne['date_visite'] as String),
+          jourConnu: ligne['jour_connu'] as bool? ?? true,
+        ),
+        moment: ligne['moment'] as String?,
+      ),
+      recette: RecetteModifiable(
+        texte: switch ((recetteDeLigne(ligne)?['texte'] as String?)?.trim()) {
+          '' => null,
+          final texte => texte,
+        },
+        photos: [
+          for (final c in cheminsRecette(recetteDeLigne(ligne)))
+            PhotoPubliee(c),
+        ],
+      ),
     );
   }
 
@@ -270,11 +296,29 @@ class SouvenirServiceSupabase implements SouvenirService {
     String souvenirId,
     MomentModifiable moment,
   ) async {
-    final restaurantId = await _restaurants.idPour(moment.lieu);
+    final (restaurantId, photos, principaleAvant) = await (
+      _restaurants.idPour(moment.lieu),
+      _deposerPhotosAjoutees(moment.photos),
+      moment.photos == null
+          ? Future<String?>.value()
+          : _client
+                .from('souvenirs')
+                .select('photo_url')
+                .eq('id', souvenirId)
+                .single()
+                .then((l) => l['photo_url'] as String?),
+    ).wait;
+    final quand = moment.quand;
     await _client
         .from('souvenirs')
         .update({
           'restaurant_id': restaurantId,
+          if (photos != null) 'photo_url': photos.first,
+          if (quand != null) ...{
+            'date_visite': _formaterDate(quand.date.date),
+            'jour_connu': quand.date.jour != null,
+            'moment': quand.moment,
+          },
           'emotion': moment.emotion?.emoji,
           'legende': moment.legende,
           'impressions': moment.impressions,
@@ -286,6 +330,13 @@ class SouvenirServiceSupabase implements SouvenirService {
             ),
         })
         .eq('id', souvenirId);
+
+    if (photos != null) {
+      await _rangerPhotos(souvenirId, photos, principaleAvant: principaleAvant);
+    }
+    if (moment.recette case final recette?) {
+      await _enregistrerRecette(souvenirId, recette);
+    }
 
     // Les personnes taguées : seulement ce qui change, pour ne pas
     // retirer puis remettre ceux qui restent.
@@ -314,6 +365,127 @@ class SouvenirServiceSupabase implements SouvenirService {
 
     return modifierAudience(souvenirId, moment.audience);
   }
+
+  /// La recette d'un moment modifié : écrite, créée ou retirée ; ses
+  /// photos ajoutées déposées, celles retirées effacées.
+  Future<void> _enregistrerRecette(
+    String souvenirId,
+    RecetteModifiable recette,
+  ) async {
+    final (avant, chemins) = await (
+      _client
+          .from('recettes')
+          .select()
+          .eq('souvenir_id', souvenirId)
+          .maybeSingle(),
+      Future.wait([
+        for (final (i, p) in recette.photos.indexed)
+          switch (p) {
+            PhotoPubliee(:final chemin) => Future.value(chemin),
+            PhotoAjoutee(:final octets) => _deposerPhoto(
+              octets,
+              suffixe: 'recette-$i',
+            ),
+          },
+      ]),
+    ).wait;
+    final texte = recette.texte?.trim();
+    if (recette.vide) {
+      if (avant != null) {
+        await _client.from('recettes').delete().eq('souvenir_id', souvenirId);
+      }
+    } else {
+      final colonnes = {
+        'texte': texte == null || texte.isEmpty ? null : texte,
+        'photo_url': chemins.firstOrNull,
+        // `photos` seulement quand il le faut : une recette d'une photo
+        // s'écrit comme avant 20261207000000_recettes_photos.
+        if (chemins.length > 1 ||
+            ((avant?['photos'] as List?)?.isNotEmpty ?? false))
+          'photos': chemins,
+      };
+      if (avant == null) {
+        await _client.from('recettes').insert({
+          'souvenir_id': souvenirId,
+          'auteur_id': _monId,
+          ...colonnes,
+        });
+      } else {
+        // Seuls le texte et les photos se modifient (grants par colonne).
+        await _client
+            .from('recettes')
+            .update(colonnes)
+            .eq('souvenir_id', souvenirId);
+      }
+    }
+    final retires = cheminsRecette(avant)
+        .toSet()
+        .difference(chemins.toSet())
+        .where((c) => c.startsWith('$_monId/'));
+    if (retires.isEmpty) return;
+    try {
+      await _client.storage.from('souvenirs').remove(retires.toList());
+    } catch (e) {
+      // La recette est enregistrée : un fichier resté là ne se voit plus.
+      debugPrint('SouvenirServiceSupabase: photos de la recette : $e');
+    }
+  }
+
+  /// Les photos ajoutées en modifiant, déposées toutes ensemble ; rend
+  /// les chemins de toutes, dans l'ordre. `null` : les photos ne changent
+  /// pas.
+  Future<List<String>?> _deposerPhotosAjoutees(
+    List<PhotoModifiable>? photos,
+  ) async {
+    if (photos == null || photos.isEmpty) return null;
+    return Future.wait([
+      for (final (i, p) in photos.indexed)
+        switch (p) {
+          PhotoPubliee(:final chemin) => Future.value(chemin),
+          PhotoAjoutee(:final octets) => _deposerPhoto(octets, suffixe: '$i'),
+        },
+    ]);
+  }
+
+  /// Les photos suivantes (`souvenirs_photos`) rangées comme [chemins]
+  /// (la principale, la première, est dans `souvenirs.photo_url`), puis
+  /// les fichiers retirés effacés.
+  Future<void> _rangerPhotos(
+    String souvenirId,
+    List<String> chemins, {
+    required String? principaleAvant,
+  }) async {
+    final lignes = await _client
+        .from('souvenirs_photos')
+        .select('chemin')
+        .eq('souvenir_id', souvenirId);
+    await _client
+        .from('souvenirs_photos')
+        .delete()
+        .eq('souvenir_id', souvenirId);
+    if (chemins.length > 1) {
+      await _client.from('souvenirs_photos').insert([
+        for (var rang = 1; rang < chemins.length; rang++)
+          {'souvenir_id': souvenirId, 'rang': rang, 'chemin': chemins[rang]},
+      ]);
+    }
+    final avant = {for (final l in lignes) l['chemin'] as String};
+    final retires = {
+      ...avant,
+      ?principaleAvant,
+    }.difference(chemins.toSet()).where((c) => c.startsWith('$_monId/'));
+    if (retires.isEmpty) return;
+    try {
+      await _client.storage.from('souvenirs').remove(retires.toList());
+    } catch (e) {
+      // Le moment est enregistré : un fichier resté là ne se voit plus.
+      debugPrint('SouvenirServiceSupabase: photos retirées : $e');
+    }
+  }
+
+  @override
+  Future<Uint8List> octetsPhoto(String chemin) =>
+      _client.storage.from('souvenirs').download(chemin);
 
   @override
   Future<List<String>> modifierAudience(
@@ -484,7 +656,9 @@ class SouvenirServiceSupabase implements SouvenirService {
         'cree_le, impressions, notes, visibilite, restaurant_id, '
         'est_souvenir, jour_connu, '
         'restaurants($colonnesLieu), '
-        'recettes(texte, photo_url), '
+        // Toutes ses colonnes : `photos` n'existe qu'une fois
+        // 20261207000000_recettes_photos poussée.
+        'recettes(*), '
         'souvenirs_photos(rang, chemin), '
         'profils!souvenirs_auteur_id_fkey(pseudo, photo_url)'
         '$presentsFiltres';
@@ -633,7 +807,7 @@ class SouvenirServiceSupabase implements SouvenirService {
           .from('souvenirs')
           .select(
             'photo_url, boisson_photo_url, souvenirs_photos(chemin), '
-            'recettes(photo_url)',
+            'recettes(*)',
           )
           .eq('id', souvenirId)
           .single(),
@@ -656,7 +830,7 @@ class SouvenirServiceSupabase implements SouvenirService {
     final photos = [
       ligne['photo_url'] as String?,
       ligne['boisson_photo_url'] as String?,
-      recetteDeLigne(ligne)?['photo_url'] as String?,
+      ...cheminsRecette(recetteDeLigne(ligne)),
       for (final p in (ligne['souvenirs_photos'] as List?) ?? const [])
         p['chemin'] as String?,
     ].where(aMoi).cast<String>().toList();
@@ -830,6 +1004,16 @@ class SouvenirServiceSupabase implements SouvenirService {
     await _client.from('commentaires').delete().eq('id', commentaireId);
   }
 
+  @override
+  Future<void> modifierCommentaire(String commentaireId, String texte) async {
+    // La RLS ne laisse modifier que les siens (« modifier son
+    // commentaire »).
+    await _client
+        .from('commentaires')
+        .update({'texte': texte.trim()})
+        .eq('id', commentaireId);
+  }
+
   /// Réactions des souvenirs donnés, regroupées : pour chaque souvenir,
   /// le nombre total, la mienne, leur compte par émoji, et les personnes
   /// à nommer ("Martin, Sarah et 12 autres"), celles que je [suivis]
@@ -911,8 +1095,9 @@ class SouvenirServiceSupabase implements SouvenirService {
   }
 
   /// Même principe que [_reactionsParSouvenir], pour les commentaires :
-  /// leur nombre, et celui montré sous la publication. Sans leurs j'aime,
-  /// qu'on ne lit qu'en ouvrant les commentaires.
+  /// leur nombre, et ceux montrés sous la publication, avec leurs j'aime
+  /// (le cœur de chacun se touche sur place, 2026-12-07) : dans la même
+  /// requête, pas un aller-retour de plus.
   Future<Map<String, List<Commentaire>>> _commentairesParSouvenir(
     List<String> souvenirIds,
   ) async {
@@ -920,7 +1105,7 @@ class SouvenirServiceSupabase implements SouvenirService {
 
     final lignes = await _client
         .from('commentaires')
-        .select(_colonnesCommentaire)
+        .select('$_colonnesCommentaire, commentaires_reactions(profil_id)')
         .inFilter('souvenir_id', souvenirIds);
 
     final parSouvenir = <String, List<Commentaire>>{};

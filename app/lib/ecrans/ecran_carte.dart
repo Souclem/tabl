@@ -19,6 +19,8 @@ import 'feuille_restaurant.dart';
 import 'premiers_pas.dart';
 import 'recherche_explorer.dart';
 
+import '../l10n/textes.dart';
+
 /// L'onglet Explorer (refonte du 16 novembre 2026) : « où manger, d'après
 /// les gens en qui j'ai confiance ? ». On est toujours sur la carte.
 ///
@@ -47,8 +49,10 @@ class EcranCarte extends StatefulWidget {
     this.estOnglet = true,
     this.afficherCarte = true,
     this.onImmersion,
+    this.onDeplacement,
     this.demandesMaCarte = 0,
     this.personneFiltree,
+    this.restaurantAMontrer,
   });
 
   final CarteService carteService;
@@ -91,6 +95,11 @@ class EcranCarte extends StatefulWidget {
   /// l'accueille cache alors ce qui l'entoure (la barre de navigation).
   final ValueChanged<bool>? onImmersion;
 
+  /// On se met à déplacer la carte du doigt (`true`, zoom compris), puis
+  /// elle s'est arrêtée (`false`) : la barre se resserre, comme quand on
+  /// descend dans le Fil.
+  final ValueChanged<bool>? onDeplacement;
+
   /// Augmente à chaque « Ma carte » touché ailleurs (la couverture du
   /// profil) : l'Explorer passe à la Constellation.
   final int demandesMaCarte;
@@ -98,6 +107,10 @@ class EcranCarte extends StatefulWidget {
   /// Ouvert depuis le profil de quelqu'un ([filtresInitiaux] sur lui) :
   /// de quoi nommer le filtre, même si je ne le suis pas.
   final ProfilPublic? personneFiltree;
+
+  /// Ouvert depuis la ville d'une publication : la carte s'ouvre sur ce
+  /// restaurant, son étiquette en avant.
+  final String? restaurantAMontrer;
 
   @override
   State<EcranCarte> createState() => _EcranCarteState();
@@ -203,7 +216,23 @@ class _EcranCarteState extends State<EcranCarte>
       _etatGuide = etat;
       essayerPremiersPas();
     }
+    // Le réseau étendu vient de lui-même : on le dit, une fois, pour ne
+    // pas perdre qui zoome ; sa puce, sous la barre, le retire.
+    if (_explo.avisReseauEtendu != _avisReseauEtenduVu) {
+      _avisReseauEtenduVu = _explo.avisReseauEtendu;
+      afficherMessage(
+        context,
+        messageReseauEtenduAuto,
+        action: (
+          libelle: tr.annulerUndo,
+          onPresse: _explo.retirerReseauEtenduAuto,
+        ),
+      );
+    }
   }
+
+  /// Le dernier [Explorateur.avisReseauEtendu] dit à l'écran.
+  int _avisReseauEtenduVu = 0;
 
   List<ResumeTable> _tables = const [];
   late List<ProfilPublic> _personnes = _avecPersonneFiltree(const []);
@@ -220,7 +249,9 @@ class _EcranCarteState extends State<EcranCarte>
     _restaurerMode();
     _chargerTables();
     _chargerPersonnes();
-    _localiser();
+    final restaurant = widget.restaurantAMontrer;
+    _localiser(recentrer: restaurant == null);
+    if (restaurant != null) _montrerRestaurant(restaurant);
     WidgetsBinding.instance.addPostFrameCallback((_) => _mesurerEnTete());
   }
 
@@ -512,8 +543,21 @@ class _EcranCarteState extends State<EcranCarte>
   }
 
   /// Sur la carte, de près, ce lieu en avant dans la liste entrouverte.
+  Future<void> _montrerRestaurant(String restaurantId) async {
+    try {
+      final lieu = await widget.carteService.lieuDuRestaurant(restaurantId);
+      if (lieu != null && mounted) await _montrerSurLaCarte(lieu);
+    } catch (e) {
+      debugPrint('EcranCarte: restaurant à montrer : $e');
+    }
+  }
+
   Future<void> _montrerSurLaCarte(LieuCarte lieu) async {
-    await _controleur.centrerSur(lieu.latitude, lieu.longitude, zoom: 15.5);
+    await _controleur.centrerSur(
+      lieu.latitude,
+      lieu.longitude,
+      zoom: zoomRestaurantMontre,
+    );
     if (!mounted) return;
     _explo.montrerSurLaCarte(lieu);
     _recentrerSur(lieu);
@@ -523,16 +567,16 @@ class _EcranCarteState extends State<EcranCarte>
   //  Filtres
   // ---------------------------------------------------------------
 
-  Future<void> _ouvrirFiltres() async {
-    final choisis = await ouvrirFiltresExplorer(
-      context,
-      filtres: _explo.filtres,
-      personnes: _personnes,
-      tables: _tables,
-      compter: _explo.compterAvec,
-    );
-    if (choisis != null && mounted) _appliquerFiltres(choisis);
-  }
+  /// Chaque choix s'applique aussitôt à la carte, derrière la feuille.
+  Future<void> _ouvrirFiltres() => ouvrirFiltresExplorer(
+    context,
+    filtres: _explo.filtres,
+    personnes: _personnes,
+    compter: _explo.compterAvec,
+    onChanger: (filtres) {
+      if (mounted) _appliquerFiltres(filtres);
+    },
+  );
 
   // ---------------------------------------------------------------
   //  Affichage
@@ -607,11 +651,11 @@ class _EcranCarteState extends State<EcranCarte>
   /// En haut, sur la carte : les filtres, la recherche et les vues ;
   /// dessous, les filtres actifs à retirer.
   Widget _enTete() {
-    final actifs = filtresActifs(
-      _explo.filtres,
-      personnes: _personnes,
-      tables: _tables,
-    );
+    final actifs = <({String libelle, FiltresCarte? sans})>[
+      ...filtresActifs(_explo.filtres, personnes: _personnes, tables: _tables),
+      // Venu de lui-même : sa puce le retire (sans toucher aux filtres).
+      if (_explo.reseauEtenduAuto) (libelle: libelleReseauEtendu, sans: null),
+    ];
     return SafeArea(
       key: _cleEnTete,
       bottom: false,
@@ -670,7 +714,9 @@ class _EcranCarteState extends State<EcranCarte>
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (_, i) => TablPuceRetirable(
                     libelle: actifs[i].libelle,
-                    onRetirer: () => _appliquerFiltres(actifs[i].sans),
+                    onRetirer: () => actifs[i].sans == null
+                        ? _explo.retirerReseauEtenduAuto()
+                        : _appliquerFiltres(actifs[i].sans!),
                   ),
                 ),
               ),
@@ -709,10 +755,14 @@ class _EcranCarteState extends State<EcranCarte>
       geojsonLieux: constellation
           ? TablCarteMapbox.geojsonVide
           : geojsonLieux(_explo.lieux, cleChoisie: _explo.enAvant?.cle),
-      // Belgique, avant de connaître la position.
+      // Belgique, avant de connaître la position ; ouverte pour montrer
+      // un restaurant, l'entrée descend jusqu'à lui (elle redescendait à
+      // toute la Belgique, 2026-12-07).
       latitudeInitiale: 50.5,
       longitudeInitiale: 4.6,
-      zoomInitial: 6.5,
+      zoomInitial: widget.restaurantAMontrer != null
+          ? zoomRestaurantMontre
+          : 6.5,
       margeBas: _margeBarre,
       // La Constellation garde sa nuit (voir [_palette]).
       clair: !_palette.c.estSombre,
@@ -720,6 +770,7 @@ class _EcranCarteState extends State<EcranCarte>
       onTapLieu: _tapLieu,
       onZoneVisible: _zoneVisible,
       onTapCarte: _explo.toucherCarte,
+      onDeplacement: widget.onDeplacement,
     );
   }
 
@@ -735,18 +786,16 @@ class _EcranCarteState extends State<EcranCarte>
           child: Padding(
             padding: EdgeInsets.only(top: _hauteurEnTete),
             child: TablDebuts(
-              debut: 'Bientôt sur la carte, des',
-              mots: const [
-                'dîners',
-                'brunchs',
-                'cafés',
-                'apéros',
-                'bonnes adresses',
+              debut: tr.bientotSurLaCarteDes,
+              mots: [
+                tr.diners,
+                tr.brunchs,
+                tr.cafes,
+                tr.aperos,
+                tr.bonnesAdresses,
               ],
-              texte:
-                  'Les adresses des personnes que vous suivez se poseront '
-                  'ici, à leur place.',
-              libelleAction: 'Trouver des personnes',
+              texte: tr.lesAdressesDesPersonnesQue,
+              libelleAction: tr.trouverDesPersonnes,
               onAction: _trouverDesPersonnes,
               bulle: invitationRepas(DateTime.now()),
             ),
@@ -801,7 +850,7 @@ class _EcranCarteState extends State<EcranCarte>
       enAvant: enAvant == null
           ? _MessageListe(
               texte: _explo.messageVide ?? '',
-              action: _explo.rienIciMaisAilleurs ? 'Voir mes villes' : null,
+              action: _explo.rienIciMaisAilleurs ? tr.voirMesVilles : null,
               onAction: _ouvrirOuChercher,
             )
           : _carteEnAvant(enAvant),
@@ -827,7 +876,7 @@ class _EcranCarteState extends State<EcranCarte>
           ? null
           : TablBoutonVerre(
               icone: Icons.near_me_rounded,
-              libelle: 'Me recentrer',
+              libelle: tr.meRecentrer,
               onPresse: () {
                 final p = _explo.position;
                 if (p == null) {

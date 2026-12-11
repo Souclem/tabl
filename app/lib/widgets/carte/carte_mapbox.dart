@@ -322,6 +322,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   static const _coucheLieux = 'tabl-lieux-points';
   static const _coucheToucher = 'tabl-lieux-toucher';
   static const _coucheHalo = 'tabl-lieux-halo';
+  static const _coucheMoi = 'tabl-lieux-moi';
   static const _coucheNotes = 'tabl-lieux-notes';
   static const _coucheNoms = 'tabl-lieux-noms';
   static const _coucheRepere = 'tabl-repere';
@@ -505,8 +506,16 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     await carte.scaleBar.updateSettings(ScaleBarSettings(enabled: false));
     // Toujours le nord en haut, à plat : on se repère d'un coup d'œil,
     // et la boussole devient inutile.
+    // Dans une feuille, un toucher choisit tout de suite : sans double
+    // toucher pour zoomer, la carte n'attend plus de savoir si un second
+    // arrive (une demi-seconde de retard sur chaque restaurant touché).
+    // On zoome en pinçant.
     await carte.gestures.updateSettings(
-      GesturesSettings(rotateEnabled: false, pitchEnabled: false),
+      GesturesSettings(
+        rotateEnabled: false,
+        pitchEnabled: false,
+        doubleTapToZoomInEnabled: !widget.dansUneFeuille,
+      ),
     );
     await carte.compass.updateSettings(CompassSettings(enabled: false));
     await carte.location.updateSettings(
@@ -538,8 +547,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   List<Object> get _couleurTeinte => [
     'match',
     ['get', 'teinte'],
-    'retour',
-    _rgba(_palette.tuileRetour),
+    'tresBienNote',
+    _rgba(_palette.tuileTresBienNote),
     'vous',
     _rgba(_palette.tuileVous),
     'etendu',
@@ -572,7 +581,7 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   Future<void> _ajouterPastilles(MapboxMap carte) async {
     final teintes = {
       'cercle': _palette.tuileCercle,
-      'retour': _palette.tuileRetour,
+      'tresBienNote': _palette.tuileTresBienNote,
       'vous': _palette.tuileVous,
       'etendu': _palette.pastilleEtendu,
     };
@@ -677,9 +686,30 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     }
   }
 
-  Future<void> _styleChargeListener(StyleLoadedEventData _) async {
+  /// Nos couches sont en train d'être posées sur le style.
+  bool _enInstallation = false;
+
+  Future<void> _styleChargeListener(StyleLoadedEventData evenement) async {
+    if (_enInstallation) return;
+    _enInstallation = true;
+    try {
+      await _installerCouches();
+    } finally {
+      _enInstallation = false;
+    }
+  }
+
+  Future<void> _installerCouches() async {
     final carte = _carte;
     if (carte == null) return;
+    // Le même style peut se dire chargé deux fois : nos couches y sont
+    // déjà (les ajouter de nouveau levait « Source already exists »).
+    // Un autre style, lui, arrive sans elles.
+    try {
+      if (await carte.styleSourceExists(_source)) return;
+    } catch (e) {
+      debugPrint('TablCarteMapbox: source : $e');
+    }
     if (widget.clair) await _reglerStyleClair(carte);
     await _ajouterPastilles(carte);
     await carte.addSource(
@@ -802,6 +832,36 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
       ),
     );
 
+    // J'y suis allé : un anneau autour du point, quelle que soit sa
+    // couleur (très bien noté et où je suis allé se voient ensemble).
+    await carte.addLayer(
+      CircleLayer(
+        id: _coucheMoi,
+        sourceId: _source,
+        filter: [
+          'all',
+          _estUnLieu,
+          ['has', 'moi'],
+        ],
+        // Le rond lui-même, transparent : seul son trait se voit.
+        circleColor: Colors.transparent.toARGB32(),
+        circleRadiusExpression: [
+          'case',
+          _choisiExpression,
+          11.0,
+          [
+            '==',
+            ['get', 'teinte'],
+            'etendu',
+          ],
+          7.0,
+          8.0,
+        ],
+        circleStrokeColor: _palette.anneauMoi.toARGB32(),
+        circleStrokeWidth: 2.0,
+      ),
+    );
+
     // Un lieu seul : un point de la couleur de sa tuile, plus gros et
     // cerclé d'accent s'il est choisi.
     await carte.addLayer(
@@ -861,8 +921,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
         textColorExpression: [
           'match',
           ['get', 'teinte'],
-          'retour',
-          _rgba(_palette.texteSurTuile('retour')),
+          'tresBienNote',
+          _rgba(_palette.texteSurTuile('tresBienNote')),
           'vous',
           _rgba(_palette.texteSurTuile('vous')),
           'etendu',

@@ -6,6 +6,7 @@ import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_accueil.dart';
 import 'package:app/ecrans/ecran_aide.dart';
+import 'package:app/ecrans/ecran_comptes_bloques.dart';
 import 'package:app/ecrans/ecran_import_souvenirs.dart';
 import 'package:app/ecrans/ecran_profil.dart';
 import '../services/services_simules.dart';
@@ -43,27 +44,12 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
           ),
       ];
 
-  final List<AudienceSouvenir> audiencesModifiees = [];
   final List<String> supprimes = [];
 
   @override
   Future<void> supprimer(String souvenirId) async {
     supprimes.add(souvenirId);
     mesSouvenirs.removeWhere((s) => s.id == souvenirId);
-  }
-
-  @override
-  Future<({AudienceSouvenir audience, Set<String> amisTaguesIds})>
-  audienceActuelle(String souvenirId) async =>
-      (audience: AudienceSouvenir.toutLeMonde, amisTaguesIds: <String>{});
-
-  @override
-  Future<List<String>> modifierAudience(
-    String souvenirId,
-    AudienceSouvenir audience,
-  ) async {
-    audiencesModifiees.add(audience);
-    return const [];
   }
 
   /// Les commentaires de chaque moment, par identifiant de moment.
@@ -277,7 +263,7 @@ Finder _tuile(String restaurant) =>
 /// Ouvre un moment des Souvenirs en touchant sa photo.
 /// La publication d'un moment, dans la page ouverte depuis la grille.
 Finder _publicationDe(String restaurant) => find.ancestor(
-  of: find.text(restaurant),
+  of: find.text(restaurant.toUpperCase()),
   matching: find.byType(TablPublication),
 );
 
@@ -395,6 +381,24 @@ void main() {
     );
   });
 
+  testWidgets('les photos de l’album sont des rectangles debout, comme '
+      'dans le Fil, trois par rangée', (tester) async {
+    await _ouvrirProfil(tester, [
+      _monSouvenir('1', 'Bibo'),
+      _monSouvenir('2', 'Le Comptoir'),
+    ]);
+
+    final bibo = tester.getRect(_tuile('Bibo'));
+    final comptoir = tester.getRect(_tuile('Le Comptoir'));
+    expect(
+      bibo.height / bibo.width,
+      moreOrLessEquals(TablPublication.proportionPhoto, epsilon: 0.01),
+    );
+    expect(comptoir.top, bibo.top);
+    final ecran = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(bibo.width, moreOrLessEquals((ecran - 4) / 3, epsilon: 0.5));
+  });
+
   testWidgets('Souvenirs : toutes les photos dans un seul album, sans '
       'coupure entre les mois ; toucher une photo ouvre ses moments comme '
       'dans le Feed, sur celle-là, les plus récents au-dessus', (tester) async {
@@ -416,7 +420,10 @@ void main() {
     // Elle ouvre la page, en haut ; Bibo, plus récent, est au-dessus.
     expect(tester.getTopLeft(comptoir).dy, lessThan(150));
     expect(
-      find.descendant(of: comptoir, matching: find.text('Très bon.')),
+      find.descendant(
+        of: comptoir,
+        matching: find.textContaining('Très bon.', findRichText: true),
+      ),
       findsOneWidget,
     );
     // Son propre moment : pas d'« Enregistrer », mais le menu « ⋯ ».
@@ -441,6 +448,29 @@ void main() {
       lessThan(tester.getTopLeft(_publicationDe('Le Comptoir')).dy),
     );
     semantique.dispose();
+  });
+
+  testWidgets('la date de l’album ne reste pas sur un onglet sans album', (
+    tester,
+  ) async {
+    await _ouvrirProfil(tester, [
+      for (var i = 0; i < 40; i++)
+        _monSouvenir('$i', 'Resto $i', date: DateTime(2026, 11 - i ~/ 4, 2)),
+    ]);
+    String? periode() =>
+        tester.widget<TablVoilePeriode>(find.byType(TablVoilePeriode)).periode;
+
+    await mockNetworkImagesFor(() async {
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -1600),
+      );
+      await tester.pumpAndSettle();
+    });
+    expect(periode(), isNotNull);
+
+    await mockNetworkImagesFor(() => _allerA(tester, 'Tags'));
+    expect(periode(), isNull);
   });
 
   testWidgets('les moments ouverts : on revient au profil en glissant vers '
@@ -489,36 +519,6 @@ void main() {
       await tester.pumpAndSettle();
     });
     expect(_publicationDe('Bibo'), findsNothing);
-    semantique.dispose();
-  });
-
-  testWidgets('"⋯" d\'un moment → "Qui peut voir" modifie l\'audience', (
-    tester,
-  ) async {
-    final semantique = tester.ensureSemantics();
-    final service = await _ouvrirProfil(tester, [_monSouvenir('1', 'Bibo')]);
-    await _ouvrirTuile(tester, 'Bibo');
-
-    await tester.tap(find.byTooltip('Options'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Qui peut voir'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Qui peut voir ce moment ?'), findsOneWidget);
-    expect(find.text('La personne qui vous suit'), findsOneWidget);
-
-    await tester.tap(find.text('Seulement…'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('sarah'));
-    await tester.pumpAndSettle();
-    expect(find.text('Visible par 1 personne'), findsOneWidget);
-    await tester.tap(find.text('Enregistrer'));
-    await tester.pumpAndSettle();
-
-    final audience = service.audiencesModifiees.single;
-    expect(audience.mode, ModeAudience.seulement);
-    expect(audience.personneIds, {'sarah-id'});
-    expect(find.text('Audience mise à jour.'), findsOneWidget);
     semantique.dispose();
   });
 
@@ -652,6 +652,39 @@ void main() {
 
     expect(find.byType(EcranAide), findsOneWidget);
     expect(find.text('Un souci, une idée ?'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Réglages tient sur un iPhone, jusqu\'à « Supprimer mon compte »',
+    (tester) async {
+      await _ouvrirProfil(tester, []);
+      // La hauteur d'un iPhone 17 (874 points) : la feuille débordait de
+      // 37 px avec « Comptes bloqués ». La largeur reste grande : la police
+      // des tests, plus large que la vraie, ferait déborder l'en-tête.
+      tester.view.physicalSize = const Size(1000, 874);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpAndSettle();
+
+      await _menu(tester, 'Réglages');
+      expect(tester.takeException(), isNull);
+      // Visible sans faire défiler : dans l'écran.
+      expect(
+        tester.getRect(find.text('Supprimer mon compte')).bottom,
+        lessThanOrEqualTo(874),
+      );
+      expect(find.text('Comptes bloqués'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Réglages → « Comptes bloqués » ouvre la liste', (tester) async {
+    await _ouvrirProfil(tester, []);
+
+    await _menu(tester, 'Réglages');
+    await tester.tap(find.text('Comptes bloqués'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EcranComptesBloques), findsOneWidget);
+    expect(find.text('Aucun compte bloqué'), findsOneWidget);
   });
 
   testWidgets('Réglages → « Apparence » : le choix en cours est coché, '

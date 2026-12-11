@@ -32,6 +32,9 @@ class SouvenirServiceSimule implements SouvenirService {
   Future<Set<String>> empreintesImportees() async => {};
 
   @override
+  Future<Uint8List> octetsPhoto(String chemin) async => Uint8List(0);
+
+  @override
   Future<({AudienceSouvenir audience, Set<String> amisTaguesIds})>
   audienceActuelle(String souvenirId) async => _aRedefinir('audienceActuelle');
 
@@ -121,6 +124,9 @@ class SouvenirServiceSimule implements SouvenirService {
 
   @override
   Future<void> supprimerCommentaire(String commentaireId) async {}
+
+  @override
+  Future<void> modifierCommentaire(String commentaireId, String texte) async {}
 }
 
 /// [AbonnementService] en mémoire, vide : personne, aucune demande, un
@@ -196,6 +202,9 @@ class AbonnementServiceSimule implements AbonnementService {
 
   @override
   Future<void> debloquer(String profilId) async {}
+
+  @override
+  Future<List<ProfilPublic>> comptesBloques() async => const [];
 }
 
 /// [RetourService] en mémoire : garde ce qui est envoyé à l'équipe.
@@ -500,6 +509,9 @@ class AuthServiceSimule implements AuthService {
 
   @override
   Future<void> supprimerCompte() async {}
+
+  @override
+  Stream<void> get sessionPerdue => const Stream.empty();
 }
 
 /// La carte : aucun lieu, aucune photo, et l'envie ne fait rien.
@@ -540,6 +552,31 @@ class CarteServiceSimule implements CarteService {
 }
 
 /// La recherche de lieux : rien trouvé.
+/// Rien n'a été partagé, rien n'est lu, aucun lien.
+class PartageServiceSimule implements PartageService {
+  const PartageServiceSimule();
+
+  @override
+  Future<List<String>> prendreRecus() async => const [];
+  @override
+  Future<PublicationPartagee> lire(PublicationPartagee publication) async =>
+      publication;
+  @override
+  Future<RestaurantRepere> reperer(
+    PublicationPartagee publication, {
+    Coordonnees? ici,
+  }) async => const RestaurantRepere();
+  @override
+  Future<EnregistrementPartage> enregistrer(
+    LieuRestaurant lieu,
+    PublicationPartagee publication,
+  ) async => (restaurantId: lieu.restaurantId ?? 'r-nouveau', nouveau: true);
+  @override
+  Future<void> retirer(String restaurantId) async {}
+  @override
+  Future<PublicationPartagee?> source(String restaurantId) async => null;
+}
+
 class RechercheLieuServiceSimule implements RechercheLieuService {
   const RechercheLieuServiceSimule();
 
@@ -566,6 +603,25 @@ class RechercheLieuServiceSimule implements RechercheLieuService {
 
   @override
   Future<List<LieuRestaurant>> mesLieuxPersonnels() async => const [];
+}
+
+/// [RestaurantsTabl] simulé : la base ne connaît rien, ne retrouve rien ;
+/// créer rend « nouveau ». Les annuaires se testent en redéfinissant ce
+/// qui compte.
+class RestaurantsTablSimule extends RechercheLieuServiceSimule
+    implements RestaurantsTabl {
+  const RestaurantsTablSimule();
+
+  @override
+  Future<String?> idSansAnnuaire(LieuRestaurant lieu) async =>
+      lieu.restaurantId;
+
+  @override
+  Future<String?> idPar(LienAnnuaire lien) async => null;
+
+  @override
+  Future<String> creer(LieuRestaurant lieu, LienAnnuaire lien) async =>
+      'nouveau';
 }
 
 /// [EnvoiPublications] simulé : rien n'attend d'être envoyé, rien n'est
@@ -641,6 +697,21 @@ class MemoirePremiersPasSimulee implements MemoirePremiersPas {
 /// avec `FournisseurServices`. Souvenirs, abonnements, Instants,
 /// notifications, position et version sont simulés et vides ; les autres, un test
 /// les donne s'il s'en sert — sinon, s'en servir dit lequel manque.
+/// Le géocodage simulé : [endroits] pour toute recherche (aucun par
+/// défaut).
+class RechercheEndroitServiceSimule implements RechercheEndroitService {
+  const RechercheEndroitServiceSimule([this.endroits = const []]);
+
+  final List<EndroitTrouve> endroits;
+
+  @override
+  Future<List<EndroitTrouve>> chercher(
+    String texte, {
+    double? latitude,
+    double? longitude,
+  }) async => endroits;
+}
+
 class ServicesSimules implements ServicesTabl {
   ServicesSimules({
     AuthService? auth,
@@ -653,8 +724,10 @@ class ServicesSimules implements ServicesTabl {
     this.notifications = const NotificationServiceSimule(),
     this.listes = const ListeServiceSimule(),
     this.ficheRestaurant = const FicheRestaurantServiceSimule(),
+    this.partage = const PartageServiceSimule(),
     this.notificationsSysteme,
     RechercheLieuService? rechercheLieu,
+    this.rechercheEndroit = const RechercheEndroitServiceSimule(),
     this.position = const PositionServiceSimule(),
     RetourService? retour,
     this.version = const VersionAppServiceSimule(),
@@ -691,9 +764,13 @@ class ServicesSimules implements ServicesTabl {
   @override
   final FicheRestaurantService ficheRestaurant;
   @override
+  final PartageService partage;
+  @override
   final NotificationsSysteme? notificationsSysteme;
   @override
   final RechercheLieuService rechercheLieu;
+  @override
+  final RechercheEndroitService rechercheEndroit;
   @override
   final PositionService position;
   @override
@@ -728,6 +805,11 @@ mixin _NonFourni {
 class _AuthNonFourni with _NonFourni implements AuthService {
   @override
   String get nom => 'auth';
+
+  /// Écoutée par l'écran principal : silencieuse tant qu'on ne la fournit
+  /// pas.
+  @override
+  Stream<void> get sessionPerdue => const Stream.empty();
 }
 
 class _TablesNonFournies with _NonFourni implements TableService {

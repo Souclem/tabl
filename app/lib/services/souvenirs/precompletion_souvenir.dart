@@ -5,6 +5,8 @@ import '../restaurants/lieu_restaurant.dart';
 import 'date_souvenir.dart';
 import 'metadonnees_photo.dart';
 
+import '../../l10n/textes.dart';
+
 /// Ce que les photos d'un repas laissent deviner : le jour, le moment et
 /// l'endroit. Ce ne sont que des propositions, toutes modifiables.
 class Precompletion {
@@ -156,29 +158,30 @@ String momentDuJour(DateTime maintenant) {
 
 /// "20 h 41".
 String heureLisible(DateTime heure) =>
-    '${heure.hour} h ${heure.minute.toString().padLeft(2, '0')}';
+    tr.hourHValeur(heure.hour, heure.minute.toString().padLeft(2, '0'));
 
 /// D'où se mesure la distance d'un lieu proposé : l'endroit des photos
 /// (un souvenir), ou là où l'on est (un moment publié sur place).
 enum RepereDistance {
-  photo('de la photo'),
-  vous('de vous');
+  photo,
+  vous;
 
-  const RepereDistance(this.libelle);
-
-  final String libelle;
+  String get libelle => switch (this) {
+    photo => tr.deLaPhoto,
+    vous => tr.deVous,
+  };
 }
 
 /// Sous le nom du restaurant d'un souvenir ou d'un moment : "Végétarien
 /// · Liège · à 40 m de la photo". Sans [repere], la distance du lieu ne
 /// dit rien du repas (mesurée depuis ailleurs) : on la tait.
 String detailLieuSouvenir(LieuRestaurant lieu, {RepereDistance? repere}) {
-  if (lieu.personnel) return 'Lieu personnel · jamais public';
+  if (lieu.personnel) return tr.lieuPersonnelJamaisPublic;
   final distance = lieu.distanceM;
   return [
     if (lieu.categories.isNotEmpty) libelleCategorie(lieu.categories.first),
     if (lieu.ville.isNotEmpty) lieu.ville,
     if (repere != null && distance != null)
-      'à ${distanceLisible(distance)} ${repere.libelle}',
+      tr.aValeurLibelle(distanceLisible(distance), repere.libelle),
   ].join(' · ');
 }

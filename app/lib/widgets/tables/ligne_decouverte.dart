@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une adresse "À découvrir" (megaprompt Bloc 3, règles 38, 78). CTA
 /// principal toujours "Garder" — jamais "On y va ?" ici (règle 37, 102).
 class TablLigneDecouverte extends StatelessWidget {
@@ -60,12 +62,12 @@ class TablLigneDecouverte extends StatelessWidget {
                   backgroundColor: dejaGarde ? c.accent : null,
                   foregroundColor: dejaGarde ? c.surAccent : c.texte,
                 ),
-                child: Text(dejaGarde ? 'Gardé ✓' : 'Garder'),
+                child: Text(dejaGarde ? tr.garde : tr.garder),
               ),
               const SizedBox(width: TablTokens.espaceS),
               TextButton(
                 onPressed: onVoirSurLaCarte,
-                child: const Text('Voir sur la carte'),
+                child: Text(tr.voirSurLaCarte),
               ),
             ],
           ),

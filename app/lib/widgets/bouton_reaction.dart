@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
+import '../l10n/textes.dart';
+
 /// Le « J'aime » d'un commentaire : un cœur, vide au repos, plein
 /// d'accent une fois aimé, qui saute un peu quand on aime (avant le
 /// 2026-12-02 : la cloche de service). Rien que l'icône : pas de libellé,
@@ -34,11 +36,11 @@ class TablBoutonReaction extends StatelessWidget {
       color: actif ? c.accent : c.texteDetail,
     );
     return Tooltip(
-      message: actif ? 'Aimé' : "J'aime",
+      message: actif ? tr.aime : tr.jAime,
       child: Semantics(
         button: true,
         toggled: actif,
-        label: "J'aime",
+        label: tr.jAime,
         excludeSemantics: true,
         child: GestureDetector(
           onTap: onPresse,

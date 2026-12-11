@@ -8,7 +8,8 @@ import 'presentation_carte.dart';
 
 /// Les lieux au format GeoJSON, tel que Mapbox l'attend pour une source.
 /// Chaque point porte sa [LieuCarte.cle] (pour retrouver le lieu au tap)
-/// et ce qui sert à son apparence : sa [TeinteLieu] et sa note.
+/// et ce qui sert à son apparence : sa [TeinteLieu], l'anneau « j'y suis
+/// allé » ([anneauMoi]) et sa note.
 String geojsonLieux(Iterable<LieuCarte> lieux, {String? cleChoisie}) {
   return jsonEncode({
     'type': 'FeatureCollection',
@@ -22,8 +23,10 @@ String geojsonLieux(Iterable<LieuCarte> lieux, {String? cleChoisie}) {
           },
           'properties': {
             'cle': lieu.cle,
-            // La couleur de sa tuile : cercle, retour ou vous.
+            // Sa couleur : cercle, tresBienNote, vous ou etendu.
             'teinte': teinteLieu(lieu).name,
+            // J'y suis allé moi aussi : un anneau autour.
+            if (anneauMoi(lieu)) 'moi': true,
             // « ★ 4,0 », dans une pastille de cette couleur, de près.
             if (noteLieu(lieu) case final n?)
               'etiquette': '★ ${noteLisible(n.note)}',

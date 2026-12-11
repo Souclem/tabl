@@ -193,6 +193,8 @@ Future<void> _ouvrir(
   int personnesReseauEtendu = 0,
   ThemeData? theme,
   FicheRestaurantService fiche = const FicheRestaurantServiceSimule(),
+  PartageService partage = const PartageServiceSimule(),
+  bool estEnvie = false,
   bool attendre = true,
 }) async {
   tester.view.physicalSize = const Size(1000, 3200);
@@ -204,7 +206,7 @@ Future<void> _ouvrir(
       MaterialApp(
         theme: theme ?? TablTheme.charte(),
         home: FournisseurServices(
-          services: ServicesSimules(ficheRestaurant: fiche),
+          services: ServicesSimules(ficheRestaurant: fiche, partage: partage),
           child: FicheRestaurant(
             nom: nom,
             sousTitre: sousTitre,
@@ -216,6 +218,7 @@ Future<void> _ouvrir(
             personnesReseauEtendu: personnesReseauEtendu,
             souvenirService: service,
             entrerDansTabl: entrerDansTabl,
+            estEnvie: estEnvie,
           ),
         ),
       ),
@@ -386,6 +389,44 @@ void main() {
     expect(find.text('Qui y est allé'), findsOneWidget);
     expect(find.text('2 fois'), findsOneWidget);
     expect(find.text('Une fois'), findsOneWidget);
+  });
+
+  group('enregistré depuis une publication', () {
+    const tiktok = _PartageAvecSource(
+      PublicationPartagee(
+        url: 'https://www.tiktok.com/@bibo/video/1',
+        plateforme: PlateformePublication.tiktok,
+      ),
+    );
+
+    testWidgets('« Voir sur TikTok » en haut', (tester) async {
+      await _ouvrir(
+        tester,
+        _FauxSouvenirService(const []),
+        partage: tiktok,
+        estEnvie: true,
+      );
+      expect(find.text('Voir sur TikTok'), findsOneWidget);
+    });
+
+    testWidgets('retiré des enregistrements : le lien part avec', (
+      tester,
+    ) async {
+      await _ouvrir(
+        tester,
+        _FauxSouvenirService(const []),
+        partage: tiktok,
+        estEnvie: true,
+      );
+      await tester.tap(find.text('Enregistré'));
+      await tester.pumpAndSettle();
+      expect(find.text('Voir sur TikTok'), findsNothing);
+    });
+
+    testWidgets('enregistré à la main : pas de lien', (tester) async {
+      await _ouvrir(tester, _FauxSouvenirService(const []), estEnvie: true);
+      expect(find.textContaining('Voir sur'), findsNothing);
+    });
   });
 
   testWidgets('la fiche se dessine aussi la nuit', (tester) async {
@@ -1018,4 +1059,14 @@ void main() {
       expect(service.etendusDemandes, isEmpty);
     });
   });
+}
+
+/// Mon enregistrement vient de [publication].
+class _PartageAvecSource extends PartageServiceSimule {
+  const _PartageAvecSource(this.publication);
+
+  final PublicationPartagee publication;
+
+  @override
+  Future<PublicationPartagee?> source(String restaurantId) async => publication;
 }

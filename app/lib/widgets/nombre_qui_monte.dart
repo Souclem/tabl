@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/textes.dart';
+
 /// Dit à [builder] quand son contenu arrive à l'écran, une seule fois :
 /// une animation ne se joue pas tant qu'on n'a pas défilé jusqu'à elle.
 /// Vrai tout de suite quand l'appareil demande moins d'animations.
@@ -149,11 +151,8 @@ class _TablNombreQuiMonteState extends State<TablNombreQuiMonte>
       excludeSemantics: true,
       child: AnimatedBuilder(
         animation: _montee,
-        builder: (context, _) => Text(
-          _valeur.toStringAsFixed(decimales).replaceAll('.', ','),
-          maxLines: 1,
-          style: style,
-        ),
+        builder: (context, _) =>
+            Text(nombreDecimal(_valeur, decimales), maxLines: 1, style: style),
       ),
     );
   }

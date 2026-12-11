@@ -518,7 +518,7 @@ bool estErreurReseau(Object erreur) {
     return false;
   }
   // Le client HTTP du SDK enveloppe l'erreur système dans une
-  // `ClientException` (paquet `http`, pas une dépendance directe) ; un
+  // `ClientException` (paquet `http`) ; un
   // SDK qui la recopie dans son message n'en change pas le sens.
   final texte = erreur.toString();
   return erreur.runtimeType.toString() == 'ClientException' ||

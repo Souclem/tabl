@@ -3,52 +3,10 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import 'verre_camera.dart';
 
-/// Hauteur des commandes du haut (« Plus tard », l'audience) : la place
-/// du doigt, le texte est plus petit.
+import '../../l10n/textes.dart';
+
+/// Hauteur des commandes du haut (l'audience) : la place du doigt.
 const _hauteurCommande = 40.0;
-
-/// Un mot posé sur la photo (« Plus tard »), sans fond derrière : une ombre
-/// suffit à le lire, rien ne cache la photo.
-class TablBoutonTexteSurPhoto extends StatelessWidget {
-  const TablBoutonTexteSurPhoto({
-    super.key,
-    required this.libelle,
-    required this.onPresse,
-  });
-
-  final String libelle;
-  final VoidCallback onPresse;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: libelle,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onPresse,
-        behavior: HitTestBehavior.opaque,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: SizedBox(
-            height: _hauteurCommande,
-            child: Center(
-              widthFactor: 1,
-              child: Text(
-                libelle,
-                maxLines: 1,
-                style: TablTokens.policeCreation.copyWith(
-                  fontSize: 16,
-                  shadows: TablSurPhoto.ombreTexte,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Qui verra ce moment, posé sur la photo sans fond derrière ; un tap ouvre
 /// la feuille « Qui peut voir ? ». Une icône seule (2026-12-03), comme
@@ -74,7 +32,7 @@ class TablBoutonAudience extends StatelessWidget {
     const ombre = TablSurPhoto.ombreTexte;
     return Semantics(
       button: true,
-      label: 'Qui peut voir ? $libelle',
+      label: tr.quiPeutVoirLibelle(libelle),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,

@@ -9,6 +9,8 @@ import 'package:app/widgets/widgets.dart';
 import 'creation_moment.dart';
 import 'premiers_pas.dart';
 
+import '../l10n/textes.dart';
+
 /// La caméra de la création d'un moment : plein écran, toujours sombre
 /// (quelle que soit l'apparence de l'app). Elle travaille sur un seul
 /// brouillon — [brouillon], choisi dans « Brouillons », ou un nouveau —
@@ -22,7 +24,7 @@ import 'premiers_pas.dart';
 /// « Annuler » la remet aussitôt.
 ///
 /// La création tient sur ce seul écran : la finalisation y pose ses
-/// [pieces] (« Plus tard », qui peut voir, le lieu, le rail, les emojis et
+/// [pieces] (la flèche de retour, qui peut voir, le lieu, le rail, les emojis et
 /// « Publier »), sur le viseur. Voir [EcranFinalisation.camera].
 class EcranCamera extends StatefulWidget {
   const EcranCamera({
@@ -69,7 +71,7 @@ class EcranCamera extends StatefulWidget {
 /// Ce que la finalisation pose sur la caméra, quand les deux ne font qu'un
 /// écran.
 typedef PiecesCamera = ({
-  /// En haut à gauche : « Plus tard ».
+  /// En haut à gauche : la flèche de retour.
   Widget enHautAGauche,
 
   /// En haut à droite, après le flash : qui peut voir (un `Flexible`, pour
@@ -103,7 +105,7 @@ const _bandeMin = 60.0;
 /// L'arrondi du viseur.
 const _arrondiViseur = TablTokens.arrondiL;
 
-/// La rangée « Plus tard », le flash, qui peut voir : sa hauteur.
+/// La rangée de la flèche de retour, du flash, qui peut voir : sa hauteur.
 const hauteurHautCamera = 44.0;
 
 DispositionCamera dispositionCamera(Size ecran, EdgeInsets marges) {
@@ -207,7 +209,7 @@ class _EcranCameraState extends State<EcranCamera>
       _enAttente.remove(attente);
       if (mounted) {
         setState(() {});
-        afficherErreur(context, "La photo n'a pas pu être gardée. Réessayez.");
+        afficherErreur(context, tr.laPhotoNAPas);
       }
       return;
     }
@@ -260,7 +262,7 @@ class _EcranCameraState extends State<EcranCamera>
       _afficherCompteur();
     } catch (_) {
       if (mounted) {
-        afficherErreur(context, "Les photos n'ont pas pu être importées.");
+        afficherErreur(context, tr.lesPhotosNOntPas);
       }
     } finally {
       _importEnCours = false;
@@ -292,7 +294,7 @@ class _EcranCameraState extends State<EcranCamera>
     }
     if (!mounted) return;
     if (retiree == null) {
-      afficherErreur(context, "La photo n'a pas pu être supprimée.");
+      afficherErreur(context, tr.laPhotoNAPasPu);
       return;
     }
     final reste = _session.actif?.photos.isNotEmpty ?? false;
@@ -305,8 +307,8 @@ class _EcranCameraState extends State<EcranCamera>
     final id = retiree.photo.id;
     afficherMessage(
       context,
-      'Photo supprimée',
-      action: (libelle: 'Annuler', onPresse: () => _restaurerPhoto(id)),
+      tr.photoSupprimee,
+      action: (libelle: tr.annulerUndo, onPresse: () => _restaurerPhoto(id)),
     );
   }
 
@@ -327,7 +329,7 @@ class _EcranCameraState extends State<EcranCamera>
     if (!mounted) return;
     setState(() {});
     if (range == null) {
-      afficherErreur(context, "Les photos n'ont pas pu être déplacées.");
+      afficherErreur(context, tr.lesPhotosNOntPasPu);
     }
   }
 
@@ -340,7 +342,7 @@ class _EcranCameraState extends State<EcranCamera>
     }
     if (!mounted) return;
     if (remis == null) {
-      afficherErreur(context, "La photo n'est plus récupérable.");
+      afficherErreur(context, tr.laPhotoNEstPlus);
       return;
     }
     setState(() {});
@@ -351,7 +353,9 @@ class _EcranCameraState extends State<EcranCamera>
         ModeFlash.values[(_flash.index + 1) % ModeFlash.values.length];
     setState(() => _flash = suivant);
     await widget.camera.definirFlash(suivant);
-    if (mounted) afficherMessage(context, 'Flash ${_libelleFlash(suivant)}');
+    if (mounted) {
+      afficherMessage(context, tr.flashValeur(_libelleFlash(suivant)));
+    }
   }
 
   /// Le grand angle, l'objectif principal ou le selfie : la caméra se
@@ -382,7 +386,10 @@ class _EcranCameraState extends State<EcranCamera>
           image: FileImage(
             widget.brouillons.fichierPhoto(actif!.id, enregistrees[i].id),
           ),
-          libelle: 'Photo ${i + 1} sur ${enregistrees.length}',
+          libelle: tr.photoValeurSurEnregistreesNombre(
+            i + 1,
+            enregistrees.length,
+          ),
         ),
     ];
     final vignettes = [
@@ -507,7 +514,7 @@ class _EcranCameraState extends State<EcranCamera>
                     top: disposition.haut,
                     height: hauteurHautCamera,
                     // Le flash (pas en selfie) au milieu, comme l'appareil
-                    // photo de l'iPhone ; « Plus tard » à gauche, qui peut
+                    // photo de l'iPhone ; la flèche de retour à gauche, qui peut
                     // voir à droite (il se réduit si la place manque).
                     child: Stack(
                       alignment: Alignment.center,
@@ -535,7 +542,9 @@ class _EcranCameraState extends State<EcranCamera>
                                     ModeFlash.desactive =>
                                       Icons.flash_off_rounded,
                                   },
-                                  libelle: 'Flash : ${_libelleFlash(_flash)}',
+                                  libelle: tr.flashValeurVariante(
+                                    _libelleFlash(_flash),
+                                  ),
                                   enAccent: _flash == ModeFlash.active,
                                   onPresse: _changerFlash,
                                 )
@@ -566,28 +575,24 @@ class _EcranCameraState extends State<EcranCamera>
                       marge: 4,
                       child: Stack(
                         children: [
-                          Positioned(
-                            left: total == 0 ? 18 : 20,
-                            top: 0,
-                            bottom: 0,
-                            child: Center(
-                              child: total == 0
-                                  ? BoutonImporterCamera(
-                                      libelle: 'Importer',
-                                      onPresse: () =>
-                                          _importer(nombreMaxPhotosSouvenir),
-                                    )
-                                  : PilePhotosCamera(
-                                      vignettes: vignettes,
-                                      nombre: vignettes.length,
-                                      libelle:
-                                          'Voir les ${vignettes.length} photos de ce moment',
-                                      onTap: actif == null
-                                          ? null
-                                          : _ouvrirEventail,
-                                    ),
+                          // Vos photos sont sous le viseur, face au selfie
+                          // (2026-12-07) : ici, la pile seulement.
+                          if (total > 0)
+                            Positioned(
+                              left: 20,
+                              top: 0,
+                              bottom: 0,
+                              child: Center(
+                                child: PilePhotosCamera(
+                                  vignettes: vignettes,
+                                  nombre: vignettes.length,
+                                  libelle: tr.voirLesVignettesNombrePhotos(
+                                    vignettes.length,
+                                  ),
+                                  onTap: actif == null ? null : _ouvrirEventail,
+                                ),
+                              ),
                             ),
-                          ),
                           Center(
                             child: ValueListenableBuilder<EtatCamera>(
                               valueListenable: widget.camera.etat,
@@ -646,12 +651,12 @@ class _EcranCameraState extends State<EcranCamera>
                         ),
                         ancre: Offset(56, taille.height - centreBas),
                         bas: centreBas,
-                        libelleImporter: 'Importer',
-                        libelleSupprimer: 'Supprimer cette photo',
-                        libelleCorbeille: 'Supprimer',
+                        libelleImporter: tr.vosPhotos,
+                        libelleSupprimer: tr.supprimerCettePhoto,
+                        libelleCorbeille: tr.supprimer,
                         indice: _indiceEventailVu
                             ? null
-                            : 'Glissez pour déplacer · × pour supprimer',
+                            : tr.glissezPourDeplacerPourSupprimer,
                         onOuvrir: (id) => setState(
                           () => _visionneuse = photosEventail.indexWhere(
                             (v) => v.id == id,
@@ -683,19 +688,34 @@ class _EcranCameraState extends State<EcranCamera>
   }
 
   /// Sous le viseur, sur le noir : le grand angle au centre (« 0,5 »,
-  /// « 1× »), retourner la caméra à droite, comme sur Instagram.
+  /// « 1× »), retourner la caméra à droite, comme sur Instagram, et vos
+  /// photos à gauche, en symétrie — elles restent quand la caméra est
+  /// refusée ou absente.
   Widget _bande() {
     return ValueListenableBuilder<EtatCamera>(
       valueListenable: widget.camera.etat,
       builder: (context, etat, _) {
-        if (etat == EtatCamera.refusee || etat == EtatCamera.indisponible) {
-          return const SizedBox.shrink();
-        }
+        final filme =
+            etat != EtatCamera.refusee && etat != EtatCamera.indisponible;
         final camera = widget.camera;
         final actuel = camera.objectif;
-        final selecteur = objectifsDuSelecteur(camera.objectifs, actuel);
+        final selecteur = filme
+            ? objectifsDuSelecteur(camera.objectifs, actuel)
+            : const <ObjectifCamera>[];
         return Stack(
           children: [
+            Positioned(
+              left: 20,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: BoutonRondCamera(
+                  icone: Icons.photo_library_outlined,
+                  libelle: tr.vosPhotos,
+                  onPresse: () => _importer(nombreMaxPhotosSouvenir),
+                ),
+              ),
+            ),
             if (selecteur.isNotEmpty)
               Center(
                 child: SelecteurObjectifCamera(
@@ -706,21 +726,22 @@ class _EcranCameraState extends State<EcranCamera>
                   libellesLecteur: [
                     for (final o in selecteur)
                       o == ObjectifCamera.grandAngle
-                          ? 'Grand angle'
-                          : 'Objectif principal',
+                          ? tr.grandAngle
+                          : tr.objectifPrincipal,
                   ],
                   choisi: selecteur.indexOf(actuel),
                   onChoisir: (i) => _choisirObjectif(selecteur[i]),
                 ),
               ),
-            if (camera.objectifs.contains(ObjectifCamera.selfie))
+            if (filme && camera.objectifs.contains(ObjectifCamera.selfie))
               Positioned(
                 right: 20,
                 top: 0,
                 bottom: 0,
                 child: Center(
-                  child: BoutonRetournerCamera(
-                    libelle: 'Retourner la caméra',
+                  child: BoutonRondCamera(
+                    icone: Icons.flip_camera_ios_outlined,
+                    libelle: tr.retournerLaCamera,
                     onPresse: () => _choisirObjectif(objectifRetourne(actuel)),
                   ),
                 ),
@@ -738,18 +759,20 @@ class _EcranCameraState extends State<EcranCamera>
         valueListenable: widget.camera.etat,
         builder: (context, etat, _) => switch (etat) {
           EtatCamera.prete => widget.camera.apercu(),
-          EtatCamera.refusee => const Center(
+          EtatCamera.refusee => Center(
             child: MessageViseurCamera(
-              titre: "L'accès à la caméra est refusé",
-              detail:
-                  'Autorisez-la dans les réglages de votre téléphone, '
-                  'ou importez vos photos.',
+              titre: tr.lAccesALaCamera,
+              detail: tr.autorisezLaDansLesReglages,
+              action: (
+                libelle: tr.ouvrirLesReglages,
+                onPresse: ouvrirReglagesTelephone,
+              ),
             ),
           ),
-          EtatCamera.indisponible => const Center(
+          EtatCamera.indisponible => Center(
             child: MessageViseurCamera(
-              titre: "La caméra n'est pas disponible",
-              detail: 'Importez plutôt vos photos depuis votre photothèque.',
+              titre: tr.laCameraNEstPas,
+              detail: tr.choisissezPlutotDansVosPhotos,
             ),
           ),
           EtatCamera.eteinte || EtatCamera.demarrage => const SizedBox.expand(),
@@ -759,20 +782,19 @@ class _EcranCameraState extends State<EcranCamera>
   }
 }
 
-const _textesVisionneuse = TextesVisionneusePhotos(
-  retour: 'Revenir',
-  supprimer: 'Supprimer…',
-  etat: 'Dans ce brouillon · privée',
-  ok: 'OK',
-  titreConfirmation: 'Supprimer cette photo ?',
-  detailConfirmation:
-      'Elle disparaît de ce moment. « Annuler » la remet juste après.',
-  confirmer: 'Supprimer la photo',
-  annuler: 'Annuler',
+TextesVisionneusePhotos get _textesVisionneuse => TextesVisionneusePhotos(
+  retour: tr.revenir,
+  supprimer: tr.supprimerSuite,
+  etat: tr.dansCeBrouillonPrivee,
+  ok: tr.ok,
+  titreConfirmation: tr.supprimerCettePhotoQuestion,
+  detailConfirmation: tr.elleDisparaitDeCeMoment,
+  confirmer: tr.supprimerLaPhoto,
+  annuler: tr.annulerCancel,
 );
 
 String _libelleFlash(ModeFlash mode) => switch (mode) {
-  ModeFlash.auto => 'automatique',
-  ModeFlash.active => 'activé',
-  ModeFlash.desactive => 'désactivé',
+  ModeFlash.auto => tr.automatiqueMinuscule,
+  ModeFlash.active => tr.active,
+  ModeFlash.desactive => tr.desactive,
 };

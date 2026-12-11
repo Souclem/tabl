@@ -306,31 +306,36 @@ Map<String, Object?> souvenirVersJson(SouvenirFeed s) => {
   'hotePhotoUrl': s.hotePhotoUrl,
   'jeSuisLHote': s.jeSuisLHote,
   'recetteTexte': s.recetteTexte,
-  'recettePhotoUrl': s.recettePhotoUrl,
+  'recettePhotosUrls': s.recettePhotosUrls,
   'notes': s.notes,
   'rangVisite': s.rangVisite,
-  'dernierCommentaire': switch (s.dernierCommentaire) {
-    final c? => {
-      'id': c.id,
-      'texte': c.texte,
-      'creeLe': c.creeLe.toIso8601String(),
-      'auteurId': c.auteurId,
-      'auteurPseudo': c.auteurPseudo,
-      'auteurPhotoUrl': c.auteurPhotoUrl,
-      'estLeMien': c.estLeMien,
-      'parentId': c.parentId,
-      'nombreJaime': c.nombreJaime,
-      'jaiAime': c.jaiAime,
-    },
-    null => null,
-  },
+  'derniersCommentaires': [
+    for (final c in s.derniersCommentaires)
+      {
+        'id': c.id,
+        'texte': c.texte,
+        'creeLe': c.creeLe.toIso8601String(),
+        'auteurId': c.auteurId,
+        'auteurPseudo': c.auteurPseudo,
+        'auteurPhotoUrl': c.auteurPhotoUrl,
+        'estLeMien': c.estLeMien,
+        'parentId': c.parentId,
+        'nombreJaime': c.nombreJaime,
+        'jaiAime': c.jaiAime,
+      },
+  ],
 };
 
 /// L'inverse de [souvenirVersJson].
 @visibleForTesting
 SouvenirFeed souvenirDepuisJson(Map<String, dynamic> j) {
   List<String> chaines(Object? v) => [for (final e in v as List) e as String];
-  final commentaire = j['dernierCommentaire'] as Map<String, dynamic>?;
+  // Une liste gardée avant l'étiquette (2026-12-07) n'avait qu'un
+  // commentaire, seul.
+  final commentaires = [
+    ...?(j['derniersCommentaires'] as List?)?.cast<Map<String, dynamic>>(),
+    if (j['dernierCommentaire'] case final Map<String, dynamic> seul) seul,
+  ];
   final visage = j['monVisage'] as Map<String, dynamic>?;
   return SouvenirFeed(
     id: j['id'] as String,
@@ -387,27 +392,32 @@ SouvenirFeed souvenirDepuisJson(Map<String, dynamic> j) {
     hotePhotoUrl: j['hotePhotoUrl'] as String?,
     jeSuisLHote: j['jeSuisLHote'] as bool,
     recetteTexte: j['recetteTexte'] as String?,
-    recettePhotoUrl: j['recettePhotoUrl'] as String?,
+    recettePhotosUrls: [
+      ...?(j['recettePhotosUrls'] as List?)?.cast<String>(),
+      // Écrit avant qu'une recette ait plusieurs photos.
+      ?j['recettePhotoUrl'] as String?,
+    ],
     notes: {
       for (final MapEntry(:key, :value)
           in (j['notes'] as Map<String, dynamic>).entries)
         key: value as int,
     },
     rangVisite: j['rangVisite'] as int?,
-    dernierCommentaire: commentaire == null
-        ? null
-        : Commentaire(
-            id: commentaire['id'] as String,
-            texte: commentaire['texte'] as String,
-            creeLe: DateTime.parse(commentaire['creeLe'] as String),
-            auteurId: commentaire['auteurId'] as String?,
-            auteurPseudo: commentaire['auteurPseudo'] as String,
-            auteurPhotoUrl: commentaire['auteurPhotoUrl'] as String?,
-            estLeMien: commentaire['estLeMien'] as bool,
-            parentId: commentaire['parentId'] as String?,
-            nombreJaime: commentaire['nombreJaime'] as int,
-            jaiAime: commentaire['jaiAime'] as bool,
-          ),
+    derniersCommentaires: [
+      for (final c in commentaires)
+        Commentaire(
+          id: c['id'] as String,
+          texte: c['texte'] as String,
+          creeLe: DateTime.parse(c['creeLe'] as String),
+          auteurId: c['auteurId'] as String?,
+          auteurPseudo: c['auteurPseudo'] as String,
+          auteurPhotoUrl: c['auteurPhotoUrl'] as String?,
+          estLeMien: c['estLeMien'] as bool,
+          parentId: c['parentId'] as String?,
+          nombreJaime: c['nombreJaime'] as int,
+          jaiAime: c['jaiAime'] as bool,
+        ),
+    ],
   );
 }
 

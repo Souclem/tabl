@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme/tokens.dart';
-import '../avatar.dart';
 import '../guide.dart';
+import '../zoom_photo.dart';
+
+import '../../l10n/textes.dart';
 
 /// Un chiffre du haut de profil : abonnés, abonnements, restaurants,
 /// expériences.
@@ -528,7 +530,7 @@ class _PhotoCerclee extends StatelessWidget {
             ),
             child: Padding(
               padding: const EdgeInsets.all(TablEnTeteProfil._anneau),
-              child: TablAvatar(
+              child: TablAvatarAgrandissable(
                 pseudo: pseudo,
                 photoUrl: photoUrl,
                 rayon: taille / 2 - TablEnTeteProfil._anneau,
@@ -543,7 +545,7 @@ class _PhotoCerclee extends StatelessWidget {
                 opacity: pastille,
                 child: Semantics(
                   button: true,
-                  label: 'Modifier le profil',
+                  label: tr.modifierLeProfil,
                   excludeSemantics: true,
                   child: Material(
                     color: c.plein,

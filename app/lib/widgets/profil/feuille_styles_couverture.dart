@@ -4,6 +4,8 @@ import '../../theme/couverture.dart';
 import '../../theme/tokens.dart';
 import '../feuille_menu.dart';
 
+import '../../l10n/textes.dart';
+
 /// Un style proposé dans « Ma couverture ».
 typedef StyleCouvertureVue = ({String libelle, PaletteCouverture palette});
 
@@ -77,9 +79,9 @@ class _TablFeuilleStylesCouvertureState
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: Text('Ma couverture', style: c.titreFeuille)),
+                  Expanded(child: Text(tr.maCouverture, style: c.titreFeuille)),
                   Tooltip(
-                    message: 'Fermer',
+                    message: tr.fermer,
                     child: Material(
                       color: c.texte.withValues(alpha: 0.07),
                       shape: const CircleBorder(),
@@ -107,11 +109,11 @@ class _TablFeuilleStylesCouvertureState
                 children: [
                   Expanded(
                     child: Text(
-                      'Les vôtres',
+                      tr.lesVotres,
                       style: c.nom.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  Text(n > 1 ? '$n styles' : '$n style', style: c.detail),
+                  Text(n > 1 ? tr.nStyles(n) : tr.nStyle(n), style: c.detail),
                 ],
               ),
               const SizedBox(height: 10),
@@ -234,7 +236,7 @@ class _VignetteState extends State<_Vignette> {
                             left: 10,
                             top: 12,
                             child: Text(
-                              'TOP 3',
+                              tr.top3,
                               style: TextStyle(
                                 fontSize: 7.5,
                                 fontWeight: FontWeight.w700,
@@ -322,7 +324,9 @@ class _VignetteState extends State<_Vignette> {
               ),
               const SizedBox(height: 2),
               Text(
-                choisie ? 'Active' : (p.affiche ? 'Affiche' : 'Ardoise'),
+                choisie
+                    ? tr.activeVariante
+                    : (p.affiche ? tr.affiche : tr.ardoise),
                 style: c.petit,
               ),
             ],

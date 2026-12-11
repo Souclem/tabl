@@ -59,7 +59,7 @@ class DemandePublication {
     this.audience = AudienceSouvenir.toutLeMonde,
     this.empreintes = const [],
     this.recetteTexte,
-    this.recettePhoto,
+    this.recettePhotos = const [],
   });
 
   final String id;
@@ -86,9 +86,10 @@ class DemandePublication {
   final List<String> empreintes;
 
   /// La recette (seulement hors restaurant : voir
-  /// [LieuRestaurant.accueilleUneRecette]) : son texte, sa photo.
+  /// [LieuRestaurant.accueilleUneRecette]) : son texte, ses photos (au
+  /// plus [nombreMaxPhotosRecette]).
   final String? recetteTexte;
-  final Uint8List? recettePhoto;
+  final List<Uint8List> recettePhotos;
 }
 
 /// Jusqu'à dix photos par moment.

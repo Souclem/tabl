@@ -6,6 +6,8 @@ import 'brouillon_local.dart';
 import 'metadonnees_photo.dart';
 import 'nouveau_souvenir.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une séance sur l'écran caméra, sur un seul brouillon : celui choisi en
 /// ouvrant la caméra ([actif]), ou un nouveau, créé à la première photo.
 /// Toutes les photos prises ou importées s'y ajoutent, à la suite, quelle
@@ -144,13 +146,12 @@ class SessionCamera {
 /// continuer.
 String libelleCompteurPhotos(int nombrePhotos) {
   if (nombrePhotos < nombreMaxPhotosSouvenir) {
-    return nombrePhotos > 1 ? 'photos gardées' : 'photo gardée';
+    return nombrePhotos > 1 ? tr.photosGardees : tr.photoGardee;
   }
   if (nombrePhotos == nombreMaxPhotosSouvenir) {
-    return 'photos · le maximum publiable';
+    return tr.photosLeMaximumPubliable;
   }
-  return 'photos · retirez-en ${nombrePhotos - nombreMaxPhotosSouvenir} '
-      'pour publier';
+  return tr.photosRetirezEnValeurPour(nombrePhotos - nombreMaxPhotosSouvenir);
 }
 
 /// « Publier » demande une photo au moins, dix au plus.
@@ -161,6 +162,5 @@ bool peutPublierPhotos(int nombrePhotos) =>
 /// retirez-en 3. » ([nombrePhotos] au-delà de 10).
 String libelleTropDePhotos(int nombrePhotos) {
   final enTrop = nombrePhotos - nombreMaxPhotosSouvenir;
-  return '$nombreMaxPhotosSouvenir photos au maximum : retirez-en $enTrop '
-      '(touchez la pile, puis ×).';
+  return tr.nombreMaxPhotosSouvenirPhotos(nombreMaxPhotosSouvenir, enTrop);
 }

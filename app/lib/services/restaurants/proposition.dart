@@ -6,25 +6,37 @@ library;
 
 import '../social/profil_public.dart';
 
+import '../../l10n/textes.dart';
+
 /// Quand on propose d'y aller. La base n'accepte que ces valeurs
 /// (`propositions_restaurant_quand_longueur`).
 enum QuandProposition {
-  ceSoir('ce_soir', 'Ce soir', ' ce soir'),
-  demain('demain', 'Demain', ' demain'),
-  weekEnd('week_end', 'Ce week-end', ' ce week-end'),
-  plusTard('plus_tard', 'Plus tard', '');
+  ceSoir('ce_soir'),
+  demain('demain'),
+  weekEnd('week_end'),
+  plusTard('plus_tard');
 
-  const QuandProposition(this.valeur, this.libelle, this.dansUnePhrase);
-
-  /// La valeur de `propositions_restaurant.quand`.
-  final String valeur;
+  const QuandProposition(this.valeur);
 
   /// Sur la pastille du choix : « Ce soir ».
-  final String libelle;
+  String get libelle => switch (this) {
+    ceSoir => tr.ceSoir,
+    demain => tr.demain,
+    weekEnd => tr.ceWeekEnd,
+    plusTard => tr.plusTard,
+  };
 
   /// À la suite d'une phrase : « … chez Bibo ce soir » ; rien pour
   /// « Plus tard ».
-  final String dansUnePhrase;
+  String get dansUnePhrase => switch (this) {
+    ceSoir => tr.ceSoirVariante,
+    demain => tr.demainVariante,
+    weekEnd => tr.ceWeekEndVariante,
+    plusTard => '',
+  };
+
+  /// La valeur de `propositions_restaurant.quand`.
+  final String valeur;
 
   static QuandProposition? depuisValeur(String? valeur) =>
       values.where((q) => q.valeur == valeur).firstOrNull;
@@ -32,18 +44,19 @@ enum QuandProposition {
 
 /// Le bouton de la feuille : « Proposer · ce soir », ou ce qu'il manque.
 String libelleProposer(int choisis, QuandProposition quand) => choisis == 0
-    ? 'Choisissez au moins une personne'
-    : 'Proposer · ${quand.libelle.toLowerCase()}';
+    ? tr.choisissezAuMoinsUnePersonne
+    : tr.proposerValeur(quand.libelle.toLowerCase());
 
 /// Le message une fois envoyé : « Proposé à Léa. », « Proposé à Léa et
 /// Tom. », « Proposé à Léa, Tom et 2 autres. ».
 String messageProposition(List<String> pseudos) {
   if (pseudos.isEmpty) return '';
-  if (pseudos.length == 1) return 'Proposé à ${pseudos.first}.';
-  if (pseudos.length == 2) return 'Proposé à ${pseudos[0]} et ${pseudos[1]}.';
+  if (pseudos.length == 1) return tr.proposeAFirst(pseudos.first);
+  if (pseudos.length == 2) {
+    return tr.proposeAValeurEtValeur2(pseudos[0], pseudos[1]);
+  }
   final autres = pseudos.length - 2;
-  return 'Proposé à ${pseudos[0]}, ${pseudos[1]} et $autres '
-      'autre${autres > 1 ? 's' : ''}.';
+  return tr.proposeADeuxEtNbAutres(pseudos[0], pseudos[1], autres);
 }
 
 /// À qui proposer : les comptes que je suis ([abonnements]) — la base

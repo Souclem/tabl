@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
-import '../navigation/fournisseur_services.dart';
-import '../navigation/connexion_oauth.dart';
+import 'connexion_tierce.dart';
 import '../navigation/transitions.dart';
-import 'ecran_choix_pseudo.dart';
 import 'ecran_connexion.dart';
 import 'ecran_inscription.dart';
-import 'ecran_principal.dart';
+
+import '../l10n/textes.dart';
 
 /// Écran d'accueil affiché à l'issue de la présentation : le point d'entrée
 /// unique vers la création de compte (Apple, Google ou e-mail) ou vers la
@@ -36,46 +35,16 @@ void revenirVersAccueilOuSecours(BuildContext context) {
 }
 
 class _EcranAccueilState extends State<EcranAccueil>
-    with SingleTickerProviderStateMixin {
-  AuthService get _auth => FournisseurServices.of(context).auth;
-
+    with SingleTickerProviderStateMixin, ConnexionTierce {
   late final AnimationController _entree = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
   )..forward();
 
-  bool _enCours = false;
-
   @override
   void dispose() {
     _entree.dispose();
     super.dispose();
-  }
-
-  Future<void> _connexionApple() => _connexionOAuth(_auth.connexionApple);
-
-  Future<void> _connexionGoogle() => _connexionOAuth(_auth.connexionGoogle);
-
-  Future<void> _connexionOAuth(
-    Future<ResultatConnexionOAuth?> Function() connexion,
-  ) async {
-    setState(() => _enCours = true);
-    final resultat = await tenterConnexionOAuth(context, connexion);
-    if (mounted) setState(() => _enCours = false);
-    if (!mounted || resultat == null) return;
-
-    switch (resultat) {
-      case ConnexionOAuthReussie(:final utilisateur):
-        Navigator.of(
-          context,
-        ).pushReplacement(EcranPrincipal.route(utilisateur: utilisateur));
-      case ProfilAConfigurer(:final id, :final email):
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(
-            builder: (_) => EcranChoixPseudo(id: id, email: email),
-          ),
-        );
-    }
   }
 
   void _allerVersInscription() {
@@ -124,11 +93,9 @@ class _EcranAccueilState extends State<EcranAccueil>
                         TextSpan(
                           style: c.corps.copyWith(fontSize: 19, height: 1.4),
                           children: [
+                            TextSpan(text: tr.partagezLesBonnesAdressesAvec),
                             TextSpan(
-                              text: 'Partagez les bonnes adresses avec ',
-                            ),
-                            TextSpan(
-                              text: 'les personnes qui comptent vraiment.',
+                              text: tr.lesPersonnesQuiComptentVraiment,
                               style: TextStyle(color: c.accentTexte),
                             ),
                           ],
@@ -149,15 +116,15 @@ class _EcranAccueilState extends State<EcranAccueil>
                             styleApple: TablBoutonSocialStyle.clair,
                             styleGoogle: TablBoutonSocialStyle.sombre,
                             avecApple: connexionAppleProposee,
-                            onPresseApple: _enCours ? null : _connexionApple,
-                            onPresseGoogle: _enCours ? null : _connexionGoogle,
+                            onPresseApple: enCours ? null : connexionApple,
+                            onPresseGoogle: enCours ? null : connexionGoogle,
                           ),
                           const SizedBox(height: TablTokens.espaceM),
                           TablBoutonSocial(
-                            libelle: 'Créer un compte avec un e-mail',
+                            libelle: tr.creerUnCompteAvecUn,
                             icone: Icons.mail_outline_rounded,
                             style: TablBoutonSocialStyle.contourAccent,
-                            onPresse: _enCours ? null : _allerVersInscription,
+                            onPresse: enCours ? null : _allerVersInscription,
                           ),
                         ],
                       ),
@@ -169,19 +136,18 @@ class _EcranAccueilState extends State<EcranAccueil>
                       fin: 1,
                       child: Column(
                         children: [
-                          const TablSeparateurTexte(
-                            texte: 'DÉJÀ MEMBRE ?',
+                          TablSeparateurTexte(
+                            texte: tr.dejaMembre,
                             espacementLettres: 1.2,
                           ),
                           const SizedBox(height: TablTokens.espaceM),
                           TablBoutonTexte(
-                            libelle: 'Se connecter  →',
+                            libelle: tr.seConnecter,
                             onPresse: _allerVersConnexion,
                           ),
                           const SizedBox(height: TablTokens.espaceL),
                           Text(
-                            "En continuant, vous acceptez nos Conditions "
-                            "d'utilisation et notre Politique de confidentialité.",
+                            tr.enContinuantVousAcceptezNos,
                             textAlign: TextAlign.center,
                             style: c.detail,
                           ),

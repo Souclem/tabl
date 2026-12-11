@@ -16,12 +16,15 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
     this.erreurChargement = false,
     this.erreurEnvoi = false,
     this.erreurJaime = false,
+    this.erreurModification = false,
   }) : _commentaires = List.of(commentaires);
 
   List<Commentaire> _commentaires;
   final bool erreurChargement;
   final bool erreurEnvoi;
   final bool erreurJaime;
+  final bool erreurModification;
+  final List<({String id, String texte})> modifications = [];
 
   final List<({String texte, String? parentId})> envois = [];
   final List<({String id, bool aimer})> jaimes = [];
@@ -61,6 +64,12 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
   }) async {
     if (erreurJaime) throw Exception('erreur réseau');
     jaimes.add((id: commentaireId, aimer: aimer));
+  }
+
+  @override
+  Future<void> modifierCommentaire(String commentaireId, String texte) async {
+    if (erreurModification) throw Exception('erreur réseau');
+    modifications.add((id: commentaireId, texte: texte));
   }
 
   @override
@@ -173,6 +182,7 @@ void main() {
     expect(find.textContaining('camille'), findsOneWidget);
     expect(find.text('Superbe endroit !'), findsOneWidget);
     expect(find.text('Supprimer'), findsOneWidget);
+    expect(find.text('Modifier'), findsOneWidget);
     // Signaler : ceux des autres seulement.
     expect(find.text('Signaler'), findsOneWidget);
   });
@@ -313,6 +323,55 @@ void main() {
 
     expect(find.text('1 j\'aime'), findsNothing);
     expect(find.text(messageErreurGenerique), findsOneWidget);
+  });
+
+  testWidgets('modifier le sien : son texte revient dans le champ, le '
+      'nouveau se voit tout de suite et part', (tester) async {
+    final service = _FauxSouvenirService(
+      commentaires: [
+        _commentaire('c1', pseudo: 'moi', texte: 'Trop bon', estLeMien: true),
+      ],
+    );
+    await _ouvrir(tester, service);
+
+    await tester.tap(find.text('Modifier'));
+    await tester.pumpAndSettle();
+    expect(_champ(tester), 'Trop bon');
+    expect(find.text('Modifier votre commentaire'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Trop bon, le tiramisu');
+    await _envoyer(tester);
+
+    expect(find.text('Trop bon, le tiramisu'), findsOneWidget);
+    expect(find.text('Modifier votre commentaire'), findsNothing);
+    expect(_champ(tester), isEmpty);
+    expect(service.modifications, [(id: 'c1', texte: 'Trop bon, le tiramisu')]);
+    expect(service.envois, isEmpty);
+  });
+
+  testWidgets('une modification qui échoue revient en arrière, le texte '
+      'gardé ; la croix y renonce', (tester) async {
+    final service = _FauxSouvenirService(
+      commentaires: [
+        _commentaire('c1', pseudo: 'moi', texte: 'Trop bon', estLeMien: true),
+      ],
+      erreurModification: true,
+    );
+    await _ouvrir(tester, service);
+
+    await tester.tap(find.text('Modifier'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Bof');
+    await _envoyer(tester);
+
+    expect(find.text('Trop bon'), findsOneWidget);
+    expect(_champ(tester), 'Bof');
+    expect(find.text('Modifier votre commentaire'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Ne plus modifier'));
+    await tester.pumpAndSettle();
+    expect(_champ(tester), isEmpty);
+    expect(find.text('Modifier votre commentaire'), findsNothing);
   });
 
   testWidgets('supprimer le sien, sans réponses : tout de suite', (

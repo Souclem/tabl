@@ -6,6 +6,8 @@ import 'creation_moment.dart';
 import 'ecran_ajouter_souvenir.dart';
 import 'ecran_import_souvenirs.dart';
 
+import '../l10n/textes.dart';
+
 /// « Comment retrouver vos souvenirs ? » : un repas à partir de ses
 /// photos (pas de souvenir sans photo), ou plusieurs d'un coup. Se ferme
 /// sur le nombre de souvenirs ajoutés, dès qu'il y en a.
@@ -101,34 +103,27 @@ class EcranChoixSouvenir extends StatelessWidget {
               ),
             ),
             const SizedBox(height: TablTokens.espaceL),
-            const TablSurtitreSouvenir(texte: 'Souvenirs'),
+            TablSurtitreSouvenir(texte: tr.souvenirs),
             const SizedBox(height: TablTokens.espaceS),
             Text(
-              'Comment retrouver vos souvenirs ?',
+              tr.commentRetrouverVosSouvenirs,
               style: c.titreAccueil.copyWith(height: 1.12),
             ),
             const SizedBox(height: TablTokens.espaceS),
-            Text(
-              'Vos repas passés se rangent à leur date sur votre profil, '
-              'jamais dans le Feed.',
-              style: c.detail,
-            ),
+            Text(tr.vosRepasPassesSeRangent, style: c.detail),
             const SizedBox(height: TablTokens.espaceL),
             TablCarteAjoutSouvenir(
-              titre: 'Ajouter un souvenir',
-              texte:
-                  'Choisissez les photos d\'un repas : Tabl retrouve le '
-                  'restaurant, le jour et le moment. Vous n\'avez plus qu\'à '
-                  'vérifier.',
-              libelleBouton: 'Choisir des photos',
+              titre: tr.ajouterUnSouvenir,
+              texte: tr.choisissezLesPhotosDUn,
+              libelleBouton: tr.choisirDesPhotos,
               onChoisirPhotos: () => _choisirPhotos(context),
               photosUrls: photosRecentes,
             ),
             const SizedBox(height: TablTokens.espaceM),
             TablMethodeSouvenir(
               icone: Icons.auto_awesome_outlined,
-              titre: 'Ajouter plusieurs de manière intelligente',
-              texte: 'Tabl range vos photos en repas, vous vérifiez.',
+              titre: tr.ajouterPlusieursDeManiereIntelligente,
+              texte: tr.tablRangeVosPhotosEn,
               onPresse: () => _importer(context),
             ),
             const SizedBox(height: TablTokens.espaceL),
@@ -141,12 +136,7 @@ class EcranChoixSouvenir extends StatelessWidget {
                   color: c.texteDetail,
                 ),
                 const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    'Tabl ne lit que la date et le lieu des photos choisies.',
-                    style: c.petit,
-                  ),
-                ),
+                Flexible(child: Text(tr.tablNeLitQueLa, style: c.petit)),
               ],
             ),
           ],

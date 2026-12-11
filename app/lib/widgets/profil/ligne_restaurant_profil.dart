@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Un restaurant de l'onglet Restaurants d'un profil : son nom, « Liège ·
 /// 3 visites » ; touché, il s'ouvre sur sa dernière visite et « Voir le
 /// restaurant ».
@@ -103,7 +105,7 @@ class TablLigneRestaurantProfil extends StatelessWidget {
                       TextButton(
                         onPressed: onVoir,
                         child: Text(
-                          'Voir le restaurant',
+                          tr.voirLeRestaurant,
                           style: c.nom.copyWith(color: c.accentTexte),
                         ),
                       ),

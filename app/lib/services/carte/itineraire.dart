@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le lien qui ouvre l'application de plans vers un restaurant : avec ses
 /// coordonnées quand on les a, sinon avec son nom et son adresse. `null`
 /// quand on ne sait rien pour y aller (le bouton Itinéraire est alors
@@ -74,11 +76,11 @@ const _minutesPourSeGarer = 2;
 /// « 1 min », « 45 min », « 1 h », « 2 h 05 ».
 String dureeLisible(int minutes) {
   final m = minutes < 1 ? 1 : minutes;
-  if (m < 60) return '$m min';
+  if (m < 60) return tr.mMin(m);
   final reste = m % 60;
   return reste == 0
-      ? '${m ~/ 60} h'
-      : '${m ~/ 60} h ${reste.toString().padLeft(2, '0')}';
+      ? tr.valeurH(m ~/ 60)
+      : tr.valeurHValeur2H(m ~/ 60, reste.toString().padLeft(2, '0'));
 }
 
 String? _coordonnees(double? latitude, double? longitude) {

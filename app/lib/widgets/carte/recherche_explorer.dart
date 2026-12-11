@@ -5,13 +5,15 @@ import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
 
+import '../../l10n/textes.dart';
+
 /// Ce que dit d'une adresse la couleur de son point.
 enum GenreAdresse {
   /// Mes abonnements y sont allés.
   cercle,
 
-  /// Mes proches y retournent.
-  retour,
+  /// Mes abonnements l'ont très bien noté.
+  tresBienNote,
 
   /// J'y suis allé moi aussi.
   vous,
@@ -53,7 +55,12 @@ class TablLigneAdresse extends StatelessWidget {
     required this.resume,
     required this.genre,
     required this.onPresse,
+    this.jySuisAlle = false,
   });
+
+  /// J'y suis allé, là où d'autres sont allés aussi : un anneau autour
+  /// du point, comme sur la carte.
+  final bool jySuisAlle;
 
   final String nom;
   final String resume;
@@ -66,7 +73,7 @@ class TablLigneAdresse extends StatelessWidget {
     final c = TablCouleurs.of(context);
     final point = switch (genre) {
       GenreAdresse.cercle => palette.tuileCercle,
-      GenreAdresse.retour => palette.tuileRetour,
+      GenreAdresse.tresBienNote => palette.tuileTresBienNote,
       GenreAdresse.vous => palette.tuileVous,
       GenreAdresse.etendu => palette.tuileEtendu,
     };
@@ -83,17 +90,28 @@ class TablLigneAdresse extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: point,
-                shape: BoxShape.circle,
-                border: genre == GenreAdresse.vous
-                    ? Border.all(color: palette.contourVous, width: 1.5)
-                    : null,
+              width: 20,
+              height: 20,
+              alignment: Alignment.center,
+              decoration: jySuisAlle
+                  ? BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: palette.anneauMoi, width: 1.5),
+                    )
+                  : null,
+              child: Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: point,
+                  shape: BoxShape.circle,
+                  border: genre == GenreAdresse.vous
+                      ? Border.all(color: palette.contourVous, width: 1.5)
+                      : null,
+                ),
               ),
             ),
-            const SizedBox(width: 18),
+            const SizedBox(width: 15),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,7 +170,7 @@ class TablLigneProcheRecherche extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(pseudo, style: c.nom),
-                  Text('Voir ses adresses', style: c.detail),
+                  Text(tr.voirSesAdresses, style: c.detail),
                 ],
               ),
             ),

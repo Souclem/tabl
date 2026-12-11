@@ -73,11 +73,12 @@ TablPublication _simple() => TablPublication(
   dateLisible: 'nov. 2026',
   photoUrl: _photo(7),
   restaurantNom: 'Kumo',
-  sousTitre: 'Châtelain · Omakase',
+  ville: 'Châtelain',
+  onVoirSurLaCarte: _rien,
   emojiEmotion: '😍',
   choixReactions: _choix,
   emojisReactions: const ['😋', '😍', '🔥'],
-  resumeReactions: '12',
+  compteReactions: '12',
   compteCommentaires: '6',
   presents: [BullePersonne(pseudo: 'Tom', photoUrl: _visage(4))],
   libellePresents: 'avec Tom',
@@ -89,12 +90,14 @@ TablPublication _simple() => TablPublication(
     (libelle: 'La cuisine', etoiles: 5, note: '5'),
     (libelle: 'Service', etoiles: 4, note: '4'),
   ],
-  libelleCommentaires: 'Voir les 6 commentaires',
-  commentaire: (
-    pseudo: 'Tom',
-    photoUrl: _visage(4),
-    texte: 'On cale une date en décembre ?',
-  ),
+  commentaires: [
+    (
+      pseudo: 'Tom',
+      texte: 'On cale une date en décembre ?',
+      jaiAime: false,
+      onAimer: _rien,
+    ),
+  ],
   onReagir: (_) {},
   onCommenter: _rien,
   onOuvrirLieu: _rien,
@@ -112,7 +115,8 @@ TablPublication _pireCas() => TablPublication(
     for (final n in [12, 11, 10, 9, 8, 2, 6, 5]) _photo(n),
   ],
   restaurantNom: 'Osteria Fratelli',
-  sousTitre: 'Liège · Italien',
+  ville: 'Liège',
+  onVoirSurLaCarte: _rien,
   emojiEmotion: '🤩',
   choixReactions: _choix,
   emojisReactions: const ['🔥', '🤤', '😍'],
@@ -126,17 +130,25 @@ TablPublication _pireCas() => TablPublication(
   ],
   libellePresents: 'avec Camille, Sarah et 8 autres',
   maReaction: '🔥',
-  resumeReactions: 'Vous et 47 autres',
+  compteReactions: '48',
   compteCommentaires: '23',
   onVoirPresents: _voirPresents,
-  libelleCommentaires: 'Voir les 23 commentaires',
-  commentaire: (
-    pseudo: 'Sarah',
-    photoUrl: _visage(3),
-    texte:
-        'On cale une date en décembre ? Je réserve le comptoir, il paraît '
-        'que la salle est bien moins drôle.',
-  ),
+  commentaires: [
+    (
+      pseudo: 'Camille',
+      texte: 'Leur crostata, la meilleure de Liège.',
+      jaiAime: true,
+      onAimer: _rien,
+    ),
+    (
+      pseudo: 'Sarah',
+      texte:
+          'On cale une date en décembre ? Je réserve le comptoir, il paraît '
+          'que la salle est bien moins drôle.',
+      jaiAime: false,
+      onAimer: _rien,
+    ),
+  ],
   visite: '10ᵉ fois',
   titreNotes: 'Notes de Léa',
   lignesNote: const [

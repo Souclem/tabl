@@ -6,6 +6,8 @@
 //   const banc = await bancSupabase();
 //
 // PGLITE_DIR change le dossier où PGlite est installé (défaut /tmp/tabl-pglite).
+// `bancSupabase({ avant: '20261208000000' })` : seulement les migrations
+// plus anciennes, pour mesurer une migration avant et après.
 
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -13,7 +15,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import assert from 'node:assert/strict';
 
-export async function bancSupabase() {
+export async function bancSupabase({ avant } = {}) {
   const dossierPglite = process.env.PGLITE_DIR ?? '/tmp/tabl-pglite';
   const req = createRequire(join(dossierPglite, 'package.json'));
   const charger = (spec) => import(pathToFileURL(req.resolve(spec)).href);
@@ -30,7 +32,7 @@ export async function bancSupabase() {
   await db.exec(`
     create role anon nologin;
     create role authenticated nologin;
-    create role service_role nologin;
+    create role service_role nologin bypassrls; -- comme Supabase : la clé de service passe la RLS (les droits restent vérifiés)
     create schema extensions;
     create schema auth;
     create schema storage;
@@ -64,7 +66,7 @@ export async function bancSupabase() {
       to anon, authenticated, service_role;
   `);
   const migrations = readdirSync(dossierMigrations)
-    .filter((f) => f.endsWith('.sql'))
+    .filter((f) => f.endsWith('.sql') && (!avant || f < avant))
     .sort();
   for (const f of migrations) {
     try {

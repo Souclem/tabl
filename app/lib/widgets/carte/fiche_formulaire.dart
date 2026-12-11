@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../theme/menu_fiche.dart';
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 // « Vous y êtes allé ? Cochez ce que vous avez vu » (maquette « 39a ») : les
 // pièces du formulaire de la fiche. Le choisi est d'encre, comme partout.
 
@@ -147,9 +149,9 @@ class TablAvisInfo extends StatelessWidget {
         );
     return Row(
       children: [
-        pilule('Je confirme', confirme, onConfirmer),
+        pilule(tr.jeConfirme, confirme, onConfirmer),
         const SizedBox(width: 8),
-        pilule('Pas d\u2019accord', conteste, onContester),
+        pilule(tr.pasDAccord, conteste, onContester),
       ],
     );
   }
@@ -339,11 +341,11 @@ class TablPrixFormulaire extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Le prix d\'un plat',
+                  tr.lePrixDUnPlat,
                   style: c.nom.copyWith(height: 1.2),
                 ),
               ),
-              Text('à la carte, hors menu', style: c.petit),
+              Text(tr.aLaCarteHorsMenu, style: c.petit),
             ],
           ),
           const SizedBox(height: 12),
@@ -469,7 +471,7 @@ class TablMerciFiche extends StatelessWidget {
               Opacity(
                 opacity: math.min(1, t * 2),
                 child: Text(
-                  'Merci !',
+                  tr.merci,
                   style: TablMenuFicheStyles.question.copyWith(color: c.texte),
                 ),
               ),

@@ -2,9 +2,10 @@ import '../carte/pays_du_monde.dart';
 import '../restaurants/distance.dart';
 import '../restaurants/lieu_restaurant.dart';
 import 'date_souvenir.dart';
-import 'journal_profil.dart';
 import 'metadonnees_photo.dart';
 import 'presentation_souvenir.dart';
+
+import '../../l10n/textes.dart';
 
 /// Au plus, par import : de quoi ranger plusieurs repas sans peser trop
 /// lourd sur le téléphone (chaque photo est gardée en mémoire jusqu'à
@@ -136,8 +137,8 @@ String? mentionSansPosition(List<PhotoChoisie> repas) {
   final n = repas.where((p) => !p.metadonnees.aUnePosition).length;
   if (n == 0) return null;
   return n == 1
-      ? '1 photo sans position, rattachée par l\'heure'
-      : '$n photos sans position, rattachées par l\'heure';
+      ? tr.n1PhotoSansPositionRattachee
+      : tr.nPhotosSansPositionRattachees(n);
 }
 
 /// Ce qu'un import a ajouté, pour son bilan.

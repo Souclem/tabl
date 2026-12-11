@@ -157,19 +157,44 @@ void main() {
   });
 
   group('les adresses de l\'Explorer', () {
-    test('leur couleur : vous d\'abord, puis ceux qui y retournent', () {
+    test('leur couleur : abonnements, très bien notés, réseau étendu ; '
+        'l’anneau « j’y suis allé » se combine avec chacune', () {
       expect(teinteLieu(_lieu('A')), TeinteLieu.cercle);
-      expect(teinteLieu(_lieu('A', revenants: 1)), TeinteLieu.retour);
-      final aussiMoi = LieuCarte(
+      expect(anneauMoi(_lieu('A')), isFalse);
+      LieuCarte lieu({
+        int amis = 3,
+        int etendus = 0,
+        List<String> ressentis = const [],
+        bool moi = false,
+      }) => LieuCarte(
         nom: 'A',
         ville: 'Liège',
         latitude: 50.6,
         longitude: 5.5,
-        amis: 3,
-        amisQuiReviennent: 2,
-        visiteParMoi: true,
+        amis: amis,
+        etendus: etendus,
+        ressentis: ressentis,
+        visiteParMoi: moi,
       );
-      expect(teinteLieu(aussiMoi), TeinteLieu.vous);
+
+      // Très bien noté par mes abonnements (4,5 et plus : 🤩 vaut 5,
+      // 😍 4)…
+      final adore = lieu(ressentis: ['🤩', '😍']);
+      expect(teinteLieu(adore), TeinteLieu.tresBienNote);
+      expect(teinteLieu(lieu(ressentis: ['😍'])), TeinteLieu.cercle);
+      // … et où je suis allé : les deux se voient.
+      final adoreEtMoi = lieu(ressentis: ['🤩'], moi: true);
+      expect(teinteLieu(adoreEtMoi), TeinteLieu.tresBienNote);
+      expect(anneauMoi(adoreEtMoi), isTrue);
+      expect(anneauMoi(lieu(moi: true)), isTrue);
+      // Le seul réseau étendu, avec ou sans moi.
+      final etendu = lieu(amis: 0, etendus: 2);
+      expect(teinteLieu(etendu), TeinteLieu.etendu);
+      expect(anneauMoi(lieu(amis: 0, etendus: 2, moi: true)), isTrue);
+      // Moi seul (mes adresses) : ma couleur, sans anneau en plus.
+      final seul = lieu(amis: 0, moi: true);
+      expect(teinteLieu(seul), TeinteLieu.vous);
+      expect(anneauMoi(seul), isFalse);
     });
 
     test('dans la recherche : qui y va, la cuisine, la ville', () {

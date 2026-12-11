@@ -4,6 +4,8 @@ import '../../theme/apercu_carte.dart';
 import '../avatar.dart';
 import 'icones_apercu.dart';
 
+import '../../l10n/textes.dart';
+
 /// L'adresse en avant de l'Explorer, dans la liste entrouverte, exactement
 /// comme dans sa maquette (variante 40a) : son nom, sa cuisine, son quartier
 /// et sa distance ; sa note à droite ; les visages de ceux qui y sont allés
@@ -141,8 +143,8 @@ class TablCarteEnAvant extends StatelessWidget {
             const SizedBox(height: TablApercuCarte.ecart),
             Row(
               children: [
-                _Bouton(
-                  libelle: 'Proposer',
+                TablBoutonApercu(
+                  libelle: tr.proposerSuggest,
                   onPresse: onProposer,
                   largeur: TablApercuCarte.boutonProposer,
                   hauteur: TablApercuCarte.boutonProposer,
@@ -155,8 +157,8 @@ class TablCarteEnAvant extends StatelessWidget {
                 ),
                 const SizedBox(width: TablApercuCarte.ecartBoutons),
                 if (onItineraire != null) ...[
-                  _Bouton(
-                    libelle: 'Itinéraire',
+                  TablBoutonApercu(
+                    libelle: tr.itineraire,
                     onPresse: onItineraire,
                     hauteur: TablApercuCarte.boutonItineraire,
                     fond: a.pastille,
@@ -190,8 +192,8 @@ class TablCarteEnAvant extends StatelessWidget {
                 ),
                 const SizedBox(width: TablApercuCarte.ecartBoutons),
                 Expanded(
-                  child: _Bouton(
-                    libelle: 'Ouvrir la fiche',
+                  child: TablBoutonApercu(
+                    libelle: tr.ouvrirLaFiche,
                     onPresse: onOuvrir,
                     hauteur: TablApercuCarte.boutonGarder,
                     fond: a.encre,
@@ -204,7 +206,7 @@ class TablCarteEnAvant extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('Ouvrir la fiche', style: a.ouvrir),
+                            Text(tr.ouvrirLaFiche, style: a.ouvrir),
                             const SizedBox(width: 6),
                             Text('›', style: a.ouvrir.copyWith(color: a.or)),
                           ],
@@ -325,8 +327,8 @@ class TablBoutonGarderApercu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = TablApercuCarte.of(context);
-    return _Bouton(
-      libelle: gardee ? 'Retirer de mes envies' : 'Garder pour plus tard',
+    return TablBoutonApercu(
+      libelle: gardee ? tr.retirerDeMesEnvies : tr.garderPourPlusTard,
       onPresse: onPresse,
       largeur: taille,
       hauteur: taille,
@@ -343,8 +345,11 @@ class TablBoutonGarderApercu extends StatelessWidget {
 
 /// Un bouton de l'aperçu : une capsule pleine (ronde quand elle est aussi
 /// large que haute).
-class _Bouton extends StatelessWidget {
-  const _Bouton({
+/// Un bouton de l'aperçu, en pilule : les quatre de l'adresse en avant,
+/// et « Choisir ce restaurant » sur la carte où l'on choisit.
+class TablBoutonApercu extends StatelessWidget {
+  const TablBoutonApercu({
+    super.key,
     required this.libelle,
     required this.onPresse,
     required this.hauteur,

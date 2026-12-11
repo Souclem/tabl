@@ -208,15 +208,17 @@ void main() {
                       rechercheLieuService: _FausseRechercheLieu(),
                       positionService: _PositionFixe(),
                       maintenant: () => maintenant,
-                      camera: (pieces, surBrouillon) => EcranCamera(
-                        camera: camera,
-                        brouillons: brouillons,
-                        pieces: pieces,
-                        surBrouillon: surBrouillon,
-                        positionService: _PositionFixe(),
-                        maintenant: () => maintenant,
-                        choisirPhotos: (_) async => photos,
-                      ),
+                      camera: (pieces, brouillons, brouillon, surBrouillon) =>
+                          EcranCamera(
+                            camera: camera,
+                            brouillons: brouillons,
+                            brouillon: brouillon,
+                            pieces: pieces,
+                            surBrouillon: surBrouillon,
+                            positionService: _PositionFixe(),
+                            maintenant: () => maintenant,
+                            choisirPhotos: (_) async => photos,
+                          ),
                     ),
                   ),
                 ),
@@ -245,7 +247,7 @@ void main() {
     await _attendre(tester, tours: 20);
     expect(camera.objectif, ObjectifCamera.principal);
 
-    await tester.tap(find.text('Importer'));
+    await tester.tap(find.byTooltip('Vos photos'));
     await _attendre(tester, tours: 80);
     await _pause(tester, 'creation_2_pile');
 

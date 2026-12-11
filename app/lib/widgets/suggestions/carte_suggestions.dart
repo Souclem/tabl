@@ -4,6 +4,8 @@ import '../../theme/tokens.dart';
 import '../avatar.dart';
 import '../boutons.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une suggestion prête à afficher.
 class SuggestionAffichee {
   const SuggestionAffichee({
@@ -50,11 +52,11 @@ class TablCarteSuggestions extends StatelessWidget {
   const TablCarteSuggestions({
     super.key,
     required this.suggestions,
-    this.titre = 'Vous les connaissez peut-être',
+    this.titre,
   });
 
   final List<SuggestionAffichee> suggestions;
-  final String titre;
+  final String? titre;
 
   static const double _largeurVignette = 152;
   static const double _hauteurVignette = 214;
@@ -73,10 +75,18 @@ class TablCarteSuggestions extends StatelessWidget {
             TablTokens.margeEcran,
             TablTokens.espaceS + 4,
           ),
-          child: Text(titre, style: c.lieuPhoto),
+          child: Text(
+            titre ?? tr.vousLesConnaissezPeutEtre,
+            style: c.lieuPhoto,
+          ),
         ),
         SizedBox(
-          height: _hauteurVignette,
+          // Plus haute si le texte du téléphone est plus grand (le pseudo,
+          // la raison et le bouton grandissent ; la photo, non).
+          height:
+              _hauteurVignette +
+              (MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0) - 1) *
+                  80,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(
@@ -152,7 +162,7 @@ class _Vignette extends StatelessWidget {
                 top: 2,
                 right: 2,
                 child: IconButton(
-                  tooltip: 'Ne plus suggérer',
+                  tooltip: tr.nePlusSuggerer,
                   visualDensity: VisualDensity.compact,
                   onPressed: s.onEcarter,
                   icon: Icon(

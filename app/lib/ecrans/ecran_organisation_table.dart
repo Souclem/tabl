@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// Le mini-chat "Organisation" d'une proposition (megaprompt Bloc 4,
 /// règles 38-48) : texte seul, jamais de pièce jointe, pas de statut
 /// "vu". L'accès (creator ou GO actif) est vérifié côté base (RLS) —
@@ -83,12 +85,10 @@ class _EcranOrganisationTableState extends State<EcranOrganisationTable> {
                 horizontal: TablTokens.espaceM,
                 vertical: TablTokens.espaceS,
               ),
-              child: Row(
-                children: [
-                  TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
-                  const SizedBox(width: TablTokens.espaceS),
-                  Text('Organisation', style: c.titreFeuille),
-                ],
+              child: TablTitreAvecRetour(
+                titre: tr.organisation,
+                onRetour: () => Navigator.of(context).pop(),
+                style: c.titreFeuille,
               ),
             ),
             Divider(color: c.bordFin, height: 1),
@@ -98,7 +98,7 @@ class _EcranOrganisationTableState extends State<EcranOrganisationTable> {
                   : _messages.isEmpty
                   ? Center(
                       child: Text(
-                        'Discutez des détails pratiques ici.',
+                        tr.discutezDesDetailsPratiquesIci,
                         style: c.corps,
                       ),
                     )
@@ -131,7 +131,7 @@ class _EcranOrganisationTableState extends State<EcranOrganisationTable> {
                       style: c.corps,
                       maxLength: 500,
                       decoration: TablTheme.champNu(
-                        indication: 'Message…',
+                        indication: tr.message,
                         styleIndication: c.corps.copyWith(
                           color: c.texteIndication,
                         ),
@@ -144,6 +144,7 @@ class _EcranOrganisationTableState extends State<EcranOrganisationTable> {
                     ),
                   ),
                   IconButton(
+                    tooltip: tr.envoyer,
                     onPressed: _envoi ? null : _envoyer,
                     icon: Icon(Icons.send, color: c.accentTexte),
                   ),

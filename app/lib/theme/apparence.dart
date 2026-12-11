@@ -95,8 +95,12 @@ class PaletteExplorer {
   /// Une adresse de mes abonnements : une tuile de la couleur du texte.
   Color get tuileCercle => c.estSombre ? c.plein : c.texte;
 
-  /// Là où mes proches retournent : l'accent.
-  Color get tuileRetour => c.accent;
+  /// Très bien noté par mes abonnements : l'accent.
+  Color get tuileTresBienNote => c.accent;
+
+  /// J'y suis allé, là où d'autres sont allés aussi : un anneau de la
+  /// couleur du texte autour du point, quelle que soit sa couleur.
+  Color get anneauMoi => c.texte;
 
   /// Une adresse où je suis allé moi aussi : une tuile claire, cerclée le
   /// jour.
@@ -127,7 +131,7 @@ class PaletteExplorer {
 
   /// Le texte d'une pastille de note, selon la teinte de sa tuile.
   Color texteSurTuile(String teinte) => switch (teinte) {
-    'retour' => c.surAccent,
+    'tresBienNote' => c.surAccent,
     'vous' => c.estSombre ? c.fond : c.texte,
     'etendu' => c.texte,
     _ => c.estSombre ? c.texte : c.surTexte,

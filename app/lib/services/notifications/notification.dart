@@ -1,7 +1,8 @@
 import '../avis/avis.dart';
 import '../restaurants/lieu_restaurant.dart';
 import '../restaurants/proposition.dart';
-import '../souvenirs/presentation_souvenir.dart';
+
+import '../../l10n/textes.dart';
 
 /// Ce qui m'arrive, dans l'ordre où la base le dit.
 enum TypeNotification {
@@ -238,13 +239,13 @@ List<({String texte, bool gras})> phraseNotification(LigneNotification l) {
   // Les noms : « Emma », « Emma et Martin », « Emma, Martin et 3 autres ».
   gras(noms.first);
   if (noms.length == 2) {
-    normal(' et ');
+    normal(tr.et);
     gras(noms[1]);
   } else if (noms.length > 2) {
     normal(', ');
     gras(noms[1]);
     final autres = noms.length - 2;
-    normal(' et ${pluriel(autres, 'autre')}');
+    normal(tr.etValeur(tr.nbAutres(autres)));
   }
   final plusieurs = noms.length > 1;
   // « chez Bibo », « chez vous » (mon moment chez moi), rien pour un
@@ -253,45 +254,45 @@ List<({String texte, bool gras})> phraseNotification(LigneNotification l) {
   final ou = chez == null ? '' : ' $chez';
   switch (l.type) {
     case TypeNotification.demandeSuivi:
-      normal(' souhaite vous suivre.');
+      normal(tr.souhaiteVousSuivre);
     case TypeNotification.nouvelAbonne:
-      normal(' vous suit désormais.');
+      normal(tr.vousSuitDesormais);
     case TypeNotification.suiviAccepte:
-      normal(' a accepté votre demande de suivi.');
+      normal(tr.aAccepteVotreDemandeDe);
     case TypeNotification.reaction:
       normal(
-        plusieurs ? ' ont aimé votre moment$ou.' : ' a aimé votre moment$ou.',
+        plusieurs ? tr.ontAimeVotreMomentOu(ou) : tr.aAimeVotreMomentOu(ou),
       );
     case TypeNotification.commentaire:
       final texte = l.texte?.trim();
-      normal(' a commenté votre moment$ou');
+      normal(tr.aCommenteVotreMomentOu(ou));
       normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
     case TypeNotification.reponseCommentaire:
       final texte = l.texte?.trim();
-      normal(' a répondu à votre commentaire');
+      normal(tr.aReponduAVotreCommentaire);
       normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
     case TypeNotification.reactionCommentaire:
       final texte = l.texte?.trim();
-      normal(
-        plusieurs ? ' ont aimé votre commentaire' : ' a aimé votre commentaire',
-      );
+      normal(plusieurs ? tr.ontAimeVotreCommentaire : tr.aAimeVotreCommentaire);
       normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
     case TypeNotification.demandeAvis:
       final texte = l.texte?.trim();
-      normal(' vous demande votre avis$ou');
+      normal(tr.vousDemandeVotreAvisOu(ou));
       normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
     case TypeNotification.avisRecu:
       final reponse = l.reponse;
       final mot = l.texte?.trim();
-      normal(' a répondu$ou : ');
-      gras(reponse == null ? 'Réponse' : '${reponse.emoji} ${reponse.libelle}');
+      normal(tr.aReponduOu(ou));
+      gras(
+        reponse == null ? tr.reponse : '${reponse.emoji} ${reponse.libelle}',
+      );
       if (mot != null && mot.isNotEmpty) normal(' — « $mot »');
     case TypeNotification.chezVous:
-      normal(' a publié un moment chez vous.');
+      normal(tr.aPublieUnMomentChez);
     case TypeNotification.proposition:
       final quand = QuandProposition.depuisValeur(l.texte);
-      normal(' vous propose d\'aller$ou${quand?.dansUnePhrase ?? ''}');
-      normal(' : on y va ?');
+      normal(tr.vousProposeDAllerOu(ou, quand?.dansUnePhrase ?? ''));
+      normal(tr.onYVaVariante);
   }
   return morceaux;
 }

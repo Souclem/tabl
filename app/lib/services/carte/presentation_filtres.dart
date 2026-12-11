@@ -1,28 +1,28 @@
-import '../restaurants/categories_lieu.dart';
 import '../social/profil_public.dart';
 import '../souvenirs/presentation_souvenir.dart';
 import '../tables/resume_table.dart';
 import 'filtres_carte.dart';
 
+import '../../l10n/textes.dart';
+
+import '../recherche_texte.dart';
+
 /// "Aucune adresse", "1 adresse", "12 adresses".
 String nombreAdresses(int nombre) => switch (nombre) {
-  0 => 'Aucune adresse',
-  1 => '1 adresse',
-  _ => '$nombre adresses',
+  0 => tr.aucuneAdresse,
+  1 => tr.n1Adresse,
+  _ => tr.nombreAdresses(nombre),
 };
 
 /// Les filtres actifs, chacun avec son libellé et de quoi le retirer —
 /// les pastilles sous le titre de l'Explorer. [personnes] et [tables]
-/// donnent le nom de la personne ou de la Table choisie.
+/// donnent le nom des proches ou de la Table choisis.
 List<({String libelle, FiltresCarte sans})> filtresActifs(
   FiltresCarte f, {
   List<ProfilPublic> personnes = const [],
   List<ResumeTable> tables = const [],
 }) {
-  final pseudo = personnes
-      .where((p) => p.id == f.personneId)
-      .firstOrNull
-      ?.pseudo;
+  final pseudos = {for (final p in personnes) p.id: p.pseudo};
   final table = tables.where((t) => t.id == f.tableId).firstOrNull?.nom;
   return [
     if (f.moment != null)
@@ -35,26 +35,26 @@ List<({String libelle, FiltresCarte sans})> filtresActifs(
         libelle: f.periode.libelle,
         sans: f.copierAvec(periode: PeriodeCarte.tout),
       ),
-    if (f.personneId != null)
+    for (final id in f.personnesIds)
       (
-        libelle: pseudo ?? 'Une personne',
-        sans: f.copierAvec(personneId: () => null),
+        libelle: pseudos[id] ?? tr.unePersonne,
+        sans: f.copierAvec(personnesIds: {...f.personnesIds}..remove(id)),
       ),
     if (f.tableId != null)
-      (libelle: table ?? 'Une Table', sans: f.copierAvec(tableId: () => null)),
+      (libelle: table ?? tr.uneTable, sans: f.copierAvec(tableId: () => null)),
     for (final famille in f.familles)
       (
         libelle: famille,
         sans: f.copierAvec(familles: {...f.familles}..remove(famille)),
       ),
     if (f.jamaisEssaye)
-      (libelle: 'Jamais essayé', sans: f.copierAvec(jamaisEssaye: false)),
+      (libelle: tr.jamaisEssaye, sans: f.copierAvec(jamaisEssaye: false)),
     if (f.coupsDeCoeur)
-      (libelle: 'Coups de cœur', sans: f.copierAvec(coupsDeCoeur: false)),
+      (libelle: tr.coupsDeCoeur, sans: f.copierAvec(coupsDeCoeur: false)),
     if (f.laOuOnRevient)
-      (libelle: 'Là où on revient', sans: f.copierAvec(laOuOnRevient: false)),
+      (libelle: tr.laOuOnRevient, sans: f.copierAvec(laOuOnRevient: false)),
     if (f.mesEnvies)
-      (libelle: 'Mes envies', sans: f.copierAvec(mesEnvies: false)),
+      (libelle: tr.mesEnvies, sans: f.copierAvec(mesEnvies: false)),
     if (f.reseauEtendu)
       (libelle: libelleReseauEtendu, sans: f.copierAvec(reseauEtendu: false)),
   ];
@@ -62,16 +62,20 @@ List<({String libelle, FiltresCarte sans})> filtresActifs(
 
 /// Le nom du réseau étendu dans l'interface : jamais « amis d'amis »
 /// (le vocabulaire est celui des abonnements).
-const libelleReseauEtendu = 'Réseau étendu';
+String get libelleReseauEtendu => tr.reseauEtendu;
+
+/// Quand le réseau étendu vient de lui-même, de près, faute d'adresses
+/// de mes abonnements à l'écran.
+String get messageReseauEtenduAuto => tr.peuDAdressesIciLe;
 
 /// Sous l'interrupteur du réseau étendu, dans les filtres.
-const detailReseauEtendu = 'Les adresses des abonnements de vos abonnements';
+String get detailReseauEtendu => tr.lesAdressesDesAbonnementsDe;
 
 // Ce qu'une ligne de la feuille des filtres affiche à droite : la valeur
 // choisie, ou ce que vaut l'absence de choix.
 
 String valeurMoment(String? moment) =>
-    moment == null ? 'Tous' : libelleMomentRepas(moment) ?? moment;
+    moment == null ? tr.tous : libelleMomentRepas(moment) ?? moment;
 
 String valeurPeriode(PeriodeCarte periode) => periode.libelle;
 
@@ -81,19 +85,21 @@ String valeurPeriode(PeriodeCarte periode) => periode.libelle;
 String valeurCuisine(Set<String> familles) {
   final choisies = [
     for (final f in famillesCuisine.keys)
-      if (familles.contains(f)) f,
+      if (familles.contains(f)) libelleFamilleCuisine(f),
   ];
-  if (choisies.isEmpty) return 'Toutes';
+  if (choisies.isEmpty) return tr.toutes;
   if (choisies.length <= 2) return choisies.join(', ');
   return '${choisies.first} +${choisies.length - 1}';
 }
 
-String valeurProche(String? pseudo) => pseudo ?? 'Tout le cercle';
-
-String valeurTable(String? nom) => nom ?? 'Toutes';
-
-String valeurHistoire(bool jamaisEssaye) =>
-    jamaisEssaye ? 'Pas encore essayées' : 'Toutes';
+/// « Tous », « Léa », « Léa, Tom », « Léa +2 » : au-delà de deux, le
+/// premier et le compte des autres.
+String valeurProches(List<String> pseudos) => switch (pseudos) {
+  [] => tr.tous,
+  [final a] => a,
+  [final a, final b] => '$a, $b',
+  [final a, ...final autres] => '$a +${autres.length}',
+};
 
 /// Les proches dont le pseudo contient [requete], sans tenir compte des
 /// majuscules ni des accents : ceux qui commencent par elle d'abord,

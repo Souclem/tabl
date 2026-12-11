@@ -2,9 +2,11 @@ import 'personne_presente.dart';
 import 'presentation_souvenir.dart';
 import 'souvenir_feed.dart';
 
+import '../../l10n/textes.dart';
+
 /// "Toi" pour le compte courant, son pseudo sinon.
 String nomPersonne(PersonnePresente personne) =>
-    personne.estMoi ? 'Toi' : personne.pseudo;
+    personne.estMoi ? tr.toi : personne.pseudo;
 
 /// Sous le nom du restaurant d'un moment agrandi : "Liège · 16 octobre
 /// 2026 · Dîner".
@@ -27,7 +29,11 @@ String libelleTuileMoment(SouvenirFeed s) =>
 /// "avec Arthur et toi" ; `null` si personne n'est tagué.
 String? avecQuiMoment(SouvenirFeed s) => s.presents.isEmpty
     ? null
-    : 'avec ${listeDeNoms([for (final p in s.presents) p.estMoi ? 'toi' : p.pseudo])}';
+    : tr.avecValeur(
+        listeDeNoms([
+          for (final p in s.presents) p.estMoi ? tr.toiMinuscule : p.pseudo,
+        ]),
+      );
 
 /// L'album d'un profil, comme celui de l'iPhone : tous les moments en une
 /// seule grille de trois colonnes, du plus récent au plus ancien, et pour
@@ -75,9 +81,6 @@ String periode(List<DateTime> dates) {
   return '$moisDebut ${debut.year} – $moisFin ${fin.year}';
 }
 
-/// "octobre" → "Octobre".
-String majuscule(String mot) => '${mot[0].toUpperCase()}${mot.substring(1)}';
-
 /// Plusieurs photos à faire défiler derrière celle de la grille.
 bool aPlusieursPhotos(SouvenirFeed s) =>
     [?s.photoUrl, ...s.autresPhotosUrls].length > 1;
@@ -119,14 +122,24 @@ DuoProfils? duoAvec({
   final dernier = ensemble.first;
   final adresses = {for (final s in ensemble) cleRestaurant(s)}.length;
   return DuoProfils(
-    depuis:
-        'À table ensemble depuis ${nomDuMois(premier.month)} ${premier.year}',
-    resume:
-        '${pluriel(ensemble.length, 'moment')} ensemble, dans '
-        '${pluriel(adresses, 'adresse')}. Le dernier : '
-        '${dernier.restaurantNom}, '
-        '${dernier.jourConnu ? 'le ${dernier.dateVisite.day}' : 'en'} '
-        '${nomDuMois(dernier.dateVisite.month)}.',
+    depuis: tr.aTableEnsembleDepuisValeur(
+      nomDuMois(premier.month),
+      premier.year,
+    ),
+    resume: dernier.jourConnu
+        ? tr.resumeDuoJour(
+            tr.nbMoments(ensemble.length),
+            tr.nbAdresses(adresses),
+            dernier.restaurantNom,
+            dernier.dateVisite.day,
+            nomDuMois(dernier.dateVisite.month),
+          )
+        : tr.resumeDuoMois(
+            tr.nbMoments(ensemble.length),
+            tr.nbAdresses(adresses),
+            dernier.restaurantNom,
+            nomDuMois(dernier.dateVisite.month),
+          ),
     souvenirs: ensemble,
   );
 }

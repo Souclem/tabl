@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'champ_texte.dart';
 
+import '../l10n/textes.dart';
+
 /// [TablChampTexte] spécialisé pour un mot de passe : icône cadenas et
 /// bouton œil pour révéler/masquer la saisie déjà câblés.
 ///
@@ -53,6 +55,7 @@ class TablChampMotDePasse extends StatelessWidget {
       onChanged: onChanged,
       onSoumis: onSoumis,
       suffixe: IconButton(
+        tooltip: visible ? tr.masquerLeMotDePasse : tr.afficherLeMotDePasse,
         icon: Icon(
           visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           size: 20,

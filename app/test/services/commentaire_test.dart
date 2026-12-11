@@ -64,20 +64,25 @@ void main() {
     expect(libelleVoirReponses(3), 'Voir les 3 réponses');
   });
 
-  group('commentaireEnApercu', () {
-    test('le plus récent de ceux qui répondent au moment', () {
+  group('commentairesEnApercu', () {
+    test('les deux plus récents de ceux qui répondent au moment, le plus '
+        'ancien d\'abord', () {
       expect(
-        commentaireEnApercu([
-          _c('ancien', minute: 1),
-          _c('recent', minute: 5),
-          _c('reponse', parentId: 'ancien', minute: 9),
-        ])?.id,
-        'recent',
+        [
+          for (final c in commentairesEnApercu([
+            _c('ancien', minute: 1),
+            _c('recent', minute: 5),
+            _c('milieu', minute: 3),
+            _c('reponse', parentId: 'ancien', minute: 9),
+          ]))
+            c.id,
+        ],
+        ['milieu', 'recent'],
       );
     });
 
     test('aucun commentaire : rien', () {
-      expect(commentaireEnApercu(const []), isNull);
+      expect(commentairesEnApercu(const []), isEmpty);
     });
   });
 }

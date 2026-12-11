@@ -1,7 +1,10 @@
-import '../restaurants/categories_lieu.dart';
 import '../restaurants/lieu_restaurant.dart';
 import '../social/profil_public.dart';
 import 'precompletion_souvenir.dart';
+
+import '../../l10n/textes.dart';
+
+import '../recherche_texte.dart';
 
 /// Le repas qu'on dit avoir fait quand l'heure de la prise ne dit rien de
 /// sûr (« Où et quand ») : le matin à 8 h 30, midi à 12 h 30, le soir à
@@ -85,7 +88,7 @@ final _mention = RegExp(r'^chez\s+@(\S+)$', caseSensitive: false);
 String texteChezQui(LieuRestaurant lieu) {
   if (lieu.genre == GenreLieu.domicile) return nomDomicile;
   final hote = lieu.hotePseudo;
-  if (hote != null) return 'Chez @$hote';
+  if (hote != null) return tr.chezHote(hote);
   return lieu.nom;
 }
 

@@ -4,6 +4,8 @@ import '../../theme/tokens.dart';
 import '../avatar.dart';
 import '../bouton_reaction.dart';
 
+import '../../l10n/textes.dart';
+
 /// Un commentaire prêt à afficher.
 class CommentaireAffiche {
   const CommentaireAffiche({
@@ -16,6 +18,7 @@ class CommentaireAffiche {
     this.jaiAime = false,
     this.libelleJaime,
     this.onSupprimer,
+    this.onModifier,
     this.onSignaler,
     this.onTapAuteur,
   });
@@ -37,6 +40,9 @@ class CommentaireAffiche {
 
   /// `null` : pas le sien, rien à supprimer.
   final VoidCallback? onSupprimer;
+
+  /// Le sien : on peut le réécrire. `null` : celui de quelqu'un d'autre.
+  final VoidCallback? onModifier;
 
   /// `null` : le sien, rien à signaler.
   final VoidCallback? onSignaler;
@@ -103,7 +109,7 @@ class TablFilCommentaire extends StatelessWidget {
                   margin: const EdgeInsets.only(right: TablTokens.espaceS),
                   color: couleurs.texteDetail.withValues(alpha: 0.5),
                 ),
-                texte: fil.reponsesVisibles ? 'Masquer les réponses' : libelle,
+                texte: fil.reponsesVisibles ? tr.masquerLesReponses : libelle,
                 onPresse: basculer,
               ),
             ),
@@ -141,7 +147,7 @@ class _LigneCommentaire extends StatelessWidget {
           Semantics(
             button: c.onTapAuteur != null,
             label: c.onTapAuteur != null
-                ? 'Voir le profil de ${c.pseudo}'
+                ? tr.voirLeProfilDePseudo(c.pseudo)
                 : c.pseudo,
             excludeSemantics: true,
             child: GestureDetector(
@@ -185,17 +191,21 @@ class _LigneCommentaire extends StatelessWidget {
                       ),
                       const SizedBox(width: TablTokens.espaceM),
                     ],
-                    _LienDiscret(texte: 'Répondre', onPresse: c.onRepondre),
+                    _LienDiscret(texte: tr.repondre, onPresse: c.onRepondre),
+                    if (c.onModifier case final modifier?) ...[
+                      const SizedBox(width: TablTokens.espaceM),
+                      _LienDiscret(texte: tr.modifier, onPresse: modifier),
+                    ],
                     if (c.onSupprimer != null) ...[
                       const SizedBox(width: TablTokens.espaceM),
                       _LienDiscret(
-                        texte: 'Supprimer',
+                        texte: tr.supprimer,
                         onPresse: c.onSupprimer!,
                       ),
                     ],
                     if (c.onSignaler case final signaler?) ...[
                       const SizedBox(width: TablTokens.espaceM),
-                      _LienDiscret(texte: 'Signaler', onPresse: signaler),
+                      _LienDiscret(texte: tr.signaler, onPresse: signaler),
                     ],
                   ],
                 ),

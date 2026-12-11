@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Interstitiel "Ensuite" (megaprompt Bloc 2, règle 17, 19) : après le
 /// dernier Instant d'une expérience, on propose la suivante mais on ne
 /// bascule jamais automatiquement. L'utilisateur garde le contrôle.
@@ -33,21 +35,21 @@ class TablTransitionEnsuite extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Ensuite',
+              tr.ensuite,
               style: c.detail.copyWith(fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: TablTokens.espaceS),
             Text(auteurPseudo, style: c.lieuPhoto),
             const SizedBox(height: 2),
             Text(
-              '$restaurantNom · $nombreInstants Instant${nombreInstants > 1 ? 's' : ''}',
+              '$restaurantNom · ${tr.nbInstants(nombreInstants)}',
               style: c.corps.copyWith(color: c.texteDoux),
             ),
             const SizedBox(height: TablTokens.espaceL),
             TextButton(
               onPressed: onFermer,
               style: TextButton.styleFrom(foregroundColor: c.texteDoux),
-              child: const Text('Fermer'),
+              child: Text(tr.fermer),
             ),
           ],
         ),

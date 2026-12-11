@@ -4,6 +4,8 @@ import '../../theme/apparence.dart';
 import '../../theme/tokens.dart';
 import '../image_reseau.dart';
 
+import '../../l10n/textes.dart';
+
 /// Un filtre actif, qu'on retire d'un tap sur sa croix (« Dîner ✕ »).
 class TablPuceRetirable extends StatelessWidget {
   const TablPuceRetirable({
@@ -20,7 +22,7 @@ class TablPuceRetirable extends StatelessWidget {
     final c = TablCouleurs.of(context);
     return Semantics(
       button: true,
-      label: 'Retirer le filtre $libelle',
+      label: tr.retirerLeFiltreLibelle(libelle),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onRetirer,

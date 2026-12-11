@@ -6,6 +6,8 @@ import 'package:app/widgets/widgets.dart';
 
 import 'feuille_nouvelle_liste.dart';
 
+import '../l10n/textes.dart';
+
 /// Ouvre la page d'un restaurant d'une liste, depuis cet écran.
 typedef OuvrirRestaurantDeListe =
     Future<void> Function(BuildContext contexte, RestaurantDeListe restaurant);
@@ -132,9 +134,9 @@ class _EcranListeState extends State<EcranListe> {
     final liste = _liste!;
     final confirme = await demanderConfirmation(
       context,
-      titre: 'Supprimer « ${liste.nom} » ?',
-      texte: 'Les restaurants restent sur votre profil.',
-      action: 'Supprimer',
+      titre: tr.supprimerNom(liste.nom),
+      texte: tr.lesRestaurantsRestentSurVotre,
+      action: tr.supprimer,
       destructive: true,
     );
     if (confirme != true || !mounted) return;
@@ -186,7 +188,7 @@ class _EcranListeState extends State<EcranListe> {
         ? '${restaurants.length} '
               '${restaurants.length > 1 ? 'adresses' : 'adresse'}'
         : [
-            if (!liste.estAMoi) 'Liste de ${liste.auteurPseudo}',
+            if (!liste.estAMoi) tr.listeDeAuteurPseudo(liste.auteurPseudo),
             liste.resume,
             if (liste.estAMoi)
               libelleVisibiliteListe(
@@ -217,19 +219,19 @@ class _EcranListeState extends State<EcranListe> {
                     if (liste != null && liste.estAMoi)
                       _modification
                           ? TablPetitBouton(
-                              libelle: 'Terminé',
+                              libelle: tr.termine,
                               plein: true,
                               onPresse: _enCours ? null : _terminer,
                             )
                           : TablPetitBouton(
-                              libelle: 'Modifier',
+                              libelle: tr.modifier,
                               onPresse: _modifier,
                             ),
                     if (liste != null && !liste.estAMoi)
                       TablPetitBouton(
                         libelle: liste.enregistree
-                            ? 'Enregistrée'
-                            : 'Enregistrer',
+                            ? tr.enregistree
+                            : tr.enregistrer,
                         plein: !liste.enregistree,
                         onPresse: _basculerEnregistree,
                       ),
@@ -250,7 +252,7 @@ class _EcranListeState extends State<EcranListe> {
                   children: [
                     if (_modification)
                       TablChampTexte(
-                        libelle: 'Nom',
+                        libelle: tr.nom,
                         controleur: _nom,
                         longueurMax: longueurMaxNomListe,
                       )
@@ -266,7 +268,7 @@ class _EcranListeState extends State<EcranListe> {
                     if (!_modification && surLaCarte) ...[
                       const SizedBox(height: TablTokens.espaceM),
                       TablBouton(
-                        libelle: 'Voir sur la carte',
+                        libelle: tr.voirSurLaCarte,
                         icone: Icons.map_outlined,
                         secondaire: true,
                         onPresse: _voirSurLaCarte,
@@ -282,7 +284,7 @@ class _EcranListeState extends State<EcranListe> {
                   icone: _publique
                       ? Icons.public_rounded
                       : Icons.lock_outline_rounded,
-                  libelle: 'Qui peut voir ?',
+                  libelle: tr.quiPeutVoir,
                   detail: libelleVisibiliteListe(
                     publique: _publique,
                     profilPrive: widget.profilPrive,
@@ -296,7 +298,7 @@ class _EcranListeState extends State<EcranListe> {
                 child: Padding(
                   padding: const EdgeInsets.all(TablTokens.espaceXl),
                   child: Text(
-                    'Aucun restaurant dans cette liste.',
+                    tr.aucunRestaurantDansCetteListe,
                     textAlign: TextAlign.center,
                     style: c.corps.copyWith(color: c.texteDetail),
                   ),
@@ -340,7 +342,7 @@ class _EcranListeState extends State<EcranListe> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       TablBouton(
-                        libelle: 'Ajouter des restaurants',
+                        libelle: tr.ajouterDesRestaurants,
                         icone: Icons.add_rounded,
                         secondaire: true,
                         onPresse: _ajouter,
@@ -348,7 +350,7 @@ class _EcranListeState extends State<EcranListe> {
                       TextButton(
                         onPressed: _supprimer,
                         child: Text(
-                          'Supprimer la liste',
+                          tr.supprimerLaListe,
                           style: c.detail.copyWith(color: c.erreur),
                         ),
                       ),
@@ -441,7 +443,7 @@ class _CarteListeState extends State<_CarteListe> {
               children: [
                 TablBoutonVerre(
                   icone: Icons.arrow_back_rounded,
-                  libelle: 'Retour',
+                  libelle: tr.retour,
                   onPresse: () => Navigator.of(context).pop(),
                 ),
                 const SizedBox(width: TablTokens.espaceS),

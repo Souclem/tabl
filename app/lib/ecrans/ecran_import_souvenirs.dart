@@ -10,6 +10,8 @@ import 'ecran_ajouter_souvenir.dart';
 import 'feuille_choix_restaurant.dart';
 import 'premiers_pas.dart';
 
+import '../l10n/textes.dart';
+
 /// « Ajouter plusieurs de manière intelligente » : on choisit les photos
 /// de plusieurs repas, Tabl les range en repas (d'après leur date et
 /// leur position, jamais leur contenu) et propose pour chacun le
@@ -237,27 +239,27 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
                 contexte,
                 'precedent',
                 Icons.arrow_upward_rounded,
-                'Avec le repas d\'avant',
+                tr.avecLeRepasDAvant,
               ),
             if (suivant != null && !suivant.ajoute)
               _choix(
                 contexte,
                 'suivant',
                 Icons.arrow_downward_rounded,
-                'Avec le repas d\'après',
+                tr.avecLeRepasDApres,
               ),
             if (repas.photos.length > 1)
               _choix(
                 contexte,
                 'apart',
                 Icons.call_split_rounded,
-                'En faire un repas à part',
+                tr.enFaireUnRepasA,
               ),
             _choix(
               contexte,
               'retirer',
               Icons.remove_circle_outline_rounded,
-              'Retirer cette photo',
+              tr.retirerCettePhoto,
             ),
           ],
         ),
@@ -346,12 +348,10 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
     if (_etape == _Etape.revue && _resteAVerifier) {
       final quitter = await demanderConfirmation(
         context,
-        titre: 'Quitter l\'importation ?',
-        texte:
-            'Vos souvenirs ajoutés sont conservés ; les autres repas seront '
-            'abandonnés.',
-        action: 'Quitter',
-        annuler: 'Continuer la revue',
+        titre: tr.quitterLImportation,
+        texte: tr.vosSouvenirsAjoutesSontConserves,
+        action: tr.quitter,
+        annuler: tr.continuerLaRevue,
       );
       if (quitter != true || !mounted) return;
     }
@@ -401,13 +401,13 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
                       icone: _etape == _Etape.accueil
                           ? Icons.arrow_back_rounded
                           : Icons.close_rounded,
-                      libelle: 'Fermer',
+                      libelle: tr.fermer,
                       onPresse: _quitter,
                     ),
                     const Spacer(),
                     if (_etape == _Etape.revue)
                       // « repas » ne prend pas de s.
-                      Text('${_repas.length} repas', style: c.detail),
+                      Text(tr.repasNombreRepas(_repas.length), style: c.detail),
                   ],
                 ),
               ),
@@ -455,40 +455,31 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _titre(
-            'Importer des photos',
-            'Trois temps, et rien sans votre accord.',
-          ),
+          _titre(tr.importerDesPhotos, tr.troisTempsEtRienSans),
           const SizedBox(height: TablTokens.espaceL),
-          const TablEtapesImport(
+          TablEtapesImport(
             etapes: [
               (
                 icone: Icons.photo_library_outlined,
-                titre: 'Vous choisissez des photos',
-                texte:
-                    'Celles de vos repas, jusqu\'à $nombreMaxPhotosImport à la '
-                    'fois, dans le sélecteur du téléphone.',
+                titre: tr.vousChoisissezDesPhotos,
+                texte: tr.cellesDeVosRepasJusqu(nombreMaxPhotosImport),
               ),
               (
                 icone: Icons.place_outlined,
-                titre: 'Tabl les range en repas',
-                texte:
-                    'D\'après leur date, leur heure et leur position '
-                    'seulement. Le contenu des images n\'est pas analysé.',
+                titre: tr.tablLesRangeEnRepas,
+                texte: tr.dApresLeurDateLeur,
               ),
               (
                 icone: Icons.check_rounded,
-                titre: 'Vous vérifiez',
-                texte:
-                    'Rien n\'entre dans votre profil sans votre accord, '
-                    'repas par repas.',
+                titre: tr.vousVerifiez,
+                texte: tr.rienNEntreDansVotre,
               ),
             ],
           ),
           const Spacer(),
           // Trois suffisent pour un Top 3 complet.
           Text(
-            'Commencez par vos trois restaurants préférés.',
+            tr.commencezParVosTroisRestaurants,
             textAlign: TextAlign.center,
             style: c.corps.copyWith(color: c.texteDoux),
           ),
@@ -498,7 +489,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
             rayon: TablTokens.arrondiBouton,
             marge: 5,
             child: TablBouton(
-              libelle: 'Choisir des photos',
+              libelle: tr.choisirDesPhotos,
               onPresse: _choisirPhotos,
             ),
           ),
@@ -508,10 +499,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
             children: [
               Icon(Icons.lock_outline_rounded, size: 13, color: c.texteDetail),
               const SizedBox(width: 6),
-              Text(
-                'Les photos déjà importées seront ignorées.',
-                style: c.petit,
-              ),
+              Text(tr.lesPhotosDejaImporteesSeront, style: c.petit),
             ],
           ),
         ],
@@ -528,7 +516,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            'Lecture de vos photos',
+            tr.lectureDeVosPhotos,
             textAlign: TextAlign.center,
             style: c.titreEcran,
           ),
@@ -545,8 +533,8 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
           const SizedBox(height: TablTokens.espaceM),
           Text(
             _total == 0
-                ? 'Préparation de vos photos…'
-                : '$_lues photos lues sur $_total',
+                ? tr.preparationDeVosPhotos
+                : tr.luesPhotosLuesSurTotal(_lues, _total),
             textAlign: TextAlign.center,
             style: c.detail,
           ),
@@ -560,13 +548,12 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
     final mentions = [
       if (_dejaImportees > 0)
         _dejaImportees == 1
-            ? '1 photo déjà importée a été ignorée.'
-            : '$_dejaImportees photos déjà importées ont été ignorées.',
+            ? tr.n1PhotoDejaImporteeA
+            : tr.dejaImporteesPhotosDejaImportees(_dejaImportees),
       if (_inexploitables > 0)
         _inexploitables == 1
-            ? '1 photo sans date ni lieu utilisable a été laissée de côté.'
-            : '$_inexploitables photos sans date ni lieu utilisables ont été '
-                  'laissées de côté.',
+            ? tr.n1PhotoSansDateNi
+            : tr.inexploitablesPhotosSansDateNi(_inexploitables),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -581,11 +568,9 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
             ),
             children: [
               _titre(
-                'Souvenirs · d\'après vos photos',
-                'Repas retrouvés',
-                texte:
-                    'Un repas par carte. Vérifiez le restaurant, puis '
-                    'ajoutez-le ; touchez une photo pour la déplacer.',
+                tr.souvenirsDApresVosPhotos,
+                tr.repasRetrouves,
+                texte: tr.unRepasParCarteVerifiez,
               ),
               const SizedBox(height: TablTokens.espaceL),
               for (final r in _repas) ...[
@@ -603,10 +588,10 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
                               : RepereDistance.photo,
                         )
                       : r.rechercheEnCours
-                      ? 'Recherche du restaurant…'
+                      ? tr.rechercheDuRestaurant
                       : r.endroits.isEmpty
-                      ? 'Ces photos n\'ont pas de position.'
-                      : 'Aucun restaurant trouvé près de ces photos.',
+                      ? tr.cesPhotosNOntPas
+                      : tr.aucunRestaurantTrouvePresDe,
                   ajoute: r.ajoute,
                   onToucherPhoto: (i) => _toucherPhoto(r, i),
                   onChangerLieu: () => _changerLieu(r),
@@ -632,8 +617,8 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
           ),
           child: TablBouton(
             libelle: _ajoutes.isEmpty
-                ? 'Terminer'
-                : 'Terminer · ${pluriel(_ajoutes.length, 'souvenir')}',
+                ? tr.terminer
+                : tr.terminerValeur(tr.nbSouvenirs(_ajoutes.length)),
             onPresse: _terminer,
           ),
         ),
@@ -644,7 +629,7 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
   /// "3 novembre 2023 · Dîner", ou "Date inconnue".
   String _quand(_Repas r) {
     final date = r.suggestion.date;
-    if (date == null) return 'Date inconnue';
+    if (date == null) return tr.dateInconnue;
     return [
       date.libelle,
       ?libelleMomentRepas(r.suggestion.moment ?? ''),
@@ -662,24 +647,20 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
           const Center(child: TablPileDePhotos(hauteur: 90)),
           const SizedBox(height: TablTokens.espaceL),
           Text(
-            'Aucun repas retrouvé',
+            tr.aucunRepasRetrouve,
             textAlign: TextAlign.center,
             style: c.titreEcran,
           ),
           const SizedBox(height: TablTokens.espaceS),
           Text(
             _dejaImportees > 0 && _inexploitables == 0
-                ? 'Ces photos sont déjà dans vos souvenirs.'
-                : 'Ces photos n\'ont ni date ni position utilisables. Elles '
-                      'restent sur votre téléphone, rien n\'a été ajouté.',
+                ? tr.cesPhotosSontDejaDans
+                : tr.cesPhotosNOntNi,
             textAlign: TextAlign.center,
             style: c.detail,
           ),
           const Spacer(),
-          TablBouton(
-            libelle: 'Choisir d\'autres photos',
-            onPresse: _recommencer,
-          ),
+          TablBouton(libelle: tr.choisirDAutresPhotos, onPresse: _recommencer),
         ],
       ),
     );
@@ -697,32 +678,35 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _titre('Votre bilan · privé', 'Vos souvenirs ont trouvé leur place.'),
+          _titre(tr.votreBilanPrive, tr.vosSouvenirsOntTrouveLeur),
           const SizedBox(height: TablTokens.espaceXl),
           TablBilanImport(
             chiffres: [
               (
                 nombre: '${bilan.souvenirs}',
                 libelle: bilan.souvenirs == 1
-                    ? 'souvenir ajouté'
-                    : 'souvenirs ajoutés',
+                    ? tr.souvenirAjoute
+                    : tr.souvenirsAjoutes,
               ),
               (
                 nombre: '${bilan.restaurants}',
-                libelle: bilan.restaurants == 1 ? 'restaurant' : 'restaurants',
+                libelle: bilan.restaurants == 1
+                    ? tr.restaurantMinuscule
+                    : tr.restaurantsMinuscule,
               ),
-              if (bilan.pays > 0) (nombre: '${bilan.pays}', libelle: 'pays'),
+              if (bilan.pays > 0)
+                (nombre: '${bilan.pays}', libelle: tr.paysBilan(bilan.pays)),
             ],
             periode: bilan.periode,
           ),
           const Spacer(),
           TablBouton(
-            libelle: 'Voir mes souvenirs',
+            libelle: tr.voirMesSouvenirs,
             onPresse: () => Navigator.of(context).pop(_ajoutes.length),
           ),
           const SizedBox(height: TablTokens.espaceS),
           TablBoutonTexte(
-            libelle: 'Importer d\'autres photos',
+            libelle: tr.importerDAutresPhotos,
             onPresse: _recommencer,
           ),
         ],

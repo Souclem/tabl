@@ -1,6 +1,8 @@
 import '../restaurants/lieu_restaurant.dart';
 import 'brouillon_local.dart';
 
+import '../../l10n/textes.dart';
+
 /// Un brouillon pas encore publié rappelle à son auteur de le terminer :
 /// 2 h, puis 5 h après sa dernière modification. Les rappels ne sonnent
 /// que l'app fermée ou en arrière-plan (voir [ReprisePublications]).
@@ -57,13 +59,12 @@ String titreRappelBrouillon(Brouillon brouillon) {
   final chez = lieu == null
       ? null
       : chezDansUnePhrase(lieu.libelle, lieu.genre.enBase);
-  return chez == null ? 'Votre moment vous attend' : 'Votre moment $chez';
+  return chez == null ? tr.votreMomentVousAttend : tr.votreMomentChez(chez);
 }
 
 /// Le premier rappel, puis le second.
-String corpsRappelBrouillon(int rang) => rang == 0
-    ? 'Il n\'est pas encore publié : quelques touches et c\'est fait.'
-    : 'Toujours en brouillon. Publiez-le tant que le souvenir est frais.';
+String corpsRappelBrouillon(int rang) =>
+    rang == 0 ? tr.ilNEstPasEncore : tr.toujoursEnBrouillonPubliezLe;
 
 /// Les notifications locales du téléphone (sur iPhone : `AppDelegate.swift`).
 abstract interface class RappelsSysteme {

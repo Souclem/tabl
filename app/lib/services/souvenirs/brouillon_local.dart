@@ -59,7 +59,7 @@ class Brouillon {
     this.avecQuiIds = const {},
     this.audience = AudienceSouvenir.toutLeMonde,
     this.recetteTexte,
-    this.recettePhotoId,
+    this.recettePhotosIds = const [],
   });
 
   final String id;
@@ -88,13 +88,13 @@ class Brouillon {
   final AudienceSouvenir audience;
 
   /// La recette, hors restaurant (voir [LieuRestaurant.accueilleUneRecette]) :
-  /// son texte, et sa photo ([BrouillonsLocaux.fichierPhoto] de cet
-  /// identifiant). Gardée même si le lieu change : elle n'est simplement
-  /// pas envoyée pour un restaurant.
+  /// son texte, et ses photos dans l'ordre ([BrouillonsLocaux.fichierPhoto]
+  /// de ces identifiants). Gardée même si le lieu change : elle n'est
+  /// simplement pas envoyée pour un restaurant.
   final String? recetteTexte;
-  final String? recettePhotoId;
+  final List<String> recettePhotosIds;
 
-  bool get aUneRecette => recetteTexte != null || recettePhotoId != null;
+  bool get aUneRecette => recetteTexte != null || recettePhotosIds.isNotEmpty;
 
   /// Le même brouillon, avec les champs donnés. Un champ qui peut être vide
   /// se donne par une fonction (`lieu: () => null` pour l'effacer).
@@ -110,7 +110,7 @@ class Brouillon {
     Set<String>? avecQuiIds,
     AudienceSouvenir? audience,
     ValueGetter<String?>? recetteTexte,
-    ValueGetter<String?>? recettePhotoId,
+    List<String>? recettePhotosIds,
   }) => Brouillon(
     id: id,
     creeLe: creeLe,
@@ -125,9 +125,7 @@ class Brouillon {
     avecQuiIds: avecQuiIds ?? this.avecQuiIds,
     audience: audience ?? this.audience,
     recetteTexte: recetteTexte != null ? recetteTexte() : this.recetteTexte,
-    recettePhotoId: recettePhotoId != null
-        ? recettePhotoId()
-        : this.recettePhotoId,
+    recettePhotosIds: recettePhotosIds ?? this.recettePhotosIds,
   );
 
   Map<String, Object?> versJson() => {
@@ -156,7 +154,7 @@ class Brouillon {
       'personneIds': audience.personneIds.toList()..sort(),
     },
     'recetteTexte': recetteTexte,
-    'recettePhotoId': recettePhotoId,
+    'recettePhotosIds': recettePhotosIds,
   };
 
   /// Relit un brouillon écrit par [versJson]. Lève une erreur si le JSON
@@ -208,7 +206,11 @@ class Brouillon {
               },
             ),
       recetteTexte: json['recetteTexte'] as String?,
-      recettePhotoId: json['recettePhotoId'] as String?,
+      recettePhotosIds: [
+        ...((json['recettePhotosIds'] as List?) ?? const []).cast<String>(),
+        // Écrit quand une recette n'avait qu'une photo.
+        ?json['recettePhotoId'] as String?,
+      ],
     );
   }
 }
@@ -263,6 +265,15 @@ class BrouillonsLocaux {
 
   final DateTime Function() _maintenant;
   final String Function() _genererId;
+
+  /// Un rangement à part, sous [racine], pour les photos d'un moment
+  /// qu'on modifie (voir `PhotosEnModification`) : jamais listé avec les
+  /// brouillons.
+  late final BrouillonsLocaux modification = BrouillonsLocaux(
+    Directory('${_racine.path}/modification'),
+    maintenant: _maintenant,
+    genererId: _genererId,
+  );
 
   Future<void> _file = Future.value();
 
@@ -354,35 +365,49 @@ class BrouillonsLocaux {
     return misAJour;
   });
 
-  /// La photo de la recette du brouillon [id] : remplace l'ancienne
-  /// ([octets]) ou la retire (`null`). Un nouvel identifiant à chaque
-  /// photo : l'écran qui montrait l'ancienne ne la garde pas en cache.
-  /// `null` si le brouillon n'existe plus.
-  Future<Brouillon?> photoRecette(String id, Uint8List? octets) =>
+  /// Ajoute une photo à la recette du brouillon [id], après les autres
+  /// (au plus [nombreMaxPhotosRecette] : au-delà, rien ne change). `null`
+  /// si le brouillon n'existe plus.
+  Future<Brouillon?> ajouterPhotoRecette(String id, Uint8List octets) =>
       _enchainer(() async {
         final actuel = await _lire(id);
         if (actuel == null) return null;
-        final ancienne = actuel.recettePhotoId;
-        final nouvelle = octets == null ? null : 'recette-${_genererId()}';
-        if (nouvelle != null) {
-          await _dossier(id).create(recursive: true);
-          await fichierPhoto(id, nouvelle).writeAsBytes(octets!, flush: true);
+        if (actuel.recettePhotosIds.length >= nombreMaxPhotosRecette) {
+          return actuel;
         }
+        final nouvelle = 'recette-${_genererId()}';
+        await _dossier(id).create(recursive: true);
+        await fichierPhoto(id, nouvelle).writeAsBytes(octets, flush: true);
         final misAJour = actuel.copieAvec(
           modifieLe: _maintenant(),
-          recettePhotoId: () => nouvelle,
+          recettePhotosIds: [...actuel.recettePhotosIds, nouvelle],
         );
         await _ecrire(misAJour);
-        if (ancienne != null) {
-          await _supprimerSiExiste(fichierPhoto(id, ancienne));
-        }
+        return misAJour;
+      });
+
+  /// Retire la photo [photoId] de la recette du brouillon [id], et son
+  /// fichier. `null` si le brouillon n'existe plus.
+  Future<Brouillon?> retirerPhotoRecette(String id, String photoId) =>
+      _enchainer(() async {
+        final actuel = await _lire(id);
+        if (actuel == null) return null;
+        final misAJour = actuel.copieAvec(
+          modifieLe: _maintenant(),
+          recettePhotosIds: [
+            for (final p in actuel.recettePhotosIds)
+              if (p != photoId) p,
+          ],
+        );
+        await _ecrire(misAJour);
+        await _supprimerSiExiste(fichierPhoto(id, photoId));
         return misAJour;
       });
 
   /// Modifie les champs du brouillon (légende, lieu, émotion…) et l'écrit.
   /// Les photos et leur ordre ne passent pas par là : voir [ajouterPhoto],
-  /// [supprimerPhoto] et [reordonnerPhotos] ; la photo de la recette non
-  /// plus : voir [photoRecette]. `null` si le brouillon n'existe plus.
+  /// [supprimerPhoto] et [reordonnerPhotos] ; les photos de la recette non
+  /// plus : voir [ajouterPhotoRecette] et [retirerPhotoRecette]. `null` si le brouillon n'existe plus.
   Future<Brouillon?> mettreAJour(
     String id,
     Brouillon Function(Brouillon actuel) transformation,
@@ -392,7 +417,7 @@ class BrouillonsLocaux {
     final misAJour = transformation(actuel).copieAvec(
       modifieLe: _maintenant(),
       photos: actuel.photos,
-      recettePhotoId: () => actuel.recettePhotoId,
+      recettePhotosIds: actuel.recettePhotosIds,
     );
     await _ecrire(misAJour);
     return misAJour;
@@ -650,6 +675,7 @@ Map<String, Object?> _lieuVersJson(LieuRestaurant l) => {
   'ville': l.ville,
   'restaurantId': l.restaurantId,
   'fsqPlaceId': l.fsqPlaceId,
+  if (l.annuaire case final a?) 'annuaire': {'source': a.source, 'id': a.id},
   'adresse': l.adresse,
   'latitude': l.latitude,
   'longitude': l.longitude,
@@ -681,6 +707,13 @@ LieuRestaurant _lieuDepuisJson(Map<String, dynamic> json) {
     ville: json['ville'] as String,
     restaurantId: json['restaurantId'] as String?,
     fsqPlaceId: json['fsqPlaceId'] as String?,
+    annuaire: switch (json['annuaire']) {
+      {'source': final String source, 'id': final String id} => (
+        source: source,
+        id: id,
+      ),
+      _ => null,
+    },
     adresse: json['adresse'] as String?,
     latitude: (json['latitude'] as num?)?.toDouble(),
     longitude: (json['longitude'] as num?)?.toDouble(),

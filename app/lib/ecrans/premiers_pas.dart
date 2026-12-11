@@ -7,6 +7,8 @@ import 'package:app/widgets/widgets.dart';
 
 import '../navigation/fournisseur_services.dart';
 
+import '../l10n/textes.dart';
+
 /// Les premiers pas d'un écran : à mettre sur son `State`.
 ///
 /// Quand l'écran passe devant (son onglet, sa page au-dessus), quand ses
@@ -117,7 +119,7 @@ void ouvrirPremiersPas(
         // Depuis l'écran : le calque lui-même ne se trouve pas au-dessus
         // de lui, et le message ne partait pas.
         if (finis && context.mounted) {
-          afficherMessage(context, 'Vos premiers pas sont faits');
+          afficherMessage(context, tr.vosPremiersPasSontFaits);
         }
       },
     ),
@@ -290,17 +292,17 @@ class _VisiteEnCoursState extends State<_VisiteEnCours>
       titre: etape.titre(s),
       texte: etape.texte(s),
       etiquette: numero != null
-          ? '${etape.relais ? 'Ensuite' : 'Premiers pas'} · $numero/$nombreEtapesGuide'
+          ? '${etape.relais ? tr.ensuite : tr.premiersPas} · $numero/$nombreEtapesGuide'
           : etape.relais
-          ? 'Ensuite'
+          ? tr.ensuite
           : null,
       points: etape.relais ? 0 : numerotees.length,
       point: numerotees.indexOf(etape),
-      libellePasser: etape.relais ? 'Plus tard' : 'Passer',
+      libellePasser: etape.relais ? tr.plusTard : tr.passer,
       onPasser: _passer,
       libelleSuivant: toucher
           ? null
-          : (visite.derniere ? 'Compris' : 'Suivant'),
+          : (visite.derniere ? tr.compris : tr.suivant),
       onSuivant: toucher ? null : () => _apres(_p.suivant()),
       indice: etape.indice,
     );

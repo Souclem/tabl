@@ -24,15 +24,66 @@ sont dans `docs/regles.md`.
   encore faits. Ils ont besoin de photos d'exemple dans l'app : un dossier
   d'assets à approuver.
 - **Deep linking** (retour dans l'app depuis un e-mail) : pas fait.
+- **Partager une vidéo vers Tabl, avec une IA** : une première version
+  sans IA ni serveur est faite le 2026-12-07 (voir « Partager une
+  publication vers Tabl »). Si elle rate trop souvent, la suite analysée
+  le 2026-12-06, comme les apps qui le font déjà (Mapstr, Corner,
+  GeoTok, TokSpot, scroll-spot en code ouvert). Leur chaîne, partout la
+  même :
+  1. **Recevoir** : l'extension de partage (iOS) ou l'« intent » (Android)
+     ne donne qu'un lien, jamais la vidéo.
+  2. **Lire**, côté serveur : la légende, le tag de lieu, le texte posé sur
+     la vidéo, ce qui est dit (transcription), au besoin des images de la
+     vidéo. Vérifié le 2026-12-06 : la page publique d'un TikTok, sans
+     compte, donne la légende (souvent « 📍 nom, adresse »), le tag de lieu
+     (`poi`, parfois la ville seulement), le texte posé à l'écran
+     (`stickersOnItem`) et **les sous-titres de TikTok** (ce qui est dit,
+     en français, téléchargeables) : ni téléchargement de la vidéo ni
+     transcription à faire. Son oEmbed ne donne plus la légende.
+     Instagram et Facebook : sans compte, presque rien (oEmbed sans légende
+     ni lieu) ; les apps passent par un compte connecté ou un service payant.
+  3. **Comprendre** : un modèle d'IA reçoit tout ce texte (et des images
+     de la vidéo si le texte ne suffit pas) et rend une liste de lieux (nom,
+     adresse, ville, confiance). Les règles seules ratent dès que le nom
+     n'est pas écrit en entier ; aucune app sérieuse ne s'en passe.
+  4. **Vérifier** : chaque lieu cherché dans un annuaire (Google Places,
+     Foursquare, TripAdvisor), du plus précis au plus large (nom + rue +
+     ville, puis nom + ville) ; écarté s'il est loin des autres, fermé, ou
+     d'un autre nom. Pour Tabl : Foursquare, déjà la source des restaurants.
+  5. **Montrer** : le ou les restaurants trouvés (une vidéo en cite souvent
+     cinq) ; on coche, « Ajouter à mes envies ».
+  Pour Tabl, en plus : une vidéo déjà analysée (même lien, n'importe quel
+  compte) ne l'est pas deux fois ; une limite par jour (« pas d'écriture
+  sans fin »). Coût : 2 à 3 centimes par nouvelle vidéo en texte seul.
+  Attend le propriétaire : la clé de l'IA (`supabase secrets set`), le choix pour
+  Instagram (service payant ou capture d'écran), et un essai depuis les
+  serveurs de Supabase (TikTok bloque parfois les centres de données).
 - **Onglet Tables : « en construction »** (2026-11-14). L'écran des Tables
   (`EcranTables`) est gardé tel quel ; `_tablesEnConstruction` dans
   `ecran_principal.dart` le rallume. Les autres accès aux Tables
-  (« On y va ? » sur une fiche, filtre « Une Table », audience d'un moment)
-  restent ouverts.
+  (« On y va ? » sur une fiche, la carte ouverte depuis une Table)
+  restent ouverts ; le filtre « Une Table » de l'Explorer et l'audience
+  d'un moment par Table ont été retirés (2026-12-07).
+- **Annuaire des restaurants : Foursquare ou Google** (2026-12-08 ; voir
+  `docs/annuaire_restaurants.md`). Deux mondes séparés, l'interrupteur en
+  base est sur Foursquare. Attendent le propriétaire : les conditions de
+  Google en Europe (ni nom ni adresse d'un lieu Google sur une carte,
+  seul l'identifiant se garde : aujourd'hui l'essai garde nom et adresse
+  et les montre sur la carte Mapbox), à trancher avant d'ouvrir au
+  public ; un nouveau build pour que les testeurs aient Google ; si
+  Google est retenu, la suppression de ce qui est de Foursquare (geste
+  du propriétaire).
 - Catégories Foursquare : traduites côté app par `libelleCategorie`
   (table de la taxonomie « Dining and Drinking » + adjectif de cuisine pour
   « X Restaurant »). Une catégorie inconnue reste en anglais : compléter la
   table au besoin.
+
+## Langues (2026-12-10)
+
+Tabl parle français et anglais, la langue du téléphone ; l'anglais pour
+toute autre langue (à confirmer par le propriétaire : un téléphone en
+néerlandais ou en allemand). Pas de choix dans l'app : iOS en propose un
+par app dans ses Réglages. Le guide : `docs/traduction.md`.
 
 ## Social
 
@@ -44,9 +95,9 @@ sont dans `docs/regles.md`.
 - **Suggestions d'amis** : raisons dans l'ordre « me suit » > moments
   partagés (tags) > amis en commun (≥ 1). Jamais « mêmes restos »
   (intrusif), pas encore les contacts. Le « ✕ » est définitif et invisible
-  pour l'autre. Affichées dans le Feed après la 4e publication, au plus une
-  fois tous les 3 jours par appareil ; toujours dans un Feed vide ; en haut
-  de l'écran Abonnés. Pas de repli « profils actifs » pour un nouvel inscrit
+  pour l'autre. Affichées dans le Feed après la 4e publication, **à chaque
+  Feed qui en a** (2026-12-07 : au plus tous les 3 jours, on ne les voyait
+  jamais) ; toujours dans un Feed vide ; en haut de l'écran Abonnés. Pas de repli « profils actifs » pour un nouvel inscrit
   sans liens.
 
 ## Version minimale (2026-11-25)
@@ -61,6 +112,26 @@ sont dans `docs/regles.md`.
   `lien_ios`, `lien_android`), relevée à la main par le propriétaire.
 - Les builds d'avant cette version ne lisent pas cette ligne : pour eux,
   expirer le build dans TestFlight.
+
+## Confidentialité et conditions (2026-12-10)
+
+- L'inscription et l'accueil disent « vous acceptez nos Conditions
+  d'utilisation et notre Politique de confidentialité », mais aucun de ces
+  textes n'existe encore. Apple et Google exigent une politique de
+  confidentialité en ligne (son adresse dans App Store Connect, la Play
+  Console et l'app), et Apple des conditions acceptées à l'inscription
+  pour une app où les gens publient (« tolérance zéro » des contenus
+  choquants, signaler, bloquer).
+- Brouillons écrits d'après le code, gardés sur le Mac du propriétaire et
+  hors du dépôt public tant qu'il ne les a pas relus :
+  `docs/politique_confidentialite.md` et `docs/conditions_utilisation.md` (tolérance zéro, signaler,
+  bloquer, réaction de l'équipe sous 24 heures), à relire et compléter
+  par le propriétaire (éditeur, contact, région d'hébergement, âge
+  minimum, droit applicable), puis à mettre en ligne. Ensuite seulement :
+  rendre les deux mentions de l'app cliquables vers leurs adresses.
+- La réaction sous 24 heures suppose que l'équipe lise les signalements
+  (onglet de la feuille Google) et sache retirer un contenu ou un compte
+  (aujourd'hui : à la main, depuis Supabase).
 
 ## Signaler et bloquer (2026-11-25)
 
@@ -78,9 +149,12 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   abonnements mutuels sont retirés, personne n'est averti. Son profil dit
   « Compte bloqué », avec « Débloquer » ; débloquer ne rend pas les
   abonnements.
-- Pas encore : la liste des comptes bloqués dans les Réglages (on débloque
-  depuis le profil, trouvé par la recherche) ; les Tables et les listes
-  publiques ne tiennent pas compte du blocage.
+- **Comptes bloqués** (2026-12-10) : Réglages → « Comptes bloqués », la
+  liste du plus récent au plus ancien, « Débloquer » après confirmation ;
+  toucher un compte ouvre son profil (« Compte bloqué »).
+- Les listes publiques suivent le blocage (`peut_voir_liste`,
+  20261125080000_listes_bloquees.sql). Pas encore : les Tables, mises de
+  côté.
 
 ## Publier un moment
 
@@ -92,30 +166,55 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   (`ParcoursCreation`).
   **La création tient sur un seul écran, posée sur le viseur (2026-11-24,
   `EcranFinalisation.camera`)** : plus de « Continuer » ni de page qui
-  monte, rien ne glisse par-dessus la caméra. En haut, « Plus tard » à
-  gauche, **le flash au milieu** (2026-12-04, comme l'appareil photo de
+  monte, rien ne glisse par-dessus la caméra. En haut, **une flèche de
+  retour** à gauche (2026-12-06, à la place de « Plus tard », pas clair ;
+  le brouillon reste gardé), **le flash au milieu** (2026-12-04, comme l'appareil photo de
   l'iPhone) ; à droite, « Qui peut voir » : une icône seule
   (2026-12-03, comme Facebook), le globe pour « Tout le monde », le
   cadenas en accent pour une audience choisie ; le détail est dans la
   feuille.
-  Sous « Plus tard », le lieu proposé (dès l'ouverture, d'après la position
-  du téléphone ; d'après la photo quand la première est importée), la date
-  et le mot. Le rail à droite (Ajouter un mot, Ce qui ressort, Avec qui, La
+  Sous la flèche, le lieu proposé (dès l'ouverture, d'après la position
+  du téléphone ; d'après la photo quand la première est importée) et le
+  mot ; **la date à droite, sous « Qui peut voir »** (2026-12-07, sur la
+  ligne du lieu, qui se réduit pour elle). **Elle ne se change qu'en la
+  touchant** (2026-12-07) : la feuille « Quand était-ce ? », le jour et
+  le repas, jamais l'heure exacte ; plus dans « Où et quand ». Le rail à droite (Ajouter un mot, Ce qui ressort, Avec qui, La
   recette chez soi). Les emojis en petit au-dessus du déclencheur, sans
   « Comment c'était ? » : ils grossissent sous le doigt comme le Dock d'un
-  Mac et disent leur nom, relâcher choisit. La rangée du déclencheur comme
-  avant : Importer à gauche (puis la pile, qui ouvre l'éventail), le
+  Mac et disent leur nom, relâcher choisit. La rangée du déclencheur : la
+  pile qui ouvre l'éventail à gauche (dès la première photo), le
   déclencheur au centre, **« Publier » à droite**, à la place de
   « Continuer ». L'éventail ouvert (ou une photo agrandie), le lieu, le
   rail et les emojis s'effacent le temps du tri. Le brouillon naît à la
-  première photo : ce qui est choisi avant y est écrit à ce moment-là. « Modifier » un moment publié garde sa
-  page sur les photos.
+  première photo : ce qui est choisi avant y est écrit à ce moment-là.
+  **« Modifier » change tout (2026-12-06)**, sur un moment comme sur un
+  souvenir : le lieu, le mot, l'émotion, avec qui, ce qui ressort, les
+  étoiles, qui peut voir, **la date** (on la touche dans l'en-tête : la
+  feuille « Quand était-ce ? ») et **les photos**. Les photos retirées
+  quittent le stockage. Seule sa place dans le Fil ne bouge pas. **La
+  recette aussi (2026-12-07)** : elle revient dans le rail, se change,
+  s'ajoute ou se retire.
+  **Et par exactement le même écran que la création (2026-12-07)** : la
+  caméra, les photos du moment dans la pile (on en prend, en importe, en
+  retire, les range dans l'éventail, comme à la création ; il en faut
+  une au moins, sauf un souvenir publié sans photo), la flèche de
+  retour, et « Enregistrer » à la place de « Publier ». Plus de page à
+  part sur les photos.
+  **Revenir en arrière d'un glissement depuis le bord gauche (2026-12-07,
+  le geste de l'iPhone)** : la caméra arrive de la droite et repart comme
+  une page de l'iPhone, comme la flèche (le brouillon gardé, le même
+  message). Seulement depuis le bord : ailleurs, glisser reste aux
+  emojis, à l'objectif, à l'éventail.
   **Le viseur, comme sur Instagram (2026-11-30)** : l'image n'occupe plus
   tout l'écran ; elle est arrondie, du haut de l'écran jusqu'à une bande
   noire en bas, et le déclencheur est dans l'image. Dans la bande : au
   centre, le grand angle (« 0,5 » / « 1× », comme l'appareil photo de
-  l'iPhone, seulement si le téléphone en a un) ; à droite, retourner la
-  caméra (selfie). En selfie, ni grand angle ni flash. Chaque ouverture de
+  l'iPhone, seulement si le téléphone en a un) : on touche un objectif,
+  ou **on glisse de l'un à l'autre sous la bulle de verre de la barre**
+  (2026-12-07), l'objectif lâché est choisi ; à droite, retourner la
+  caméra (selfie) ; **à gauche, en symétrie, vos photos** (2026-12-07 ;
+  une icône seule, sans le mot « Importer », de même dans l'éventail),
+  toujours là, même caméra refusée. En selfie, ni grand angle ni flash. Chaque ouverture de
   la caméra repart sur l'objectif principal (on photographie l'assiette).
   Plus de feuille « Photos du moment » ni d'étape « Choisir les photos » :
   le tri se fait dans l'éventail (× sur une photo), et « Publier » demande
@@ -168,7 +267,10 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
     carte (« Ce lieu sera visible sur la carte par vos abonnés »), qui part
     de l'endroit des photos. Sans épingle, il n'est sur aucune carte.
   - **La feuille « Où et quand »** : le restaurant d'abord, la majorité des
-    cas. Le plus probable (photos, sinon position du téléphone, qui ne sert
+    cas. **Elle s'ouvre à mi-hauteur des deux côtés** (2026-12-07) ;
+    côté restaurant, on la tire vers le haut pour voir plus de la liste ;
+    côté maison, elle reste à mi-hauteur. **Toucher un restaurant ferme
+    aussitôt**, sans attendre la base (le lieu s'enregistre derrière). Le plus probable (photos, sinon position du téléphone, qui ne sert
     qu'à trier) est **déjà coché, sans question** (plus de « Étiez-vous
     chez X ? » ni de pastille « à confirmer »). **Plus de « OK »
     (2026-12-04)** : toucher un restaurant (liste, recherche, carte,
@@ -186,20 +288,34 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
     droite de la recherche, **une maison** : touchée, le verre se
     réchauffe et la maison prend l'accent, sans texte d'explication.
     **Entre la recherche et la maison, une carte** (2026-12-03, maquette
-    « A ») : un rond cerclé d'accent, côté restaurants seulement. Il ouvre
+    « A ») : un rond cerclé d'accent, côté restaurants seulement. Il montre
     la même carte que « Quel restaurant ? » (`CarteChoixRestaurant`) : les
-    restaurants près des photos, puis ceux de la zone regardée. **Aux
+    restaurants près des photos, puis ceux de la zone regardée. **Dans la
+    feuille, à la place de la liste** (2026-12-08, demande du
+    propriétaire) : pas d'autre page ; la recherche reste au-dessus, la
+    feuille monte, la carte la remplit sans la faire défiler, et le rond
+    passe plein d'accent. Le retoucher, ou écrire, ramène la liste.
+    **La recherche trouve aussi une ville, un quartier, une adresse**
+    (2026-12-08) : sous les restaurants, « Voir sur la carte » (le
+    géocodage de la carte, `rechercheEndroit`, trois au plus) ; touché,
+    la carte s'y ouvre (une ville au zoom 13,5, un quartier 15, une rue
+    17). Le champ dit « Restaurant ou ville ». **« Pas dans Tabl ?
+    Ajoutez-le » en tête** de la liste (2026-12-08), avant les
+    restaurants. **Aux
     couleurs de la charte (2026-12-04)** : un point de l'accent cerclé de
     papier, le nom centré dans une pastille de papier au-dessus, les
     groupes en bulles de l'accent ; celui qu'on touche passe à l'accent,
     comme une pastille choisie (plus de noir et blanc, et le texte n'est
     plus collé au bas de sa pastille — les notes de l'Explorer non plus).
-    On en touche un, « Choisir ce restaurant » : c'est le lieu, la carte
-    et « Où et quand » se ferment. **Elle arrive en douceur** : la
+    On en touche un, « Choisir ce restaurant » : c'est le lieu, « Où et
+    quand » se ferme. **Son aperçu est celui de l'Explorer**
+    (2026-12-07, maquette 40a) : la même carte blanche qui flotte, le même
+    nom, le même bouton d'encre en pilule (`TablBoutonApercu`). **Elle arrive en douceur** : la
     feuille monte (420 ms), la carte n'est créée qu'une fois la feuille
     posée (créée pendant, elle figeait l'écran et la feuille sautait en
     haut), puis elle apparaît en fondu en descendant d'un cran vers le
-    zoom 17 ; de la liste à la carte de « Quel restaurant ? », un fondu.
+    zoom 17 ; de la liste à la carte, un fondu (dans « Où et quand », la
+    carte attend aussi que la feuille ait fini de monter).
     **Toujours blanche**, même l'app en sombre (2026-12-03), comme
     la carte où l'on place l'épingle. **Chargée comme l'Explorer** (2026-12-03) : la zone
     regardée, élargie de moitié, en une demande (`lieux_zone`),
@@ -278,15 +394,16 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   **Rien ne cache la photo (2026-11-30, comme Instagram)** : ce qui est
   posé sur le viseur n'a pas de fond, seulement le texte et l'icône, avec
   une ombre pour les lire — le rail (« Aa », étincelle, silhouettes),
-  « Plus tard », le flash, l'audience, « Importer », les emojis (le choisi
+  la flèche de retour, le flash, l’audience, les emojis (le choisi
   cerclé d'accent), le pointillé de « Où étiez-vous ? ». Gardent un fond :
   « Publier » (et « Brouillons » à sa place), le déclencheur, les
   messages furtifs. La
   feuille « Brouillons » est toujours sombre, comme la caméra.
 - **En-tête et feuilles de la finalisation**, même prototype, sans les
   traits de progression en haut (ça ferait « story » : on publie). En haut,
-  sous « Plus tard » : le lieu (voir « Où l'on a mangé »), le moment du
-  repas, puis le mot en italique — rien quand il n'y a pas de mot, le rail le propose. Les
+  sous la flèche de retour : le lieu (voir « Où l'on a mangé »), le moment du
+  repas, puis le mot en italique — rien quand il n'y a pas de mot, le rail le propose
+  (sa barre dit « Décrivez votre expérience… », 2026-12-07). Les
   feuilles « Où et quand », « Ce qui ressort » (« facultatif »), « Avec
   qui » sont en verre sombre : titre court, rubriques en petites capitales,
   lignes à case ronde, bouton en bas à droite (« OK » ; « Passer » ou
@@ -306,7 +423,7 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
 - **Publication en deux temps** : le moment est d'abord envoyé invisible
   (brouillon côté base), puis publié d'un coup (commit) une fois toutes les
   photos arrivées. Un envoi interrompu ne montre jamais un moment à moitié.
-- **Reprise après fermeture** : fermer la caméra, « Plus tard » ou quitter
+- **Reprise après fermeture** : fermer la caméra, la flèche de retour ou quitter
   l'app garde le brouillon ; « + » le retrouve. Un envoi en attente repart
   dès que possible (au lancement de l'app ou à son retour au premier plan) :
   publier marche sans réseau.
@@ -314,7 +431,7 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   finalisation d'un brouillon, il est « ouvert » (repère sur le téléphone,
   avec l'étape). L'app fermée là, elle se rouvre directement dessus, à la
   même étape : le premier réflexe en revenant est de terminer le moment.
-  Sorti du parcours (fermer, « Plus tard », publié), il redevient un
+  Sorti du parcours (fermer, la flèche de retour, publié), il redevient un
   brouillon comme les autres et l'app s'ouvre normalement. Un point
   d'accent sur le « + » dit qu'un moment commencé attend d'être terminé.
 - **Pendant la cloche** (2026-11-14) : ni « Modifier » ni « Annuler ».
@@ -331,13 +448,23 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   le Fil). Si des Tables n'ont pas pu être associées, le moment est publié
   et un message discret le dit. Pas encore : la puce « n-ième fois ici »
   (rien ne la définit : ni texte, ni règle de comptage).
-- **Modifier** (menu « ⋯ ») : rouvre la finalisation prérempli, sans la
-  cloche ; **photos et date figées** ; les souvenirs ne sont pas encore
-  modifiables.
+- **Modifier** (menu « ⋯ ») : rouvre la caméra et la finalisation,
+  préremplies, sans la cloche ; tout s'y change, souvenirs compris (voir
+  la section Publier). **Plus de « Qui peut voir » dans le menu**
+  (2026-12-07) : il se change dans « Modifier ».
 - Pas encore : « Sans photo », import de photos de plus de 24 h.
 - **La recette** (2026-11-24) : un repas fait chez soi ou chez quelqu'un
   (jamais au restaurant, ni « ailleurs ») peut porter sa recette, en
-  photo, en texte (4 000 caractères au plus), ou les deux. À la création,
+  photos (**six au plus**, 2026-12-07 ; la base en accepte douze), en
+  texte (4 000 caractères au plus), ou les deux. Sa feuille ne dit plus
+  « facultatif ». Les photos défilent de côté, chacune se retire (×) ;
+  touchées, elles s'ouvrent **en grand, zoomables** (deux doigts, ou
+  double-tap pour ×3), et l'on passe de l'une à l'autre en glissant
+  (`TablVisionneuseZoom`), à la création comme dans le Fil.
+  `recettes.photos` les garde toutes ; `photo_url` reste la première,
+  pour les versions installées. Pas encore : lire le texte d'une photo de
+  recette (il faudrait un paquet de reconnaissance de texte, Apple Vision
+  ou ML Kit, à approuver). À la création,
   une bulle « La recette » de plus dans le rail, sous « Avec qui » ; elle
   n'apparaît qu'avec un lieu chez soi ou chez quelqu'un. Changer de lieu
   pour un restaurant la garde au brouillon mais ne l'envoie pas. Dans le
@@ -347,14 +474,30 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   autres. **Table à part** (`recettes`, une ligne par moment, sa propre
   clé et ses propres droits), jamais des colonnes de `souvenirs` : pour
   pouvoir gérer les recettes indépendamment du moment plus tard. Elle part
-  avec le moment. Pas encore : l'ajouter ou la changer en modifiant un
-  moment publié.
-- **Qui peut voir ?** : une feuille, jamais une page. Trois choix : Tout le
-  monde / Seulement… (Tables et/ou personnes) / Tout le monde sauf…
-  (personnes). Une Table choisie inclut ses futurs membres. Taguer quelqu'un
-  n'élargit jamais l'audience (avertissement « X était avec vous mais ne
-  verra pas ce moment ») ; une personne exclue n'est jamais notifiée du tag.
-- **Avec qui** (2026-11-25) : 20 personnes au plus (« 20 au plus » à côté
+  avec le moment. Elle se change en modifiant le moment (2026-12-07).
+- **Qui peut voir ?** : une feuille, jamais une page, **refaite le
+  2026-12-07** dans le verre des feuilles de la création. Trois choix :
+  Tout le monde (sans « visible par N personnes ») / Seulement… / Tout
+  le monde sauf… — **des personnes seulement, plus de Tables** (les
+  audiences de Table déjà publiées restent valables). Les personnes se
+  choisissent comme dans « Avec qui » : une recherche, des photos ; les
+  choisies en tête (« Peuvent voir », « Ne verront pas ») à la
+  réouverture ou quand la recherche change, jamais sous le doigt.
+  **Une personne identifiée voit toujours le moment** (2026-12-07, demandé
+  par le propriétaire, remplace « le tag n'élargit jamais l'audience ») :
+  quelle que soit l'audience, « Seulement… » sans elle, exclue, profil
+  privé qu'elle ne suit pas ; jamais à travers un blocage, jamais un
+  brouillon. Dans la feuille, sa ligne dit « Identifié · voit le moment »,
+  cochée en « Seulement… », jamais exclue en « Tout le monde sauf… », et
+  ne se touche pas ; un « Seulement… » qui n'a qu'elle s'enregistre. La
+  base le lit à chaque fois (`peut_voir_souvenir`, et le moment est
+  candidat dans son Fil même si elle ne suit pas l'auteur) : rien n'est
+  recopié dans l'audience, donc retirer le tag (ou « Retirer mon tag »)
+  la rend à l'audience choisie, quels que soient les allers-retours.
+- **Avec qui** (2026-11-25) : cocher quelqu'un le laisse à sa place
+  (2026-12-07, comme WhatsApp ou Instagram) ; les cochés passent en tête
+  (« Avec vous ») quand la recherche change ou qu'on rouvre la feuille.
+  20 personnes au plus (« 20 au plus » à côté
   du titre, toucher une 21ᵉ vibre ; la base en accepte 30). La personne
   taguée peut s'en retirer : « Retirer mon tag » dans le « ⋯ » du moment,
   sans confirmation (seul l'auteur peut la retaguer).
@@ -384,6 +527,9 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
 
 ## Feed
 
+- **Retoucher l'onglet du Fil** quand il est déjà ouvert le ramène tout en
+  haut, comme sur Instagram (2026-12-07).
+
 - **Commentaires façon Instagram** : feuille par-dessus le Feed, réponses sur
   un seul niveau (répondre à une réponse = même fil + « @pseudo »), repliées
   sous « Voir les N réponses ». J'aime un commentaire = un cœur
@@ -403,20 +549,30 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   droite, « Recette » quand il y en a une. **Toucher la tête de l'auteur
   ouvre son profil** ; sur sa propre publication (ou soi dans « Qui était
   là »), l'onglet Profil.
-  Tout le reste dans **une bulle blanche, de la largeur de la photo, qui
-  mord sur son bas**, centrée : **le nom du lieu en grand** (Instrument
-  Sans gras ; la maison ou la tête de l'hôte devant, hors restaurant),
-  dessous **la ville et la cuisine** (« Châtelain · Japonais »,
-  `sousTitreLieu`) ; en haut à droite de la bulle, **combien étaient
-  là** (« 👥 1 »), qu'on touche pour la feuille « Qui était là », avec
-  leurs têtes ; puis **le mot**, seul (ni pseudo, ni guillemets), sur
-  une ligne, en entier si on le touche. Sous un trait, trois gestes
-  séparés : **réagir** (voir plus bas), **la bulle et le nombre de
-  commentaires**, **le signet
-  seul** (pas de « Je pique » : l'icône suffit ; absent sur son propre
-  profil). Puis **le dernier commentaire**, et dessous « Voir les N
-  commentaires ». Rien à zéro. Plus de phrase « Vous et 1 autre avez
-  aimé » sous une publication ; elle reste sur un moment agrandi.
+  Tout le reste dans **l'étiquette blanche (2026-12-07, maquette
+  « Nouvelle étiquette de publication »)**, qui mord de 46 pt sur le bas
+  de la photo, presque de sa largeur (tout dans `theme/etiquette.dart`) :
+  **le nom du lieu centré, en petites capitales espacées**, un chevron
+  (il ouvre la fiche ; la maison ou la tête de l'hôte devant, hors
+  restaurant), **le signet en haut à droite** (absent sur son propre
+  profil) ; dessous **la ville seule**, avec son épingle, qui ouvre
+  **le restaurant sur la carte de l'Explorer**, en page, son étiquette
+  en avant (2026-12-07 ; plus l'itinéraire, plus la cuisine ; rien hors
+  restaurant). Sous un trait
+  fin : à gauche **la capsule des réactions** (voir plus bas), à droite
+  **la bulle et le nombre de commentaires**. **Ceux qui étaient là sont
+  sur la photo, en bas à gauche** (2026-12-07) : leurs petites têtes qui
+  se chevauchent (trois, puis « +N ») ; les toucher ouvre « Qui était
+  là ». Puis **le mot, comme un
+  premier commentaire** : le pseudo de l'auteur en gras devant, coupé à
+  deux lignes par « … plus » (le toucher le déplie) ; puis **les deux
+  derniers commentaires**, le pseudo en gras, en entier, sans têtes ni
+  « Voir les N commentaires », chacun avec son cœur à droite, qu'on aime
+  sur place (`aimerCommentaire`, optimiste) ; les toucher ouvre la
+  feuille. Rien à zéro. **Derrière la photo, son halo** : la même photo,
+  floutée et plus saturée, qui déborde un peu sur les côtés et s'estompe
+  en haut et en bas ; en faisant défiler les photos d'un moment, il passe
+  à la suivante en fondu. La photo et ses pilules ne changent pas.
 - **Le ressenti en haut à droite de la photo (2026-11-30)** : **plus de
   note globale**. L'émoji de l'émotion de l'auteur (obligatoire, donc
   toujours là) dans une pilule de verre sombre, et à côté (sur la même
@@ -432,27 +588,56 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   2026-11-24 ; la fiche d'un restaurant garde « 4 ★ » sur ses cartes.)
 - **Réagir avec un émoji (2026-11-30)** : le j'aime d'un moment devient
   **un émoji parmi six, 😋 😍 🔥 🤤 👏 😂** (`emojisReaction`), un par
-  personne. **Comme Facebook (2026-12-03, la capsule du 2026-12-02
-  n'était pas claire)** : le bouton montre l'icône « réagir » tant que
-  je n'ai pas réagi, puis **mon émoji seul**, à sa place, jamais mêlé à
-  ceux des autres. Ce que tout le monde a donné est sur **une ligne à
-  part, au-dessus du trait** : les trois émojis les plus donnés dans de
-  petits ronds qui se chevauchent, puis **« 12 »**, ou **« Vous et 12
-  autres »** quand j'ai réagi (« Vous » seul) ; personne : pas de ligne
-  (`resumeReactions`). Toucher le bouton ouvre le choix au-dessus ; un
-  autre émoji remplace le mien, retoucher le mien le retire. Les j'aime
+  personne. **La capsule de l'étiquette (2026-12-07, remplace la ligne
+  « Vous et 12 autres » du 2026-12-03)** : personne n'a réagi = **un
+  sourire avec un « + »** seul (comme Slack, Discord ou WhatsApp) ; sinon une capsule grise : **mon émoji
+  dans une pastille blanche** (le sourire tant que je n'ai pas réagi),
+  puis les trois émojis les plus donnés qui se chevauchent et **le
+  nombre de toutes les réactions**, la mienne comprise
+  (`compteReactions`). Toucher la capsule ouvre le choix au-dessus ; un
+  autre émoji remplace le mien, retoucher le mien le retire. Pas encore
+  de liste de qui a réagi. Les j'aime
   d'avant, et ceux des versions installées, sont des 😍. L'auteur n'est
   prévenu que de la première réaction, jamais d'un émoji changé. En base :
   `reactions.emoji`, limité aux six (migration
   `20261130000000_reactions_emoji.sql`) ; en ajouter un demande d'abord
   une migration. Le j'aime d'un commentaire est un cœur (2026-12-02).
-- **Les commentaires sous une publication (2026-11-24)** : aucun = rien.
-  Sinon **le dernier** (de ceux qui répondent au moment, pas une réponse)
-  avec la tête et le pseudo de son auteur, suivi de « Voir les N
-  commentaires » quand il y en a plusieurs (dessous, depuis le
-  2026-11-30) ; le toucher ouvre la feuille
-  des commentaires, qui les montre tous. L'icône Commenter est la bulle de
-  la maquette (ronde, pointe en bas à gauche).
+- **Les commentaires sous une publication** : depuis le 2026-12-07,
+  les deux derniers (de ceux qui répondent au moment, pas une réponse),
+  voir l'étiquette plus haut ; le Fil sait déjà lesquels j'ai aimés (lus
+  avec les commentaires, sans aller-retour de plus). L'icône Commenter
+  est la bulle de la maquette (ronde, pointe en bas à gauche).
+- **Le chargement (2026-12-07, maquette de l'étiquette)** : rapide, on
+  ne voit rien ; au-delà de 150 ms, **deux publications grises à leur
+  place exacte**, un reflet qui passe en biais (une pulsation quand
+  l'iPhone réduit les animations), jamais une roue. Les premières
+  publications arrivent ensuite en fondu, en montant de 10 pt, l'une
+  après l'autre ; une photo pas encore là laisse un papier gris qui
+  scintille, puis elle arrive en fondu, se défloutant et reculant à
+  peine (là tout de suite si elle était sur le téléphone). La feuille
+  des commentaires : quatre lignes grises, puis les commentaires en
+  cascade. Pour aller plus vite : la dernière liste connue d'abord
+  (déjà fait), **les photos des trois publications suivantes chargées
+  d'avance**, une photo demandée à deux tailles (elle et son halo)
+  téléchargée une seule fois. **En attente** : une miniature floue
+  (24 px) faite à l'envoi et lue avec le Fil, à montrer avant la photo
+  — elle demande une colonne et une migration (la lire avant qu'elle
+  soit poussée casserait le Fil).
+- **Modifier son commentaire (2026-12-06)** : « Modifier » à côté de
+  « Supprimer », sous les siens seulement. Son texte revient dans le
+  champ (« Modifier votre commentaire », une croix pour y renoncer) ;
+  l'envoyer le remplace, tout de suite à l'écran. Seul le texte change
+  (ni sa date, ni sa place) ; pas de mention « modifié ». En base :
+  `grant update (texte)` et la policy « modifier son commentaire »
+  (migration `20261206000000_modifier_commentaire.sql`).
+- **Agrandir une photo (2026-12-06)** : à deux doigts, comme Instagram,
+  partout où une photo est montrée en grand (le Fil, un moment ouvert,
+  la recette, les instants) : elle se lève au-dessus de l'écran, suit
+  les doigts sur un fond qui s'assombrit, et revient à sa place quand
+  on les lève. Un doigt seul fait défiler ou glisser le carrousel. Les
+  vignettes (la grille du profil) s'ouvrent d'un toucher, puis
+  s'agrandissent. La photo de profil, en haut d'un profil, s'ouvre en
+  grand d'un toucher.
 
 - **Les encarts (2026-11-24, style et statistiques revus le
   2026-12-01)** : de temps en temps, entre deux publications, un encart
@@ -462,8 +647,7 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   `theme/encarts_fil.dart`, cinq formes dans `widgets/encart_feed.dart`).
   **Tous dans `services/social/encarts_feed.dart`** : en ajouter ou en
   retirer un, c'est une ligne là. Trois genres : les suggestions de
-  personnes (leur rythme ne change pas : après la 4ᵉ publication, au plus
-  tous les 3 jours), **deux statistiques au plus sur les personnes
+  personnes (après la 4ᵉ publication, à chaque Feed), **deux statistiques au plus sur les personnes
   suivies**, et **une astuce par jour**, à tour de rôle (Constellation,
   Envies, souvenirs, Listes, trouver des personnes ; fond crème). Les
   statistiques, essayées chaque jour dans un autre ordre (un peu au
@@ -603,8 +787,10 @@ Claude), dans la charte — sauf la couverture.
   moments, toujours passés par `peut_voir_souvenir`.
 - **En défilant (2026-11-17)**, la photo de profil et le prénom ne sont
   jamais remplacés : la même photo glisse et rétrécit jusqu'à la barre
-  compacte, le prénom la suit à sa droite. Les bandes épinglées (onglets,
-  mois du journal) ont le même flou (`TablTokens.flouBandeau`).
+  compacte, le prénom la suit à sa droite. **La bande des onglets garde
+  le blanc mat du profil** (2026-12-07) : rien ne transparaît des photos
+  dessous. Seul le mois épinglé de l'album (mois et année) est sur un
+  voile flou (`TablTokens.flouBandeau`).
 - **En dessous, comme Instagram** (maquette « G », 2026-12-03, remplace
   la photo centrée du 2026-11-17) : la photo de profil à gauche, dans un
   anneau sobre de la couleur de la page ; à sa droite, **quatre chiffres
@@ -612,11 +798,17 @@ Claude), dans la charte — sauf la couverture.
   abonnés, abonnements (ces deux-là à toucher) ; le prénom dessous, puis
   le bouton (« Suivre »…). **Ni ville ni bio** : une personne n'est pas
   reliée à une ville. Pas de « sur Tabl depuis », pas de bouton Partager.
-- **Les onglets sans un mot, comme Instagram** (2026-12-03) : une icône au
-  trait chacun, un trait sous celui qu'on regarde ; le nom reste pour les
-  lecteurs d'écran. **Dans l'ordre des autres apps** : Souvenirs (une
-  grille), **Tags** (une tête et un @), Restaurants (fourchette et
-  couteau), Listes (un signet).
+- **Les onglets sans un mot, comme Instagram** (2026-12-03) : une icône
+  chacun, un trait sous celui qu'on regarde ; le nom reste pour les
+  lecteurs d'écran. **Dans l'ordre des autres apps** : Souvenirs (neuf
+  carrés), **Tags** (une tête et un @), Restaurants (une fourchette et
+  un couteau), Listes (deux listes l'une sur l'autre) — **les dessins
+  du 2026-12-07** : au trait quand on ne le regarde pas, **plein,
+  couleurs inversées** sur celui qu'on regarde (ce qui était foncé
+  devient clair, ce qui était clair devient foncé). **On glisse le doigt
+  le long des onglets comme sur la barre de navigation, sans bulle** : le
+  trait suit le doigt, l'icône dessous se remplit, elle est choisie au
+  lâcher ; un toucher reste un toucher.
 - **Tags (2026-12-03, demandé le 2026-12-02)** : les moments publiés par
   d'autres où la personne a été identifiée (« Avec qui »), dans le même
   album que ses Souvenirs, **la tête de qui l'a publié en bas à gauche de
@@ -633,7 +825,9 @@ Claude), dans la charte — sauf la couverture.
   `peut_voir_souvenir` ; ~7 ms, contre ~800 ms en requête simple,
   mesuré le 2026-12-04), 50 au plus.
 - Onglets : **Souvenirs** (les photos, **comme l'album Photos** depuis le
-  2026-11-24 : une seule grille 3 × 3, sans coupure ; la période de la
+  2026-11-24 : une seule grille de trois colonnes, sans coupure, **en
+  rectangles debout comme la photo du Fil** (4:5, 2026-12-06, retour de
+  l'équipe : les carrés coupaient les photos) ; la période de la
   rangée du haut — « Octobre 2026 », « Juin – août 2026 » — apparaît sur un
   voile flouté quand la grille atteint le haut de l'écran, et une poignée à
   droite fait remonter le temps ; **toucher une photo ouvre ses moments
@@ -643,9 +837,9 @@ Claude), dans la charte — sauf la couverture.
   Fil ; sa tête ramène au profil. **On revient au profil en glissant vers
   la droite, de n'importe où sur l'écran** (pas seulement le bord, comme
   Instagram : `ouvrirEnGlissant`), ou par la flèche en haut à gauche ;
-  la page arrive de la droite, comme sur iPhone. Le moment agrandi
-  d'avant (`ouvrirPageMoment`) reste pour la fiche d'un restaurant et les
-  notifications ; **un moment à
+  la page arrive de la droite, comme sur iPhone. **La même page pour la
+  fiche d'un restaurant et les notifications** (2026-12-07) : le moment
+  agrandi d'avant (`ouvrirPageMoment`) n'existe plus ; **un moment à
   plusieurs photos porte deux carrés superposés dans le coin**, comme un
   carrousel sur Instagram — plus de cœur « coup de cœur », 2026-11-25), **Restaurants** (recherche « Nom ou ville », tris
   Visites / Récents / A à Z, une ligne s'ouvre sur sa dernière visite et
@@ -672,7 +866,7 @@ Claude), dans la charte — sauf la couverture.
 - **L'Explorer s'ouvre sur les abonnements ; s'ils n'ont encore aucune
   adresse mais qu'on a les siennes, sur « Mes adresses »** (2026-12-01),
   plutôt que sur une carte floutée ; aussi en sortant de la Constellation.
-  Toucher « Abonnements » les montre quand même.
+  Toucher « Amis » les montre quand même.
 - La carte ne montre de base **que les restaurants où au moins une
   personne suivie est allée**. De loin, des bulles chiffrées
   (regroupement Mapbox natif, valable partout dans le monde) ; de près,
@@ -684,7 +878,13 @@ Claude), dans la charte — sauf la couverture.
     adresses des abonnements de vos abonnements » ; sa puce le retire),
     à tout zoom ;
   - de lui-même de près (zoom 14, un quartier), là où mes abonnements
-    ont moins de 5 adresses à l'écran ; en reculant, il s'en va.
+    ont moins de 5 adresses à l'écran. **Il reste en bougeant, et s'en va
+    quand mes abonnements en ont de nouveau 8 à l'écran** (2026-12-07 ;
+    entre les deux, il ne clignote pas). Venu de lui-même, **un message
+    le dit** (« Peu d'adresses ici : le réseau étendu s'ajoute »,
+    « Annuler ») et **sa puce** apparaît sous la barre ; la toucher le
+    retire, et il ne revient plus seul tant qu'on ne le redemande pas
+    dans les filtres.
   - Jamais avec un autre filtre que la cuisine : les autres portent sur
     mes proches, mes Tables, mes envies ou le détail des visites.
   - Un compte qui me laisse voir son moment (en pratique, un compte
@@ -693,7 +893,15 @@ Claude), dans la charte — sauf la couverture.
     privés, le réglage par défaut) : le restaurant et un nombre (« 3
     personnes »), ni qui, ni quand, ni note. Jamais un « Seulement… », un « Sauf moi », un compte bloqué.
   - Sur la carte, un point plus petit et gris ; dans la liste, une tuile
-    sur le papier nu, « Réseau étendu » sous le nom. Dans l'interface,
+    sur le papier nu, « Réseau étendu » sous le nom.
+- **Le code couleur de la carte (2026-12-07)**, légendé en bas des
+  filtres : le point de mes abonnements ; **l'accent pour « Très bien
+  notés »** (la note de mes abonnements, 4,5 et plus ; remplace « là où
+  mes proches retournent ») ; le petit point gris du réseau étendu ;
+  **un anneau d'encre autour du point là où je suis allé**, qui se
+  combine avec chaque couleur (très bien noté et j'y suis allé : les
+  deux se voient). Là où je suis seul à être allé (mes adresses) : ma
+  couleur, sans anneau. Le même anneau dans la recherche. Dans l'interface,
     jamais « amis d'amis ».
   - Sa fiche : faite de ses publications visibles, « N personnes de
     votre réseau étendu y sont allées », sans « Demander leur avis »
@@ -706,11 +914,18 @@ Claude), dans la charte — sauf la couverture.
   ni nom de ville, ni nombre d'adresses, ni titre de section.
   - **En haut, sur une ligne (2026-11-17, variante « Tout sur une seule
     ligne »)** : les filtres (un rond, qui ne bouge pas), la recherche (un
-    rond, la loupe), puis une capsule avec **quatre vues** : Abonnements
-    (la carte classique), Envies, Mes adresses (où je suis allé, sur la
-    carte), Constellation (les mêmes, dans le ciel, plein écran). Seule la
-    vue choisie dit son nom ; les autres sont des icônes. Pas cachées dans
-    les filtres : on y touche souvent. La vue est retenue d'une ouverture à
+    rond, la loupe), puis une capsule avec **quatre vues** : **Amis** (la
+    carte classique, les adresses de mes abonnements), **Enregistrement**
+    (mes envies), **Moi** (où je suis allé, sur la carte), Constellation
+    (les mêmes, dans le ciel, plein écran). Noms choisis par le
+    propriétaire le 2026-12-07 (avant : Abonnements, Envies, Mes adresses) ;
+    « Amis » est la seule exception au vocabulaire Instagram. Seule la
+    vue choisie dit son nom ; les autres sont des icônes. On touche une
+    vue, ou on glisse le doigt sur la capsule (2026-12-09) : la sélection
+    suit le doigt, et la vue n'est choisie qu'en lâchant (la
+    Constellation, en plein écran, couperait le geste). Glisser sur la
+    carte la déplace : on ne change pas de vue en glissant ailleurs. Pas
+    cachées dans les filtres : on y touche souvent. La vue est retenue d'une ouverture à
     l'autre ; quitter la Constellation ramène à la vue d'où l'on venait.
     Toucher la recherche l'allonge et range les vues en un rond (l'icône de
     la vue choisie) ; toucher ce rond ou la loupe, ou glisser vers le
@@ -754,7 +969,16 @@ Claude), dans la charte — sauf la couverture.
   Toucher une bulle chiffrée zoome dessus jusqu'à ce qu'elle s'ouvre.
 - Filtres : feuille, une
   ligne par filtre, une seule ouverte, compte en direct
-  (« Voir N adresses »). Tri : menu « Trié par » avec descriptions.
+  (« Voir N adresses »). **Chaque choix s'applique aussitôt à la carte**
+  (2026-12-07), sans « Valider » : le bouton du bas et « Fermer » ne
+  font que fermer. Lignes : Moment, Période, Cuisine, **Des proches**
+  (plusieurs à la fois : une recherche, leurs photos quatre par rangée,
+  un anneau et une coche sur les choisis ; une puce par proche) ;
+  interrupteurs Coups de cœur, Là où on revient, Réseau étendu. **Plus
+  de « Une Table » ni de « Mon histoire »** (le filtre de Table reste pour
+  la carte ouverte depuis une Table). Plusieurs proches : `lieux_carte`
+  prend `p_personnes` (migration `20261207010000`) ; un seul passe
+  encore par `p_personne`, pour la base pas encore poussée. Tri : menu « Trié par » avec descriptions.
 - **Recherche** : sa page reprend la barre du haut, recherche ouverte ;
   on cherche d'abord un **endroit** (villes connues puis géocodage Mapbox :
   villes, quartiers, rues, adresses, codes postaux), 1er résultat =
@@ -798,7 +1022,8 @@ Claude), dans la charte — sauf la couverture.
       les précédentes, quatre notes au moins.
   - **Publications N** : en cartes qu'on fait défiler de côté (la photo,
     la note de l'emoji, la tête de l'auteur, le mois) ; une carte ouvre
-    le moment en grand.
+    les publications comme dans le Fil, sur celle-ci (la page des
+    publications d'un profil, 2026-12-07).
   - **Le classement** (maquette « 39a », 2026-12-01) : mes proches et moi,
     par nombre de visites (à égalité, le plus ancien) ; les cinq premiers,
     et moi plus loin, chacun sur sa piste. « Ici, c'est chez Mathieu »
@@ -1035,12 +1260,337 @@ supprime que le compte du jeton) : souvenirs, lieux personnels, fichiers des
 buckets, puis le compte ; le reste part en cascade depuis `profils`. Les
 `retours` restent, sans auteur.
 
+## Partager une publication vers Tabl (2026-12-07)
+
+Depuis TikTok, Instagram, Facebook, YouTube (Shorts), Snapchat, Google
+Maps, Pinterest, X, Threads ou n'importe quel lien : « Partager » → Tabl.
+La feuille « Depuis TikTok » s'ouvre et **tombe directement sur le
+restaurant le plus probable**, déjà dans « Enregistrement » (mes envies),
+avec « Voir la fiche » et « Ce n'est pas le bon restaurant » (2026-12-07 :
+« le but, c'est qu'on tombe directement dessus, et si ce n'est pas le bon,
+qu'on puisse changer »).
+
+- **Sans IA, pour l'instant** (choix du propriétaire) : des règles
+  (`services/restaurants/reperage_publication.dart`), et la personne se
+  reprend d'un geste. Rien n'est envoyé à un serveur de Tabl : le
+  téléphone lit lui-même la page publique de la publication. Une IA
+  (lire la légende, voire la vidéo) reste une piste ouverte, à décider.
+- **Situer la publication**, du plus sûr au moins sûr : la position d'un
+  lien Google Maps ; une **adresse** (celle du lieu tagué de TikTok, ou
+  écrite dans la légende : avec son code postal, « Ch.D’Haecht 45,
+  1210 », « 9b Quai Antoine Riboud, 69002 LYON » ; ou sans, après une
+  épingle ou suivie de « à Liège »), écrite en entier avant d'être
+  géocodée (« Chaussée d’Haecht 45, 1210 Bruxelles », « Cr » → « Cours » :
+  Mapbox ne lit pas les abréviations et, sans commune, cherchait au
+  Canada), et refusée si le résultat ne porte aucun des mots de la rue
+  (un seul suffit : la légende écrit « Ramparts » pour « Remparts ») ;
+  quand la ville est devinée, l'adresse est aussi essayée seule, en même
+  temps (#matcha n'est pas une ville) ; sinon une **ville** : celle du
+  lieu tagué ou de l'adresse (sûre), ou devinée dans le texte (« à
+  Bruxelles », « SUR BRUXELLES », « in Brussels », « au cœur de »,
+  « Brussels' oldest », « … | Brussels », « Wagon, Lille », #bruxelles ;
+  jamais « Rue de Gand », #food, #fyp, #brusselsfood…), crue seulement si
+  c'est une ville (ni une rue, ni un pays), qu'elle porte ce nom ou
+  qu'elle est à moins de 300 km de moi (« Brussels » répond
+  « Bruxelles » ; « Leon » répondrait León, en Espagne).
+- **Le plus probable** (`restaurantProbable`) : à une adresse, celui de
+  ce nom à moins de 300 m, sinon aucun (il n'est pas encore dans Tabl :
+  on choisit dans la liste ou sur la carte, centrées sur l'adresse) ;
+  dans une ville, à moins de 20 km, le nom le plus ressemblant puis le
+  plus près du centre ; sans endroit, le plus ressemblant puis le
+  premier de la recherche. Jamais un autre nom : le même, l'un qui
+  commence par l'autre (« Kabuki » / « Kabuki Japanese Kitchen »), sans
+  l'article (« L’ILLUSION » / « Illusion »), ou très ressemblant
+  (« Bouillon Brussel » / « Bouillon Bruxelles »).
+- **Se reprendre** : « Ce n'est pas le bon restaurant » le retire des
+  envies (seulement s'il vient d'y entrer) et ouvre la liste, le mauvais
+  en dernier, avec « Liste / Carte » comme à la création : la carte se
+  pose sur l'adresse (zoom 17) ou la ville (zoom 14).
+- **Ce qui est lu** : TikTok, la page de la vidéo (son oEmbed ne donne
+  plus la légende) : le **lieu tagué** quand il peut être un restaurant
+  (`lieuTagueRestaurant` : une adresse avec un numéro de rue, pas
+  seulement un code postal, et pas un endroit public : « Bruxelles-
+  Central », « Karreveld », « Pont Gray-Couronne » ; d'eux, on ne garde
+  que la commune), mis en tête, puis la légende. Et **ce que dit la
+  vidéo** (2026-12-09) : la transcription que TikTok fait lui-même, dans
+  la langue de la vidéo (`subtitleInfos`, source `ASR`, jamais une
+  traduction `MT`), donnée par sa page publique, sans compte. Une vidéo
+  sur trois environ en a une (24 sur 69 du banc) ; les autres n'ont que
+  de la musique. On n'en garde que les noms annoncés (« on t'emmène chez
+  umami », « ça s'appelle brut », « direction la table rustique ») :
+  sans majuscules sûres, les mots qui suivent, jusqu'à ce que la phrase
+  reprenne. Après toute la légende (une voix transcrite écorche les noms :
+  « le bistromantin »), avec deux places gardées ; seule, elle retrouve
+  le nom de 10 vidéos sur 24. Lue **depuis le téléphone**, comme le
+  reste : aucune clé à cacher, rien à déployer, et TikTok ferme plus vite
+  sa porte à un serveur qui lit pour tous. Seule une IA, plus tard, irait
+  dans une fonction Edge de Supabase, pour garder sa clé. YouTube : le titre (oEmbed). Les autres : les balises de la
+  page, sans les compteurs d'Instagram (« 4 785 likes, 79 comments… »),
+  et sans ce que montre une page fermée à qui n'a pas de compte
+  (« Connectez-vous… », « Instagram ») ; d'une page Instagram ou
+  Facebook, son nom, sinon celui écrit dans le lien
+  (`facebook.com/ChezLeon1893` → « Chez Leon »). Instagram, en plus
+  (2026-12-08, un reel du Bistrot d'Ans que rien ne trouvait) : la page
+  du compte qui publie. Quand sa bio donne une adresse avec un numéro de
+  rue, c'est le restaurant qui publie lui-même : son nom (sinon son
+  pseudo) et cette adresse deviennent le lieu, comme un lieu tagué de
+  TikTok (`lieuDuCompteInstagram`). Jamais pour un créateur, ni quand la
+  légende donne déjà une adresse. Un pseudo et un nom faits des mêmes
+  lettres sont le même nom (« lebistrotans » et « Le Bistrot Ans »).
+  Un lien court (`vm.tiktok.com`, `maps.app.goo.gl`…) est suivi jusqu'au
+  vrai, et c'est lui qu'on garde.
+- **Les pistes, de la plus sûre à la moins sûre** (`pistesRestaurant`,
+  huit au plus) : le lieu d'un lien Google Maps ; ce qui suit 📍/📌 (pas
+  une adresse, pas une phrase : « 📍 À sa tête… ») ou y est collé
+  (« Smala📍 », « MR NAAN : 📍 ») ; « chez X », « chez @X »,
+  « check out X » ; « le restaurant X », « Restaurant: X » ; « on a testé
+  X », « viens découvrir X », « on vous parle de X », « je vous présente
+  X » ; « … : X » au bout d'une ligne ou devant un émoji ; plusieurs mots
+  que reprend un mot-dièse (« LA MAISON DU GRILL » #lamaisondugrill) ;
+  le compte TikTok du restaurant lui-même (il se cite en mot-dièse et
+  dit « notre ») ; les comptes mentionnés, aussi sans la ville ni le
+  domaine au bout (« @pozbrussels » → « poz », « @Mr Naan liège » →
+  « Mr Naan », « @Ozashi.be » → « Ozashi ») ; un mot que reprend un
+  mot-dièse (pas « à Marcinelle #Marcinelle ») ; un nom à majuscule
+  intérieure (« PâtesTime »), en capitales, plusieurs mots à majuscule
+  (pas une rue) ; les premiers morceaux courts de la première ligne
+  (sans la ville qui les termine, aussi sans le genre devant : « Brunch
+  Cliff » → « Cliff »). Jamais : une adresse, un code postal et sa
+  commune, des mots génériques seuls (« Adresse FOOD ultra GOOD »,
+  « SUSHI BAR HALAL »), une ville, un lien écrit sans « https:// », le
+  compte d'un créateur qui publie (« onlyfoodlyon », « yum.liege ») ;
+  un morceau au hasard sans majuscule seulement faute de mieux (« Merci »
+  tomberait sur un restaurant de ce nom).
+  Elles sont cherchées toutes ensemble ; la première qui tombe sur un
+  restaurant décide, et reste dans le champ pour se reprendre.
+- **Banc de vraies publications** (`test/services/partages_reels_test.dart`,
+  2026-12-08) : 144 publications réelles au 2026-12-09 (TikTok et
+  Instagram surtout, YouTube, Facebook) avec, pour chacune, le nom à
+  lire, la ville et si l'adresse doit être trouvée. Leur texte et les réponses de Mapbox sont
+  enregistrés (`partages_reels.json`) : le banc tourne avec les autres
+  tests, sans réseau. Pour lire celles qui manquent et redemander à
+  Mapbox : `flutter test test/services/partages_reels_test.dart
+  --dart-define=RESEAU=true --dart-define-from-file=.env`
+  (`--dart-define=RELIRE=true` : toutes relues)
+  (`--dart-define=DETAILS=true` : les noms qui ne sont pas en tête). Sans
+  annuaire, il ne mesure que la lecture ; avec
+  `--dart-define=ANNUAIRE=google` (et la clé dans `.env`), il cherche
+  aussi dans Google comme l'app et compte le restaurant **retenu
+  d'office** ou **parmi les 3 premiers** (`--dart-define=RESULTATS=…` :
+  le détail). La base locale (`SUPABASE_LOCAL`, 127.0.0.1:8797) doit
+  répondre : un petit serveur qui répond `[]` à tout suffit.
+  Résultats : premier lot (53), avant 27 réussies, après 53 ; second lot
+  (24, jamais vu pendant le réglage) : 20 du premier coup, 23 ensuite
+  (la 24ᵉ n'est plus publique) ; le bon nom en tête des recherches pour
+  63 publications sur 64 qui le disent (13 sur 20 du premier coup pour
+  le second lot).
+  **Lot TikTok du 2026-12-09** (40 vidéos jamais vues, 38 lisibles sans
+  compte) : du premier coup, dans Google, 22 retenus d'office et 25
+  parmi les 3 premiers sur 38 ; après réglage, 30 et 34. Deux noms ne
+  sont écrits nulle part lisiblement (« W », « panda Walk » dit pour
+  Panda Wok : proposé par ce qui est à l'adresse). Ratés restants :
+  restaurant absent de Google ou rebaptisé (Ô Welsh, El Puerto devenu
+  L'espadon), bar classé « salle d'événements » (Chasse ma Brune).
+  **Lot Instagram du 2026-12-09** (41 reels et publications, trouvés
+  dans des articles d'Elle Belgique : les moteurs de recherche ne
+  donnent pas les liens des reels) : du premier coup, 11 sur 40 bien
+  lus (nom et ville) ; après réglage, 40 noms lus et, dans Google, 38
+  retenus d'office sur 41. Un restaurant y publie souvent sans se
+  nommer ni dire où (« Nos terrasses sont prêtes ☀️ ») : c'est **son
+  compte** qui le dit (voir plus bas). Ratés restants : un club privé
+  absent de Google (The Merode), un restaurant que Google appelle
+  encore de son ancien nom (Charly's Diner, « CHARLY'S (POPOTES) »), un
+  restaurant qui cite son aîné (Eight, « After Seven comes Eight »).
+  Ensemble (143 publications) : 121 retenus d'office, 127 parmi les 3
+  premiers.
+- **Ce qu'on a appris de ces lots (2026-12-09)** : le compte qui publie
+  sur Instagram (`og:url`, son nom affiché dans `og:title` ou
+  `twitter:title`) est une piste, sauf un créateur : en tête quand la
+  légende ne cite aucun autre compte, sinon après elle ; sa ville aussi
+  (« danieli.liege », « perbaccogent », « ARNO ristorante Ghent »).
+  Google répond « Gangnam-gu, Séoul » à « Gangnam » même autour de
+  Mons : rien de retenu, les deux premiers noms repartent avec la ville
+  (« Gangnam Mons »), seulement dans ce cas (chaque appel coûte). Une
+  chaîne (« HUGGYS Liège », « HUGGYS Bruxelles 1 ») : le plus près de
+  la ville, sinon du téléphone. À une adresse précise sans nom qui
+  tombe juste : ce qui s'y trouve, au plus près. Jamais un hypermarché
+  ni un hôtel (leur boulangerie, leur bar), même autour d'un point.
+  Essayé le 2026-12-07 sur le simulateur, en partageant depuis Safari
+  (le bouton « Partager » de YouTube ouvre aussi la feuille d'iOS) :
+  TikTok Les Brigittines (lieu tagué) et Zeyya (nom + « au cœur de
+  Bruxelles ») trouvés d'office ; YouTube Short « Chez Leon » et page
+  Facebook de Chez Léon : le bon Chez Léon ; page Instagram de Bouillon
+  Bruxelles : trouvée ; TikTok L'ILLUSION : adresse située, mais pas
+  encore dans la base. Snapchat n'a pas été essayé (pas de publication
+  publique d'un restaurant sous la main). Dans l'app TikTok, le panneau
+  de partage mène à la feuille d'iOS par « Plus ».
+- **Le lien appartient à l'enregistrement**, pas au restaurant : c'est
+  *mon* envie qui vient de *cette* publication (`source_url`,
+  `source_plateforme` sur `restaurants_sauvegardes`). Déjà dans mes envies :
+  « Déjà dans vos enregistrements. », le premier lien reste (pas de droit
+  de le modifier).
+- **Retour à la publication** : sur la fiche d'un restaurant de mes envies
+  venu d'un partage, « Voir sur TikTok » (ou Instagram…) ouvre la
+  publication dans son app. Retiré des envies : le bouton part avec.
+- **Mécanique** : iOS, une extension de partage (`ios/Partage/`, sans
+  paquet) range le texte partagé dans le groupe d'apps `group.be.tabl.app`
+  puis ouvre `tabl://partage` ; Android, `MainActivity` garde le texte de
+  l'« intent ». Dart le prend par le canal `tabl/partages`
+  (`PartageService.prendreRecus`), au lancement et au retour dans l'app.
+  `FlutterDeepLinkingEnabled` est à `false` : `tabl://partage` ne fait que
+  réveiller l'app.
+- **À faire : ajouter depuis un lien copié** (demandé par le
+  propriétaire, 2026-12-09). Aujourd'hui, seul « Partager » → Tabl ouvre
+  la feuille. Quand on a seulement copié le lien (« Copier le lien » dans
+  TikTok, Instagram…), Tabl devrait pouvoir s'en servir aussi, par le même
+  chemin (`lirePartage`, puis la feuille « Depuis TikTok »). Où le mettre
+  reste à décider : un bouton « Coller un lien » (dans « Enregistrement »,
+  ou sur le « + »), ou Tabl qui propose le lien copié à l'ouverture (iOS
+  demande alors la permission de lire le presse-papiers).
+- **Jamais un restaurant ajouté à la main depuis une publication**
+  (décision du propriétaire, 2026-12-09) : on n'ajoute un restaurant à
+  la main que si on y est allé. Une publication vue ne suffit pas (pas
+  précis, et le restaurant n'existe peut-être plus) : quand l'annuaire ne
+  le trouve pas, la feuille laisse chercher, sans proposer de le créer.
+- **L'IA en dernier recours** (demandée par le propriétaire,
+  2026-12-09, codée le 2026-12-10) : seulement quand les règles n'ont
+  rien retenu (un nom montré à l'écran mais jamais écrit, mal transcrit
+  : « panda Walk »). L'app envoie le texte public de la publication
+  (légende, ce que dit la vidéo, compte, lieu tagué) et les noms déjà
+  cherchés à la fonction Edge `identifier-restaurant`, qui demande à
+  Claude Haiku 5.5 le nom de l'enseigne et sa ville (≈ 0,03 centime) ;
+  l'app les cherche ensuite dans l'annuaire comme ses propres pistes
+  (`IdentificationIA`, `ReperageRestaurant._parIA`). Rien du compte de
+  celui qui partage ne part chez Anthropic. Au plus 30 appels par compte
+  et par jour (table `appels_ia`, réservée à la fonction). Hors ligne,
+  limite atteinte ou IA non configurée : comme sans elle. À lancer par
+  le propriétaire : la migration `20261209000000_appels_ia.sql`,
+  `supabase secrets set ANTHROPIC_API_KEY=…`,
+  `supabase functions deploy identifier-restaurant`.
+  Mesurée le 2026-12-10 sur le banc (143 publications, vrai Google, même
+  consigne : `ANTHROPIC_API_KEY` dans `app/.env`, lue par le banc) :
+  31 appels (≈ 1 centime) ; retenus d'office 121 → 126, parmi les 3
+  premiers 127 → 130 (+ « W » trouvé, que le banc ne compte pas). Quand
+  la publication ne nomme aucun restaurant, elle rend une liste vide.
+  Elle reçoit ce qui est à l'adresse de la publication (« panda walk » →
+  Panda Wok), mais un nom qu'elle donne doit se lire dans la publication
+  (`nomTireDeLaPublication`) : sans cela, elle avait pris « Chicken Spot »,
+  la porte à côté de La Braza, que Google n'a plus. Ratés restants : le
+  restaurant absent de Google ou rebaptisé, ce que l'IA ne peut pas
+  changer.
+
+## Icône de l'app (2026-12-07)
+
+Le mot « tabl. », sans E. Source et façon de la régénérer :
+`scripts/icone_app.html`.
+
 ## Annuaire des restaurants
+
+Guide pratique (basculer, ce que voit chaque monde, fichiers, tests) :
+`docs/annuaire_restaurants.md`.
 
 Un filtre « lieux où l'on mange » a été codé puis **mis en pause** (« pour
 l'instant on garde tout ») ; rien n'a été appliqué à la base. Pour le
 reprendre : `git revert dfd6712`. Exigence : des règles valables pour le
 monde entier, jamais de liste d'exclusion à la main.
+
+**L'annuaire se change sans toucher aux écrans, et deux annuaires ne se
+mélangent jamais** (2026-12-08 : « si demain je veux en tester une
+troisième ou une quatrième, juste en changeant l'implémentation » ; « si
+je suis sur Google, je ne dépends plus du tout de Foursquare »).
+**Un seul interrupteur, en base, pour toute l'app** (2026-12-08 : « je
+dois pouvoir passer de l'un à l'autre très facilement ») : la table
+`annuaire_actif`, une ligne, que seul le propriétaire bascule (tableau
+de bord Supabase : `update public.annuaire_actif set source = 'google',
+change_le = now();`). Tout le monde est toujours dans le même monde ;
+l'app le relit à chaque lancement et à chaque retour au premier plan
+(`AnnuaireSelonLaBase`, le dernier monde connu gardé sur le téléphone).
+Basculer vers Google demande une app qui le connaît (la clé
+`GOOGLE_PLACES_CLE` dans le build).
+- **Deux mondes complètement séparés** (2026-12-08 : « je ne veux pas
+  qu'on soit à cheval sur les deux » ; « pour la maintenabilité, il faut
+  vraiment que les deux soient séparés »). Chaque restaurant appartient
+  au monde où il a été créé : ceux d'un annuaire, ceux écrits à la main
+  (« Pas dans Tabl ? ») et les lieux personnels (« Chez moi »…). La base
+  ne montre que ceux du monde en cours, leurs moments (les siens
+  compris), envies, listes, propositions et avis ; la carte, le Fil et
+  les compteurs aussi. Rien n'est commun, sauf les comptes et les
+  abonnements. En mode Google, on repart de zéro ; en revenant à
+  Foursquare, tout revient. Un restaurant de Foursquare et son double
+  chez Google sont deux restaurants. Si Google est retenu, le
+  propriétaire supprimera ce qui est de Foursquare.
+- **Comment.** `restaurants` reste ce vers quoi tout pointe ; sa
+  `source` (jamais vide) est posée par la base à la création, le monde
+  en cours ; l'app ne l'envoie pas et ne peut pas en choisir une autre.
+  Un lien vers un annuaire reste dans son monde (contrainte
+  `restaurants_source_du_lien`). Chaque annuaire a sa table :
+  `lieux_reference` (Foursquare, copié dans la base, sa licence le
+  permet), `lieux_google` (le seul `place_id`). Rien ne s'écrit vers
+  l'autre monde : un brouillon commencé avant la bascule part en échec
+  (on change de restaurant), il ne publie pas en cachette. Migrations
+  `20261208000000_sources_separees` et `20261208010000_mondes_separes`
+  (qui remplace le « commun aux deux » d'abord choisi, et l'en-tête
+  `x-tabl-source` par lequel chaque app disait son annuaire), testées
+  par `scripts/tester_sources_separees_pglite.mjs`, mesurées par
+  `scripts/mesurer_sources_separees_pglite.mjs`.
+- **Des interfaces, une implémentation par annuaire** (demande du
+  2026-12-08 : « comme en Java, des interfaces qu'on implémente, pour
+  avoir un tout, tester facilement et passer de l'un à l'autre »). Le
+  contrat : `AnnuaireRestaurants` (`annuaire_restaurants.dart`) =
+  chercher (`RechercheLieuService`, pour les écrans) + enregistrer
+  (`RegistreRestaurants`, pour les moments, le partage, les Tables, la
+  carte) ; le compilateur refuse une implémentation incomplète. Deux
+  implémentations, `AnnuaireFoursquare` et `AnnuaireGoogle`, qui ne
+  dépendent que d'interfaces : `RestaurantsTabl` (le dépôt de la table
+  `restaurants`, partagé, sur Supabase : `RestaurantsTablSupabase`),
+  `ApiLieux` (l'API en direct : `ApiGooglePlaces`) et `LieuxGoogle` (la
+  table `lieux_google` : `LieuxGoogleSupabase`). Testées sans réseau ni
+  base, avec des faux (`RestaurantsTablSimule`). La création : une
+  seule fonction, `annuaireRestaurants` (`services_tabl.dart`), appelée
+  par `AnnuaireSelonLaBase` pour le monde de l'interrupteur ; `main.dart`
+  passe ce même annuaire à tous les services.
+- **Chercher.** Foursquare : les fonctions SQL cherchent ses lieux avec
+  les restaurants de Tabl, en une requête. Google : l'API et, en même
+  temps, les restaurants de Tabl, que la base filtre ; elle ne lit plus
+  `lieux_reference`. Sans doublon (même nom à moins de 150 m), le nom le
+  plus proche de ce qui est tapé d'abord ; une panne de Google laisse
+  les restaurants de Tabl ; sur la carte de choix, Google seulement à
+  partir du zoom 13 (chaque appel se paie).
+- **Brancher une nouvelle source** : son nom dans `SourceAnnuaire`, son
+  implémentation d'`AnnuaireRestaurants` (et de `ApiLieux` si elle se
+  consulte en direct), une ligne dans `annuaireRestaurants` ; en base,
+  sa table d'identifiants et sa colonne sur `restaurants` (comme
+  `lieux_google`), et sa place dans `source`.
+- **Google Places** (API « New ») : Text Search pour un nom (autour de
+  moi, en français, seulement les lieux où l'on mange ou boit), Nearby
+  Search autour d'un point ou d'une zone. La clé est dans l'app : la
+  restreindre à « Places API (New) » et à l'app iOS `be.tabl.app`.
+  **Pour l'essai seulement** : un restaurant Google garde encore son
+  nom, son adresse et sa position sur sa ligne `restaurants` (toute
+  l'app les lit là) ; les conditions de Google ne permettent de garder
+  que l'identifiant (la position 30 jours). En Europe (compte facturé
+  dans l'EEE, conditions du 8 juillet 2025), sur une carte, quelle
+  qu'elle soit, Google compris, seuls la position et l'identifiant d'un
+  lieu sont permis : ni son nom ni son adresse ; hors carte, ses données
+  ne servent qu'à des usages listés, dont l'autocomplétion et
+  « identifier un lieu dans une publication d'un réseau social ». Seule
+  exception : les composants de Google (Places UI Kit), qui n'existent
+  pas pour Flutter. À trancher avant de l'ouvrir au public.
+- **Essayer Google sans clé** (Google n'a pas de bac à sable) :
+  `python3 scripts/faux_google_places.py` joue Google sur le Mac (mêmes
+  adresses, en-têtes et réponses, des lieux inventés autour de Liège ;
+  les clés `refusee`, `panne`, `lente` simulent les ennuis). L'app le
+  vise avec `GOOGLE_PLACES_CLE=essai`,
+  `GOOGLE_PLACES_URL=http://127.0.0.1:8798/v1`, une fois l'interrupteur
+  de la base sur Google. De bout en bout :
+  `integration_test/annuaire_google_visuel_test.dart` (la vraie feuille
+  « Où et quand », le vrai client HTTP, la base simulée). Le contrat
+  commun des annuaires : `test/services/annuaire_restaurants_contrat_test.dart`,
+  qu'une nouvelle source doit passer. Un appel à Google abandonne au bout
+  de 8 s (`ApiGooglePlaces.delaiMax`).
+- Les fonctions qui partent d'un restaurant déjà ouvert (fiche,
+  classement, « Découvert par », badges) ne filtrent pas : on n'y
+  arrive que par un restaurant de l'annuaire en cours.
 
 ## Barre de navigation (2026-12-01, maquette « Navigation Lab 5.0 »)
 
@@ -1055,7 +1605,13 @@ d'encre, son icône suivie de son nom ; les autres, l'icône seule.
 - **Au défilement**, elle se resserre autour du « + » en suivant le doigt
   (le nom de l'onglet s'efface), et revient quand on remonte, en haut de
   la page ou en changeant d'onglet.
-- De jour, le verre clair de la maquette ; la nuit, son verre sombre.
+  **Jamais plus vite qu'en 320 ms d'un bout à l'autre** (2026-12-07) :
+  même un défilement très rapide laisse voir le mouvement, comme sur
+  Instagram. **Sur la carte de l'Explorer aussi** : elle se resserre
+  quand on déplace ou zoome la carte du doigt, et reprend sa taille un
+  instant après que la carte s'est arrêtée.
+- De jour, **un fond blanc plein** (2026-12-07) : ce qui défile derrière
+  ne se voit pas, flouté, sous les icônes ; la nuit, son verre sombre.
   Verre, tailles et mouvements sont dans `theme/barre.dart`, hors charte.
 - Un point sur les Tables (d'accent, du nouveau) et sur le « + »
   (d'encre, un brouillon à terminer).
@@ -1063,6 +1619,18 @@ d'encre, son icône suivie de son nom ; les autres, l'icône seule.
   la caméra.
 - **Cachée dans l'Explorer quand sa liste est levée** (2026-12-01, voir
   Carte et Explorer), et dans la Constellation.
+- **La bulle, comme sur l'iPhone (2026-12-06)** : on maintient la barre
+  puis on glisse sur les onglets ; une bulle de verre suit le doigt, en
+  loupe, et l'onglet sous le doigt est choisi au lâcher. Un toucher reste
+  un toucher ; le « + » n'a pas de bulle. **Une seule bulle**
+  (2026-12-07) : tant qu'elle est là, la pilule d'encre s'efface ; au
+  lâcher, elle renaît sous l'onglet choisi, sans glisser.
+- **Glisser d'une page à l'autre (2026-12-06, comme Snapchat)** : depuis
+  le bord gauche ou droit de l'écran, on fait glisser jusqu'à l'onglet
+  d'avant ou d'après (le « + » sauté) ; la page suit le doigt et se pose
+  avec un ressort, ou revient si on n'est pas allé assez loin. Un
+  toucher près du bord reste un toucher. L'Explorer (sa carte) ne se
+  construit qu'une fois posé.
 
 ## Le haut du Fil (2026-11-30, maquette « Fil 14 »)
 

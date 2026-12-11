@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// Gérer une Table (megaprompt Bloc 3, règle 56) : renommer, inviter,
 /// retirer un membre, quitter, supprimer — tout existait déjà côté
 /// `TableService`, rien n'était branché à un écran avant cet ajout.
@@ -30,6 +32,12 @@ class _EcranGererTableState extends State<EcranGererTable> {
   late GroupeTable _table = widget.table;
   late final _nom = TextEditingController(text: _table.nom);
   bool _renommageEnCours = false;
+
+  @override
+  void dispose() {
+    _nom.dispose();
+    super.dispose();
+  }
 
   Future<void> _rafraichir() async {
     final table = await widget.tableService.table(widget.table.id);
@@ -75,9 +83,9 @@ class _EcranGererTableState extends State<EcranGererTable> {
 
   Future<void> _retirer(MembreTable membre) async {
     final confirme = await _confirmer(
-      titre: 'Retirer ${membre.pseudo} ?',
-      message: '${membre.pseudo} n\'aura plus accès à cette Table.',
-      libelleAction: 'Retirer',
+      titre: tr.retirerPseudo(membre.pseudo),
+      message: tr.pseudoNAuraPlusAcces(membre.pseudo),
+      libelleAction: tr.retirer,
     );
     if (!confirme || !mounted) return;
     try {
@@ -91,11 +99,9 @@ class _EcranGererTableState extends State<EcranGererTable> {
 
   Future<void> _quitter() async {
     final confirme = await _confirmer(
-      titre: 'Quitter ${_table.nom} ?',
-      message:
-          'Vous n\'aurez plus accès à cette Table. Vos souvenirs déjà '
-          'partagés y restent.',
-      libelleAction: 'Quitter',
+      titre: tr.quitterNom(_table.nom),
+      message: tr.vousNAurezPlusAcces,
+      libelleAction: tr.quitter,
     );
     if (!confirme || !mounted) return;
     try {
@@ -110,11 +116,9 @@ class _EcranGererTableState extends State<EcranGererTable> {
 
   Future<void> _supprimer() async {
     final confirme = await _confirmer(
-      titre: 'Supprimer ${_table.nom} ?',
-      message:
-          'La Table disparaît pour tous ses membres. Les souvenirs qui y '
-          'étaient partagés ne sont pas supprimés.',
-      libelleAction: 'Supprimer',
+      titre: tr.supprimerQuoi(_table.nom),
+      message: tr.laTableDisparaitPourTous,
+      libelleAction: tr.supprimer,
     );
     if (!confirme || !mounted) return;
     try {
@@ -159,14 +163,10 @@ class _EcranGererTableState extends State<EcranGererTable> {
                 TablTokens.espaceL,
                 0,
               ),
-              child: Row(
-                children: [
-                  TablBoutonRetour(
-                    onPresse: () => Navigator.of(context).pop(false),
-                  ),
-                  const SizedBox(width: TablTokens.espaceM),
-                  Text('Gérer la Table', style: c.titreEcran),
-                ],
+              child: TablTitreAvecRetour(
+                titre: tr.gererLaTable,
+                onRetour: () => Navigator.of(context).pop(false),
+                ecart: TablTokens.espaceM,
               ),
             ),
             Expanded(
@@ -174,7 +174,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
                 padding: const EdgeInsets.all(TablTokens.espaceL),
                 children: [
                   TablChampTexte(
-                    libelle: 'Nom',
+                    libelle: tr.nom,
                     controleur: _nom,
                     longueurMax: longueurMaxNomTable,
                     indication: _table.nom,
@@ -186,7 +186,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TablBouton(
-                        libelle: 'Renommer',
+                        libelle: tr.renommer,
                         enCours: _renommageEnCours,
                         onPresse:
                             _nom.text.trim().isNotEmpty &&
@@ -200,11 +200,11 @@ class _EcranGererTableState extends State<EcranGererTable> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Membres', style: c.titreFeuille),
+                      Text(tr.membres, style: c.titreFeuille),
                       if (estAdmin)
                         TextButton(
                           onPressed: _inviter,
-                          child: const Text('Inviter'),
+                          child: Text(tr.inviter),
                         ),
                     ],
                   ),
@@ -214,13 +214,13 @@ class _EcranGererTableState extends State<EcranGererTable> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(membre.pseudo, style: c.corps),
                       subtitle: Text(
-                        _libelleStatut(membre),
+                        statutDuMembre(membre),
                         style: c.detail.copyWith(color: c.texteDetail),
                       ),
                       trailing: estAdmin && !membre.estAdmin
                           ? IconButton(
                               icon: Icon(Icons.close, color: c.texteDetail),
-                              tooltip: 'Retirer',
+                              tooltip: tr.retirer,
                               onPressed: () => _retirer(membre),
                             )
                           : null,
@@ -228,7 +228,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
                   const SizedBox(height: TablTokens.espaceXl),
                   OutlinedButton(
                     onPressed: _quitter,
-                    child: const Text('Quitter la Table'),
+                    child: Text(tr.quitterLaTable),
                   ),
                   if (estAdmin) ...[
                     const SizedBox(height: TablTokens.espaceS),
@@ -238,7 +238,7 @@ class _EcranGererTableState extends State<EcranGererTable> {
                         foregroundColor: c.erreur,
                         side: BorderSide(color: c.erreur),
                       ),
-                      child: const Text('Supprimer la Table'),
+                      child: Text(tr.supprimerLaTable),
                     ),
                   ],
                 ],
@@ -248,16 +248,6 @@ class _EcranGererTableState extends State<EcranGererTable> {
         ),
       ),
     );
-  }
-
-  String _libelleStatut(MembreTable membre) {
-    final role = membre.estAdmin ? 'Admin' : 'Membre';
-    return switch (membre.statut.valeur) {
-      'en_attente' => 'En attente',
-      'parti' => 'A quitté',
-      'retire' => 'Retiré',
-      _ => role,
-    };
   }
 }
 
@@ -276,7 +266,7 @@ class _SheetChoixAmi extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Inviter', style: c.titreFeuille),
+            Text(tr.inviter, style: c.titreFeuille),
             const SizedBox(height: TablTokens.espaceS),
             if (candidats.isEmpty)
               Padding(
@@ -284,7 +274,7 @@ class _SheetChoixAmi extends StatelessWidget {
                   vertical: TablTokens.espaceM,
                 ),
                 child: Text(
-                  'Toutes vos relations sont déjà dans cette Table.',
+                  tr.toutesVosRelationsSontDeja,
                   style: c.detail.copyWith(color: c.texteDetail),
                 ),
               )

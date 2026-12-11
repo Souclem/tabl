@@ -96,7 +96,8 @@ void main() {
     },
   );
 
-  test('GeoJSON : la couleur de la tuile, et la note pour la pastille', () {
+  test('GeoJSON : la couleur de la tuile, l’anneau « j’y suis allé », et '
+      'la note pour la pastille', () {
     const lieu = LieuCarte(
       restaurantId: 'r1',
       nom: 'Bibo',
@@ -107,14 +108,38 @@ void main() {
       amisQuiReviennent: 1,
       ressentis: ['😍', '😍'],
     );
-    final json = jsonDecode(geojsonLieux([lieu])) as Map<String, dynamic>;
-    final point = (json['features'] as List).single as Map<String, dynamic>;
-    // 😍 vaut 4, comme la note d'un moment.
-    expect(point['properties'], {
+    Map<String, dynamic> proprietes(LieuCarte l) =>
+        ((jsonDecode(geojsonLieux([l])) as Map<String, dynamic>)['features']
+                    as List)
+                .single['properties']
+            as Map<String, dynamic>;
+    // 😍 vaut 4, comme la note d'un moment : bien, sans plus.
+    expect(proprietes(lieu), {
       'cle': 'r1',
-      'teinte': 'retour',
+      'teinte': 'cercle',
       'etiquette': '★ 4,0',
     });
+    // 🤩 vaut 5 : très bien noté ; et j'y suis allé, un anneau en plus.
+    expect(
+      proprietes(
+        const LieuCarte(
+          restaurantId: 'r1',
+          nom: 'Bibo',
+          ville: 'Liège',
+          latitude: 50.6471,
+          longitude: 5.5802,
+          amis: 2,
+          ressentis: ['🤩', '😍'],
+          visiteParMoi: true,
+        ),
+      ),
+      {
+        'cle': 'r1',
+        'teinte': 'tresBienNote',
+        'etiquette': '★ 4,5',
+        'moi': true,
+      },
+    );
   });
 
   test('GeoJSON : le lieu dont la feuille est ouverte est marqué', () {

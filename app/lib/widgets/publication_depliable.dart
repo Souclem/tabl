@@ -7,6 +7,8 @@ import 'ligne_avis.dart';
 import 'publication.dart';
 import 'image_reseau.dart';
 
+import '../l10n/textes.dart';
+
 /// Une publication qui passe de sa version compacte ([TablLigneAvis]) à
 /// la version complète ([TablPublication]), sur place : la vignette grandit et glisse jusqu'à la place de la
 /// grande photo, le texte compact s'efface en glissant pendant que la
@@ -104,7 +106,7 @@ class _EtatPublicationDepliable extends State<TablPublicationDepliable>
           child: TextButton.icon(
             onPressed: widget.onReduire,
             icon: const Icon(Icons.expand_less_rounded, size: 18),
-            label: const Text('Réduire'),
+            label: Text(tr.reduire),
             style: TextButton.styleFrom(foregroundColor: c.texteDetail),
           ),
         ),

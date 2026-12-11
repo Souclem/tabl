@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
+import '../l10n/textes.dart';
+
 /// Une option d'une [TablFeuilleMenu] : la toucher ferme la feuille et
 /// rend sa [valeur].
 class OptionFeuilleMenu<T> {
@@ -156,7 +158,7 @@ class _LigneOption<T> extends StatelessWidget {
         ? Icon(
             Icons.check_rounded,
             color: TablCouleurs.of(context).accentTexte,
-            semanticLabel: 'Choisi',
+            semanticLabel: tr.choisi,
           )
         : null,
     onPresse: () => Navigator.of(context).pop(option.valeur),

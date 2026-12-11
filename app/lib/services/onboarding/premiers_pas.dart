@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/textes.dart';
+
 /// Les premiers pas, une fois connecté : à sa première ouverture, chaque
 /// écran s'explique en quelques bulles, sous un voile qui montre où
 /// toucher. Un fil les relie, de la bienvenue au premier repas publié, en
@@ -239,17 +241,14 @@ final List<ChapitreGuide> chapitresGuide = [
         si: (s) => s.filVide,
         cible: 'fil-contenu',
         apercu: ApercuGuide.fil,
-        titre: _t('Bienvenue sur Tabl'),
-        texte: _t('Ici défileront les repas des personnes que vous suivez.'),
+        titre: _t(tr.bienvenueSurTabl),
+        texte: _t(tr.iciDefilerontLesRepasDes),
       ),
       EtapeGuide(
         id: 'fil-barre',
         cible: 'barre',
-        titre: (s) => s.filVide ? 'Tout part d’ici' : 'Bienvenue sur Tabl',
-        texte: (s) => s.filVide
-            ? 'Le Fil, la carte, + pour publier, vos Tables et votre profil.'
-            : 'Tout part de cette barre : le Fil, la carte, + pour publier, '
-                  'vos Tables et votre profil.',
+        titre: (s) => s.filVide ? tr.toutPartDIci : tr.bienvenueSurTabl,
+        texte: (s) => s.filVide ? tr.leFilLaCartePour : tr.toutPartDeCetteBarre,
       ),
     ],
   ),
@@ -262,24 +261,21 @@ final List<ChapitreGuide> chapitresGuide = [
         id: 'fil-ressenti',
         cible: 'pub-ressenti',
         toucher: true,
-        indice: 'Touchez l’émoji',
-        titre: _t('Le ressenti'),
-        texte: _t(
-          'L’émoji de l’auteur, et le nombre de ses visites. '
-          'Touchez-le pour voir ses notes.',
-        ),
+        indice: tr.touchezLEmoji,
+        titre: _t(tr.leRessenti),
+        texte: _t(tr.lEmojiDeLAuteur),
       ),
       EtapeGuide(
         id: 'fil-reagir',
         cible: 'pub-reagir',
-        titre: _t('Réagir'),
-        texte: _t('Un émoji parmi six. Retouchez le vôtre pour le retirer.'),
+        titre: _t(tr.reagir),
+        texte: _t(tr.unEmojiParmiSixRetouchez),
       ),
       EtapeGuide(
         id: 'fil-signet',
         cible: 'pub-signet',
-        titre: _t('Garder l’adresse'),
-        texte: _t('Le restaurant rejoint vos Envies, dans l’Explorer.'),
+        titre: _t(tr.garderLAdresse),
+        texte: _t(tr.leRestaurantRejointEnregistrementDans),
       ),
     ],
   ),
@@ -292,19 +288,16 @@ final List<ChapitreGuide> chapitresGuide = [
       EtapeGuide(
         id: 'pro-couv-pleine',
         cible: 'couverture',
-        titre: _t('Votre couverture'),
-        texte: _t(
-          'Glissez-la : vos villes, vos pays et votre cuisine sont arrivés '
-          'avec vos repas.',
-        ),
+        titre: _t(tr.votreCouverture),
+        texte: _t(tr.glissezLaVosVillesVos),
       ),
       EtapeGuide(
         id: 'pro-ciel',
         cible: 'ma-carte',
         toucher: true,
-        indice: 'Touchez Ma carte',
-        titre: _t('Votre ciel'),
-        texte: _t('Chaque restaurant où vous êtes allé y devient une étoile.'),
+        indice: tr.touchezMaCarte,
+        titre: _t(tr.votreCiel),
+        texte: _t(tr.chaqueRestaurantOuVousEtes),
       ),
     ],
   ),
@@ -318,36 +311,31 @@ final List<ChapitreGuide> chapitresGuide = [
         si: (s) => s.profilVide,
         cible: 'top3',
         apercu: ApercuGuide.profil,
-        titre: _t('Votre Top 3 vous attend'),
-        texte: _t('Il se remplit avec vos repas, même ceux d’avant Tabl.'),
+        titre: _t(tr.votreTop3VousAttend),
+        texte: _t(tr.ilSeRemplitAvecVos),
       ),
       EtapeGuide(
         id: 'pro-importer',
         si: (s) => s.profilVide,
         cible: 'ajouter-souvenir',
         toucher: true,
-        indice: 'Touchez',
-        titre: _t('Vos repas d’avant'),
-        texte: _t(
-          'Choisissez les photos de vos restos : Tabl les range en repas.',
-        ),
+        indice: tr.touchez,
+        titre: _t(tr.vosRepasDAvant),
+        texte: _t(tr.choisissezLesPhotosDeVos),
       ),
       EtapeGuide(
         id: 'pro-couv',
         si: (s) => !s.profilVide && (s.souvenirs ?? 0) == 0,
         cible: 'couverture',
-        titre: _t('Vos chiffres'),
-        texte: _t(
-          'Vos meilleures adresses, vos villes, vos pays. '
-          'Changez son style dans ⋯.',
-        ),
+        titre: _t(tr.vosChiffres),
+        texte: _t(tr.vosMeilleuresAdressesVosVilles),
       ),
       EtapeGuide(
         id: 'pro-souvenir',
         si: (s) => !s.profilVide && (s.souvenirs ?? 0) == 0,
         cible: 'ajouter-souvenir',
-        titre: _t('Vos repas d’avant'),
-        texte: _t('Ajoutez-les depuis vos photos : la couverture se remplit.'),
+        titre: _t(tr.vosRepasDAvant),
+        texte: _t(tr.ajoutezLesDepuisVosPhotos),
       ),
     ],
   ),
@@ -358,11 +346,8 @@ final List<ChapitreGuide> chapitresGuide = [
       EtapeGuide(
         id: 'imp-astuce',
         cible: 'choisir-photos',
-        titre: _t('Une astuce'),
-        texte: _t(
-          'Dans le sélecteur, cherchez « Nourriture » : l’iPhone y '
-          'retrouve vos plats.',
-        ),
+        titre: _t(tr.uneAstuce),
+        texte: _t(tr.dansLeSelecteurCherchezNourriture),
       ),
     ],
   ),
@@ -375,11 +360,8 @@ final List<ChapitreGuide> chapitresGuide = [
         id: 'ciel-etoiles',
         cible: 'ciel',
         apercu: ApercuGuide.constellation,
-        titre: _t('Votre Constellation'),
-        texte: _t(
-          'Une étoile par restaurant, rangées par pays : votre ciel grandit '
-          'à chaque repas.',
-        ),
+        titre: _t(tr.votreConstellation),
+        texte: _t(tr.uneEtoileParRestaurantRangees),
       ),
     ],
   ),
@@ -393,21 +375,17 @@ final List<ChapitreGuide> chapitresGuide = [
         cible: 'vues-explorer',
         apercu: ApercuGuide.carte,
         apercuSi: (s) => !s.avecAbonnements,
-        titre: _t('Quatre cartes'),
+        titre: _t(tr.quatreCartes),
         texte: (s) => (s.surMesAdresses ?? false)
-            ? 'Ici, vos adresses. Celles de vos abonnements viendront dans '
-                  '« Abonnements ».'
-            : 'Vos abonnements, vos Envies, vos adresses, et votre '
-                  'Constellation.',
+            ? tr.iciVosAdressesCellesDe
+            : tr.amisEnregistrementMoiEtVotre,
       ),
       EtapeGuide(
         id: 'exp-recherche',
         si: (s) => !s.aDesAdresses,
         cible: 'recherche-explorer',
-        titre: _t('Aller ailleurs'),
-        texte: _t(
-          'Une ville, un quartier, une rue, ou le nom d’un restaurant.',
-        ),
+        titre: _t(tr.allerAilleurs),
+        texte: _t(tr.uneVilleUnQuartierUne),
       ),
       _liste,
       _filtres,
@@ -426,24 +404,20 @@ final List<ChapitreGuide> chapitresGuide = [
       EtapeGuide(
         id: 'cam-photo',
         cible: 'camera-bas',
-        titre: _t('Le plat d’abord'),
-        texte: _t(
-          'Prenez l’assiette en photo, ou importez-la depuis vos photos.',
-        ),
+        titre: _t(tr.lePlatDAbord),
+        texte: _t(tr.prenezLAssietteEnPhoto),
       ),
       EtapeGuide(
         id: 'cam-emojis',
         cible: 'camera-emojis',
-        titre: _t('Comment c’était ?'),
-        texte: _t('Glissez le doigt sur les visages, relâchez sur le bon.'),
+        titre: _t(tr.commentCEtaitVariante),
+        texte: _t(tr.glissezLeDoigtSurLes),
       ),
       EtapeGuide(
         id: 'cam-lieu',
         cible: 'camera-lieu',
-        titre: _t('Le restaurant'),
-        texte: _t(
-          'Proposé d’après votre position. Touchez-le pour en changer.',
-        ),
+        titre: _t(tr.leRestaurant),
+        texte: _t(tr.proposeDApresVotrePosition),
       ),
     ],
   ),
@@ -455,25 +429,23 @@ final List<ChapitreGuide> chapitresGuide = [
       EtapeGuide(
         id: 'cam-rail',
         cible: 'camera-rail',
-        titre: _t('Si vous voulez'),
-        texte: _t('Un mot, des notes, qui était là : tout est facultatif.'),
+        titre: _t(tr.siVousVoulez),
+        texte: _t(tr.unMotDesNotesQui),
       ),
       EtapeGuide(
         id: 'cam-audience',
         cible: 'camera-audience',
-        titre: _t('Qui peut voir'),
+        titre: _t(tr.quiPeutVoirSeul),
         texte: (s) => (s.profilPrive ?? false)
-            ? 'Votre profil est privé : « Tout le monde », ce sont vos '
-                  'abonnés.'
-            : 'Tout le monde, seulement quelques personnes, ou tout le '
-                  'monde sauf certaines.',
+            ? tr.votreProfilEstPriveTout
+            : tr.toutLeMondeSeulementQuelques,
       ),
       EtapeGuide(
         id: 'cam-publier',
         cible: 'publier',
         apercu: ApercuGuide.moment,
-        titre: _t('Publier'),
-        texte: _t('Il s’allume avec une photo, le lieu et un ressenti.'),
+        titre: _t(tr.publier),
+        texte: _t(tr.ilSAllumeAvecUne),
       ),
     ],
   ),
@@ -483,19 +455,16 @@ final _liste = EtapeGuide(
   id: 'exp-liste',
   si: (s) => s.avecAbonnements && !(s.surMesAdresses ?? false),
   cible: 'liste-explorer',
-  titre: _t('Leurs adresses'),
-  texte: _t(
-    'Touchez-en une sur la carte, ou tirez cette poignée vers le haut : '
-    'une adresse, puis toute la liste.',
-  ),
+  titre: _t(tr.leursAdresses),
+  texte: _t(tr.touchezEnUneSurLa),
 );
 
 final _filtres = EtapeGuide(
   id: 'exp-filtres',
   si: (s) => s.avecAbonnements && !(s.surMesAdresses ?? false),
   cible: 'filtres-explorer',
-  titre: _t('Filtres'),
-  texte: _t('Une cuisine, les adresses où l’on revient, le réseau étendu…'),
+  titre: _t(tr.filtres),
+  texte: _t(tr.uneCuisineLesAdressesOu),
 );
 
 /// Dans l'ordre du fil.
@@ -506,9 +475,9 @@ final List<_Relais> _relais = [
       cible: 'onglet-profil',
       toucher: true,
       relais: true,
-      indice: 'Touchez-le',
-      titre: _t('Commencez par vous'),
-      texte: _t('Sans abonnements, votre profil peut déjà se remplir.'),
+      indice: tr.touchezLe,
+      titre: _t(tr.commencezParVous),
+      texte: _t(tr.sansAbonnementsVotreProfilPeut),
     ),
     ici: (e) => e != EcranGuide.profil,
     fait: (p, _) => p._ecranVu(EcranGuide.profil),
@@ -520,9 +489,9 @@ final List<_Relais> _relais = [
       cible: 'onglet-profil',
       toucher: true,
       relais: true,
-      indice: 'Touchez-le',
-      titre: _t('Retour à votre profil'),
-      texte: _t('C’est de là qu’on trouve des personnes à suivre.'),
+      indice: tr.touchezLe,
+      titre: _t(tr.retourAVotreProfil),
+      texte: _t(tr.cEstDeLaQu),
     ),
     ici: (e) => e == EcranGuide.explorer,
     fait: (p, s) =>
@@ -540,11 +509,9 @@ final List<_Relais> _relais = [
       toucher: true,
       relais: true,
       apercu: ApercuGuide.personnes,
-      indice: 'Touchez abonnements',
-      titre: _t('Et maintenant, des personnes'),
-      texte: _t(
-        'Suivez celles que vous connaissez : leurs repas rempliront votre Fil.',
-      ),
+      indice: tr.touchezAbonnements,
+      titre: _t(tr.etMaintenantDesPersonnes),
+      texte: _t(tr.suivezCellesQueVousConnaissez),
     ),
     ici: (e) => e == EcranGuide.profil,
     fait: (p, s) => s.avecAbonnements || p._vus.contains('relais-personnes'),
@@ -556,11 +523,11 @@ final List<_Relais> _relais = [
       cible: 'onglet-explorer',
       toucher: true,
       relais: true,
-      indice: 'Touchez la boussole',
-      titre: _t('Ensuite, l’Explorer'),
+      indice: tr.touchezLaBoussole,
+      titre: _t(tr.ensuiteLExplorer),
       texte: (s) => (s.souvenirs ?? 0) > 0
-          ? 'Vos adresses y sont déjà, sur la carte.'
-          : 'La carte des adresses de vos abonnements.',
+          ? tr.vosAdressesYSontDeja
+          : tr.laCarteDesAdressesDe,
     ),
     ici: (e) => e != EcranGuide.explorer,
     fait: (p, _) => p._ecranVu(EcranGuide.explorer),
@@ -572,11 +539,8 @@ final List<_Relais> _relais = [
       relais: true,
       fin: true,
       apercu: ApercuGuide.creation,
-      titre: _t('Votre prochain repas'),
-      texte: _t(
-        'Au restaurant, touchez + : une photo, un ressenti, et vos abonnés '
-        'le voient.',
-      ),
+      titre: _t(tr.votreProchainRepas),
+      texte: _t(tr.auRestaurantTouchezUnePhoto),
     ),
     ici: (e) => e == EcranGuide.explorer,
     fait: (p, _) => p._vus.contains('relais-repas'),
@@ -848,12 +812,12 @@ class PremiersPas extends ChangeNotifier {
     _retenirTout({'palier:depart', ...nouveaux});
     if (depart) return null;
     if (nouveaux.contains('palier:restaurants:3')) {
-      return 'Votre Top 3 est complet';
+      return tr.votreTop3EstComplet;
     }
     if (nouveaux.contains('palier:restaurants:1')) {
-      return 'Votre couverture a pris vie';
+      return tr.votreCouvertureAPrisVie;
     }
-    return 'Un nouveau drapeau sur votre couverture';
+    return tr.unNouveauDrapeauSurVotre;
   }
 
   void _retenir(String id) => _retenirTout({id});

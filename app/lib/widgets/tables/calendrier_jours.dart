@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le mini-calendrier de sélection de jours candidats (megaprompt Bloc
 /// 4, règles 8-9) : grille mensuelle sobre façon Apple/Android, habillée
 /// Tabl. Tap pour sélectionner, tap à nouveau pour désélectionner —
@@ -33,22 +35,6 @@ class TablCalendrierJours extends StatelessWidget {
   final VoidCallback onMoisPrecedent;
   final VoidCallback onMoisSuivant;
 
-  static const _moisNoms = [
-    'Janvier',
-    'Février',
-    'Mars',
-    'Avril',
-    'Mai',
-    'Juin',
-    'Juillet',
-    'Août',
-    'Septembre',
-    'Octobre',
-    'Novembre',
-    'Décembre',
-  ];
-  static const _joursEntete = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-
   bool _memeJour(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
@@ -67,17 +53,21 @@ class TablCalendrierJours extends StatelessWidget {
         Row(
           children: [
             IconButton(
+              tooltip: tr.moisPrecedent,
               onPressed: onMoisPrecedent,
               icon: Icon(Icons.chevron_left, color: c.texte),
             ),
             Expanded(
               child: Text(
-                '${_moisNoms[mois.month - 1]} ${mois.year}',
+                majuscule(
+                  tr.dateMoisAnnee(nomsDesMois[mois.month - 1], mois.year),
+                ),
                 style: c.titreFeuille,
                 textAlign: TextAlign.center,
               ),
             ),
             IconButton(
+              tooltip: tr.moisSuivant,
               onPressed: onMoisSuivant,
               icon: Icon(Icons.chevron_right, color: c.texte),
             ),
@@ -85,7 +75,7 @@ class TablCalendrierJours extends StatelessWidget {
         ),
         Row(
           children: [
-            for (final j in _joursEntete)
+            for (final j in initialesDesJours)
               Expanded(
                 child: Center(
                   child: Text(

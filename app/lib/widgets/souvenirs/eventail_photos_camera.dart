@@ -40,7 +40,7 @@ const _rayonCorbeille = 34.0;
 const _rayonPlace = 70.0;
 
 /// L'éventail de la pile : les photos du moment se déploient en arc au-dessus
-/// de la pile, suivies de « Importer ». Toucher une photo l'agrandit, le ×
+/// de la pile, suivies de la photothèque. Toucher une photo l'agrandit, le ×
 /// la supprime. La glisser (tout de suite, ou après un appui long de
 /// 280 ms) la soulève : on la pose à une autre place de l'arc (les autres
 /// s'écartent pour la laisser passer), ou dans la corbeille qui apparaît en
@@ -77,7 +77,7 @@ class EventailPhotosCamera extends StatefulWidget {
   /// déclencheur : la corbeille et l'indice se posent au-dessus.
   final double bas;
 
-  /// « Importer ».
+  /// La tuile de la photothèque (« Vos photos ») : lu, pas écrit.
   final String libelleImporter;
 
   /// Lu par les lecteurs d'écran sur le ×.
@@ -757,16 +757,11 @@ class _TuileImporter extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    // L'icône seule : [libelle] est lu, pas écrit.
                     Icon(
                       Icons.photo_library_outlined,
-                      size: 18,
+                      size: 22,
                       color: c.texte,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      libelle,
-                      maxLines: 1,
-                      style: TablTokens.policeCreation.copyWith(fontSize: 11),
                     ),
                   ],
                 ),

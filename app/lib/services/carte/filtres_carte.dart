@@ -1,3 +1,5 @@
+import '../../l10n/textes.dart';
+
 /// Les familles de cuisine proposées dans le filtre "Cuisine" : les
 /// catégories Foursquare sont trop nombreuses (des centaines) pour être
 /// proposées telles quelles.
@@ -80,18 +82,42 @@ const Map<String, Set<String>> famillesCuisine = {
   },
 };
 
+/// Le nom d'une famille de [famillesCuisine] dans la langue de l'app (la
+/// clé, elle, reste celle du filtre).
+String libelleFamilleCuisine(String famille) => switch (famille) {
+  'Belge et française' => tr.familleBelgeEtFrancaise,
+  'Brasserie et bistrot' => tr.familleBrasserieEtBistrot,
+  'Italienne et pizza' => tr.familleItalienneEtPizza,
+  'Asiatique' => tr.familleAsiatique,
+  'Orientale' => tr.familleOrientale,
+  'Méditerranéenne' => tr.familleMediterraneenne,
+  'Américaine et burger' => tr.familleAmericaineEtBurger,
+  'Mexicaine et latino' => tr.familleMexicaineEtLatino,
+  'Africaine' => tr.familleAfricaine,
+  'Végétarienne' => tr.familleVegetarienne,
+  'Café et sucré' => tr.familleCafeEtSucre,
+  'Bar' => tr.familleBar,
+  _ => famille,
+};
+
 /// Les quatre façons de regarder l'Explorer, dans l'ordre de la barre du
-/// haut : les adresses de mes abonnements, mes envies, les miennes sur la
-/// carte, puis les miennes dans le ciel (la Constellation, en plein écran).
+/// haut : les adresses de mes abonnements (« Amis », le nom voulu par le
+/// propriétaire, 2026-12-07), mes envies (« Enregistrement »), les miennes
+/// sur la carte (« Moi »), puis les miennes dans le ciel (la Constellation,
+/// en plein écran).
 enum ModeExplorer {
-  cercle('Abonnements', 'cercle'),
-  envies('Envies', 'envies'),
-  mesAdresses('Mes adresses', 'moi'),
-  maCarte('Constellation', 'moi');
+  cercle('cercle'),
+  envies('envies'),
+  mesAdresses('moi'),
+  maCarte('moi');
 
-  const ModeExplorer(this.libelle, this.valeur);
-
-  final String libelle;
+  const ModeExplorer(this.valeur);
+  String get libelle => switch (this) {
+    cercle => tr.amis,
+    envies => tr.enregistrement,
+    mesAdresses => tr.moi,
+    maCarte => tr.constellation,
+  };
 
   /// Valeur du paramètre `p_mode` de `lieux_carte`.
   final String valeur;
@@ -99,13 +125,15 @@ enum ModeExplorer {
 
 /// Jusqu'où remonter dans les visites.
 enum PeriodeCarte {
-  troisMois('3 derniers mois'),
-  unAn('1 an'),
-  tout('Tout');
+  troisMois,
+  unAn,
+  tout;
 
-  const PeriodeCarte(this.libelle);
-
-  final String libelle;
+  String get libelle => switch (this) {
+    troisMois => tr.n3DerniersMois,
+    unAn => tr.n1An,
+    tout => tr.tout,
+  };
 
   /// La première date retenue ; `null` : depuis toujours.
   DateTime? depuis(DateTime maintenant) => switch (this) {
@@ -122,7 +150,7 @@ enum PeriodeCarte {
 /// Les filtres de la carte, tous combinés (ET), appliqués par la base.
 class FiltresCarte {
   const FiltresCarte({
-    this.personneId,
+    this.personnesIds = const {},
     this.tableId,
     this.familles = const {},
     this.mesEnvies = false,
@@ -136,8 +164,9 @@ class FiltresCarte {
 
   static const aucun = FiltresCarte();
 
-  /// Une personne précise (auteur des visites).
-  final String? personneId;
+  /// Des proches précis : là où l'un d'eux est allé (la carte d'une
+  /// personne, depuis son profil, en a un seul).
+  final Set<String> personnesIds;
 
   /// Les sorties partagées dans cette Table.
   final String? tableId;
@@ -172,7 +201,7 @@ class FiltresCarte {
   /// filtre : les autres portent sur mes proches, mes Tables, mes envies
   /// ou le détail des visites, qu'il ne donne pas.
   bool get permetReseauEtendu =>
-      personneId == null &&
+      personnesIds.isEmpty &&
       tableId == null &&
       !mesEnvies &&
       !jamaisEssaye &&
@@ -182,7 +211,7 @@ class FiltresCarte {
       periode == PeriodeCarte.tout;
 
   int get nombreActifs => [
-    personneId != null,
+    personnesIds.isNotEmpty,
     tableId != null,
     familles.isNotEmpty,
     mesEnvies,
@@ -201,7 +230,7 @@ class FiltresCarte {
       : [for (final f in familles) ...?famillesCuisine[f]];
 
   FiltresCarte copierAvec({
-    String? Function()? personneId,
+    Set<String>? personnesIds,
     String? Function()? tableId,
     Set<String>? familles,
     bool? mesEnvies,
@@ -213,7 +242,7 @@ class FiltresCarte {
     bool? reseauEtendu,
   }) {
     return FiltresCarte(
-      personneId: personneId != null ? personneId() : this.personneId,
+      personnesIds: personnesIds ?? this.personnesIds,
       tableId: tableId != null ? tableId() : this.tableId,
       familles: familles ?? this.familles,
       mesEnvies: mesEnvies ?? this.mesEnvies,

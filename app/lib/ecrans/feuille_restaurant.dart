@@ -8,8 +8,10 @@ import 'actions_publications.dart';
 import 'feuille_demander_avis.dart';
 import 'feuille_proposer.dart';
 import 'formulaire_infos.dart';
-import 'page_moment.dart';
+import 'page_publications.dart';
 import 'parcours_creation.dart';
+
+import '../l10n/textes.dart';
 
 /// Ouvre la fiche d'un restaurant, en page : d'où qu'on vienne (Explorer,
 /// Feed, profil), c'est la même. Voir [FicheRestaurant]. [surLaCarte] :
@@ -122,6 +124,10 @@ class _FicheRestaurantState extends State<FicheRestaurant>
     with ActionsPublications<FicheRestaurant> {
   late String? _restaurantId = widget.restaurantId;
   late bool _estEnvie = widget.estEnvie;
+
+  /// La publication d'où vient mon enregistrement (TikTok, Instagram…) :
+  /// « Voir sur TikTok » en haut, tant que le restaurant est enregistré.
+  PublicationPartagee? _publication;
   bool _envieEnCours = false;
 
   /// À qui proposer « On y va ? » : les comptes que je suis.
@@ -221,7 +227,11 @@ class _FicheRestaurantState extends State<FicheRestaurant>
       fiche.restaurantsDeMesAbonnements(),
       (lu) => _badges = badgesFiche(id, lu),
     );
-    lire('ma réponse', fiche.maReponse(id), (lu) {
+    final partage = FournisseurServices.maybeOf(context)?.partage;
+    if (partage != null) {
+      lire('publication', partage.source(id), (lu) => _publication = lu);
+    }
+    lire(tr.maReponse, fiche.maReponse(id), (lu) {
       _maReponse = lu;
       _reponseLue = true;
     });
@@ -330,6 +340,9 @@ class _FicheRestaurantState extends State<FicheRestaurant>
       personnes: _personnes,
     );
   }
+
+  void _ouvrirPublication(PublicationPartagee publication) =>
+      _ouvrirPublicationDe(context, publication);
 
   Future<void> _basculerEnvieRestaurant() async {
     if (_envieEnCours) return;
@@ -475,7 +488,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
             TablTokens.espaceM,
           ),
           children: [
-            Text('Qui y est allé', style: c.titreEcran),
+            Text(tr.quiYEstAlle, style: c.titreEcran),
             const SizedBox(height: TablTokens.espaceS),
             for (final p in proches)
               ListTile(
@@ -487,7 +500,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                 ),
                 title: Text(p.pseudo, style: c.corps),
                 subtitle: Text(
-                  p.fois == 1 ? 'Une fois' : '${p.fois} fois',
+                  p.fois == 1 ? tr.uneFois : tr.foisFois(p.fois),
                   style: c.detail,
                 ),
                 onTap: abonnementService == null
@@ -528,7 +541,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                 TablTokens.espaceM,
               ),
               children: [
-                Text('Vu sur place', style: c.titreEcran),
+                Text(tr.vuSurPlace, style: c.titreEcran),
                 const SizedBox(height: TablTokens.espaceS),
                 for (final label in infos)
                   if (InfoRestaurant.deCle(label.cle) case final info?)
@@ -652,7 +665,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
               TablTokens.espaceM,
             ),
             children: [
-              Text('Ce qui ressort', style: c.titreEcran),
+              Text(tr.ceQuiRessort, style: c.titreEcran),
               const SizedBox(height: TablTokens.espaceS),
               for (final (i, p) in plats.indexed)
                 Container(
@@ -679,21 +692,41 @@ class _FicheRestaurantState extends State<FicheRestaurant>
     );
   }
 
-  Object _cleHero(SouvenirFeed s) => 'fiche-${s.id}';
+  /// Les publications de la fiche ([recents], dans leur ordre) comme dans
+  /// le Feed — la même page que celles d'un profil —, ouvertes sur [s] ;
+  /// on revient à la fiche en glissant vers la droite (2026-12-07).
+  Future<void> _ouvrirMoment(SouvenirFeed s, List<SouvenirFeed> recents) =>
+      ouvrirPagePublications(
+        context,
+        moments: recents,
+        depart: s.id,
+        changements: souvenirsSuivis,
+        aJour: (m) =>
+            souvenirs?.where((x) => x.id == m.id).firstOrNull ??
+            _momentsEtendus.where((x) => x.id == m.id).firstOrNull ??
+            m,
+        publication: (m) => construirePublication(
+          m,
+          contexte: ContextePublication.feed,
+          // On est déjà sur ce restaurant : on y revient.
+          onOuvrirLieu: () => Navigator.of(context).maybePop(),
+        ),
+      );
 
-  /// Une publication en grand : sa photo vole depuis sa carte.
-  Future<void> _ouvrirMoment(SouvenirFeed s) => ouvrirPageMoment(
-    context,
-    souvenir: s,
-    cleHero: _cleHero(s),
-    souvenirService: souvenirService,
-    onReagir: reagir,
-    // On est déjà sur ce restaurant : on y revient.
-    onOuvrirLieu: (_) => Navigator.of(context).pop(),
-    onOuvrirPersonne: abonnementService == null
-        ? null
-        : (p) => ouvrirProfilDe(p.id, p.pseudo),
-  );
+  /// Les publications du réseau étendu sont une liste à part : une
+  /// réaction, un commentaire la mettent à jour aussi.
+  @override
+  void remplacer(SouvenirFeed souvenir) {
+    if (_momentsEtendus.any((s) => s.id == souvenir.id)) {
+      setState(() {
+        _momentsEtendus = [
+          for (final s in _momentsEtendus)
+            if (s.id == souvenir.id) souvenir else s,
+        ];
+      });
+    }
+    super.remplacer(souvenir);
+  }
 
   Widget _panneau(ResumeFiche r) {
     final c = TablCouleurs.of(context);
@@ -708,8 +741,8 @@ class _FicheRestaurantState extends State<FicheRestaurant>
     if (souvenirs == null) {
       return erreurMoments != null
           ? message(messageErreurGenerique)
-          : const TablPanneauNotes(
-              parties: [TablNoteMenu(titre: 'Note', note: '0,0', autre: '')],
+          : TablPanneauNotes(
+              parties: [TablNoteMenu(titre: tr.note, note: '0,0', autre: '')],
             );
     }
     if (r.estVide) {
@@ -725,7 +758,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
             ? menuPersonne.texte
             : widget.personnesReseauEtendu > 0
             ? menuReseauEtendu(widget.personnesReseauEtendu)
-            : 'Aucun de vos abonnements n\'y est encore allé.',
+            : tr.aucunDeVosAbonnementsN,
         libelleAjouter: ajouterMonMomentIci,
         onAjouter: FournisseurServices.maybeOf(context) == null
             ? null
@@ -934,7 +967,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                         Padding(
                           padding: bande,
                           child: TablTitreSectionFiche(
-                            titre: 'Publications',
+                            titre: tr.publications,
                             compte:
                                 '${_toutesLesVisites?.length ?? recents.length}',
                           ),
@@ -944,7 +977,6 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                           publications: [
                             for (final m in recents)
                               (
-                                cleHero: _cleHero(m),
                                 photoUrl: m.photoUrl,
                                 note: noteLisibleMoment(m),
                                 pseudo: pseudoFiche(m),
@@ -952,7 +984,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                                 quand: moisLisibleSouvenir(m.dateVisite),
                               ),
                           ],
-                          onOuvrir: (i) => _ouvrirMoment(recents[i]),
+                          onOuvrir: (i) => _ouvrirMoment(recents[i], recents),
                         ),
                       ],
                     ),
@@ -966,7 +998,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const TablTitreSectionFiche(titre: 'Classement'),
+                          TablTitreSectionFiche(titre: tr.classement),
                           const SizedBox(height: 12),
                           TablClassementFiche(
                             roi: classement.roi,
@@ -1066,14 +1098,22 @@ class _FicheRestaurantState extends State<FicheRestaurant>
               children: [
                 TablBoutonVerre(
                   icone: Icons.arrow_back_rounded,
-                  libelle: 'Retour',
+                  libelle: tr.retour,
                   onPresse: () => Navigator.of(context).pop(),
                 ),
                 const Spacer(),
+                if (_publication case final publication? when _estEnvie) ...[
+                  TablPiluleVerre(
+                    icone: Icons.play_circle_outline_rounded,
+                    libelle: libelleVoirPublication(publication.plateforme),
+                    onPresse: () => _ouvrirPublication(publication),
+                  ),
+                  const SizedBox(width: TablTokens.espaceS),
+                ],
                 if (widget.onVoirSurLaCarte != null)
                   TablBoutonVerre(
                     icone: Icons.map_outlined,
-                    libelle: 'Voir sur la carte',
+                    libelle: tr.voirSurLaCarte,
                     onPresse: () {
                       Navigator.of(context).pop();
                       widget.onVoirSurLaCarte!();
@@ -1088,6 +1128,22 @@ class _FicheRestaurantState extends State<FicheRestaurant>
   }
 }
 
+/// La publication d'où vient l'enregistrement, dans son app ; si le
+/// téléphone ne peut pas, on le dit.
+Future<void> _ouvrirPublicationDe(
+  BuildContext context,
+  PublicationPartagee publication,
+) async {
+  try {
+    if (await ouvrirPublication(publication)) return;
+  } catch (e) {
+    debugPrint('Publication : $e');
+  }
+  if (context.mounted) {
+    afficherMessage(context, tr.impossibleDOuvrirLeLien);
+  }
+}
+
 /// « Itinéraire » : l'application de plans s'ouvre vers [lien] ; si le
 /// téléphone ne peut pas, on le dit. Pour la fiche et l'Explorer.
 Future<void> allerAuRestaurant(BuildContext context, Uri lien) async {
@@ -1097,6 +1153,6 @@ Future<void> allerAuRestaurant(BuildContext context, Uri lien) async {
     debugPrint('Itinéraire : $e');
   }
   if (context.mounted) {
-    afficherMessage(context, 'Impossible d\'ouvrir l\'application de plans.');
+    afficherMessage(context, tr.impossibleDOuvrirLApplication);
   }
 }

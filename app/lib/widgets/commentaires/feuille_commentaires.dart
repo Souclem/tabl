@@ -1,18 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../apparition.dart';
+import '../chargement.dart';
 import '../feuille_menu.dart';
 import 'fil_commentaire.dart';
+
+import '../../l10n/textes.dart';
 
 /// Les commentaires d'un moment dans une feuille qui monte par-dessus
 /// l'écran, comme sur Instagram : la poignée et le titre en haut, les
 /// fils qui défilent, le champ en bas, au-dessus du clavier. On la tire
 /// vers le haut pour lire plus, vers le bas pour la fermer.
 ///
+/// Pendant le chargement, quatre lignes grises ; les commentaires
+/// arrivent ensuite en cascade.
+///
 /// Composant pur : [controleurDefilement] vient de la feuille qui
 /// l'accueille (c'est lui qui la fait suivre le doigt), les fils
 /// arrivent prêts à afficher.
-class TablFeuilleCommentaires extends StatelessWidget {
+class TablFeuilleCommentaires extends StatefulWidget {
   const TablFeuilleCommentaires({
     super.key,
     required this.titre,
@@ -32,25 +39,50 @@ class TablFeuilleCommentaires extends StatelessWidget {
   final ScrollController? controleurDefilement;
 
   @override
+  State<TablFeuilleCommentaires> createState() =>
+      _TablFeuilleCommentairesState();
+}
+
+class _TablFeuilleCommentairesState extends State<TablFeuilleCommentaires> {
+  /// Les lignes grises ont été montrées : les commentaires arrivent en
+  /// cascade, une seule fois.
+  bool _attendus = false;
+  bool _cascade = false;
+
+  @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final fils = this.fils;
+    final fils = widget.fils;
+    if (fils == null) {
+      _attendus = true;
+    } else if (_attendus) {
+      _attendus = false;
+      _cascade = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _cascade = false);
+    }
     return Column(
       children: [
         Expanded(
           child: CustomScrollView(
-            controller: controleurDefilement,
+            controller: widget.controleurDefilement,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               // Dans le défilement : tirer l'en-tête tire la feuille.
               SliverPersistentHeader(
                 pinned: true,
-                delegate: _EnTete(titre: titre),
+                delegate: _EnTete(titre: widget.titre),
               ),
               if (fils == null)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    TablTokens.margeFeuille,
+                    TablTokens.espaceS,
+                    TablTokens.espaceS,
+                    TablTokens.espaceM,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: TablSqueletteCommentaires(),
+                  ),
                 )
               else if (fils.isEmpty)
                 SliverFillRemaining(
@@ -62,12 +94,12 @@ class TablFeuilleCommentaires extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Aucun commentaire pour l\'instant.',
+                            tr.aucunCommentairePourLInstant,
                             style: c.lieuPhoto,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: TablTokens.espaceS),
-                          Text('Lancez la conversation.', style: c.detail),
+                          Text(tr.lancezLaConversation, style: c.detail),
                         ],
                       ),
                     ),
@@ -83,7 +115,13 @@ class TablFeuilleCommentaires extends StatelessWidget {
                   ),
                   sliver: SliverList.builder(
                     itemCount: fils.length,
-                    itemBuilder: (_, i) => TablFilCommentaire(fil: fils[i]),
+                    itemBuilder: (_, i) => TablApparition(
+                      anime: _cascade && i < 4,
+                      retard: Duration(milliseconds: 50 * i),
+                      duree: const Duration(milliseconds: 450),
+                      montee: 10,
+                      child: TablFilCommentaire(fil: fils[i]),
+                    ),
                   ),
                 ),
             ],
@@ -99,7 +137,7 @@ class TablFeuilleCommentaires extends StatelessWidget {
               TablTokens.espaceM,
               TablTokens.espaceS,
             ),
-            child: saisie,
+            child: widget.saisie,
           ),
         ),
       ],

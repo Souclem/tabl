@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Pied du viewer (megaprompt Bloc 2, règle 93, 38) : le restaurant
 /// reste toujours présent, avec une action pour rejoindre l'expérience
 /// complète.
@@ -56,7 +58,7 @@ class TablPiedViewerInstant extends StatelessWidget {
               TextButton(
                 onPressed: onVoirExperience,
                 style: TextButton.styleFrom(foregroundColor: c.texte),
-                child: const Text("Voir l'expérience"),
+                child: Text(tr.voirLExperience),
               ),
             ],
           ),

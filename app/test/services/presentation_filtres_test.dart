@@ -5,16 +5,16 @@ ProfilPublic _proche(String pseudo) =>
     ProfilPublic(id: pseudo, pseudo: pseudo, statut: StatutAbonnement.abonne);
 
 void main() {
-  test('les pastilles des filtres actifs : le nom de la personne et de la '
-      'Table, et chacune se retire seule', () {
+  test('les pastilles des filtres actifs : le nom de chaque proche et de '
+      'la Table, et chacune se retire seule', () {
     const filtres = FiltresCarte(
-      personneId: 'emma',
+      personnesIds: {'emma', 'tom'},
       tableId: 't1',
       coupsDeCoeur: true,
     );
     final actifs = filtresActifs(
       filtres,
-      personnes: [_proche('emma')],
+      personnes: [_proche('emma'), _proche('tom')],
       tables: const [
         ResumeTable(
           id: 't1',
@@ -27,11 +27,12 @@ void main() {
     );
     expect(actifs.map((a) => a.libelle), [
       'emma',
+      'tom',
       'Les mardis',
       'Coups de cœur',
     ]);
     final sansEmma = actifs.first.sans;
-    expect(sansEmma.personneId, isNull);
+    expect(sansEmma.personnesIds, {'tom'});
     expect(sansEmma.tableId, 't1');
     expect(sansEmma.coupsDeCoeur, isTrue);
     expect(filtresActifs(const FiltresCarte()), isEmpty);
@@ -46,9 +47,10 @@ void main() {
   test('la valeur d’une ligne : ce qui est choisi, ou ce que vaut rien', () {
     expect(valeurMoment(null), 'Tous');
     expect(valeurMoment('soir'), 'Dîner');
-    expect(valeurProche(null), 'Tout le cercle');
-    expect(valeurTable(null), 'Toutes');
-    expect(valeurHistoire(true), 'Pas encore essayées');
+    expect(valeurProches([]), 'Tous');
+    expect(valeurProches(['Léa']), 'Léa');
+    expect(valeurProches(['Léa', 'Tom']), 'Léa, Tom');
+    expect(valeurProches(['Léa', 'Tom', 'Zoé']), 'Léa +2');
   });
 
   test('les cuisines : deux nommées au plus, puis « +N »', () {

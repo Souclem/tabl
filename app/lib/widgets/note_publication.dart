@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'souvenirs/verre_camera.dart';
 
+import '../l10n/textes.dart';
+
 /// Une ligne du détail de la note, prête à afficher : « La cuisine », ses
 /// étoiles (1 à 5) et la note écrite (« 4,0 »).
 typedef LigneNoteAffichee = ({String libelle, int etoiles, String note});
@@ -46,12 +48,14 @@ class TablSceauRessenti extends StatelessWidget {
     final seul = visite == null && !detaillable;
     return Semantics(
       button: detaillable,
-      label: visite == null ? 'Ressenti $emoji' : 'Ressenti $emoji, $visite',
+      label: visite == null
+          ? tr.ressentiEmoji(emoji)
+          : tr.ressentiEmojiVisite(emoji, visite),
       hint: !detaillable
           ? null
           : ouvert
-          ? 'Masquer les notes'
-          : 'Voir les notes',
+          ? tr.masquerLesNotes
+          : tr.voirLesNotes,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -112,7 +116,7 @@ class TablSceauNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.nuit;
     return Semantics(
-      label: 'Note $note',
+      label: tr.noteYear(note),
       excludeSemantics: true,
       child: SizedBox(
         height: hauteur,
