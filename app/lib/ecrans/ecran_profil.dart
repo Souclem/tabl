@@ -494,6 +494,14 @@ class _EcranProfilState extends State<EcranProfil>
               },
             ),
             onSupprimerCompte: () => fermerPuis(_supprimerCompte),
+            onConditions: switch (LiensLegaux.conditions) {
+              final adresse? => () => LiensLegaux.ouvrir(adresse),
+              null => null,
+            },
+            onConfidentialite: switch (LiensLegaux.confidentialite) {
+              final adresse? => () => LiensLegaux.ouvrir(adresse),
+              null => null,
+            },
           );
         },
       ),

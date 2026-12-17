@@ -156,8 +156,14 @@ sont dans `docs/regles.md`.
   `docs/politique_confidentialite.md` et `docs/conditions_utilisation.md` (tolérance zéro, signaler,
   bloquer, réaction de l'équipe sous 24 heures), à relire et compléter
   par le propriétaire (éditeur, contact, région d'hébergement, âge
-  minimum, droit applicable), puis à mettre en ligne. Ensuite seulement :
-  rendre les deux mentions de l'app cliquables vers leurs adresses.
+  minimum, droit applicable), puis à mettre en ligne. Complétés le
+  2026-12-17 (hébergement en Irlande, 16 ans, ce que la suppression
+  efface), avec leurs versions anglaises (`privacy_policy_en.md`,
+  `terms_en.md`, hors dépôt aussi). Les mentions de l'accueil et de
+  l'inscription et deux lignes des Réglages sont prêtes : elles
+  deviennent des liens dès que leurs adresses sont dans `LiensLegaux`
+  (`TablPhraseAvecLiens`). Ce que demandent les stores, réponses et
+  textes : `docs/publication_stores.md`.
 - **16 ans au moins** (choix du propriétaire, 2026-12-17 : valable dans
   toute l'Union européenne sans accord des parents) : une case « J'ai 16
   ans ou plus » à l'inscription par e-mail et au choix du pseudo après

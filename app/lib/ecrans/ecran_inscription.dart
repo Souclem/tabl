@@ -217,9 +217,9 @@ class _EcranInscriptionState extends State<EcranInscription>
           onAction: enCours ? null : _allerVersConnexion,
         ),
         const SizedBox(height: TablTokens.espaceM),
-        Text(
-          tr.enCreantUnCompteVous,
-          textAlign: TextAlign.center,
+        TablPhraseAvecLiens(
+          texte: tr.enCreantUnCompteVous,
+          liens: LiensLegaux.dansUnePhrase,
           style: c.detail,
         ),
       ],

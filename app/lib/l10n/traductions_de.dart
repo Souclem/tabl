@@ -1398,6 +1398,9 @@ class TraductionsDe extends Traductions {
   String get comptesBloques => 'Blockierte Konten';
 
   @override
+  String get conditionsDUtilisation => 'Nutzungsbedingungen';
+
+  @override
   String get confirmee => 'Bestätigt';
 
   @override
@@ -4708,6 +4711,9 @@ class TraductionsDe extends Traductions {
 
   @override
   String get plusTot => 'Früher';
+
+  @override
+  String get politiqueDeConfidentialite => 'Datenschutzerklärung';
 
   @override
   String get pourRendreTablMeilleur => 'Damit Tabl besser wird';

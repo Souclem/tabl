@@ -22,6 +22,8 @@ class FeuilleReglages extends StatelessWidget {
     required this.onRevoirExplications,
     required this.onSeDeconnecter,
     required this.onSupprimerCompte,
+    this.onConditions,
+    this.onConfidentialite,
   });
 
   /// `null` : pas encore lu (la ligne attend).
@@ -33,6 +35,10 @@ class FeuilleReglages extends StatelessWidget {
   final VoidCallback onRevoirExplications;
   final VoidCallback onSeDeconnecter;
   final VoidCallback onSupprimerCompte;
+
+  /// Les textes légaux en ligne ; `null` tant qu'ils ne sont pas publiés.
+  final VoidCallback? onConditions;
+  final VoidCallback? onConfidentialite;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +109,20 @@ class FeuilleReglages extends StatelessWidget {
                     libelle: tr.revoirLesExplications,
                     onPresse: onRevoirExplications,
                   ),
+                  if (onConditions case final ouvrir?)
+                    TablLigneFeuille(
+                      icone: Icons.description_outlined,
+                      libelle: tr.conditionsDUtilisation,
+                      fin: chevron(),
+                      onPresse: ouvrir,
+                    ),
+                  if (onConfidentialite case final ouvrir?)
+                    TablLigneFeuille(
+                      icone: Icons.privacy_tip_outlined,
+                      libelle: tr.politiqueDeConfidentialite,
+                      fin: chevron(),
+                      onPresse: ouvrir,
+                    ),
                 ],
               ),
               Padding(

@@ -2676,6 +2676,12 @@ abstract class Traductions {
   /// **'Comptes bloqués'**
   String get comptesBloques;
 
+  /// No description provided for @conditionsDUtilisation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conditions d\'utilisation'**
+  String get conditionsDUtilisation;
+
   /// No description provided for @confirmee.
   ///
   /// In fr, this message translates to:
@@ -8367,6 +8373,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Plus tôt'**
   String get plusTot;
+
+  /// No description provided for @politiqueDeConfidentialite.
+  ///
+  /// In fr, this message translates to:
+  /// **'Politique de confidentialité'**
+  String get politiqueDeConfidentialite;
 
   /// No description provided for @pourRendreTablMeilleur.
   ///

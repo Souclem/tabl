@@ -1,6 +1,7 @@
 /// Métier de Tabl : modèles, règles et accès aux données.
 library;
 
+export 'aide/liens_legaux.dart';
 export 'aide/retour.dart';
 export 'aide/retour_service.dart';
 export 'aide/retour_service_supabase.dart';

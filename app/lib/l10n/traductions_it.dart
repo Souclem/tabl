@@ -1394,6 +1394,9 @@ class TraductionsIt extends Traductions {
   String get comptesBloques => 'Account bloccati';
 
   @override
+  String get conditionsDUtilisation => 'Condizioni d’uso';
+
+  @override
   String get confirmee => 'Confermata';
 
   @override
@@ -4691,6 +4694,9 @@ class TraductionsIt extends Traductions {
 
   @override
   String get plusTot => 'Prima';
+
+  @override
+  String get politiqueDeConfidentialite => 'Informativa sulla privacy';
 
   @override
   String get pourRendreTablMeilleur => 'Per migliorare Tabl';

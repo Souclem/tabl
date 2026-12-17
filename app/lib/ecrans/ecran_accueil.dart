@@ -146,9 +146,9 @@ class _EcranAccueilState extends State<EcranAccueil>
                             onPresse: _allerVersConnexion,
                           ),
                           const SizedBox(height: TablTokens.espaceL),
-                          Text(
-                            tr.enContinuantVousAcceptezNos,
-                            textAlign: TextAlign.center,
+                          TablPhraseAvecLiens(
+                            texte: tr.enContinuantVousAcceptezNos,
+                            liens: LiensLegaux.dansUnePhrase,
                             style: c.detail,
                           ),
                         ],

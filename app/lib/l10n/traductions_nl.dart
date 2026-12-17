@@ -1394,6 +1394,9 @@ class TraductionsNl extends Traductions {
   String get comptesBloques => 'Geblokkeerde accounts';
 
   @override
+  String get conditionsDUtilisation => 'Gebruiksvoorwaarden';
+
+  @override
   String get confirmee => 'Bevestigd';
 
   @override
@@ -4699,6 +4702,9 @@ class TraductionsNl extends Traductions {
 
   @override
   String get plusTot => 'Eerder';
+
+  @override
+  String get politiqueDeConfidentialite => 'Privacybeleid';
 
   @override
   String get pourRendreTablMeilleur => 'Om Tabl beter te maken';
