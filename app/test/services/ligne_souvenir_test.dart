@@ -101,6 +101,23 @@ void main() {
       );
       expect(s.photoUrl, 'https://signe/1');
       expect(s.autresPhotosUrls, ['https://signe/2', 'https://signe/3']);
+      // Une photo d'avant les miniatures : la petite place prend la grande.
+      expect(s.vignetteUrl, isNull);
+      expect(s.photoPetite, 'https://signe/1');
+    });
+
+    test('la miniature signée : les petites places la chargent', () {
+      final s = _lire(
+        _ligne,
+        complements: const ComplementsMoments(
+          urlParChemin: {
+            'lea/principale.jpg': 'https://signe/1',
+            'lea/principale.jpg-vignette.jpg': 'https://signe/v',
+          },
+        ),
+      );
+      expect(s.photoUrl, 'https://signe/1');
+      expect(s.photoPetite, 'https://signe/v');
     });
 
     test('une photo sans lien signé n’est pas affichée', () {
@@ -114,7 +131,8 @@ void main() {
       expect(s.autresPhotosUrls, ['https://signe/3']);
     });
 
-    test('à signer : principale, suivantes et recette, de chaque ligne', () {
+    test('à signer : principale et sa miniature, suivantes et recette, de '
+        'chaque ligne', () {
       expect(
         cheminsASigner([
           _ligne,
@@ -127,6 +145,7 @@ void main() {
         ]),
         [
           'lea/principale.jpg',
+          'lea/principale.jpg-vignette.jpg',
           'lea/deuxieme.jpg',
           'lea/troisieme.jpg',
           'lea/recette.jpg',

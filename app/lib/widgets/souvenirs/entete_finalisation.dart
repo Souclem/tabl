@@ -119,6 +119,7 @@ class TablEnteteFinalisation extends StatelessWidget {
         if (hote != null)
           SizedBox.square(
             dimension: 20,
+            // Profil : le moment qu'on écrit ; la toucher change le lieu.
             child: TablAvatar(pseudo: hote, photoUrl: hotePhotoUrl, rayon: 10),
           )
         else

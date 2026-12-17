@@ -31,6 +31,7 @@ Future<void> ouvrirFeuilleRestaurant(
   int personnesReseauEtendu = 0,
   Future<String> Function()? entrerDansTabl,
   VoidCallback? onVoirSurLaCarte,
+  String? momentAOuvrir,
 }) {
   final fiche = FicheRestaurant(
     nom: nom,
@@ -45,6 +46,7 @@ Future<void> ouvrirFeuilleRestaurant(
     abonnementService: abonnementService,
     avisService: avisService,
     onVoirSurLaCarte: onVoirSurLaCarte,
+    momentAOuvrir: momentAOuvrir,
   );
   return Navigator.of(context).push(
     surLaCarte
@@ -81,6 +83,7 @@ class FicheRestaurant extends StatefulWidget {
     this.personnesReseauEtendu = 0,
     this.entrerDansTabl,
     this.onVoirSurLaCarte,
+    this.momentAOuvrir,
   });
 
   final String nom;
@@ -115,6 +118,11 @@ class FicheRestaurant extends StatefulWidget {
 
   /// « Carte » : le montre sur la carte. `null` : pas de bouton.
   final VoidCallback? onVoirSurLaCarte;
+
+  /// Une publication à ouvrir dès que la fiche l'a lue (la photo d'une
+  /// adresse touchée dans une liste) : on la voit tout de suite, la fiche
+  /// derrière ; `null` : la fiche seule.
+  final String? momentAOuvrir;
 
   @override
   State<FicheRestaurant> createState() => _FicheRestaurantState();
@@ -260,8 +268,10 @@ class _FicheRestaurantState extends State<FicheRestaurant>
       vue: VueMoments.restaurant(id),
     ).then((_) {
       _chargerToutesLesVisites(id);
+      _ouvrirLeMomentDemande();
       // Ouverte d'ailleurs que la carte (Fil, recherche, profil) : mes
-      // abonnements n'y sont pas allés, le réseau étendu peut-être.
+      // abonnements n'y sont pas allés, le réseau étendu peut-être. Après
+      // les moments, voulu : une adresse de mon réseau ne lui demande rien.
       final lus = souvenirs;
       if (mounted &&
           widget.personnesReseauEtendu == 0 &&
@@ -346,21 +356,27 @@ class _FicheRestaurantState extends State<FicheRestaurant>
 
   Future<void> _basculerEnvieRestaurant() async {
     if (_envieEnCours) return;
-    setState(() => _envieEnCours = true);
+    // Aussitôt, comme sur la carte et dans le Fil : le bouton change, le
+    // message le dit ; la base suit (une seconde sans rien pour une adresse
+    // pas encore dans Tabl). En cas d'échec, il revient.
+    final envie = !_estEnvie;
+    setState(() {
+      _envieEnCours = true;
+      _estEnvie = envie;
+    });
+    afficherMessage(context, messageEnvie(envie: envie));
     try {
       final id = _restaurantId ?? await widget.entrerDansTabl?.call();
-      if (id == null) return;
-      final envie = !_estEnvie;
+      if (id == null) throw StateError('Restaurant introuvable.');
       await widget.souvenirService.basculerEnvie(id, envie: envie);
       if (!mounted) return;
-      setState(() {
-        _restaurantId = id;
-        _estEnvie = envie;
-      });
-      afficherMessage(context, messageEnvie(envie: envie));
+      setState(() => _restaurantId = id);
     } catch (e) {
       debugPrint('FicheRestaurant: envie : $e');
-      if (mounted) afficherErreur(context);
+      if (mounted) {
+        setState(() => _estEnvie = !envie);
+        afficherErreur(context);
+      }
     } finally {
       if (mounted) setState(() => _envieEnCours = false);
     }
@@ -422,6 +438,11 @@ class _FicheRestaurantState extends State<FicheRestaurant>
       libelle: l.libelle,
       libre: l.libre,
       personne: l.personne,
+      onPresse: switch (_decouverte) {
+        Decouverte(personneId: final id?, pseudo: final pseudo?) =>
+          () => ouvrirProfilDe(id, pseudo),
+        _ => null,
+      },
     );
   }
 
@@ -493,6 +514,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
             for (final p in proches)
               ListTile(
                 contentPadding: EdgeInsets.zero,
+                // Profil : toute la ligne ouvre son profil (onTap, plus bas).
                 leading: TablAvatar(
                   pseudo: p.pseudo,
                   photoUrl: p.photoUrl,
@@ -626,21 +648,33 @@ class _FicheRestaurantState extends State<FicheRestaurant>
     AvisInfo? mien,
     AvisInfo choisi,
   ) async {
+    // Aussitôt : la feuille se ferme, l'avis compte, le message le dit ;
+    // l'envoi suit (un double toucher envoyait deux fois, et rien ne
+    // bougeait le temps du réseau).
+    if (_avisEnCours) return;
+    _avisEnCours = true;
+    final avant = _maReponse;
     final avis = mien == choisi ? null : choisi;
     final reponse = avecAvis(_maReponse, info, avis);
+    setState(() => _maReponse = reponse.enregistreeLe(DateTime.now()));
+    if (feuille.mounted) Navigator.of(feuille).pop();
+    afficherMessage(context, messageAvis(avis));
     try {
       await _fiche!.repondre(_restaurantId!, reponse);
-      if (!mounted) return;
-      setState(() => _maReponse = reponse.enregistreeLe(DateTime.now()));
-      if (feuille.mounted) Navigator.of(feuille).pop();
-      afficherMessage(context, messageAvis(avis));
       final infos = await _fiche.infos(_restaurantId!);
       if (mounted) setState(() => _infos = infos);
     } catch (e) {
       debugPrint('FicheRestaurant: avis : $e');
-      if (mounted) afficherErreur(context);
+      if (mounted) {
+        setState(() => _maReponse = avant);
+        afficherErreur(context);
+      }
+    } finally {
+      _avisEnCours = false;
     }
   }
+
+  bool _avisEnCours = false;
 
   /// Tout ce qui a été noté ici, du plus récent au plus ancien : chacun
   /// sa ligne, jamais regroupées.
@@ -677,11 +711,11 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                         ),
                   child: TablLignePlat(
                     plat: p,
-                    onPresse: p.auteurId == null || abonnementService == null
+                    onPresse: p.auteurId == null && ouvrirMonProfil == null
                         ? null
                         : () {
                             Navigator.of(contexte).pop();
-                            ouvrirProfilDe(p.auteurId!, p.pseudo);
+                            _ouvrirAuteurPlat(p);
                           },
                   ),
                 ),
@@ -690,6 +724,40 @@ class _FicheRestaurantState extends State<FicheRestaurant>
         ),
       ),
     );
+  }
+
+  /// Qui a noté ce plat : son profil ; le mien (sans id) : mon onglet
+  /// Profil.
+  void _ouvrirAuteurPlat(PlatNote p) {
+    final id = p.auteurId;
+    if (id == null) {
+      ouvrirMonProfil?.call();
+    } else {
+      ouvrirProfilDe(id, p.pseudo);
+    }
+  }
+
+  /// La publication demandée ([FicheRestaurant.momentAOuvrir]), une
+  /// seule fois : parmi celles de la fiche (on glisse de l'une à l'autre),
+  /// sinon lue à part (un compte public que je ne suis pas).
+  bool _momentDemandeOuvert = false;
+
+  Future<void> _ouvrirLeMomentDemande() async {
+    final id = widget.momentAOuvrir;
+    if (id == null || _momentDemandeOuvert || !mounted) return;
+    _momentDemandeOuvert = true;
+    final recents = parDateDecroissante(souvenirs ?? const <SouvenirFeed>[]);
+    final present = recents.where((m) => m.id == id).firstOrNull;
+    if (present != null) {
+      await _ouvrirMoment(present, recents);
+      return;
+    }
+    try {
+      final lu = await widget.souvenirService.souvenir(id);
+      if (lu != null && mounted) await _ouvrirMoment(lu, [lu]);
+    } catch (e) {
+      debugPrint('FicheRestaurant: moment demandé : $e');
+    }
   }
 
   /// Les publications de la fiche ([recents], dans leur ordre) comme dans
@@ -739,10 +807,15 @@ class _FicheRestaurantState extends State<FicheRestaurant>
       ),
     );
     if (souvenirs == null) {
+      // La note montera de zéro (la maquette 39a) ; d'ici là, le reflet des
+      // formes grises dit que ça charge (un « 0,0 » seul ressemblait à une
+      // mauvaise note).
       return erreurMoments != null
           ? message(messageErreurGenerique)
-          : TablPanneauNotes(
-              parties: [TablNoteMenu(titre: tr.note, note: '0,0', autre: '')],
+          : TablReflet(
+              child: TablPanneauNotes(
+                parties: [TablNoteMenu(titre: tr.note, note: '0,0', autre: '')],
+              ),
             );
     }
     if (r.estVide) {
@@ -783,10 +856,15 @@ class _FicheRestaurantState extends State<FicheRestaurant>
             plats: r.plats.take(platsQuiDefilent).toList(),
             libelleTout: libelleToutLeRessort(r.plats.length),
             onTout: () => _voirRessort(r.plats),
+            onPresseAuteur: _ouvrirAuteurPlat,
           ),
         if (r.montrerVisites)
           TablVisitesMenu(
             visites: r.visites,
+            onPresseVisite: (i) {
+              final id = r.idsVisites.elementAtOrNull(i);
+              if (id != null) ouvrirProfilDe(id, r.visites[i].pseudo);
+            },
             tendance: tendance?.texte,
             hausse: tendance?.hausse ?? true,
           ),
@@ -899,6 +977,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                       if (prix != null || labels.isNotEmpty)
                         TablApparition(
                           key: const ValueKey('infos'),
+                          deplie: true,
                           child: TablPrixEtInfosFiche(
                             prix: prix,
                             detailPrix: prix == null
@@ -920,6 +999,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                       if (r.connaissent.isNotEmpty)
                         TablApparition(
                           key: const ValueKey('proches'),
+                          deplie: true,
                           retard: const Duration(milliseconds: 120),
                           child: TablProchesFiche(
                             nombre: proches.nombre,
@@ -932,6 +1012,8 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                                 BullePersonne(
                                   pseudo: p.pseudo,
                                   photoUrl: p.photoUrl,
+                                  onPresse: () =>
+                                      ouvrirProfilDe(p.id, p.pseudo),
                                 ),
                             ],
                             onVoir: () => _voirProches(r.connaissent),
@@ -959,6 +1041,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                 if (recents.isNotEmpty)
                   TablApparition(
                     key: const ValueKey('publications'),
+                    deplie: true,
                     retard: const Duration(milliseconds: 220),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -977,7 +1060,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                           publications: [
                             for (final m in recents)
                               (
-                                photoUrl: m.photoUrl,
+                                photoUrl: m.photoPetite,
                                 note: noteLisibleMoment(m),
                                 pseudo: pseudoFiche(m),
                                 photoAuteur: m.auteurPhotoUrl,
@@ -985,6 +1068,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                               ),
                           ],
                           onOuvrir: (i) => _ouvrirMoment(recents[i], recents),
+                          onOuvrirAuteur: (i) => ouvrirProfil(recents[i]),
                         ),
                       ],
                     ),
@@ -992,6 +1076,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                 if (classement != null)
                   TablApparition(
                     key: const ValueKey('classement'),
+                    deplie: true,
                     retard: const Duration(milliseconds: 320),
                     child: Padding(
                       padding: bande.copyWith(top: espaceSection),
@@ -1006,8 +1091,24 @@ class _FicheRestaurantState extends State<FicheRestaurant>
                             maPlace: classement.maPlace,
                             onPresse: abonnementService == null
                                 ? null
-                                : (rang) =>
-                                      ouvrirProfilDe(rang.id!, rang.pseudo),
+                                : (rang) => switch (rang.id) {
+                                    final id? => ouvrirProfilDe(
+                                      id,
+                                      rang.pseudo,
+                                    ),
+                                    null => ouvrirMonProfil?.call(),
+                                  },
+                            onPresseRoi: switch ((
+                              classement.idRoi,
+                              classement.roi,
+                            )) {
+                              (final id?, final roi?) => () => ouvrirProfilDe(
+                                id,
+                                roi.pseudo,
+                              ),
+                              (null, _?) => ouvrirMonProfil,
+                              _ => null,
+                            },
                           ),
                         ],
                       ),

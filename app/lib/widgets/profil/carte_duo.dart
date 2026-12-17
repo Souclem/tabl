@@ -38,6 +38,7 @@ class TablCarteDuo extends StatelessWidget {
     Widget tete(String pseudo, String? photo) => Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(color: c.pleinBas, shape: BoxShape.circle),
+      // Profil : « Toi & Léa », sur son profil : on y est déjà.
       child: TablAvatar(pseudo: pseudo, photoUrl: photo, rayon: 22),
     );
     return _Carte(

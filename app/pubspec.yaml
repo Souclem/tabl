@@ -1,7 +1,7 @@
 name: app
 description: "Tabl — application mobile."
 publish_to: 'none'
-version: 0.1.0+13
+version: 0.1.0+14
 
 environment:
   sdk: ^3.12.2
@@ -37,6 +37,7 @@ dependencies:
   # Le client HTTP de Supabase, avec un délai par requête
   # (services/client_avec_delai.dart) : déjà dans l'app par supabase.
   http: ^1.6.0
+  flutter_image_compress: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -56,6 +57,12 @@ flutter:
   # monde (Natural Earth, domaine public), simplifiées.
   assets:
     - assets/carte/
+
+  # La galaxie et ses planètes, calculées par la puce graphique
+  # (widgets/carte/nebuleuse.dart et planete.dart).
+  shaders:
+    - assets/galaxie.frag
+    - assets/planete.frag
 
   # Instrument Sans (licence OFL, assets/polices/OFL_InstrumentSans.txt) :
   # la police de toute l'interface (charte « verre », docs/charte_verre.md),

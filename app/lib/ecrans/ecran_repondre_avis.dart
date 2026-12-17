@@ -4,6 +4,7 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import '../l10n/textes.dart';
+import 'ouvrir_profil.dart';
 
 /// Répondre à « Tu me conseilles d'y aller ? », d'après le prototype : la
 /// question reçue, trois réponses en un toucher, un mot si on veut, et
@@ -18,6 +19,7 @@ class EcranRepondreAvis extends StatefulWidget {
     required this.question,
     this.demandeurPhotoUrl,
     this.restaurantNom,
+    this.demandeurId,
   });
 
   final AvisService avisService;
@@ -26,6 +28,9 @@ class EcranRepondreAvis extends StatefulWidget {
   /// "Martin".
   final String demandeur;
   final String? demandeurPhotoUrl;
+
+  /// Son compte : sa tête ou son nom touchés ouvrent son profil.
+  final String? demandeurId;
 
   /// "Tu me conseilles d'aller chez Osteria Bella ?".
   final String question;
@@ -103,24 +108,35 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
                   TablTokens.espaceL,
                 ),
                 children: [
-                  Row(
-                    children: [
-                      TablAvatar(
+                  TablVersProfil(
+                    pseudo: widget.demandeur,
+                    onPresse: switch (widget.demandeurId) {
+                      final id? => () => ouvrirProfilDePersonne(
+                        context,
+                        id: id,
                         pseudo: widget.demandeur,
-                        photoUrl: widget.demandeurPhotoUrl,
-                        rayon: 20,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          tr.demandeurVousDemande(widget.demandeur),
-                          style: c.corps.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: c.texte,
+                      null => null,
+                    },
+                    child: Row(
+                      children: [
+                        TablAvatar(
+                          pseudo: widget.demandeur,
+                          photoUrl: widget.demandeurPhotoUrl,
+                          rayon: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            tr.demandeurVousDemande(widget.demandeur),
+                            style: c.corps.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: c.texte,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: TablTokens.espaceM),
                   Text(

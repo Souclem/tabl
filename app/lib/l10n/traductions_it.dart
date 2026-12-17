@@ -320,6 +320,9 @@ class TraductionsIt extends Traductions {
       'Nessun posto dei tuoi contatti qui';
 
   @override
+  String get aucuneConnexionInternet => 'Nessuna connessione a internet';
+
+  @override
   String get aucuneDateNeConvientA => 'Nessuna data va bene a tutti.';
 
   @override
@@ -330,10 +333,17 @@ class TraductionsIt extends Traductions {
       'Non hai ancora salvato nulla. Salva un posto per ritrovarlo qui.';
 
   @override
+  String get aucuneListeACeNom => 'Niente con questo nome in queste liste.';
+
+  @override
   String get aucuneListePourLInstant => 'Ancora nessuna lista.';
 
   @override
   String get aucunePersonneTrouvee => 'Nessuno trovato.';
+
+  @override
+  String get aucunePhotoPublieeEncore =>
+      'Le tue foto pubblicate appariranno qui. Oppure scegline una dal telefono.';
 
   @override
   String get aucunLienDansCePartage => 'Nessun link in questa condivisione.';
@@ -438,6 +448,9 @@ class TraductionsIt extends Traductions {
   String get autreChose => 'Altro';
 
   @override
+  String get autresRestaurants => 'Altri ristoranti';
+
+  @override
   String aValeurLibelle(Object valeur, Object libelle) {
     return 'a $valeur $libelle';
   }
@@ -523,6 +536,9 @@ class TraductionsIt extends Traductions {
   String get bof => 'Mah';
 
   @override
+  String get bonAppetit => 'Buon appetito';
+
+  @override
   String get bonnesAdresses => 'bei posti';
 
   @override
@@ -567,6 +583,12 @@ class TraductionsIt extends Traductions {
 
   @override
   String get carte => 'Mappa';
+
+  @override
+  String get carteTableNouvelle => 'NUOVO';
+
+  @override
+  String get carteTableVue => 'visto';
 
   @override
   String get casher => 'Kosher';
@@ -1144,6 +1166,9 @@ class TraductionsIt extends Traductions {
   String get changerLaPhotoDeProfil => 'Cambia la foto del profilo';
 
   @override
+  String get changerLesPhotos => 'Cambia le foto';
+
+  @override
   String get changerLeTri => 'Cambia l’ordine';
 
   @override
@@ -1244,9 +1269,6 @@ class TraductionsIt extends Traductions {
 
   @override
   String get choisirDesPhotos => 'Scegli le foto';
-
-  @override
-  String get choisirLesRestaurants => 'Scegli i ristoranti';
 
   @override
   String get choisirSurLaCarte => 'Scegli sulla mappa';
@@ -1690,6 +1712,9 @@ class TraductionsIt extends Traductions {
       'Nel selettore, cerca “Cibo”: l’iPhone ci ritrova i tuoi piatti.';
 
   @override
+  String get dansLOrdreAlphabetique => 'In ordine alfabetico';
+
+  @override
   String get dansTouteLApp => 'In tutta l’app';
 
   @override
@@ -1900,9 +1925,6 @@ class TraductionsIt extends Traductions {
   String get desactive => 'disattivato';
 
   @override
-  String get description => 'Descrizione';
-
-  @override
   String desNombreRestaurantsOuVos(Object nombre, Object avisMinBadge) {
     return 'dei $nombre ristoranti in cui le persone che segui hanno lasciato almeno $avisMinBadge pareri';
   }
@@ -1959,6 +1981,9 @@ class TraductionsIt extends Traductions {
   @override
   String get elleDisparaitDeCeMoment =>
       'Scompare da questo momento. “Annulla” la ripristina subito dopo.';
+
+  @override
+  String get ellesNYReviennentPas => 'Non tornano, anche se ci torni.';
 
   @override
   String get eMail => 'E-mail';
@@ -2039,11 +2064,6 @@ class TraductionsIt extends Traductions {
   String get enregistrer => 'Salva';
 
   @override
-  String enregistrerN(Object n) {
-    return 'Salva · $n';
-  }
-
-  @override
   String enReponseADestinataire(Object destinataire) {
     return 'In risposta a $destinataire';
   }
@@ -2078,6 +2098,9 @@ class TraductionsIt extends Traductions {
   String get entrezLeNomDuRestaurant => 'Inserisci il nome del ristorante.';
 
   @override
+  String get envoiDeLaPhoto => 'Caricamento della foto…';
+
+  @override
   String get enVoiture => 'In auto';
 
   @override
@@ -2104,6 +2127,12 @@ class TraductionsIt extends Traductions {
 
   @override
   String get envoyerMesDisponibilites => 'Invia la mia disponibilità';
+
+  @override
+  String get epinglee => 'Fissata';
+
+  @override
+  String get epingler => 'Fissa';
 
   @override
   String get et => ' e ';
@@ -2290,9 +2319,6 @@ class TraductionsIt extends Traductions {
 
   @override
   String get groupes => 'Gruppi';
-
-  @override
-  String get guidesParVille => 'Guide per città';
 
   @override
   String get halal => 'Halal';
@@ -2644,9 +2670,6 @@ class TraductionsIt extends Traductions {
       'Il ristorante va in “Salvati”, in Esplora.';
 
   @override
-  String get lesAbonnesQueVousAvez => 'I follower che hai accettato.';
-
-  @override
   String get lesAdressesConnuesParLes =>
       'I posti conosciuti dai membri appariranno qui.';
 
@@ -2665,6 +2688,9 @@ class TraductionsIt extends Traductions {
   String get lesAdressesPresDeVous => 'I posti vicino a te';
 
   @override
+  String get lesDernieresEnregistreesDAbord => 'Prima gli ultimi salvati';
+
+  @override
   String get lesDernieresVisitesDeVos => 'Le ultime visite dei tuoi contatti';
 
   @override
@@ -2680,6 +2706,9 @@ class TraductionsIt extends Traductions {
   @override
   String get lesJAimeLesCommentaires =>
       'I Mi piace, i commenti e le richieste di follow arriveranno qui.';
+
+  @override
+  String get lesMieuxNoteesDAbord => 'Prima i voti più alti';
 
   @override
   String get lesMieuxNoteesParVos => 'Prima i più votati dai tuoi contatti';
@@ -2760,7 +2789,25 @@ class TraductionsIt extends Traductions {
   String get listeIndisponible => 'Lista non disponibile';
 
   @override
+  String get listePrivee => 'Privata';
+
+  @override
+  String get listePublique => 'Pubblica';
+
+  @override
   String get listes => 'Liste';
+
+  @override
+  String get listesDeVosAbonnements => 'Liste di chi segui';
+
+  @override
+  String get listesEpinglees => 'Liste fissate';
+
+  @override
+  String get listesSupprimees => 'Liste eliminate';
+
+  @override
+  String get listeVilleCuisine => 'Lista, città, cucina…';
 
   @override
   String longueurMaxPlatCaracteresMaximum(Object longueurMaxPlat) {
@@ -3000,6 +3047,10 @@ class TraductionsIt extends Traductions {
   String get moment => 'Pasto';
 
   @override
+  String get momentPublieEnVotreAbsence =>
+      'Il tuo momento è stato pubblicato mentre eri via.';
+
+  @override
   String get momentSupprime => 'Momento eliminato.';
 
   @override
@@ -3162,12 +3213,34 @@ class TraductionsIt extends Traductions {
   }
 
   @override
+  String nbListes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n liste',
+      one: '$n lista',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String nbMoments(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
       other: '$n momenti',
       one: '$n momento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nbPaysCiel(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n paesi',
+      one: '$n paese',
     );
     return '$_temp0';
   }
@@ -3201,17 +3274,6 @@ class TraductionsIt extends Traductions {
       locale: localeName,
       other: '$n foto',
       one: '$n foto',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String nbRestaurants(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n ristoranti',
-      one: '$n ristorante',
     );
     return '$_temp0';
   }
@@ -3380,6 +3442,11 @@ class TraductionsIt extends Traductions {
   }
 
   @override
+  String nomRetireDeLaListe(Object nom) {
+    return '«$nom» tolto dalla lista';
+  }
+
+  @override
   String nomsEtNbAutresOntAime(Object noms, int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -3420,6 +3487,11 @@ class TraductionsIt extends Traductions {
 
   @override
   String get note => 'Voto';
+
+  @override
+  String noteDe(Object pseudo) {
+    return 'Voto di $pseudo';
+  }
 
   @override
   String noteNote(Object note) {
@@ -3506,6 +3578,10 @@ class TraductionsIt extends Traductions {
   }
 
   @override
+  String get onLaRetrouveDansSupprimees =>
+      'La ritroverai in «Liste eliminate», in fondo alle tue liste.';
+
+  @override
   String get ontAime => 'hanno messo Mi piace';
 
   @override
@@ -3536,6 +3612,9 @@ class TraductionsIt extends Traductions {
 
   @override
   String get optionsDeLInstant => 'Opzioni dell’Instant';
+
+  @override
+  String get ordreDeLaListe => 'Ordine della lista';
 
   @override
   String get organisation => 'Organizzazione';
@@ -3577,6 +3656,9 @@ class TraductionsIt extends Traductions {
   String get ouvrirLesReglages => 'Apri Impostazioni';
 
   @override
+  String get parCuisine => 'Per cucina';
+
+  @override
   String get parEcrit => 'Per iscritto';
 
   @override
@@ -3593,6 +3675,9 @@ class TraductionsIt extends Traductions {
 
   @override
   String get partagezLesBonnesAdressesAvec => 'Condividi i bei posti con ';
+
+  @override
+  String get parVille => 'Per città';
 
   @override
   String get pasAuRestaurant => 'Non al ristorante';
@@ -4469,7 +4554,15 @@ class TraductionsIt extends Traductions {
   String get photoGardee => 'foto conservata';
 
   @override
+  String photoNumeroN(int n) {
+    return 'Foto $n';
+  }
+
+  @override
   String get photoPrincipale => 'Foto principale';
+
+  @override
+  String get photosDeLaListe => 'Foto della lista';
 
   @override
   String get photosGardees => 'foto conservate';
@@ -4533,6 +4626,17 @@ class TraductionsIt extends Traductions {
 
   @override
   String get plusMinuscule => 'altro';
+
+  @override
+  String plusNAutresAdresses(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+ altri $n posti',
+      one: '+ $n altro posto',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get plusProches => 'Più vicini';
@@ -4634,6 +4738,9 @@ class TraductionsIt extends Traductions {
 
   @override
   String get profilPrive => 'Profilo privato';
+
+  @override
+  String get profilPublic => 'Profilo pubblico';
 
   @override
   String progressionSoumisProgressionEligiblesOnt(
@@ -4763,6 +4870,10 @@ class TraductionsIt extends Traductions {
 
   @override
   String get publicationEnCours => 'Pubblicazione in corso';
+
+  @override
+  String get publicationInterrompueBrouillonGarde =>
+      'Pubblicazione interrotta: la tua bozza è salvata.';
 
   @override
   String get publications => 'Post';
@@ -4919,10 +5030,16 @@ class TraductionsIt extends Traductions {
   String get reglages => 'Impostazioni';
 
   @override
-  String get remonter => 'Sposta su';
+  String get remettre => 'Rimetti';
+
+  @override
+  String get rendrePrivee => 'Rendi privata';
 
   @override
   String get rendrePublic => 'Rendi pubblico';
+
+  @override
+  String get rendrePublique => 'Rendi pubblica';
 
   @override
   String get rendreVotreProfilPublic => 'Rendere pubblico il tuo profilo?';
@@ -5069,10 +5186,16 @@ class TraductionsIt extends Traductions {
   }
 
   @override
+  String get retablir => 'Ripristina';
+
+  @override
   String get retire => 'Rimosso';
 
   @override
   String get retireDeVosEnvies => 'Rimosso dai tuoi salvati.';
+
+  @override
+  String get retirees => 'Rimosse';
 
   @override
   String get retirer => 'Rimuovi';
@@ -5248,10 +5371,6 @@ class TraductionsIt extends Traductions {
 
   @override
   String get seulement => 'Solo…';
-
-  @override
-  String get seulementDesRestaurantsOuVous =>
-      'Solo ristoranti in cui hai mangiato.';
 
   @override
   String seulementPseudo(Object pseudo) {
@@ -5484,6 +5603,9 @@ class TraductionsIt extends Traductions {
   String get tags => 'Tag';
 
   @override
+  String get telQueLaListeEstRangee => 'Come è ordinata la lista';
+
+  @override
   String get termine => 'Fatto';
 
   @override
@@ -5605,9 +5727,6 @@ class TraductionsIt extends Traductions {
       'Chiunque su Tabl può vedere i tuoi momenti e seguirti.';
 
   @override
-  String get tousLesUtilisateursDeTablVariante => 'Chiunque su Tabl.';
-
-  @override
   String get tout => 'Tutto';
 
   @override
@@ -5620,14 +5739,6 @@ class TraductionsIt extends Traductions {
   String toutesAnneesValeurValeur2(Object valeur, Object valeur2) {
     return 'Totale $valeur · $valeur2';
   }
-
-  @override
-  String get toutesSesAdressesVillePar =>
-      'Tutti i suoi posti, città per città.';
-
-  @override
-  String get toutesVosAdressesVillePar =>
-      'Tutti i tuoi posti, città per città.';
 
   @override
   String get toutesVosRelationsSontDeja =>
@@ -5662,9 +5773,6 @@ class TraductionsIt extends Traductions {
   String get toutPartDIci => 'Tutto parte da qui';
 
   @override
-  String get toutVoir => 'Vedi tutto';
-
-  @override
   String get tresBienNotes => 'Molto ben votati';
 
   @override
@@ -5685,6 +5793,24 @@ class TraductionsIt extends Traductions {
   String tuMeConseillesDAller(Object restaurant) {
     return 'Mi consigli di andare da $restaurant?';
   }
+
+  @override
+  String get typeBrunch => 'Brunch';
+
+  @override
+  String get typeBurger => 'Hamburger';
+
+  @override
+  String get typeGrillades => 'Griglia';
+
+  @override
+  String get typePoisson => 'Pesce';
+
+  @override
+  String get typeSandwich => 'Panini';
+
+  @override
+  String get typeVegetarien => 'Vegetariano';
 
   @override
   String get unBug => 'Un bug';
@@ -5745,6 +5871,9 @@ class TraductionsIt extends Traductions {
 
   @override
   String get unePersonne => 'Una persona';
+
+  @override
+  String get unePhotoDuTelephone => 'Una foto dal telefono';
 
   @override
   String get unePhraseSuffitAExpliquer =>
@@ -6228,6 +6357,17 @@ class TraductionsIt extends Traductions {
   String get voirLesAdresses => 'Vedi i posti';
 
   @override
+  String voirLesNCuisines(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Vedi tutte le $n cucine',
+      one: 'Vedi la cucina',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String voirLesNombre(Object nombre) {
     return 'Vedi tutti ($nombre)';
   }
@@ -6244,6 +6384,17 @@ class TraductionsIt extends Traductions {
 
   @override
   String get voirLesNotes => 'Vedi i voti';
+
+  @override
+  String voirLesNVilles(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Vedi tutte le $n città',
+      one: 'Vedi la città',
+    );
+    return '$_temp0';
+  }
 
   @override
   String voirLesVignettesNombrePhotos(int n) {
@@ -6267,6 +6418,9 @@ class TraductionsIt extends Traductions {
 
   @override
   String get voirMesVilles => 'Vedi le mie città';
+
+  @override
+  String get voirMoins => 'Vedi meno';
 
   @override
   String get voirSesAdresses => 'Vedi i suoi posti';
@@ -6544,9 +6698,6 @@ class TraductionsIt extends Traductions {
   String vousProposeDAllerOu(Object ou, Object valeur) {
     return ' ti propone di andare$ou$valeur';
   }
-
-  @override
-  String get vousSeulLaVoyez => 'La vedi solo tu.';
 
   @override
   String get vousSuit => 'Ti segue';

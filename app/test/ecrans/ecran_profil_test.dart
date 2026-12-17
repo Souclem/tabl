@@ -161,6 +161,12 @@ class _FauxListeService extends ListeServiceSimule {
     creees.add(liste);
     return liste;
   }
+
+  @override
+  Future<void> modifier(ListeRestaurants liste) async {
+    final i = creees.indexWhere((l) => l.id == liste.id);
+    if (i >= 0) creees[i] = liste;
+  }
 }
 
 class _FauxTableService extends TableServiceSimule {
@@ -607,8 +613,9 @@ void main() {
     expect(find.text('Voir le restaurant'), findsOneWidget);
   });
 
-  testWidgets('Listes : créer une liste, privée par défaut, avec ses '
-      'restaurants ; les guides par ville', (tester) async {
+  testWidgets('Listes : créer une liste (son nom, privée par défaut), elle '
+      's’ouvre vide, et ses restaurants s’ajoutent par « + » ; les listes par '
+      'ville', (tester) async {
     final listes = _FauxListeService();
     await _ouvrirProfil(tester, [
       _monSouvenir('1', 'Bibo'),
@@ -617,34 +624,44 @@ void main() {
     await _allerA(tester, 'Listes');
 
     expect(find.text('Mes listes'), findsOneWidget);
-    expect(find.text('Guides par ville'), findsOneWidget);
+    // Que des villes : le titre du bloc, sans interrupteur.
+    expect(find.text('Par ville'), findsOneWidget);
     expect(find.text('Bruxelles'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Nouvelle liste'));
     await tester.tap(find.text('Nouvelle liste'));
     await tester.pumpAndSettle();
-    expect(find.text('Moi seul'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'Mes préférés');
+    // Qui la voit : deux pastilles, « Privée » choisie.
+    expect(find.text('Privée'), findsOneWidget);
+    expect(find.text('Publique'), findsOneWidget);
+    expect(find.byType(TablPuceFiltre), findsNWidgets(2));
+    await tester.enterText(find.byType(TextField).last, 'Mes préférés');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Choisir les restaurants'));
+    await tester.tap(find.text('Créer'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Seulement des restaurants où vous êtes allé.'),
-      findsOneWidget,
-    );
+
+    var creee = listes.creees.single;
+    expect(creee.nom, 'Mes préférés');
+    expect(creee.publique, isFalse);
+    expect(creee.restaurants, isEmpty);
+    // La liste s'ouvre, vide : privée, un cadenas (sans texte écrit).
+    expect(find.bySemanticsLabel('Privée'), findsOneWidget);
+
+    // « + » : ses restaurants, dans l'ordre où on les coche.
+    await tester.tap(find.byTooltip('Ajouter des restaurants'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Le Comptoir'));
     await tester.tap(find.text('Bibo'));
     await tester.pump();
-    await tester.tap(find.text('Enregistrer · 2'));
+    await tester.tap(find.text('Ajouter · 2'));
     await tester.pumpAndSettle();
-
-    final creee = listes.creees.single;
-    expect(creee.nom, 'Mes préférés');
-    expect(creee.publique, isFalse);
-    // Dans l'ordre où on les a cochés.
+    creee = listes.creees.single;
     expect(creee.restaurants.map((r) => r.nom), ['Le Comptoir', 'Bibo']);
-    // La liste s'ouvre.
-    expect(find.text('Modifier'), findsOneWidget);
-    expect(find.textContaining('2 restaurants · Bruxelles'), findsOneWidget);
+    expect(find.text('2 adresses'), findsOneWidget);
+    await tester.tap(find.byTooltip('Plus'));
+    await tester.pumpAndSettle();
+    expect(find.text('Renommer'), findsOneWidget);
+    expect(find.text('Changer les photos'), findsOneWidget);
   });
 
   testWidgets('Réglages → « Aide et contact » ouvre le formulaire', (
@@ -693,26 +710,32 @@ void main() {
     expect(find.text('Aucun compte bloqué'), findsOneWidget);
   });
 
-  testWidgets('Réglages → « Apparence » : le choix en cours est coché, '
-      'et « Sombre » passe l\'app en nuit', (tester) async {
-    final apparence = ValueNotifier(Apparence.clair);
+  testWidgets('Réglages → l’interrupteur Clair ⇄ Sombre, sur place ; '
+      '« Comme votre téléphone » revient au téléphone', (tester) async {
+    // L'écran du test est de nuit : le réglage aussi.
+    final apparence = ValueNotifier(Apparence.sombre);
     await _ouvrirProfil(tester, [], apparence: apparence);
 
     await _menu(tester, 'Réglages');
-    // La ligne dit le réglage en cours.
-    expect(find.text('Clair'), findsOneWidget);
-    await tester.tap(find.text('Apparence'));
+    // Plus de second menu : l'interrupteur est dans la feuille.
+    expect(find.byType(TablInterrupteurApparence), findsOneWidget);
+    expect(
+      tester.widget<TablPuceFiltre>(find.byType(TablPuceFiltre)).actif,
+      isFalse,
+    );
+    await tester.tap(find.byType(TablInterrupteurApparence));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    expect(find.text('Comme votre téléphone'), findsOneWidget);
+    expect(apparence.value, Apparence.clair);
 
-    await tester.tap(find.text('Sombre'));
+    await tester.tap(find.text('Comme votre téléphone'));
     await tester.pumpAndSettle();
-    expect(apparence.value, Apparence.sombre);
+    expect(apparence.value, Apparence.automatique);
   });
 
-  testWidgets('Réglages → « Langue » : chaque langue par son nom, le choix en '
-      'cours coché', (tester) async {
+  testWidgets('Réglages → « Langue » s’ouvre sur place : chaque langue par '
+      'son nom et son « Bon appétit », le choix en cours coché', (
+    tester,
+  ) async {
     final langue = LangueChoisie(null);
     await _ouvrirProfil(tester, [], langue: langue);
 
@@ -720,21 +743,20 @@ void main() {
     await tester.tap(find.text('Langue'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    expect(find.text('Comme votre téléphone'), findsOneWidget);
     for (final l in languesDeTabl) {
       expect(find.text(nomDeLangue(l)), findsOneWidget);
     }
+    expect(find.text('Guten Appetit'), findsOneWidget);
+    expect(find.text('Eet smakelijk'), findsOneWidget);
 
     await tester.tap(find.text('Nederlands'));
     await tester.pumpAndSettle();
     expect(langue.value, const Locale('nl'));
 
-    // La ligne dit la langue choisie ; « Automatique » revient au téléphone.
-    await _menu(tester, 'Réglages');
-    expect(find.text('Nederlands'), findsOneWidget);
-    await tester.tap(find.text('Langue'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Automatique'));
+    // « Comme votre téléphone » (la ligne de la langue, sous la puce de
+    // l'apparence) revient au téléphone.
+    await tester.ensureVisible(find.text('Comme votre téléphone').last);
+    await tester.tap(find.text('Comme votre téléphone').last);
     await tester.pumpAndSettle();
     expect(langue.value, isNull);
   });

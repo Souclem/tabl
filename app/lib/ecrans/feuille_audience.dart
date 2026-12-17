@@ -136,7 +136,7 @@ class _FeuilleAudienceState extends State<_FeuilleAudience> {
           if (donnees == null) {
             return const Padding(
               padding: EdgeInsets.all(TablTokens.espaceL),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: TablChargementLune()),
             );
           }
           return _contenu(donnees);

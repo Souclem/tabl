@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config_mapbox.dart';
 
 import 'aide/retour_service.dart';
+import 'memoire_reseau.dart';
 import 'aide/retour_service_supabase.dart';
 import 'auth/auth_service.dart';
 import 'auth/auth_service_supabase.dart';
@@ -62,6 +63,7 @@ abstract interface class ServicesTabl {
   InstantService get instants;
   NotificationService get notifications;
   ListeService get listes;
+
   FicheRestaurantService get ficheRestaurant;
 
   /// Les publications partagées depuis TikTok, Instagram… vers Tabl.
@@ -90,6 +92,9 @@ abstract interface class ServicesTabl {
 
   /// Une caméra neuve, pour un parcours de création.
   CameraService nouvelleCamera();
+
+  /// Le réseau répond-il ? « Aucune connexion internet » quand il manque.
+  EtatReseau get reseau;
 }
 
 /// Le seul endroit où l'on crée un annuaire des restaurants : une
@@ -124,7 +129,11 @@ class ServicesSupabase implements ServicesTabl {
     this._client, {
     required this.envois,
     required this.annuaire,
+    required this.reseau,
   });
+
+  @override
+  final EtatReseau reseau;
 
   final SupabaseClient _client;
 
@@ -163,7 +172,10 @@ class ServicesSupabase implements ServicesTabl {
     _client,
   );
   @override
-  late final ListeService listes = ListeServiceSupabase(_client);
+  late final ListeService listes = ListeServiceSupabase(
+    _client,
+    restaurants: annuaire,
+  );
   @override
   late final FicheRestaurantService ficheRestaurant =
       FicheRestaurantServiceSupabase(_client);

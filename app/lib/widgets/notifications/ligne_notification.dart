@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
@@ -13,8 +14,10 @@ import '../../l10n/textes.dart';
 /// Une notification nouvelle a un petit point d'accent.
 ///
 /// Composant pur : la phrase arrive en morceaux prêts, les gestes
-/// repartent par callbacks.
-class TablLigneNotification extends StatelessWidget {
+/// repartent par callbacks. Une tête ou un nom touchés : le profil de la
+/// personne ([BullePersonne.onPresse], [onPresseActeur]), pas la
+/// notification.
+class TablLigneNotification extends StatefulWidget {
   const TablLigneNotification({
     super.key,
     required this.visages,
@@ -26,13 +29,18 @@ class TablLigneNotification extends StatelessWidget {
     this.onAccepter,
     this.onRefuser,
     this.libelleAccepter,
+    this.onPresseActeur,
   });
 
   /// Une ou deux têtes.
   final List<BullePersonne> visages;
 
-  /// Les morceaux de la phrase, les noms en gras.
-  final List<({String texte, bool gras})> phrase;
+  /// Les morceaux de la phrase, les noms en gras ; [personne] : le rang
+  /// de qui il nomme.
+  final List<({String texte, bool gras, int? personne})> phrase;
+
+  /// Un nom touché dans la phrase : son profil.
+  final ValueChanged<int>? onPresseActeur;
 
   /// "3 h", "hier".
   final String quand;
@@ -49,7 +57,39 @@ class TablLigneNotification extends StatelessWidget {
   final String? libelleAccepter;
 
   @override
+  State<TablLigneNotification> createState() => _TablLigneNotificationState();
+}
+
+class _TablLigneNotificationState extends State<TablLigneNotification> {
+  /// Un par nom touchable de la phrase.
+  final _noms = <int, TapGestureRecognizer>{};
+
+  @override
+  void dispose() {
+    for (final r in _noms.values) {
+      r.dispose();
+    }
+    super.dispose();
+  }
+
+  TapGestureRecognizer? _nomTouche(int? personne) {
+    final ouvrir = widget.onPresseActeur;
+    if (personne == null || ouvrir == null) return null;
+    return (_noms[personne] ??= TapGestureRecognizer())
+      ..onTap = () => ouvrir(personne);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final visages = widget.visages;
+    final phrase = widget.phrase;
+    final quand = widget.quand;
+    final nouvelle = widget.nouvelle;
+    final vignetteUrl = widget.vignetteUrl;
+    final onPresse = widget.onPresse;
+    final onAccepter = widget.onAccepter;
+    final onRefuser = widget.onRefuser;
+    final libelleAccepter = widget.libelleAccepter;
     final c = TablCouleurs.of(context);
     final style = c.corps.copyWith(height: 1.35, color: c.texteDoux);
     // « Accepter » et « Refuser » passent sous la phrase : à sa droite, ils
@@ -113,6 +153,7 @@ class TablLigneNotification extends StatelessWidget {
                                     color: c.texte,
                                   )
                                 : null,
+                            recognizer: _nomTouche(m.personne),
                           ),
                         TextSpan(
                           // La date ne se coupe jamais en deux lignes.
@@ -161,7 +202,7 @@ class TablLigneNotification extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(TablTokens.arrondiS),
                 child: TablImageReseau(
-                  vignetteUrl!,
+                  vignetteUrl,
                   width: 46,
                   height: 46,
                   erreur: const SizedBox(width: 46, height: 46),

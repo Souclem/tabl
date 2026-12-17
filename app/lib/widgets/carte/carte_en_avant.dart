@@ -28,6 +28,7 @@ class TablCarteEnAvant extends StatelessWidget {
     this.note,
     this.titreNote,
     this.visages = const [],
+    this.onVisage,
     this.distance,
     this.onItineraire,
   });
@@ -43,6 +44,9 @@ class TablCarteEnAvant extends StatelessWidget {
 
   /// Quatre au plus.
   final List<({String pseudo, String? photoUrl})> visages;
+
+  /// Une tête touchée, par sa place dans [visages] : son profil.
+  final ValueChanged<int>? onVisage;
 
   /// "12 proches".
   final String qui;
@@ -126,6 +130,7 @@ class TablCarteEnAvant extends StatelessWidget {
                       visages: visages,
                       taille: TablApercuCarte.visage,
                       anneau: a.fond,
+                      onPresse: onVisage,
                     ),
                     const SizedBox(width: 10),
                   ],
@@ -258,11 +263,16 @@ class TablVisagesApercu extends StatelessWidget {
     required this.visages,
     required this.taille,
     required this.anneau,
+    this.onPresse,
   });
 
   final List<({String pseudo, String? photoUrl})> visages;
   final double taille;
   final Color anneau;
+
+  /// Une tête touchée : son profil ([TablVersProfil]) ; `null` : les
+  /// têtes vont avec ce qui les entoure.
+  final ValueChanged<int>? onPresse;
 
   @override
   Widget build(BuildContext context) {
@@ -288,10 +298,14 @@ class TablVisagesApercu extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: TablAvatar(
+                child: TablVersProfil(
                   pseudo: v.pseudo,
-                  photoUrl: v.photoUrl,
-                  rayon: taille / 2,
+                  onPresse: onPresse == null ? null : () => onPresse!(i),
+                  child: TablAvatar(
+                    pseudo: v.pseudo,
+                    photoUrl: v.photoUrl,
+                    rayon: taille / 2,
+                  ),
                 ),
               ),
             ),

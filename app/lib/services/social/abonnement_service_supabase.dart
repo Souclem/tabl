@@ -125,7 +125,7 @@ class AbonnementServiceSupabase implements AbonnementService {
           .eq('bloque_id', id)
           .maybeSingle(),
     ).wait;
-    return ProfilVisite(
+    final lu = ProfilVisite(
       id: id,
       pseudo: profil['pseudo'] as String,
       photoUrl: urlPhotoProfil(_client, profil['photo_url'] as String?),
@@ -138,6 +138,27 @@ class AbonnementServiceSupabase implements AbonnementService {
       meSuit: inverse != null,
       bloque: blocage != null,
     );
+    _retenirProfil(id, lu);
+    return lu;
+  }
+
+  /// Les derniers profils lus, en mémoire seulement, par compte (la clé
+  /// commence par le mien : un autre compte n'y lit rien) ; vingt au plus,
+  /// le plus ancien part le premier.
+  final _profilsVus = <String, ProfilVisite>{};
+
+  void _retenirProfil(String id, ProfilVisite profil) {
+    final cle = '$_monId/$id';
+    _profilsVus
+      ..remove(cle)
+      ..[cle] = profil;
+    if (_profilsVus.length > 20) _profilsVus.remove(_profilsVus.keys.first);
+  }
+
+  @override
+  ProfilVisite? profilDejaVu(String id) {
+    final moi = _client.auth.currentSession?.user.id;
+    return moi == null ? null : _profilsVus['$moi/$id'];
   }
 
   @override

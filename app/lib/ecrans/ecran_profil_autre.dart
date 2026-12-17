@@ -7,6 +7,7 @@ import 'actions_publications.dart';
 import 'contenu_profil.dart';
 import 'ecran_carte.dart';
 import 'moderation.dart';
+import 'sans_reseau.dart';
 
 import '../l10n/textes.dart';
 
@@ -135,6 +136,9 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
       _chargement = true;
       _erreur = false;
     });
+    // Déjà vu pendant la session : il s'affiche tout de suite, la relecture
+    // le remplace (la lune à chaque ouverture, avant).
+    if (_profil == null) await _montrerDejaVu();
     try {
       // Tout part ensemble, l'en-tête comme les moments : on attend la
       // plus lente des requêtes, pas leur somme. La base ne rend de
@@ -166,11 +170,27 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
     } catch (e) {
       debugPrint('EcranProfilAutre: $e');
       if (!mounted) return;
+      // Ce qui est déjà à l'écran reste : une relecture ratée l'effaçait.
+      final dejaLa = _profil != null;
       setState(() {
         _chargement = false;
-        _erreur = true;
+        _erreur = !dejaLa;
       });
+      if (dejaLa) afficherErreur(context);
     }
+  }
+
+  Future<void> _montrerDejaVu() async {
+    final profil = widget.abonnementService.profilDejaVu(widget.profilId);
+    if (profil == null) return;
+    final moments = profil.publicationsVisibles
+        ? await widget.souvenirService.dejaVu(VueMoments.de(widget.profilId))
+        : null;
+    if (!mounted || _profil != null) return;
+    setState(() {
+      _profil = profil;
+      if (moments != null) souvenirs = moments;
+    });
   }
 
   /// Les chiffres ne sont qu'un plus : sans eux (base pas encore à jour,
@@ -252,9 +272,9 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
       backgroundColor: c.fond,
       body: pageAvecAlbum(
         context,
-        RefreshIndicator(
-          edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
-          onRefresh: _charger,
+        TablRafraichir(
+          decalage: MediaQuery.paddingOf(context).top + kToolbarHeight,
+          onRefresh: rafraichirEnLeDisant(context, _charger),
           child: CustomScrollView(
             controller: defilementProfil,
             slivers: [
@@ -334,7 +354,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.all(TablTokens.espaceXl),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(child: TablChargementLune()),
                   ),
                 )
               else if (_erreur || profil == null)
@@ -347,7 +367,13 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                 SliverToBoxAdapter(child: _ProfilPrive(pseudo: profil.pseudo))
               else if (publications == null)
                 SliverToBoxAdapter(
-                  child: _Message(texte: messageErreurGenerique),
+                  // L'en-tête déjà là, ses moments pas encore : on attend.
+                  child: _chargement
+                      ? const Padding(
+                          padding: EdgeInsets.all(TablTokens.espaceXl),
+                          child: Center(child: TablChargementLune()),
+                        )
+                      : _Message(texte: messageErreurGenerique),
                 )
               else ...[
                 if (duo != null)

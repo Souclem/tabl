@@ -225,12 +225,21 @@ await test('plus d’index en double', async () => {
     having count(*) > 1`);
   assert.deepEqual(rows, []);
 });
+// Sauf `souvenirs_visibles` (20261217000000_carte_rapide) : sans lui,
+// Postgres fond la règle de visibilité dans la requête qui l'appelle
+// (avec lui, le Fil et les photos étaient trois fois plus lents). Tous ses
+// noms disent leur schéma, et l'app ne peut pas l'appeler.
 await test('toute fonction de public a son search_path', async () => {
   const { rows } = await db.query(`
     select proname from pg_proc p
     where pronamespace = 'public'::regnamespace and prokind = 'f'
       and not exists (select 1 from unnest(coalesce(proconfig, '{}')) c where c like 'search_path=%')
-      and proname <> 'lieux_carte_avant'`);
+      and proname <> 'lieux_carte_avant'
+      and not (
+        proname = 'souvenirs_visibles'
+        and not has_function_privilege('anon', p.oid, 'execute')
+        and not has_function_privilege('authenticated', p.oid, 'execute')
+      )`);
   assert.deepEqual(rows.map((r) => r.proname), []);
 });
 

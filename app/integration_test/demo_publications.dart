@@ -96,6 +96,7 @@ TablPublication _simple() => TablPublication(
       texte: 'On cale une date en décembre ?',
       jaiAime: false,
       onAimer: _rien,
+      onTapAuteur: null,
     ),
   ],
   onReagir: (_) {},
@@ -139,6 +140,7 @@ TablPublication _pireCas() => TablPublication(
       texte: 'Leur crostata, la meilleure de Liège.',
       jaiAime: true,
       onAimer: _rien,
+      onTapAuteur: null,
     ),
     (
       pseudo: 'Sarah',
@@ -147,6 +149,7 @@ TablPublication _pireCas() => TablPublication(
           'que la salle est bien moins drôle.',
       jaiAime: false,
       onAimer: _rien,
+      onTapAuteur: null,
     ),
   ],
   visite: '10ᵉ fois',

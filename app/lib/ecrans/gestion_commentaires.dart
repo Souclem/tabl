@@ -243,7 +243,12 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
     final ouvrirProfil = ouvrirProfilAuteur;
     CommentaireAffiche affiche(Commentaire c) {
       final auteurId = c.auteurId;
+      final mention = mentionEnTete(c.texte, liste);
       return CommentaireAffiche(
+        mention: mention?.mention,
+        onTapMention: mention == null || ouvrirProfil == null
+            ? null
+            : () => ouvrirProfil(mention.id, mention.pseudo),
         pseudo: c.auteurPseudo,
         photoUrl: c.auteurPhotoUrl,
         texte: c.texte,
@@ -263,7 +268,8 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
                 pseudo: c.auteurPseudo,
                 extrait: c.texte,
               ),
-        onTapAuteur: c.estLeMien || auteurId == null || ouvrirProfil == null
+        // Le mien aussi : mon onglet Profil (ouvrirProfilDe le sait).
+        onTapAuteur: auteurId == null || ouvrirProfil == null
             ? null
             : () => ouvrirProfil(auteurId, c.auteurPseudo),
       );

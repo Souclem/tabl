@@ -48,6 +48,7 @@ class TablLignePersonne extends StatelessWidget {
         ),
         child: Row(
           children: [
+            // Profil : toute la ligne ouvre son profil (onPresse).
             TablAvatar(
               pseudo: pseudo,
               photoUrl: photoUrl,

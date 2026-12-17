@@ -5,6 +5,7 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_carte.dart';
+import 'package:app/ecrans/ecran_profil_autre.dart';
 import 'package:app/ecrans/feuille_restaurant.dart';
 import 'package:app/navigation/fournisseur_services.dart';
 import '../services/services_simules.dart';
@@ -149,6 +150,7 @@ LieuCarte _lieu(
     (pseudo: 'Emma', photoUrl: null),
     if (amis > 1) (pseudo: 'Martin', photoUrl: null),
   ],
+  idsVisages: ['emma', if (amis > 1) 'martin'],
 );
 
 Future<_FauxCarteService> _ouvrir(
@@ -191,17 +193,9 @@ Future<_FauxCarteService> _ouvrir(
   return service;
 }
 
-/// La barre du haut et la liste de l'Explorer se voient (et se touchent).
-bool _explorerVisible(WidgetTester tester) {
-  // Le fondu de l'Explorer, derrière la Constellation.
-  final fondus = find.ancestor(
-    of: find.byType(TablBarreHautExplorer),
-    matching: find.byType(AnimatedOpacity),
-  );
-  return tester
-      .widgetList<AnimatedOpacity>(fondus)
-      .every((f) => f.opacity == 1);
-}
+/// La barre du haut de l'Explorer se voit.
+bool _explorerVisible(WidgetTester tester) =>
+    find.byType(TablBarreHautExplorer).evaluate().isNotEmpty;
 
 /// L'adresse en avant, en tête de la liste.
 String? _enAvant(WidgetTester tester) => tester
@@ -257,8 +251,10 @@ Future<void> _voirLesAdresses(WidgetTester tester) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('la barre du haut : filtrer, rechercher, et les quatre vues ; '
-      'ni ville, ni compte, ni Carte | Grille', (tester) async {
+  testWidgets('la barre du haut : filtrer, rechercher, et les trois vues ; '
+      'ni ville, ni compte, ni Carte | Grille, ni Constellation', (
+    tester,
+  ) async {
     await _ouvrir(tester, [_lieu('Bibo'), _lieu('Le Campus')]);
 
     for (final libelle in [
@@ -267,12 +263,12 @@ void main() {
       'Amis',
       'Enregistrement',
       'Moi',
-      'Constellation',
     ]) {
       expect(find.bySemanticsLabel(libelle), findsOneWidget);
     }
-    // On est toujours sur la carte, la liste par-dessus.
-    for (final libelle in ['Carte', 'Grille']) {
+    // On est toujours sur la carte, la liste par-dessus ; la Constellation
+    // est la vue Moi, vue de loin (2026-12-15).
+    for (final libelle in ['Carte', 'Grille', 'Constellation']) {
       expect(find.bySemanticsLabel(libelle), findsNothing);
     }
     expect(find.text('Votre cercle'), findsNothing);
@@ -292,7 +288,8 @@ void main() {
       ),
     );
     expect(service.recherches.last.personnesIds, {'lea-id'});
-    expect(find.text('léa'), findsOneWidget);
+    // Sur sa puce, et (de loin) au-dessus de sa Constellation.
+    expect(find.text('léa'), findsNWidgets(2));
     expect(find.text('Une personne'), findsNothing);
   });
 
@@ -373,6 +370,44 @@ void main() {
     await tester.tap(find.text('Bibo'));
     await tester.pumpAndSettle();
     expect(find.byType(FicheRestaurant), findsOneWidget);
+  });
+
+  testWidgets('une tête touchée ouvre son profil, en avant comme dans une '
+      'tuile ; le restaurant ne s\'ouvre pas', (tester) async {
+    await _ouvrir(
+      tester,
+      [
+        _lieu('Bibo', amis: 2, derniere: DateTime(2026, 10, 1)),
+        _lieu('Le Campus'),
+      ],
+      fiche: _FicheQuiPropose(),
+      souvenirService: const SouvenirServiceSimule(),
+    );
+    await _ouvrirListe(tester);
+
+    Future<void> toucher(Type ou, String pseudo) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ou),
+          matching: find.byWidgetPredicate(
+            (w) => w is TablAvatar && w.pseudo == pseudo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final profil = tester.widget<EcranProfilAutre>(
+        find.byType(EcranProfilAutre),
+      );
+      expect(profil.profilId, pseudo.toLowerCase());
+      expect(find.byType(FicheRestaurant), findsNothing);
+      Navigator.of(tester.element(find.byType(EcranProfilAutre))).pop();
+      await tester.pumpAndSettle();
+    }
+
+    expect(_enAvant(tester), 'Bibo');
+    await toucher(TablCarteEnAvant, 'Martin');
+    await toucher(TablTuileLieu, 'Emma');
+    expect(_enAvant(tester), 'Bibo');
   });
 
   testWidgets('« Proposer » : à quelqu\'un que je suis', (tester) async {
@@ -476,7 +511,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Rechercher'));
     await tester.pumpAndSettle();
     // La recherche s'est allongée (dans l'Explorer, dessous, comme sur sa
-    // page) : la Constellation n'est plus qu'un rond, qui la referme.
+    // page) : les vues ne sont plus qu'un rond, qui la referme.
     expect(find.bySemanticsLabel('Fermer la recherche'), findsWidgets);
     // Sans rien taper : les villes de mon cercle.
     expect(find.text('LÀ OÙ VOTRE CERCLE A DES ADRESSES'), findsOneWidget);
@@ -498,13 +533,11 @@ void main() {
     await tester.tap(find.text('Paris').first);
     await tester.pumpAndSettle();
     expect(_liste(tester), ['Le Comptoir Paris']);
-    // La Constellation a repris sa place.
-    expect(find.bySemanticsLabel('Constellation'), findsOneWidget);
+    // Les vues ont repris leur place.
+    expect(find.bySemanticsLabel('Amis'), findsOneWidget);
   });
 
-  testWidgets('l\'étincelle de la Constellation referme la recherche', (
-    tester,
-  ) async {
+  testWidgets('le rond des vues referme la recherche', (tester) async {
     await _ouvrir(tester, [_lieu('Bibo')]);
     await tester.tap(find.bySemanticsLabel('Rechercher'));
     await tester.pumpAndSettle();
@@ -513,8 +546,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Fermer la recherche').last);
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
-    expect(find.bySemanticsLabel('Constellation'), findsOneWidget);
-    // Rien n'a changé : on n'est pas entré dans la Constellation.
+    expect(find.bySemanticsLabel('Amis'), findsOneWidget);
     expect(_explorerVisible(tester), isTrue);
   });
 
@@ -729,13 +761,11 @@ void main() {
     expect(find.byType(FicheRestaurant), findsNothing);
   });
 
-  testWidgets('la Constellation, en plein écran : son ciel, son titre, et '
-      'rien d\'autre que le bouton pour en sortir', (tester) async {
-    final immersions = <bool>[];
+  testWidgets('la Constellation retenue d\'avant s\'ouvre sur la vue Moi, '
+      'où elle est passée', (tester) async {
+    SharedPreferences.setMockInitialValues({'explorer_mode': 'maCarte'});
     final service = await _ouvrir(tester, [
-      // Chez un abonné : l'Explorer s'ouvre sur les abonnements.
-      _lieu('Bibo'),
-      LieuCarte(
+      const LieuCarte(
         restaurantId: 'r1',
         nom: 'Le Comptoir',
         ville: 'Liège',
@@ -743,45 +773,15 @@ void main() {
         longitude: 5.57,
         visiteParMoi: true,
         mesVisites: 6,
-        maPremiereVisite: DateTime(2024, 1, 1),
-        maDerniereVisite: DateTime(2026, 8, 1),
       ),
-      LieuCarte(
-        restaurantId: 'r2',
-        nom: 'Osteria Bella',
-        ville: 'Milan',
-        latitude: 45.46,
-        longitude: 9.19,
-        visiteParMoi: true,
-        mesVisites: 2,
-        maPremiereVisite: DateTime(2025, 7, 1),
-        maDerniereVisite: DateTime(2026, 7, 1),
-      ),
-    ], onImmersion: immersions.add);
-
-    await tester.tap(find.bySemanticsLabel('Constellation'));
-    await tester.pumpAndSettle();
-    expect(service.modes.last, ModeExplorer.maCarte);
-    expect(immersions, [true]);
-    expect(find.byType(TablCielConstellation), findsOneWidget);
-    expect(find.text('2 tables · 8 repas · 2 villes'), findsOneWidget);
-    // Plus de recherche, de filtres ni de liste : l'Explorer s'est effacé
-    // derrière le ciel.
-    expect(_explorerVisible(tester), isFalse);
-    // Retenue pour la prochaine ouverture.
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('explorer_mode'), 'maCarte');
-
-    // Celui du ciel.
-    await tester.tap(find.byType(TablBoutonConstellation).last);
-    await tester.pumpAndSettle();
-    expect(immersions, [true, false]);
+    ]);
+    expect(service.modes.single, ModeExplorer.mesAdresses);
     expect(find.byType(TablCielConstellation), findsNothing);
     expect(_explorerVisible(tester), isTrue);
   });
 
   testWidgets('sans adresse d\'abonnements mais avec les siennes : « Mes '
-      'adresses », aussi en sortant de la Constellation', (tester) async {
+      'adresses »', (tester) async {
     final service = await _ouvrir(tester, [
       const LieuCarte(
         restaurantId: 'r1',
@@ -795,18 +795,10 @@ void main() {
     ]);
     expect(service.modes, [ModeExplorer.cercle, ModeExplorer.mesAdresses]);
     expect(find.text('Moi'), findsWidgets);
-
-    await tester.tap(find.bySemanticsLabel('Constellation'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(TablBoutonConstellation).last);
-    await tester.pumpAndSettle();
-    expect(_explorerVisible(tester), isTrue);
-    expect(find.text('Moi'), findsWidgets);
   });
 
   testWidgets('les vues de la barre du haut : Envies et Mes adresses '
-      'restent sur la carte ; sortir de la Constellation ramène à la vue '
-      'd\'avant', (tester) async {
+      'restent sur la carte, et sont retenues', (tester) async {
     final immersions = <bool>[];
     final service = await _ouvrir(tester, [
       _lieu('Bibo', envie: true),
@@ -837,14 +829,7 @@ void main() {
     expect(find.byType(TablCielConstellation), findsNothing);
     expect(_explorerVisible(tester), isTrue);
     expect(immersions, isEmpty);
-
-    await tester.tap(find.bySemanticsLabel('Constellation'));
-    await tester.pumpAndSettle();
-    expect(find.byType(TablCielConstellation), findsOneWidget);
-    await tester.tap(find.byType(TablBoutonConstellation).last);
-    await tester.pumpAndSettle();
-    expect(service.modes.last, ModeExplorer.mesAdresses);
-    expect(immersions, [true, false]);
+    expect(prefs.getString('explorer_mode'), 'mesAdresses');
   });
 
   testWidgets('on glisse le doigt d\'une vue à l\'autre : choisie en lâchant', (
@@ -984,8 +969,9 @@ void main() {
     expect(find.text('Déjeuner'), findsOneWidget);
   });
 
-  testWidgets('l\'Explorer suit la charte ; la Constellation, un ciel, est '
-      'de nuit', (tester) async {
+  testWidgets('l\'Explorer suit la charte, de jour comme de nuit', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1000, 2200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -1005,7 +991,16 @@ void main() {
         tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor!;
     expect(fond(), PaletteExplorer.charte.fond);
 
-    await tester.tap(find.bySemanticsLabel('Constellation'));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TablTheme.nuit(),
+        home: EcranCarte(
+          carteService: _FauxCarteService([_lieu('Bibo')]),
+          abonnementService: _FauxAbonnementService(),
+          afficherCarte: false,
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(fond(), PaletteExplorer.nuit.fond);
   });

@@ -230,20 +230,26 @@ String? libelleNouveautes(int nombre) => nombre <= 0
 
 /// La phrase d'une ligne, en morceaux : les noms en gras, le reste
 /// normal (« **Emma** et **Martin** ont aimé votre moment chez Bibo. »).
-List<({String texte, bool gras})> phraseNotification(LigneNotification l) {
+List<({String texte, bool gras, int? personne})> phraseNotification(
+  LigneNotification l,
+) {
   final noms = [for (final a in l.acteurs) a.pseudo];
-  final morceaux = <({String texte, bool gras})>[];
-  void gras(String t) => morceaux.add((texte: t, gras: true));
-  void normal(String t) => morceaux.add((texte: t, gras: false));
+  final morceaux = <({String texte, bool gras, int? personne})>[];
+  // [personne] : le rang du nom dans [LigneNotification.acteurs] (le
+  // toucher ouvre son profil).
+  void gras(String t, {int? personne}) =>
+      morceaux.add((texte: t, gras: true, personne: personne));
+  void normal(String t) =>
+      morceaux.add((texte: t, gras: false, personne: null));
 
   // Les noms : « Emma », « Emma et Martin », « Emma, Martin et 3 autres ».
-  gras(noms.first);
+  gras(noms.first, personne: 0);
   if (noms.length == 2) {
     normal(tr.et);
-    gras(noms[1]);
+    gras(noms[1], personne: 1);
   } else if (noms.length > 2) {
     normal(', ');
-    gras(noms[1]);
+    gras(noms[1], personne: 1);
     final autres = noms.length - 2;
     normal(tr.etValeur(tr.nbAutres(autres)));
   }

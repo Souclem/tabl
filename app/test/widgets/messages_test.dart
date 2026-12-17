@@ -86,6 +86,18 @@ void main() {
       expect(messageErreurGenerique, endsWith('Réessayez.'));
     });
 
+    testWidgets('sans réseau, l’erreur générique le dit', (tester) async {
+      final absent = ValueNotifier(true);
+      reseauAbsent = absent;
+      addTearDown(() => reseauAbsent = null);
+      await demarrer(tester);
+      afficherErreur(ecran);
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune connexion internet'), findsOneWidget);
+      absent.value = false;
+      expect(messageErreurGenerique, endsWith('Réessayez.'));
+    });
+
     testWidgets('au-dessus d’une feuille ouverte', (tester) async {
       await demarrer(tester);
       showModalBottomSheet<void>(

@@ -5,8 +5,10 @@ import 'package:network_image_mock/network_image_mock.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import 'package:app/ecrans/ecran_profil_autre.dart';
 import 'package:app/ecrans/feuille_restaurant.dart';
 import 'package:app/navigation/fournisseur_services.dart';
+import 'package:app/navigation/mon_profil.dart';
 import '../services/services_simules.dart';
 
 class _FauxSouvenirService extends SouvenirServiceSimule {
@@ -196,18 +198,24 @@ Future<void> _ouvrir(
   PartageService partage = const PartageServiceSimule(),
   bool estEnvie = false,
   bool attendre = true,
+  String? momentAOuvrir,
+  MonProfil? monProfil,
 }) async {
   tester.view.physicalSize = const Size(1000, 3200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.view.resetPhysicalSize);
   await mockNetworkImagesFor(() async {
+    // Les services au-dessus de l'app, comme TablApp : les pages
+    // ouvertes par-dessus la fiche (un profil) les trouvent aussi.
     await tester.pumpWidget(
-      MaterialApp(
-        theme: theme ?? TablTheme.charte(),
-        home: FournisseurServices(
-          services: ServicesSimules(ficheRestaurant: fiche, partage: partage),
-          child: FicheRestaurant(
+      FournisseurServices(
+        services: ServicesSimules(ficheRestaurant: fiche, partage: partage),
+        monProfil: monProfil,
+        child: MaterialApp(
+          theme: theme ?? TablTheme.charte(),
+          home: FicheRestaurant(
+            momentAOuvrir: momentAOuvrir,
             nom: nom,
             sousTitre: sousTitre,
             latitude: latitude,
@@ -252,6 +260,101 @@ List<SouvenirFeed> _momentsNotes() => [
 ];
 
 void main() {
+  testWidgets('ouverte depuis la photo d’une liste : la publication de la '
+      'photo s’ouvre tout de suite, la fiche derrière', (tester) async {
+    await _ouvrir(
+      tester,
+      _FauxSouvenirService(_momentsNotes()),
+      momentAOuvrir: '2',
+    );
+    // En haut de l'écran : la publication d'Emma de l'an dernier, pas la
+    // plus récente.
+    final vues = find.byType(TablPublication).hitTestable();
+    expect(vues, findsWidgets);
+    final enHaut = vues.evaluate().reduce(
+      (a, b) =>
+          tester.getTopLeft(find.byWidget(a.widget)).dy <=
+              tester.getTopLeft(find.byWidget(b.widget)).dy
+          ? a
+          : b,
+    );
+    final vue = find.byWidget(enHaut.widget);
+    final p = enHaut.widget as TablPublication;
+    expect(p.auteurPseudo, 'Emma');
+    expect(p.dateLisible, isNot(contains('$_cetteAnnee')));
+    Navigator.of(tester.element(vue)).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(TablPublication), findsNothing);
+    expect(find.byType(FicheRestaurant), findsOneWidget);
+  });
+
+  testWidgets('sans publication demandée : la fiche seule', (tester) async {
+    await _ouvrir(tester, _FauxSouvenirService(_momentsNotes()));
+    expect(find.byType(TablPublication), findsNothing);
+  });
+
+  testWidgets('une tête touchée ouvre son profil : dernières visites, '
+      'auteur d’une publication, « Ici, c’est chez » ; la mienne, mon '
+      'onglet Profil', (tester) async {
+    var monOnglet = 0;
+    void ouvrirOnglet() => monOnglet++;
+    final monProfil = MonProfil()
+      ..brancher(id: 'moi', ouvrirOnglet: ouvrirOnglet);
+    await _ouvrir(
+      tester,
+      _FauxSouvenirService([
+        ..._momentsNotes(),
+        _moment('4', 'clem', DateTime(_cetteAnnee, 1, 1), moi: true),
+      ]),
+      abonnementService: _Abonnements(),
+      monProfil: monProfil,
+    );
+    Future<void> fermerProfil() async {
+      Navigator.of(tester.element(find.byType(EcranProfilAutre))).pop();
+      await tester.pumpAndSettle();
+    }
+
+    final visites = find.byType(TablVisitesMenu);
+    // Emma, la plus récente des autres.
+    await tester.tap(
+      find.descendant(of: visites, matching: find.byType(TablAvatar)).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(EcranProfilAutre), findsOneWidget);
+    await fermerProfil();
+
+    final publications = find.byType(TablPublicationsFiche);
+    await tester.ensureVisible(publications);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: publications, matching: find.text('Thomas')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(EcranProfilAutre), findsOneWidget);
+    expect(find.byType(TablPublication), findsNothing);
+    await fermerProfil();
+
+    await tester.ensureVisible(find.text('ICI, C’EST CHEZ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ICI, C’EST CHEZ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EcranProfilAutre), findsOneWidget);
+    await fermerProfil();
+
+    // Ma tête, dans les dernières visites : mon onglet Profil.
+    await tester.ensureVisible(visites);
+    await tester.pumpAndSettle();
+    final miennes = tester.widget<TablVisitesMenu>(visites).visites;
+    final rang = miennes.indexWhere((v) => v.pseudo == 'Vous');
+    expect(rang, isNonNegative);
+    await tester.tap(
+      find.descendant(of: visites, matching: find.byType(TablAvatar)).at(rang),
+    );
+    await tester.pumpAndSettle();
+    expect(monOnglet, 1);
+    expect(find.byType(EcranProfilAutre), findsNothing);
+  });
+
   testWidgets('le menu : le nom, la note de l\'année et ses catégories', (
     tester,
   ) async {
@@ -678,7 +781,7 @@ void main() {
         _FauxSouvenirService(_momentsNotes()),
         attendre: false,
       );
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(TablChargementLune), findsNothing);
       expect(find.text('0,0'), findsOneWidget);
 
       await tester.pump();

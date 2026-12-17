@@ -102,7 +102,21 @@ class TablRecette extends StatelessWidget {
                             ),
                             child: TablZoomPhoto(
                               arrondi: TablTokens.arrondiL,
-                              child: TablImageReseau(url, fit: BoxFit.fitWidth),
+                              // Une place d'attente : sans elle, la photo
+                              // faisait 0 point de haut jusqu'à son arrivée,
+                              // puis poussait les suivantes.
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 200,
+                                ),
+                                child: TablImageReseau(
+                                  url,
+                                  fit: BoxFit.fitWidth,
+                                  attente: ColoredBox(
+                                    color: TablCouleurs.of(context).bordFin,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),

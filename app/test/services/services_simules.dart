@@ -132,6 +132,9 @@ class SouvenirServiceSimule implements SouvenirService {
 /// [AbonnementService] en mémoire, vide : personne, aucune demande, un
 /// profil public.
 class AbonnementServiceSimule implements AbonnementService {
+  @override
+  ProfilVisite? profilDejaVu(String id) => null;
+
   const AbonnementServiceSimule();
 
   @override
@@ -344,7 +347,78 @@ class ListeServiceSimule implements ListeService {
   Future<void> supprimer(String listeId) async {}
 
   @override
+  Future<ListeRestaurants> creerParRegle(
+    RegleListe regle, {
+    required List<RestaurantDeListe> restaurants,
+    List<RestaurantDeListe> retraits = const [],
+    bool publique = true,
+  }) async => ListeRestaurants(
+    id: 'regle-${regle.genre.name}-${regle.valeur}',
+    auteurId: 'moi',
+    auteurPseudo: '',
+    nom: regle.valeur,
+    publique: publique,
+    estAMoi: true,
+    restaurants: restaurants,
+    regle: regle,
+    retraits: retraits,
+  );
+
+  @override
+  Future<void> supprimerParRegle(
+    String listeId, {
+    required bool supprimee,
+  }) async {}
+
+  @override
+  Future<Set<RegleListe>> listesMasquees(String auteurId) async => const {};
+
+  @override
   Future<void> enregistrer(String listeId, {required bool enregistrer}) async {}
+
+  @override
+  Future<Map<String, AdresseDeListe>> adresses(
+    String profilId,
+    Iterable<String> restaurants,
+  ) async => const {};
+
+  @override
+  Future<List<RestaurantDeListe>> enregistrement() async => const [];
+
+  @override
+  Future<Map<String, String>> photos(Iterable<String> chemins) async =>
+      const {};
+
+  @override
+  Future<List<ListeRestaurants>> listesDeMesAbonnements() async => const [];
+
+  @override
+  Future<RestaurantDeListe> restaurantPour(LieuRestaurant lieu) async =>
+      RestaurantDeListe(
+        restaurantId: lieu.restaurantId ?? 'trouve-${lieu.nom}',
+        nom: lieu.nom,
+        ville: lieu.ville,
+        categories: lieu.categories,
+      );
+
+  @override
+  Future<List<PhotoDeListe>> mesPhotos(Iterable<String> restaurants) async =>
+      const [];
+
+  @override
+  Future<PhotoDeListe> deposerCouverture(
+    String listeId,
+    Uint8List photo,
+  ) async => (
+    chemin: '${prefixeCouverture}moi/$listeId/telephone.jpg',
+    url: 'https://exemple.test/telephone.jpg',
+  );
+
+  @override
+  Future<void> retirerCouvertures(Iterable<String> chemins) async {}
+
+  @override
+  Future<void> choisirCouverture(String listeId, List<String> chemins) async {}
 }
 
 /// Les Tables : aucune, et les actions ne font rien.
@@ -734,7 +808,9 @@ class ServicesSimules implements ServicesTabl {
     EnvoiPublications? envois,
     this._camera,
     PremiersPas? premiersPas,
-  }) : auth = auth ?? _AuthNonFourni(),
+    EtatReseau? reseau,
+  }) : reseau = reseau ?? EtatReseau(),
+       auth = auth ?? _AuthNonFourni(),
        premiersPas = premiersPas ?? PremiersPas.eteint(),
        tables = tables ?? _TablesNonFournies(),
        carte = carte ?? _CarteNonFournie(),
@@ -742,6 +818,9 @@ class ServicesSimules implements ServicesTabl {
        rechercheLieu = rechercheLieu ?? _RechercheNonFournie(),
        retour = retour ?? _RetourNonFourni(),
        envois = envois ?? _EnvoisNonFournis();
+
+  @override
+  final EtatReseau reseau;
 
   @override
   final AuthService auth;

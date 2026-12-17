@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import 'chargement.dart';
 
 /// Le bouton d'un écran : en accent pour l'action principale (une seule
 /// par écran), en plein ([secondaire]) pour les autres.
@@ -38,7 +39,7 @@ class TablBouton extends StatelessWidget {
     final contenu = enCours
         ? SizedBox.square(
             dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2, color: texte),
+            child: TablChargementLune(couleur: texte),
           )
         : Row(
             mainAxisSize: MainAxisSize.min,

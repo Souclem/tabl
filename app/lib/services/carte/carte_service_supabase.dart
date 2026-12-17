@@ -39,6 +39,11 @@ class CarteServiceSupabase implements CarteService {
             : null,
         if (filtres.personnesIds.length > 1)
           'p_personnes': filtres.personnesIds.toList(),
+        // Une liste (20261212010000_carte_d_une_liste) : seulement quand
+        // il y en a une, les versions plus anciennes de la base ne la
+        // connaissent pas.
+        if (filtres.liste case final liste?)
+          'p_restaurants': liste.restaurantsIds,
         'p_table': filtres.tableId,
         'p_categories': filtres.categories,
         'p_mes_envies': filtres.mesEnvies,
@@ -99,6 +104,7 @@ class CarteServiceSupabase implements CarteService {
       amiPseudo: l['ami_pseudo'] as String?,
       amisQuiReviennent: l['amis_qui_reviennent'] as int? ?? 0,
       derniereVisite: date(l['derniere_visite']),
+      arriveeLe: date(l['arrivee_le']),
       ressentis: textes(l['ressentis']),
       datesRessentis: [
         for (final d in l['ressentis_dates'] as List? ?? const []) date(d),
@@ -115,6 +121,7 @@ class CarteServiceSupabase implements CarteService {
             ),
           ),
       ],
+      idsVisages: textes(l['visages_ids']),
       mesVisites: l['mes_visites'] as int? ?? 0,
       maPremiereVisite: date(l['ma_premiere_visite']),
       maDerniereVisite: date(l['ma_derniere_visite']),

@@ -1,12 +1,20 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../theme/apparence.dart';
+import 'calques_tables.dart';
+import 'globe_libre.dart';
+import 'projection_ciel.dart';
+import 'reperes_tables.dart';
 
 /// Permet au parent de déplacer la carte (recentrer sur ma position,
 /// zoomer sur un lieu de la liste...) sans en connaître les détails.
@@ -19,14 +27,35 @@ class ControleurCarte {
   /// initiale) : appliqué dès qu'elle l'est.
   CameraOptions? _enAttente;
 
+  /// Un cadrage demandé avant que la carte soit prête, appliqué dès
+  /// qu'elle l'est. Son centre seul, au zoom 12, perdait les restaurants
+  /// d'une liste qui va de Liège à Santorin (2026-12-12).
+  ({CoordinateBounds bornes, MbxEdgeInsets marges, double zoomMax})?
+  _cadrageEnAttente;
+
   /// Sous la Constellation, la carte ne montre que son plan : aucun nom.
   bool _sansNoms = false;
 
   void _carteChargee(MapboxMap carte) {
     _carte = carte;
     final camera = _enAttente;
+    final cadrage = _cadrageEnAttente;
     _enAttente = null;
-    if (camera != null) carte.setCamera(camera);
+    _cadrageEnAttente = null;
+    if (cadrage != null) {
+      carte
+          .cameraForCoordinateBounds(
+            cadrage.bornes,
+            cadrage.marges,
+            0,
+            0,
+            cadrage.zoomMax,
+            null,
+          )
+          .then(carte.setCamera);
+    } else if (camera != null) {
+      carte.setCamera(camera);
+    }
     // Un style rechargé remet ses noms : on les recache.
     if (_sansNoms) _montrerNoms(carte, false);
   }
@@ -44,6 +73,7 @@ class ControleurCarte {
     final carte = _carte;
     if (carte == null) {
       _enAttente = camera;
+      _cadrageEnAttente = null;
       return;
     }
     carte.setCamera(camera);
@@ -78,6 +108,15 @@ class ControleurCarte {
       debugPrint('ControleurCarte : vue : $e');
       return null;
     }
+  }
+
+  /// Où tombe un endroit à l'écran, d'après Mapbox (pour les essais).
+  @visibleForTesting
+  Future<Offset?> pixel(double latitude, double longitude) async {
+    final p = await _carte?.pixelForCoordinate(
+      Point(coordinates: Position(longitude, latitude)),
+    );
+    return p == null ? null : Offset(p.x, p.y);
   }
 
   /// Cache (ou remontre) tous les noms du style : rues, villes, commerces.
@@ -153,18 +192,20 @@ class ControleurCarte {
       northeast: Point(coordinates: Position(est, nord)),
       infiniteBounds: false,
     );
+    final marges = MbxEdgeInsets(
+      top: haut + 40,
+      left: 40,
+      bottom: bas + 40,
+      right: 40,
+    );
     if (carte == null) {
-      _enAttente = CameraOptions(
-        center: Point(
-          coordinates: Position((ouest + est) / 2, (sud + nord) / 2),
-        ),
-        zoom: 12,
-      );
+      _cadrageEnAttente = (bornes: bornes, marges: marges, zoomMax: zoomMax);
+      _enAttente = null;
       return;
     }
     final camera = await carte.cameraForCoordinateBounds(
       bornes,
-      MbxEdgeInsets(top: haut + 40, left: 40, bottom: bas + 40, right: 40),
+      marges,
       0,
       0,
       zoomMax,
@@ -184,12 +225,14 @@ class ControleurCarte {
         center: Point(coordinates: Position(longitude, latitude)),
         zoom: zoom,
       );
+      _cadrageEnAttente = null;
       return;
     }
     await carte.flyTo(
       CameraOptions(
         center: Point(coordinates: Position(longitude, latitude)),
         zoom: zoom,
+        bearing: 0,
       ),
       MapAnimationOptions(duration: 900),
     );
@@ -253,11 +296,17 @@ class TablCarteMapbox extends StatefulWidget {
     this.avecMaPosition = true,
     this.dansUneFeuille = false,
     this.entreeDouce = false,
+    this.tables,
     required this.clair,
   });
 
   /// Aucun point.
   static const geojsonVide = '{"type":"FeatureCollection","features":[]}';
+
+  /// La carte des tables (l'Explorer) : son propre fond et ses repères,
+  /// placés par l'écran à chaque mouvement, au lieu des points de
+  /// [geojsonLieux] (ignorés) et du style [clair].
+  final CarteTables? tables;
 
   /// Le style clair (voir plus haut) ; sinon, celui de nuit. Toujours
   /// dit par l'écran (l'Explorer suit l'apparence, `!c.estSombre` ; la
@@ -315,7 +364,8 @@ class TablCarteMapbox extends StatefulWidget {
   State<TablCarteMapbox> createState() => _TablCarteMapboxState();
 }
 
-class _TablCarteMapboxState extends State<TablCarteMapbox> {
+class _TablCarteMapboxState extends State<TablCarteMapbox>
+    with SingleTickerProviderStateMixin {
   static const _source = 'tabl-lieux';
   static const _coucheGroupes = 'tabl-groupes';
   static const _coucheNombres = 'tabl-groupes-nombres';
@@ -425,6 +475,15 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   bool _styleCharge = false;
   Timer? _attenteCamera;
 
+  /// La carte des tables : son style, écrit dans un fichier que Mapbox
+  /// charge (`null` tant qu'il ne l'est pas), ses repères, et la taille de
+  /// la carte.
+  String? _uriTables;
+  CalquesTables? _calques;
+  ValueListenable<CalqueTables>? _calqueEcoute;
+  bool _interactionsTables = false;
+  ui.Size _taille = ui.Size.zero;
+
   /// L'entrée douce, décidée au premier dessin ; la carte se montre une
   /// fois ses rues dessinées (ou, au plus tard, après [_attenteEntree]).
   bool? _entree;
@@ -449,11 +508,221 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.tables case final tables?) {
+      _fichierStyle(tables.style).then((uri) {
+        if (mounted) setState(() => _uriTables = uri);
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _attenteCamera?.cancel();
     _finDeplacement?.cancel();
+    _roule.dispose();
     _attenteEntree?.cancel();
+    _calqueEcoute?.removeListener(_calqueChange);
     super.dispose();
+  }
+
+  /// Le style de la carte des tables, dans un fichier (Mapbox charge un
+  /// style par son adresse dès la création de la carte, sans passer par
+  /// le sien).
+  static Future<String> _fichierStyle(String style) async {
+    final dossier = await getTemporaryDirectory();
+    final fichier = File(
+      '${dossier.path}/carte_tables_${style.hashCode.toUnsigned(32)}.json',
+    );
+    if (!await fichier.exists()) await fichier.writeAsString(style);
+    return Uri.file(fichier.path).toString();
+  }
+
+  void _calqueChange() {
+    final calque = _calqueEcoute?.value;
+    if (calque != null) _calques?.montrer(calque);
+  }
+
+  void _ecouterCalque(ValueListenable<CalqueTables>? calque) {
+    if (identical(calque, _calqueEcoute)) return;
+    _calqueEcoute?.removeListener(_calqueChange);
+    _calqueEcoute = calque?..addListener(_calqueChange);
+  }
+
+  // --- La Terre ronde de la vue Moi, qu'on fait rouler (voir [GlobeLibre]).
+
+  /// En deçà de ce zoom, on voit la Terre ronde : un doigt la fait rouler.
+  static const _zoomGlobe = 3.5;
+
+  /// Un doigt qui bouge moins que ça touche, il ne fait pas rouler.
+  static const _seuilGlisser = 8.0;
+
+  final _globe = GlobeLibre();
+  late final Ticker _roule = createTicker(_rouler);
+  Duration _rouleAvant = Duration.zero;
+  bool _globeLibre = false;
+  CameraCarte? _camera;
+
+  /// Le doigt qui la fait rouler, et d'où il est parti ; `null` s'il n'y en
+  /// a pas, ou s'ils sont deux (ils zooment, par Mapbox).
+  ({int doigt, Offset depart})? _prise;
+  bool _tenu = false;
+  VelocityTracker? _elan;
+
+  void _suivreGlobe(CameraCarte c) {
+    _camera = c;
+    final libre = widget.tables?.nuit != null && c.zoom < _zoomGlobe;
+    if (libre == _globeLibre) return;
+    _globeLibre = libre;
+    _carte?.gestures.updateSettings(
+      GesturesSettings(scrollEnabled: !libre, quickZoomEnabled: !libre),
+    );
+    if (!libre) _arreterGlobe();
+  }
+
+  void _arreterGlobe() {
+    _prise = null;
+    _tenu = false;
+    if (_roule.isActive) _roule.stop();
+  }
+
+  /// Où sont les doigts, et leur plus grand écart depuis que la Terre ne
+  /// peut plus rapetisser.
+  final _positions = <int, Offset>{};
+  double? _ecartAuBout;
+
+  void _eloigner() {
+    final camera = _camera;
+    if (!_globeLibre || _positions.length != 2 || camera == null) return;
+    if (camera.zoom > zoomMinAtteint(camera) + 0.03) {
+      _ecartAuBout = null;
+      return;
+    }
+    final [a, b] = _positions.values.toList();
+    final ecart = math.max(1.0, (a - b).distance);
+    final depuis = _ecartAuBout = math.max(_ecartAuBout ?? 0, ecart);
+    widget.tables?.onEloigner?.call(math.log(depuis / ecart) / math.ln2);
+  }
+
+  void _doigtPose(PointerDownEvent e) {
+    _doigts++;
+    _positions[e.pointer] = e.position;
+    _arreterGlobe();
+    if (!_globeLibre || _doigts > 1) return;
+    _prise = (doigt: e.pointer, depart: e.position);
+    _elan = VelocityTracker.withKind(e.kind)
+      ..addPosition(e.timeStamp, e.position);
+  }
+
+  void _doigtGlisse(PointerMoveEvent e) {
+    _positions[e.pointer] = e.position;
+    _eloigner();
+    final prise = _prise, camera = _camera;
+    if (prise == null || camera == null || prise.doigt != e.pointer) return;
+    _elan?.addPosition(e.timeStamp, e.position);
+    if (!_tenu) {
+      if ((e.position - prise.depart).distance < _seuilGlisser) return;
+      _tenu = true;
+      _globe.saisir((
+        latitude: camera.latitude,
+        longitude: camera.longitude,
+        cap: camera.cap,
+      ));
+      _rouleAvant = Duration.zero;
+      _roule.start();
+      return;
+    }
+    _globe.glisser(e.delta.dx, e.delta.dy, ProjectionCiel(camera).rayon);
+  }
+
+  void _rouler(Duration ecoule) {
+    final camera = _camera, carte = _carte;
+    if (camera == null || carte == null) return _arreterGlobe();
+    final dt = ((ecoule - _rouleAvant).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    _rouleAvant = ecoule;
+    final (:visee, :bouge) = _globe.avancer(
+      dt,
+      ProjectionCiel(camera).rayon,
+      tenu: _tenu,
+    );
+    carte.setCamera(
+      CameraOptions(
+        center: Point(coordinates: Position(visee.longitude, visee.latitude)),
+        bearing: visee.cap,
+      ),
+    );
+    if (!_tenu && !bouge) _arreterGlobe();
+  }
+
+  /// De près, ou hors de la vue Moi, le nord revient en haut.
+  void _redresser() {
+    final c = _camera;
+    if (c == null || c.cap.abs() < 0.1 || _globeLibre || _doigts > 0) return;
+    _carte?.easeTo(
+      CameraOptions(bearing: 0),
+      MapAnimationOptions(duration: 450),
+    );
+  }
+
+  /// Dit à l'écran ce que regarde la carte des tables.
+  void _direCamera(CameraState camera) {
+    final tables = widget.tables;
+    if (tables == null || _taille.isEmpty) return;
+    final CameraCarte vue = (
+      latitude: camera.center.coordinates.lat.toDouble(),
+      longitude: camera.center.coordinates.lng.toDouble(),
+      zoom: camera.zoom,
+      largeur: _taille.width,
+      hauteur: _taille.height,
+      margeHaut: camera.padding.top,
+      margeBas: camera.padding.bottom,
+      margeGauche: camera.padding.left,
+      margeDroite: camera.padding.right,
+      cap: camera.bearing > 180 ? camera.bearing - 360 : camera.bearing,
+    );
+    _suivreGlobe(vue);
+    tables.onCamera(vue);
+  }
+
+  /// La carte des tables : ses textures, ses repères, et ce qu'on y touche.
+  Future<void> _installerTables(MapboxMap carte, CarteTables tables) async {
+    final calques = _calques ??= CalquesTables(carte);
+    await calques.installer(tables);
+    _ecouterCalque(tables.calque);
+    if (!_interactionsTables) {
+      _interactionsTables = true;
+      carte.addInteraction(
+        TapInteraction.onMap((_) => widget.onTapCarte?.call()),
+      );
+      carte.addInteraction(
+        TapInteraction(FeaturesetDescriptor(layerId: coucheReperes), (
+          repere,
+          _,
+        ) {
+          final p = repere.properties;
+          if (p['genre'] == 'e' && p['cle'] is String) {
+            widget.onTapLieu(p['cle'] as String);
+          } else if (p['id'] is String) {
+            widget.tables?.onTapBulle(p['id'] as String);
+          }
+        }),
+      );
+      carte.addInteraction(
+        TapInteraction(FeaturesetDescriptor(layerId: coucheCibles), (cible, _) {
+          final id = cible.properties['id'];
+          if (id is String) widget.tables?.onTapBulle(id);
+        }),
+      );
+    }
+    _styleCharge = true;
+    widget.controleur?._carteChargee(carte);
+    try {
+      _direCamera(await carte.getCameraState());
+    } catch (e) {
+      debugPrint('TablCarteMapbox: caméra : $e');
+    }
+    _signalerZone();
   }
 
   /// Les rues dessinées et nos couches posées : la carte se montre, en
@@ -475,7 +744,10 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   /// carte en continu, elle n'est alors jamais considérée comme au repos.
   void _cameraBouge() {
     _attenteCamera?.cancel();
-    _attenteCamera = Timer(const Duration(milliseconds: 300), _signalerZone);
+    _attenteCamera = Timer(const Duration(milliseconds: 300), () {
+      _redresser();
+      _signalerZone();
+    });
     if (_doigts > 0 && !_enDeplacement) {
       _enDeplacement = true;
       widget.onDeplacement?.call(true);
@@ -483,8 +755,19 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
     if (_enDeplacement) _attendreFinDeplacement();
   }
 
-  void _doigtLeve(PointerEvent _) {
+  void _doigtLeve(PointerEvent e) {
     if (_doigts > 0) _doigts--;
+    _positions.remove(e.pointer);
+    if (_ecartAuBout != null) {
+      _ecartAuBout = null;
+      widget.tables?.onEloignerFini?.call();
+    }
+    if (_tenu && _prise?.doigt == e.pointer) {
+      final v = _elan?.getVelocity().pixelsPerSecond ?? Offset.zero;
+      _globe.lacher(v.dx, v.dy);
+      _tenu = false;
+      _prise = null;
+    }
     if (_enDeplacement) _attendreFinDeplacement();
   }
 
@@ -702,6 +985,10 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   Future<void> _installerCouches() async {
     final carte = _carte;
     if (carte == null) return;
+    if (widget.tables case final tables?) {
+      await _installerTables(carte, tables);
+      return;
+    }
     // Le même style peut se dire chargé deux fois : nos couches y sont
     // déjà (les ajouter de nouveau levait « Source already exists »).
     // Un autre style, lui, arrive sans elles.
@@ -1100,6 +1387,30 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
   @override
   void didUpdateWidget(TablCarteMapbox ancien) {
     super.didUpdateWidget(ancien);
+    if (widget.tables case final tables?) {
+      final avant = ancien.tables;
+      if (avant?.style != tables.style) {
+        _styleCharge = false;
+        _fichierStyle(tables.style).then((uri) {
+          if (!mounted) return;
+          if (_uriTables == null) {
+            setState(() => _uriTables = uri);
+          } else {
+            _uriTables = uri;
+            _carte?.loadStyleURI(uri);
+          }
+        });
+        return;
+      }
+      if (!_styleCharge) return;
+      _ecouterCalque(tables.calque);
+      _calques?.donnees(tables);
+      if (_camera case final c? when avant?.nuit != tables.nuit) {
+        _suivreGlobe(c);
+        _redresser();
+      }
+      return;
+    }
     if (ancien.clair != widget.clair) {
       _styleCharge = false;
       _carte?.loadStyleURI(_styleUri);
@@ -1119,17 +1430,21 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.tables != null && _uriTables == null) {
+      return ColoredBox(color: widget.tables!.fond.terre);
+    }
     final entree = _entree ??=
         widget.entreeDouce && !MediaQuery.disableAnimationsOf(context);
     // Compter les doigts n'arrête aucun geste : la carte les reçoit
     // toujours.
     final carte = Listener(
-      onPointerDown: (_) => _doigts++,
+      onPointerDown: _doigtPose,
+      onPointerMove: _doigtGlisse,
       onPointerUp: _doigtLeve,
       onPointerCancel: _doigtLeve,
       child: MapWidget(
         key: const ValueKey('tabl-carte'),
-        styleUri: _styleUri,
+        styleUri: _uriTables ?? _styleUri,
         viewport: _vueInitiale,
         onMapCreated: _creee,
         onStyleLoadedListener: _styleChargeListener,
@@ -1139,19 +1454,28 @@ class _TablCarteMapboxState extends State<TablCarteMapbox> {
                 _entrerSiPrete();
               }
             : null,
-        onCameraChangeListener: (_) => _cameraBouge(),
+        onCameraChangeListener: (evenement) {
+          _cameraBouge();
+          _direCamera(evenement.cameraState);
+        },
         gestureRecognizers: widget.dansUneFeuille
             ? {Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new)}
             : null,
       ),
     );
-    if (!entree) return carte;
+    final mesuree = LayoutBuilder(
+      builder: (context, contraintes) {
+        _taille = contraintes.biggest;
+        return carte;
+      },
+    );
+    if (!entree) return mesuree;
     // Un voile de la couleur de la carte, qui s'efface quand elle est
     // prête (la vue de Mapbox elle-même n'est jamais rendue transparente).
     return Stack(
       fit: StackFit.expand,
       children: [
-        carte,
+        mesuree,
         IgnorePointer(
           ignoring: _montree,
           child: AnimatedOpacity(

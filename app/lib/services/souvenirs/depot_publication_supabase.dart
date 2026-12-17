@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../restaurants/lieu_restaurant.dart';
 import '../restaurants/annuaire_restaurants.dart';
 import 'publication_en_deux_temps.dart';
+import '../stockage/photos_legeres.dart';
 
 /// [DepotPublication] adossé à Supabase : bucket `souvenirs` et tables
 /// `souvenirs`, `souvenirs_photos`, `souvenirs_empreintes`,
@@ -213,7 +214,7 @@ class DepotPublicationSupabase implements DepotPublication {
 
   @override
   Future<void> supprimerFichiers(List<String> chemins) =>
-      _client.storage.from('souvenirs').remove(chemins);
+      _client.storage.from('souvenirs').remove(avecVignettes(chemins));
 }
 
 /// Remplace la liste des personnes choisies (autorisées ou exclues selon

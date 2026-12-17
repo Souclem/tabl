@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
@@ -7,6 +9,7 @@ import 'actions_publications.dart';
 import 'ecran_liste.dart';
 import 'feuille_restaurant.dart';
 import 'feuille_nouvelle_liste.dart';
+import 'onglet_listes.dart';
 import 'page_publications.dart';
 
 import '../l10n/textes.dart';
@@ -35,7 +38,7 @@ enum OngletProfil {
 /// l'en-tête, quatre onglets — les Souvenirs (les moments, mois par mois,
 /// qui se déplient sur place), les Tags (les moments publiés par d'autres
 /// où il est tagué), les Restaurants (cherchés, triés) et les Listes (ses
-/// listes, puis ses guides par ville).
+/// listes, ses villes et ses cuisines).
 mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   OngletProfil onglet = OngletProfil.souvenirs;
 
@@ -73,7 +76,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   // ---------------------------------------------------------------
 
   /// Tous ses repas publiés (pas seulement les moments chargés avec leur
-  /// photo) : la couverture, les Restaurants, les guides.
+  /// photo) : la couverture, les Restaurants, les listes toutes faites.
   List<VisiteProfil>? visites;
   StatsCouverture? stats;
   StyleCouverture? styleCouverture;
@@ -115,9 +118,13 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
         styleCouverture = style;
         stats = statsCouverture(lues);
       });
+      unawaited(listesDuProfil.visitesLues(lues));
       final paysDe = await (_paysDuMonde ??= chargerPaysDuMonde());
       if (!mounted || visites != lues) return;
       setState(() => stats = statsCouverture(lues, paysDe: paysDe));
+      // Les mêmes contours : le pays de chaque ville, pour la recherche
+      // des listes (« Belgique »).
+      listesDuProfil.paysConnus(paysDe);
       couvertureLue();
     } catch (e) {
       debugPrint('ContenuProfil: couverture : $e');
@@ -128,6 +135,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
         stats ??= StatsCouverture.vide;
         styleCouverture ??= StyleCouverture.parDefaut;
       });
+      unawaited(listesDuProfil.visitesLues(visites!));
     }
   }
 
@@ -262,30 +270,17 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   //  Listes
   // ---------------------------------------------------------------
 
-  /// Les listes du profil que je peux voir ; sur le mien, suivies de
-  /// celles des autres que j'ai enregistrées.
-  List<ListeRestaurants>? listes;
-  bool toutesLesListes = false;
-
-  Future<void> chargerListes() async {
-    try {
-      final (siennes, enregistrees) = await (
-        listeService.listesDe(idProfil),
-        estMonProfil
-            ? listeService.listesEnregistrees()
-            : Future.value(const <ListeRestaurants>[]),
-      ).wait;
-      if (mounted) setState(() => listes = [...siennes, ...enregistrees]);
-    } catch (e) {
-      debugPrint('ContenuProfil: listes : $e');
-      if (mounted) setState(() => listes ??= const []);
-    }
-  }
+  /// Ses listes, ses villes, ses cuisines et leurs images.
+  late final listesDuProfil = ListesDuProfil(
+    service: listeService,
+    profilId: idProfil,
+    estMonProfil: estMonProfil,
+  );
 
   /// Charge tout ce que montre le profil en plus de ses moments ; fini
   /// quand la couverture est lue, pays compris.
   Future<void> chargerContenuProfil() {
-    chargerListes();
+    listesDuProfil.charger();
     return chargerCouverture();
   }
 
@@ -316,6 +311,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     // s'il en a un, dira la sienne (sans album, rien sur la couverture).
     periodeAlbum.value = null;
     if (choisi == OngletProfil.tags && !_tagsDemandes) _chargerTags();
+    if (choisi == OngletProfil.listes) listesDuProfil.ouvrir();
   }
 
   // ---------------------------------------------------------------
@@ -329,6 +325,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
 
   @override
   void dispose() {
+    listesDuProfil.dispose();
     _champRecherche.dispose();
     periodeAlbum.dispose();
     defilementProfil.dispose();
@@ -371,7 +368,16 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
         ],
         OngletProfil.tags => _slivresTags(),
         OngletProfil.restaurants => _slivresRestaurants(),
-        OngletProfil.listes => _slivresListes(),
+        OngletProfil.listes => [
+          OngletListes(
+            donnees: listesDuProfil,
+            prenom: prenomProfil,
+            profilPrive: profilPrive,
+            onCreer: estMonProfil ? _creerListe : null,
+            onOuvrirListe: _ouvrirListe,
+            onOuvrirRestaurant: _ouvrirRestaurantDeListe,
+          ),
+        ],
       },
     ];
   }
@@ -410,7 +416,17 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   /// tête de qui les a publiés sur chaque photo.
   List<Widget> _slivresTags() {
     final tags = momentsTague;
-    if (tags == null) return const [SliverToBoxAdapter(child: SizedBox())];
+    // Pas encore lus : la lune (un vide, avant).
+    if (tags == null) {
+      return const [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(TablTokens.espaceXl),
+            child: Center(child: TablChargementLune()),
+          ),
+        ),
+      ];
+    }
     if (tags.isEmpty) {
       return [
         SliverToBoxAdapter(
@@ -438,12 +454,13 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       tuiles: [
         for (final s in album.souvenirs)
           TuileMoment(
-            photoUrl: s.photoUrl,
+            photoUrl: s.photoPetite,
             libelle: libelleTuileMoment(s),
             plusieursPhotos: aPlusieursPhotos(s),
             auteur: avecAuteur
                 ? (pseudo: s.auteurPseudo, photoUrl: s.auteurPhotoUrl)
                 : null,
+            onPresseAuteur: avecAuteur ? () => ouvrirProfil(s) : null,
             onPresse: () => ouvrirMoment(s, album.souvenirs),
           ),
       ],
@@ -660,100 +677,6 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     ];
   }
 
-  List<Widget> _slivresListes() {
-    final toutes = listes;
-    final mesVisites = visites;
-    if (toutes == null || mesVisites == null) return [const _Chargement()];
-    final guides = guidesParVille(mesVisites);
-    final creer = estMonProfil ? _creerListe : null;
-    final plusDeDeux = toutes.length > 2;
-    Widget carte(ListeRestaurants l) => TablCarteListe(
-      nom: l.nom,
-      apercu: [for (final r in l.restaurants) r.nom],
-      resume: l.resume,
-      privee: l.estAMoi && !l.publique,
-      auteur: l.estAMoi || !estMonProfil
-          ? null
-          : tr.deAuteurPseudo(l.auteurPseudo),
-      onPresse: () => _ouvrirListe(l),
-    );
-    final cartes = [
-      if (creer != null) TablCarteNouvelleListe(onPresse: creer),
-      for (final l in toutes) carte(l),
-    ];
-    return [
-      SliverToBoxAdapter(
-        child: TablEnTeteRubrique(
-          titre: estMonProfil ? tr.mesListes : tr.listes,
-          compte: toutes.isEmpty ? null : '${toutes.length}',
-          action: plusDeDeux
-              ? (
-                  libelle: toutesLesListes ? tr.reduire : tr.toutVoir,
-                  onPresse: () =>
-                      setState(() => toutesLesListes = !toutesLesListes),
-                )
-              : null,
-        ),
-      ),
-      if (cartes.isEmpty)
-        SliverToBoxAdapter(
-          child: _MessageDiscret(texte: tr.aucuneListePourLInstant),
-        )
-      else if (toutesLesListes)
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TablTokens.margeEcran,
-          ),
-          sliver: SliverGrid.count(
-            crossAxisCount: 2,
-            mainAxisSpacing: TablTokens.espaceS,
-            crossAxisSpacing: TablTokens.espaceS,
-            childAspectRatio: 0.95,
-            children: cartes,
-          ),
-        )
-      else
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: 176,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: TablTokens.margeEcran,
-              ),
-              itemCount: cartes.length,
-              separatorBuilder: (_, _) =>
-                  const SizedBox(width: TablTokens.espaceS),
-              itemBuilder: (_, i) => SizedBox(width: 170, child: cartes[i]),
-            ),
-          ),
-        ),
-      if (guides.isNotEmpty) ...[
-        SliverToBoxAdapter(
-          child: TablEnTeteRubrique(
-            titre: tr.guidesParVille,
-            sousTitre: estMonProfil
-                ? tr.toutesVosAdressesVillePar
-                : tr.toutesSesAdressesVillePar,
-          ),
-        ),
-        SliverList.list(
-          children: [
-            for (final g in guides)
-              TablLigneGuide(
-                ville: nomVilleLisible(g.ville),
-                detail: [
-                  tr.nbAdresses(g.restaurants.length),
-                  g.restaurants.take(3).map((r) => r.nom).join(', '),
-                ].join(' · '),
-                onPresse: () => _ouvrirGuide(g.ville, g.restaurants),
-              ),
-          ],
-        ),
-      ],
-    ];
-  }
-
   /// La page d'un restaurant, par-dessus le profil.
   Future<void> ouvrirFiche({
     required String nom,
@@ -773,32 +696,34 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
   );
 
   /// Les restaurants qu'on peut mettre dans une liste : ceux où je suis
-  /// allé.
-  List<RestaurantDeListe> get _mesRestaurants => [
-    for (final r in restaurantsDuProfil(visites ?? const []))
-      if (r.restaurantId != null)
-        RestaurantDeListe(
-          restaurantId: r.restaurantId!,
-          nom: r.nom,
-          ville: r.ville,
-          latitude: r.latitude,
-          longitude: r.longitude,
-        ),
-  ];
+  /// allé, puis mes adresses enregistrées (mes envies) ; la recherche
+  /// trouve les autres.
+  List<RestaurantDeListe> get _mesRestaurants {
+    final vus = <String>{};
+    return [
+      for (final r in restaurantsDuProfil(visites ?? const []))
+        if (restaurantDeListe(r) case final l? when vus.add(l.restaurantId)) l,
+      for (final r in listesDuProfil.enregistrement)
+        if (vus.add(r.restaurantId)) r,
+    ];
+  }
 
   Future<void> _creerListe() async {
     final creee = await ouvrirFeuilleNouvelleListe(
       context,
       listeService: listeService,
-      restaurants: _mesRestaurants,
       profilPrive: profilPrive,
     );
     if (creee == null || !mounted) return;
-    await chargerListes();
-    if (mounted) _ouvrirListe(creee);
+    // Elle s'ouvre tout de suite ; « Mes listes » se relit derrière (on
+    // attendait la relecture, une demi-seconde sans rien). Sa couleur :
+    // celle de sa future place, la dernière.
+    final rang = listesDuProfil.listes?.length ?? 0;
+    unawaited(listesDuProfil.charger());
+    _ouvrirListe(creee, couleurDeListe(rang));
   }
 
-  Future<void> _ouvrirListe(ListeRestaurants liste) async {
+  Future<void> _ouvrirListe(ListeRestaurants liste, Color couleur) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranListe(
@@ -806,39 +731,21 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
           listeService: listeService,
           mesRestaurants: liste.estAMoi ? _mesRestaurants : const [],
           profilPrive: profilPrive,
+          adresses: listesDuProfil.adressesDe(liste.auteurId),
+          photosChoisies: listesDuProfil.photosChoisies,
+          couleur: couleur,
           onOuvrirRestaurant: _ouvrirRestaurantDeListe,
         ),
       ),
     );
-    if (mounted) chargerListes();
-  }
-
-  void _ouvrirGuide(String ville, List<RestaurantDuProfil> restaurants) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EcranListe.guide(
-          ville: nomVilleLisible(ville),
-          restaurants: [
-            for (final r in restaurants)
-              if (r.restaurantId != null)
-                RestaurantDeListe(
-                  restaurantId: r.restaurantId!,
-                  nom: r.nom,
-                  ville: r.ville,
-                  latitude: r.latitude,
-                  longitude: r.longitude,
-                ),
-          ],
-          onOuvrirRestaurant: _ouvrirRestaurantDeListe,
-        ),
-      ),
-    );
+    if (mounted) unawaited(listesDuProfil.charger());
   }
 
   Future<void> _ouvrirRestaurantDeListe(
     BuildContext contexte,
-    RestaurantDeListe r,
-  ) => ouvrirFeuilleRestaurant(
+    RestaurantDeListe r, {
+    String? moment,
+  }) => ouvrirFeuilleRestaurant(
     contexte,
     nom: r.nom,
     sousTitre: nomVilleLisible(r.ville),
@@ -847,6 +754,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     longitude: r.longitude,
     souvenirService: souvenirService,
     abonnementService: abonnementService,
+    momentAOuvrir: moment,
   );
 }
 
@@ -907,7 +815,7 @@ class _Chargement extends StatelessWidget {
   Widget build(BuildContext context) => const SliverToBoxAdapter(
     child: Padding(
       padding: EdgeInsets.all(TablTokens.espaceXl),
-      child: Center(child: CircularProgressIndicator()),
+      child: Center(child: TablChargementLune()),
     ),
   );
 }

@@ -5,7 +5,6 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import '../navigation/fournisseur_services.dart';
-import '../navigation/langue_de_l_app.dart';
 import 'actions_publications.dart';
 import 'contenu_profil.dart';
 import 'ecran_accueil.dart';
@@ -14,7 +13,9 @@ import 'ecran_abonnes.dart';
 import 'ecran_choix_souvenir.dart';
 import 'ecran_comptes_bloques.dart';
 import 'ecran_import_souvenirs.dart';
+import 'feuille_reglages.dart';
 import 'premiers_pas.dart';
+import 'sans_reseau.dart';
 
 import '../l10n/textes.dart';
 
@@ -447,203 +448,56 @@ class _EcranProfilState extends State<EcranProfil>
   void _ouvrirReglages() {
     showModalBottomSheet<void>(
       context: context,
-      // Aussi haute que son contenu (la hauteur par défaut, 9/16 de
-      // l'écran, coupait « Supprimer mon compte ») ; elle défile si le
-      // texte du téléphone est très grand.
+      // Aussi haute que son contenu ; elle défile si le texte du téléphone
+      // est très grand. Le fond de l'écran, les cartes par-dessus.
       isScrollControlled: true,
+      // La feuille peint son fond (il suit le thème) : ses coins arrondis
+      // la coupent.
+      clipBehavior: Clip.antiAlias,
       builder: (contexteFeuille) => StatefulBuilder(
         builder: (contexteFeuille, redessiner) {
-          final c = TablCouleurs.of(contexteFeuille);
-          return SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: TablTokens.espaceS),
-                    child: TablPoigneeFeuille(),
+          void fermerPuis(VoidCallback action) {
+            Navigator.of(contexteFeuille).pop();
+            action();
+          }
+
+          return FeuilleReglages(
+            profilPrive: _profilPrive,
+            onProfilPrive: (prive) => _basculerProfilPrive(
+              prive,
+              rafraichir: () {
+                if (contexteFeuille.mounted) redessiner(() {});
+              },
+            ),
+            deconnexionEnCours: _enCours,
+            onComptesBloques: () => fermerPuis(
+              () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => EcranComptesBloques(
+                    abonnementService: widget.abonnementService,
+                    souvenirService: widget.souvenirService,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      TablTokens.margeFeuille,
-                      TablTokens.espaceS,
-                      TablTokens.margeFeuille,
-                      TablTokens.espaceS,
-                    ),
-                    child: Text(tr.reglages, style: c.titreEcran),
-                  ),
-                  if (_profilPrive != null)
-                    _InterrupteurProfilPrive(
-                      prive: _profilPrive!,
-                      onChange: (prive) => _basculerProfilPrive(
-                        prive,
-                        rafraichir: () {
-                          if (contexteFeuille.mounted) redessiner(() {});
-                        },
-                      ),
-                    ),
-                  TablLigneFeuille(
-                    icone: Icons.contrast_rounded,
-                    libelle: tr.apparence,
-                    detail: TablApparence.of(context).libelle,
-                    fin: Icon(
-                      Icons.chevron_right_rounded,
-                      color: c.texteDetail,
-                    ),
-                    onPresse: () {
-                      Navigator.of(contexteFeuille).pop();
-                      _choisirApparence();
-                    },
-                  ),
-                  TablLigneFeuille(
-                    icone: Icons.translate_rounded,
-                    libelle: tr.langue,
-                    detail: switch (TablLangue.of(context)) {
-                      null => tr.automatique,
-                      final langue => nomDeLangue(langue),
-                    },
-                    fin: Icon(
-                      Icons.chevron_right_rounded,
-                      color: c.texteDetail,
-                    ),
-                    onPresse: () {
-                      Navigator.of(contexteFeuille).pop();
-                      _choisirLangue();
-                    },
-                  ),
-                  TablLigneFeuille(
-                    icone: Icons.block_rounded,
-                    libelle: tr.comptesBloques,
-                    fin: Icon(
-                      Icons.chevron_right_rounded,
-                      color: c.texteDetail,
-                    ),
-                    onPresse: () {
-                      Navigator.of(contexteFeuille).pop();
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => EcranComptesBloques(
-                            abonnementService: widget.abonnementService,
-                            souvenirService: widget.souvenirService,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  TablLigneFeuille(
-                    icone: Icons.support_agent_rounded,
-                    libelle: tr.aideEtContact,
-                    detail: tr.unBugUneIdeeUne,
-                    fin: Icon(
-                      Icons.chevron_right_rounded,
-                      color: c.texteDetail,
-                    ),
-                    onPresse: () {
-                      Navigator.of(contexteFeuille).pop();
-                      _ouvrirAide();
-                    },
-                  ),
-                  TablLigneFeuille(
-                    icone: Icons.lightbulb_outline_rounded,
-                    libelle: tr.revoirLesExplications,
-                    onPresse: () {
-                      Navigator.of(contexteFeuille).pop();
-                      // Chaque écran se réexplique à sa prochaine ouverture ;
-                      // celui-ci tout de suite.
-                      FournisseurServices.of(
-                        context,
-                      ).premiersPas.reinitialiser();
-                    },
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      TablTokens.margeFeuille,
-                      TablTokens.espaceL,
-                      TablTokens.margeFeuille,
-                      0,
-                    ),
-                    // Se déconnecter n'est pas l'action qu'on vient faire
-                    // ici : un bouton plein, pas l'accent.
-                    child: TablBouton(
-                      secondaire: true,
-                      libelle: tr.seDeconnecter,
-                      enCours: _enCours,
-                      onPresse: () {
-                        Navigator.of(contexteFeuille).pop();
-                        _seDeconnecter();
-                      },
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(contexteFeuille).pop();
-                      _supprimerCompte();
-                    },
-                    child: Text(
-                      tr.supprimerMonCompte,
-                      style: c.detail.copyWith(color: c.erreur),
-                    ),
-                  ),
-                  const SizedBox(height: TablTokens.espaceS),
-                ],
+                ),
               ),
             ),
+            onAide: () => fermerPuis(_ouvrirAide),
+            // Chaque écran se réexplique à sa prochaine ouverture ; celui-ci
+            // tout de suite.
+            onRevoirExplications: () => fermerPuis(
+              FournisseurServices.of(context).premiersPas.reinitialiser,
+            ),
+            // La feuille reste ouverte, son bouton tourne : se déconnecter
+            // peut prendre un moment (fermée d'abord, rien ne se voyait).
+            onSeDeconnecter: () => _seDeconnecter(
+              rafraichir: () {
+                if (contexteFeuille.mounted) redessiner(() {});
+              },
+            ),
+            onSupprimerCompte: () => fermerPuis(_supprimerCompte),
           );
         },
       ),
     );
-  }
-
-  /// Clair (le papier), sombre (la nuit), ou comme le téléphone.
-  Future<void> _choisirApparence() async {
-    final actuelle = TablApparence.of(context);
-    final choix = await TablFeuilleMenu.ouvrir<Apparence>(
-      context,
-      titre: tr.apparence,
-      options: [
-        for (final apparence in Apparence.values)
-          OptionFeuilleMenu(
-            valeur: apparence,
-            icone: switch (apparence) {
-              Apparence.automatique => Icons.brightness_auto_outlined,
-              Apparence.clair => Icons.light_mode_outlined,
-              Apparence.sombre => Icons.dark_mode_outlined,
-            },
-            libelle: apparence.libelle,
-            detail: apparence.detail,
-            choisie: apparence == actuelle,
-          ),
-      ],
-    );
-    if (choix != null && mounted) TablApparence.choisir(context, choix);
-  }
-
-  /// Comme le téléphone, ou une des langues de Tabl : l'app repart alors
-  /// de son premier écran, dans cette langue ([SelonLaLangue]).
-  Future<void> _choisirLangue() async {
-    final actuelle = TablLangue.of(context);
-    final choix = await TablFeuilleMenu.ouvrir<({Locale? langue})>(
-      context,
-      titre: tr.langue,
-      options: [
-        OptionFeuilleMenu(
-          valeur: (langue: null),
-          icone: Icons.smartphone_rounded,
-          libelle: tr.automatique,
-          detail: tr.commeVotreTelephone,
-          choisie: actuelle == null,
-        ),
-        for (final langue in languesDeTabl)
-          OptionFeuilleMenu(
-            valeur: (langue: langue),
-            emoji: langue.languageCode.toUpperCase(),
-            libelle: nomDeLangue(langue),
-            choisie: langue == actuelle,
-          ),
-      ],
-    );
-    if (choix != null && mounted) TablLangue.choisir(context, choix.langue);
   }
 
   Future<void> _modifierProfil() async {
@@ -660,7 +514,11 @@ class _EcranProfilState extends State<EcranProfil>
     if (choix != null && mounted) choix();
   }
 
+  /// Une photo de profil part : une seconde attendra.
+  bool _photoEnCours = false;
+
   Future<void> _changerPhoto() async {
+    if (_photoEnCours) return;
     // Petite et légère : une photo de profil s'affiche au plus en 96 px.
     final fichier = await ImagePicker().pickImage(
       source: ImageSource.gallery,
@@ -669,22 +527,30 @@ class _EcranProfilState extends State<EcranProfil>
       imageQuality: 85,
     );
     if (fichier == null || !mounted) return;
+    // Aussitôt : on sait qu'elle part (rien ne se voyait le temps de
+    // l'envoi).
+    _photoEnCours = true;
+    afficherMessage(context, tr.envoiDeLaPhoto);
     try {
       final url = await widget.abonnementService.definirPhotoProfil(
         await fichier.readAsBytes(),
       );
+      _photoEnCours = false;
       if (!mounted) return;
       setState(() => _photoUrl = url);
       afficherMessage(context, tr.photoDeProfilMiseA);
     } catch (e) {
       debugPrint('EcranProfil: photo : $e');
+      _photoEnCours = false;
       if (!mounted) return;
       afficherErreur(context);
     }
   }
 
-  Future<void> _seDeconnecter() async {
+  Future<void> _seDeconnecter({VoidCallback? rafraichir}) async {
+    if (_enCours) return;
     setState(() => _enCours = true);
+    rafraichir?.call();
     try {
       await widget.authService.deconnexion();
       if (!mounted) return;
@@ -693,6 +559,7 @@ class _EcranProfilState extends State<EcranProfil>
       if (!mounted) return;
       afficherErreur(context);
       setState(() => _enCours = false);
+      rafraichir?.call();
     }
   }
 
@@ -745,10 +612,9 @@ class _EcranProfilState extends State<EcranProfil>
                   widget.onPublier != null
               ? invitationPremierMoment(DateTime.now())
               : null;
-          final page = RefreshIndicator(
-            color: c.accent,
-            edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
-            onRefresh: _rafraichir,
+          final page = TablRafraichir(
+            decalage: MediaQuery.paddingOf(context).top + kToolbarHeight,
+            onRefresh: rafraichirEnLeDisant(context, _rafraichir),
             child: CustomScrollView(
               controller: defilementProfil,
               slivers: [
@@ -800,7 +666,7 @@ class _EcranProfilState extends State<EcranProfil>
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.all(TablTokens.espaceXl),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: TablChargementLune()),
                     ),
                   )
                 else if (mesSouvenirs == null)
@@ -915,31 +781,6 @@ class _EnTete extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _InterrupteurProfilPrive extends StatelessWidget {
-  const _InterrupteurProfilPrive({required this.prive, required this.onChange});
-
-  final bool prive;
-  final ValueChanged<bool> onChange;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return TablLigneFeuille(
-      icone: prive ? Icons.lock_outline_rounded : Icons.public_rounded,
-      libelle: tr.profilPrive,
-      detail: prive
-          ? tr.seulesLesPersonnesQueVous
-          : tr.tousLesUtilisateursDeTablPeuvent,
-      fin: Switch.adaptive(
-        value: prive,
-        onChanged: onChange,
-        activeTrackColor: c.accent,
-      ),
-      onPresse: () => onChange(!prive),
     );
   }
 }

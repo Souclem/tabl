@@ -142,6 +142,7 @@ class _ChoixPersonnesState extends State<ChoixPersonnes> {
     return TablOptionCreation(
       titre: p.pseudo,
       detail: verrouillee ? tr.identifieVoitLeMoment : null,
+      // Profil : on choisit avec qui, la toucher la coche.
       avatar: TablAvatar(pseudo: p.pseudo, photoUrl: p.photoUrl, rayon: 18),
       coche: verrouillee
           ? widget.cocheVerrouille

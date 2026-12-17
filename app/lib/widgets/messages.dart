@@ -1,20 +1,29 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
 import '../l10n/textes.dart';
+import 'chargement.dart';
 
 // Tout ce qui s'affiche un instant par-dessus un écran (un message, une
 // question avant un geste qui compte) vit ici, et seulement ici :
 // `test/architecture/messages_test.dart` refuse un `SnackBar`, un
 // `AlertDialog` ou un `showDialog` ailleurs.
 
+/// Vrai quand le réseau manque ; posé par l'app au démarrage
+/// (`main.dart`), `null` dans les tests.
+ValueListenable<bool>? reseauAbsent;
+
 /// Message générique pour une erreur inattendue (réseau, serveur...) — pas
 /// une erreur métier typée, qui porte déjà un message présentable.
-/// Mieux vaut ça qu'un écran silencieusement figé sans aucun retour.
-String get messageErreurGenerique => tr.uneErreurEstSurvenueReessayez;
+/// Mieux vaut ça qu'un écran silencieusement figé sans aucun retour. Sans
+/// réseau, c'est lui qu'on nomme : « Aucune connexion internet ».
+String get messageErreurGenerique => (reseauAbsent?.value ?? false)
+    ? tr.aucuneConnexionInternet
+    : tr.uneErreurEstSurvenueReessayez;
 
 /// Un message furtif (« Moment supprimé. », « Flash auto ») : une capsule
 /// qui descend en haut de l'écran, au-dessus de tout (une feuille ouverte
@@ -198,10 +207,7 @@ class TablDialogue extends StatelessWidget {
                 _Rangee(
                   child: SizedBox.square(
                     dimension: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: c.texteDetail,
-                    ),
+                    child: TablChargementLune(couleur: c.texteDetail),
                   ),
                 )
               else

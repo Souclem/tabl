@@ -13,9 +13,12 @@ sont dans `docs/regles.md`.
   issues : couper « Confirm email » dans le dashboard (recommandé pour la
   bêta) ou un SMTP perso avec un domaine. Le code gère déjà les messages
   d'erreur (`messageErreurAuth`).
-- **Constellation** : globe 3D essayé dans un prototype seulement ; plan des
-  villes (rues, eau, parcs) pas fait ; performance sur un vrai iPhone avec
-  beaucoup de restos jamais mesurée.
+- **Carte des tables (2026-12-15)** : le fond à garder (le bouton
+  d'essai, en debug, passe de l'un à l'autre : Nappe + Vol de nuit par
+  défaut) ; l'ancienne Constellation (`vue_constellation.dart`, son ciel,
+  ses premiers pas) n'est plus atteinte : à retirer une fois la vue Moi
+  de loin validée ; les mouvements de la maquette (étiquettes qui
+  glissent dans leur bulle) pas faits.
 - **Fiche d'un restaurant** : les horaires et le site web des maquettes
   attendent leurs données : pas faits (les temps de trajet sont estimés
   depuis le 2026-12-02, voir « L'itinéraire de la fiche »).
@@ -100,6 +103,16 @@ sont dans `docs/regles.md`.
   arabe…) : l'app écrit certains nombres à côté d'un mot fixe
   (« 2 visites », « 5 proches »), qu'il faudrait d'abord passer en
   `{n, plural, …}`.
+
+## Sans réseau (2026-12-14)
+
+- **Comme Instagram** : ce qui a été ouvert ces 7 derniers jours (le Fil,
+  un profil, une fiche, une liste, les notifications, la carte) reste
+  affiché sans réseau, photos de profil comprises. Tirer pour rafraîchir
+  ou toute erreur dit alors « Aucune connexion internet » ; la perte du
+  réseau aussi, une fois.
+- L'app s'ouvre tout de suite sur le compte retenu, sans attendre la
+  base, et le réseau qui manque ne déconnecte jamais.
 
 ## Social
 
@@ -865,12 +878,124 @@ Claude), dans la charte — sauf la couverture.
   alors la confidentialité du profil : abonnés acceptés si le profil est
   privé, tout le monde sinon (`peut_voir_liste`, comme un moment « Tout le
   monde »). Jamais un lieu personnel dans une liste. On enregistre la liste
-  publique d'un autre (« Liste de X », « Enregistrer ») ; elle rejoint
+  publique d'un autre (« Liste de X », le marque-page) ; elle rejoint
   « Mes listes ». Création en deux temps (nom, qui la voit ; puis les
   restaurants), modification (nom, qui la voit, ordre, ajouts, retraits,
-  suppression), « Voir sur la carte ». Puis les **guides par ville** (tous
-  ses restaurants, ville par ville). **Pas de partage pour l'instant**, pas
-  de filtre par moment de la journée.
+  suppression), « Voir sur la carte ». **Pas de partage pour l'instant**,
+  pas de filtre par moment de la journée.
+- **Les listes par ville et par cuisine se modifient** (2026-12-12,
+  décisions du propriétaire) : elles gardent leur règle (un nouveau
+  restaurant italien entre seul dans « Italien »), mais dès que leur
+  auteur les touche, elles sont enregistrées (`listes.regle`) :
+  - **ajouter** n'importe lequel de ses restaurants ou de ses adresses
+    enregistrées (« À tester ») ;
+  - **retirer** une adresse la masque pour de bon, même s'il y retourne ;
+    elle reste visible en bas de sa page, sous « Retirées », pour la
+    remettre (`listes_retraits`) ;
+  - **ranger** à la main, **changer la photo** de son en-tête,
+    **privée** ou publique ;
+  - **supprimer** : elle part dans « Listes supprimées », en bas de mes
+    listes, d'où on la rétablit (`supprimee_le`).
+  Pas de renommage. Chez un autre, une liste qu'il a rendue privée ou
+  supprimée ne se recalcule pas (`listes_masquees`).
+- **Ma liste se modifie dans sa page, sans mode « Modifier »** (2026-12-12,
+  demande du propriétaire), faite maison comme par règle ; chaque geste
+  s'enregistre aussitôt :
+  - **ranger** : maintenir une adresse, puis la glisser (quand la liste est
+    dans son ordre à elle, sans pastille) ;
+  - **retirer** : la faire glisser d'un côté ou de l'autre ; « Annuler »
+    dans le message la remet ; VoiceOver a l'action « Retirer » ;
+  - **ajouter** : le petit « + » rond à droite de « 4 adresses », sous le
+    titre. Le choix se fait en liste (sa photo, son nom, sa cuisine, sa
+    ville) ou sur la carte : on touche une épingle, « Ajouter » ;
+  - sous le titre, plus de « Mes abonnés » : le nombre d'adresses, et un
+    cadenas seulement si elle est privée ;
+  - « Nouvelle liste » est la dernière carte de « Mes listes », de la
+    taille des autres (après l'Enregistrement et mes listes), au lieu
+    d'un « + » à côté du titre. Elle ouvre une feuille courte : le nom en
+    grand (comme le titre qu'il sera), « Moi seul » ou « Mes abonnés » en
+    deux pastilles, « Créer » ; la liste s'ouvre vide, et ses restaurants
+    s'ajoutent par « + » (plus de deuxième étape, ni de description) ;
+  - le choix des restaurants passe en carte par le rond de la publication
+    (« Où et quand »), à droite de la recherche ; la carte s'ouvre déjà
+    cadrée sur tous les restaurants (`zoomPourVoir`), et chaque ligne a sa
+    petite photo (`imageAdresse`) ;
+  - le menu « ⋯ » : « Rendre privée » ou « Rendre publique » (un
+    toucher), « Changer les photos », « Supprimer la liste », et
+    « Renommer » pour une liste faite maison ;
+  - les adresses retirées d'une liste par règle restent en bas de sa page,
+    sous « Retirées », avec « Remettre ».
+  Au passage : aucune liste n'avait jamais pu être créée (la base
+  refusait à son auteur de relire la liste qu'il venait d'écrire) ;
+  corrigé dans la même migration (20261212020000_listes_par_regle).
+- **« Voir sur la carte » d'une liste ouvre l'Explorer** (2026-12-12,
+  avant : une carte à part, des points sans nom) : la liste y est un
+  filtre, une pastille à son nom qu'on retire pour revenir à toute la
+  carte ; tous ses restaurants, même là où aucun proche n'est allé, avec
+  ce que mes proches en disent ; la carte cadrée sur eux. Les autres
+  filtres s'y ajoutent. Côté base : `lieux_carte(p_restaurants)`
+  (20261212010000_carte_d_une_liste).
+- **Les listes refaites (2026-12-15, d'après la maquette « Tabl. ·
+  Listes » de Claude Design)** :
+  - **Plus aucune photo de Wikipédia ni de cuisine** : ni recherche, ni
+    copie en base, ni images dans l'app. Une liste sans photo montre sa
+    couleur et ses premières adresses (« + 2 autres adresses ») ; les
+    couleurs : `theme/listes.dart`.
+  - **Les listes automatiques (2026-12-17, version « 01 · Slide » de la
+    maquette)** : un bloc sombre sous les listes, l'interrupteur « Par
+    ville » ⇄ « Par cuisine » (on le touche, ou on fait glisser le bloc),
+    le titre et « ✦ n listes », puis une ligne par ville (le drapeau de
+    son pays) ou par cuisine, son nombre d'adresses et une flèche ; la
+    toucher ouvre sa page. Les autres versions de la maquette (Carrousel,
+    2 colonnes, affiches…) n'ont pas été retenues.
+    Six lignes, puis « Voir les 12 villes » (« Voir moins » pour
+    replier) ; pendant une recherche, tout ce qui répond se voit.
+  - **Les rubriques ne se mélangent pas (2026-12-17)** : « Mes listes »
+    (l'Enregistrement, les listes que j'ai créées, plus tard celles de
+    mes Tables), puis « Listes épinglées » (celles des autres), puis
+    « Listes de vos abonnements », puis le bloc des villes et cuisines.
+  - **La recherche ne se montre que par sa loupe**, à droite de « Mes
+    listes » (dès 8 listes) ; la croix la referme et vide le texte.
+  - **« Listes de vos abonnements »**, sur mon profil, après les
+    miennes : les listes publiques des personnes que je suis, avec la
+    photo de leur auteur (jamais « amis » dans l'interface).
+  - **« Épingler »** la liste d'un autre (choix du propriétaire, plutôt
+    qu'« Enregistrer », pris par l'Enregistrement, ou « S'abonner ») :
+    elle rejoint les miennes, avec la photo de son auteur et une épingle.
+    En base, toujours `listes_enregistrees`.
+  - **Une liste faite maison est libre** : on y met aussi des
+    restaurants où l'on n'est jamais allé (« Envie à deux », « Avec les
+    copains ») : « + » propose mes restaurants, mes adresses enregistrées,
+    et la recherche trouve tous les autres (l'annuaire à partir de trois
+    lettres, jamais un lieu personnel).
+  - **La couverture** propose les photos de toutes mes publications,
+    celles de ses adresses d'abord, et une case « Une photo du
+    téléphone » : n'importe quelle photo, envoyée sans ses métadonnées
+    (bucket `couvertures`).
+- **Les listes en images (2026-12-11, maquette « Listes, les images »)** :
+  trois rangées qui glissent de côté. Ce qui vient de moi garde mes
+  photos ; les listes toutes faites ont une image de Tabl.
+  - **Mes listes** : d'abord « Enregistrement » (mes adresses gardées,
+    « À tester » là où je ne suis pas allé), puis les miennes. Couverture :
+    **une grande photo et deux petites** (choix du propriétaire), le nom
+    dessous, jamais sur la photo. **Une seule photo par adresse** : la
+    photo principale de mon moment le plus aimé là-bas ; les trois adresses
+    les plus aimées font la couverture ; à égalité, l'ordre de la liste.
+    « ⋯ » → « Changer les photos » en choisit trois au plus
+    (`listes.couverture`), « Automatique » les rend à l'app. Qui regarde la
+    liste d'un autre n'en voit que les photos qu'il a le droit de voir.
+    Sans aucune photo : sa couleur et ses premières adresses (2026-12-15).
+  - **Villes** : toutes ses adresses, ville par ville, **seulement les
+    visitées** (choix du propriétaire).
+  - **Cuisines** : par type de restaurant (`TypeCuisine`, 24 types). Un
+    simple « Restaurant », ou une cuisine sans type (africaine,
+    péruvienne…), n'est que dans la liste de sa ville.
+  - **Dans une liste** : les images en haut, puis les adresses comme dans
+    l'Explorer (tuile 40a en ligne), chacune avec sa photo, « Votre note »
+    (« Note de Léa » chez Léa, celle des proches sinon) et les proches qui
+    y sont allés. Une ville se filtre par cuisine, une cuisine par ville,
+    des mieux notées aux autres.
+  - La recherche n'apparaît qu'à partir de huit listes.
 - Le choix « Qui peut voir ? » d'une liste reprend les options de la
   feuille des moments (`TablOptionAudience`), réduites à ses deux cas.
 - **J'aime d'un commentaire = un cœur** (2026-12-02, remplace la cloche
@@ -881,8 +1006,7 @@ Claude), dans la charte — sauf la couverture.
 
 - **L'Explorer s'ouvre sur les abonnements ; s'ils n'ont encore aucune
   adresse mais qu'on a les siennes, sur « Mes adresses »** (2026-12-01),
-  plutôt que sur une carte floutée ; aussi en sortant de la Constellation.
-  Toucher « Amis » les montre quand même.
+  plutôt que sur une carte floutée. Toucher « Amis » les montre quand même.
 - La carte ne montre de base **que les restaurants où au moins une
   personne suivie est allée**. De loin, des bulles chiffrées
   (regroupement Mapbox natif, valable partout dans le monde) ; de près,
@@ -930,19 +1054,18 @@ Claude), dans la charte — sauf la couverture.
   ni nom de ville, ni nombre d'adresses, ni titre de section.
   - **En haut, sur une ligne (2026-11-17, variante « Tout sur une seule
     ligne »)** : les filtres (un rond, qui ne bouge pas), la recherche (un
-    rond, la loupe), puis une capsule avec **quatre vues** : **Amis** (la
-    carte classique, les adresses de mes abonnements), **Enregistrement**
-    (mes envies), **Moi** (où je suis allé, sur la carte), Constellation
-    (les mêmes, dans le ciel, plein écran). Noms choisis par le
+    rond, la loupe), puis une capsule avec **trois vues** : **Amis** (les
+    adresses de mes abonnements), **Enregistrement** (mes envies), **Moi**
+    (où je suis allé). La Constellation n'est plus une vue (2026-12-15) :
+    c'est Moi vue de loin (voir « La carte des tables »). Noms choisis par le
     propriétaire le 2026-12-07 (avant : Abonnements, Envies, Mes adresses) ;
     « Amis » est la seule exception au vocabulaire Instagram. Seule la
     vue choisie dit son nom ; les autres sont des icônes. On touche une
     vue, ou on glisse le doigt sur la capsule (2026-12-09) : la sélection
-    suit le doigt, et la vue n'est choisie qu'en lâchant (la
-    Constellation, en plein écran, couperait le geste). Glisser sur la
+    suit le doigt, et la vue n'est choisie qu'en lâchant. Glisser sur la
     carte la déplace : on ne change pas de vue en glissant ailleurs. Pas
     cachées dans les filtres : on y touche souvent. La vue est retenue d'une ouverture à
-    l'autre ; quitter la Constellation ramène à la vue d'où l'on venait.
+    l'autre (la Constellation retenue d'avant s'ouvre sur Moi).
     Toucher la recherche l'allonge et range les vues en un rond (l'icône de
     la vue choisie) ; toucher ce rond ou la loupe, ou glisser vers le
     haut, referme la recherche. Les filtres actifs, en puces, dessous.
@@ -1240,8 +1363,172 @@ Claude), dans la charte — sauf la couverture.
 - Premium, Créateurs/Pros : pas pour l'instant (le réseau étendu est
   venu le 2026-12-01, voir plus haut).
 
+### La carte des tables (2026-12-15, maquette « Carte des tables » v12/v13)
+
+- **Le fond est celui de la maquette**, écrit par l'app
+  (`widgets/carte/style_fond_carte.dart`, couleurs dans
+  `theme/carte_tables.dart`) : Nappe le jour, Vol de nuit la nuit ;
+  Ardoise, Encre, Terracotta, Sorbet et Tabl (v9) restent à essayer
+  (un petit bouton, en debug seulement). Les dégradés posés sur
+  Terracotta et Sorbet ne sont pas repris (ils teintaient les
+  étiquettes). Pas de Fraunces : Mapbox ne la sert pas.
+- **Tout est dessiné dans la carte native**, jamais par-dessus : chaque
+  étiquette, bulle ou nom est une image que l'app dessine (ses polices),
+  posée sur son point ; l'app ne décide que ce qui se montre et où
+  (`services/carte/carte_des_tables.dart`, à chaque mouvement). Une
+  couche Flutter au-dessus traînait derrière le doigt.
+- **Une bulle est à sa vraie place, ou elle n'est pas là** (demande du
+  propriétaire, 2026-12-17) : jamais poussée à côté pour faire de la place
+  (la maquette le faisait ; avec de vraies communes, Chaudfontaine se
+  retrouvait aux Pays-Bas). Deux bulles qui se toucheraient n'en font
+  qu'une ; de près, au milieu de leurs tables. Elles se séparent quand on
+  s'approche, ou quand on touche la bulle.
+- **Une bulle porte le nom de ce qu'elle réunit** (demande du propriétaire,
+  2026-12-17 : ses restaurants partout dans Bruxelles s'appelaient
+  « Anderlecht ») : le quartier, sinon la commune si presque toutes ses
+  tables y sont (neuf sur dix), sinon la grande ville si elle en réunit
+  l'essentiel (« Bruxelles », en son centre ; Zaventem en est), sinon le
+  pays quand il est là en entier sans qu'une ville domine (« Belgique »).
+  Deux communes voisines à côté de Bruxelles gardent le nom de la plus
+  grande. Pas de provinces : personne ne cherche un restaurant par
+  province. La même règle nomme les étoiles de la vue Moi
+  (`services/carte/endroits_de_loin.dart`). Les grandes villes et jusqu'où
+  elles s'étendent : `assets/carte/grandes_villes.json`, fabriqué par
+  `scripts/villes_carte.py` (Natural Earth, domaine public).
+- **Le contour d'un pays** : Mapbox dessine plusieurs fois ceux dont une
+  frontière est disputée (la Grèce, la Turquie, le Maroc, le Japon…), une
+  par point de vue ; on garde celui de « US », cherché dans la liste
+  (`unSeulPointDeVue`). La Grèce n'était pas entourée (2026-12-17).
+- **La carte se lit en une fois, et vite** (2026-12-17) : toutes les
+  adresses du mode en une seule demande (83 Ko pour 734 adresses), rien de
+  plus quand on déplace la carte ou qu'on dézoome. Lire zone par zone
+  ferait bien plus de demandes. D'une vue à l'autre (Amis, Moi), ce qui a
+  déjà été lu revient tout de suite, et n'est relu qu'après 30 secondes.
+- **Le fond Nappe n'a plus sa trame de tissu** (2026-12-17) : Mapbox
+  agrandit une texture entre deux zooms, la carte se voyait quadrillée. Il
+  garde le grain du lin.
+- **Rien n'apparaît ni ne disparaît d'un coup** (demande du propriétaire,
+  2026-12-17) : une étiquette ou une bulle qui entre à l'écran, en sort, se
+  retourne ou s'ouvre sort de son point en fondu et y rentre de même, en un
+  quart de seconde (`widgets/carte/fondu_reperes.dart`).
+- **De près, une étiquette par table** (« ★ 4,5 », sinon le nombre de
+  proches) dont la pointe se retourne : au-dessus de la table, sinon
+  dessous, sinon à côté, jamais sous la recherche ni sous la liste. Faite
+  par moi : blanche ; enregistrée : un marque-page ; ouverte depuis moins
+  de 24 heures : « vu ». En vogue (5 repas de proches en 30 jours) : plus grande. Ni
+  coup de cœur ni « on y retourne » (la flèche ressemblait à
+  « rafraîchir »).
+- **NEW** : une petite capsule orange au-dessus de l'étiquette (et un
+  chiffre orange sur une bulle), au lieu d'une étiquette orange, trop peu
+  lisible. Une table est nouvelle quand un proche y a mangé **depuis que
+  je le suis**, et que personne de mon réseau n'y était allé avant :
+  suivre quelqu'un ne rend pas nouveaux les restaurants où il était déjà
+  allé (2026-12-17). La base le dit (`arrivee_le` de `lieux_carte`,
+  d'après la date de l'abonnement). Elle le reste **tant que je ne l'ai
+  pas ouverte**, 30 jours au plus (`joursNouveaute`). Un restaurant où
+  j'ai mangé n'est jamais nouveau.
+- **« Vu »** : 24 heures après l'avoir ouverte, pas jusqu'à minuit ; le
+  téléphone le retient (`services/carte/nouveautes_carte.dart`).
+- **Le réseau étendu** prend la même forme, en plus pâle, avec le nombre
+  de personnes au lieu d'une note ; il passe après mes abonnements.
+- **De loin** : des bulles qui comptent les tables (le blanc qui monte
+  dit la part que j'ai faite), par quartier puis par ville, avec leur
+  nom. Toucher une bulle descend juste assez pour l'ouvrir.
+- **Jamais de bulle « 1 »** (demande du propriétaire, 2026-12-17) : un
+  restaurant seul montre tout de suite sa note, à tous les zooms, et se
+  touche comme de près ; il n'y a rien à ouvrir. Si sa note n'a pas la
+  place, il rejoint la bulle la plus proche, qui en compte alors au moins
+  deux.
+- **Du monde entier, vue Amis** : une petite lumière là où mes proches
+  ont mangé (jamais une tache : des tables voisines n'en font qu'une, un
+  peu plus vive, et se séparent en zoomant), et un contour rouge autour de
+  ces pays. Les noms de la carte passent par-dessus.
+- **De loin, vue Moi : la Constellation (refaite le 2026-12-17, « on doit
+  avoir waouh »)**. De près, la carte de tous les jours (notes, bulles).
+  En s'éloignant, du zoom 9 au zoom 8, le soir puis la nuit tombent sur
+  la carte, et chaque restaurant devient une étoile. Celles d'une ville
+  tournent en petite galaxie ; les galaxies se réunissent en s'éloignant,
+  se séparent en zoomant. Plus loin encore, la Terre est ronde, dans
+  l'espace. Toujours la nuit, même dans l'app claire. Toucher une galaxie
+  l'ouvre. « Ma carte » (profil, Fil) s'ouvre sur la Terre entière. La vue
+  Amis garde sa carte à plat.
+- **Peu de liens, et ils fusionnent (2026-12-17, ses retours)** : le
+  maillage « Dense » en montrait trop. `liensLegers` garde le réseau le
+  plus court, plus quelques boucles (`n / 5` au plus). Il n'est tracé
+  qu'une fois, de près ; chaque niveau plus loin le replie
+  (`LienDuCiel.dans`) : en s'éloignant, des liens se rejoignent et n'en
+  font plus qu'un, aucun ne s'efface sur place. Les galaxies aussi.
+- **La Terre roule dans tous les sens**, pôles compris
+  (`widgets/carte/globe_libre.dart`), en deçà du zoom 3,5 : Mapbox s'arrêtait à
+  20° de l'équateur (`ConstrainMode.HEIGHT_ONLY`). Lâchée, elle continue
+  sur son élan ; un peu penchée, elle se redresse. De près, le nord
+  revient en haut.
+- **De loin, le nom du pays** (« Belgique », pas « Liège ») : en deçà du
+  zoom 3 si la galaxie tient plus de la moitié de mes tables du pays,
+  jusqu'au zoom 5 si elle les tient presque toutes (`_nomDeLoin`).
+- **Brun et or, pas bleu (2026-12-17)** : le bleu de la nuit gênait ; les
+  couleurs sont celles de l'app, choisies sur la vraie carte parmi quatre
+  (`NuitDuCiel`).
+- **Plus loin que la Terre, la galaxie (2026-12-17, son idée)** : les
+  doigts pincent encore alors que Mapbox ne peut plus reculer, et ma Terre
+  devient une planète parmi celles des personnes que je suis. Pas une
+  grille de boules (« trop symétrique ») : une galaxie en profondeur, bras,
+  nébuleuses et étoiles, qu'un doigt fait tourner ; deux doigts s'y
+  promènent et s'approchent. Tout le monde y est (150 au plus).
+- **Les liens disent qui va aux mêmes endroits** (`maGalaxie`,
+  `services/carte/planetes.dart`) : deux restaurants en commun au moins ;
+  deux liens par personne, cinq pour moi. Plus il est fort, plus on est
+  près et plus le filament brille. Les personnes liées partagent la
+  couleur de leur nébuleuse. La base n'y nomme que quatre personnes par
+  restaurant : un lien ou une étoile peut manquer.
+- **Photo et pseudo des planètes proches seulement** : au loin, la planète
+  seule, pour ne pas surcharger ; on s'approche et ils viennent
+  (`_proche`). Ici, la tête n'ouvre pas le profil, elle mène à la planète.
+- **Chaque personne a sa Constellation** : la vue Amis filtrée sur une
+  seule personne, sans autre filtre (`FiltresCarte.personneSeule`), passe à
+  la nuit quand on s'éloigne, comme la vue Moi, avec sa photo et son pseudo
+  en titre. Toucher sa planète (ou s'en approcher assez) y vole et pose ce
+  filtre ; de là, reculer repart de sa planète à elle. La mienne ramène à
+  la vue Moi. Plusieurs personnes filtrées : la carte d'Amis, à plat.
+- **Entre les planètes, l'immersion est totale** (sa demande,
+  2026-12-17) : boutons du haut, liste des restaurants et barre de
+  navigation s'en vont ; ils reviennent quand on se pose sur une planète.
+  Devant une Constellation (un globe), ils restent. Le retour du téléphone
+  repose d'abord sur la planète d'où l'on vient.
+- Qui fait quoi : `widgets/carte/galaxie.dart` (gestes, vols),
+  `nebuleuse.dart` et `assets/galaxie.frag` (le gaz, un vrai volume
+  calculé par la puce graphique), `planete.dart` et `assets/planete.frag`
+  (les boules, leur jour et leur nuit), `cosmos.dart` (ce qu'ils
+  demandent : programmes et bruit ; tant que ce n'est pas prêt, on reste
+  devant sa Terre). Le gaz est calculé moins fin que l'écran, et moins
+  encore sur un téléphone qui peine (`Nebuleuse.alleger`). À mesurer avec
+  `--dart-define=SEULEMENT=planetes --dart-define=SUIVIS=80`, et sur un
+  vrai téléphone : le simulateur dessine avec la puce du Mac. Dans un test
+  sans puce graphique, `Cosmos.galaxie = null` (des minutes par image).
+- Jamais un fil chronologique (refusé) ; la poussière d'or
+  y va de la ville découverte en premier vers l'autre, et les étoiles
+  s'allument dans l'ordre où je les ai découvertes.
+- Qui fait quoi : `services/carte/ciel_de_moi.dart` range les restaurants
+  en galaxies, un niveau par zoom ; `widgets/carte/calques_tables.dart`
+  pose la nuit et la Terre ronde sur la carte Mapbox ;
+  `widgets/carte/ciel_de_nuit.dart` dessine les étoiles par-dessus, sans
+  prendre les gestes ; `widgets/carte/projection_ciel.dart` refait le
+  calcul de Mapbox pour que tout tombe juste (comparé à Mapbox par
+  `integration_test/constellation_visuel_test.dart`, à revoir si le paquet
+  Mapbox change).
+- **Fluidité** : les liens et le bord de la Terre partent en une seule
+  maille, et un nom est gardé en image (son ombre floue, refaite à chaque
+  instant, coûtait à elle seule 10 ms par image). À mesurer avec
+  `--dart-define=SEULEMENT=film` avant d'ajouter un effet.
+- **L'adresse en avant dans la liste porte son nom sur la carte** ; les
+  autres ne s'estompent que si on l'a touchée (sinon la carte était
+  toujours délavée : il y a toujours une adresse en avant).
+
 ## Constellation
 
+- **Remplacée par la vue Moi de loin (2026-12-15, refaite le 2026-12-17 :
+  voir « La carte des tables »)** : ce qui suit décrit l'ancien plein
+  écran, plus atteint.
 - Ciel dessiné par l'app en plein écran (`widgets/carte/ciel_constellation.dart`,
   logique dans `services/carte/ciel_constellation.dart`), immersion : seuls
   le titre, les compteurs et le bouton Constellation restent.
@@ -1670,3 +1957,56 @@ jours » (jamais branché).
 - Un écran lit ses couleurs par `TablCouleurs.of(context)`, jamais une
   couleur écrite à la main ; l'Explorer garde sa palette (`PaletteExplorer`),
   tirée de celle de la charte.
+- **L'interrupteur Clair ⇄ Sombre (2026-12-17)**, d'après l'animation
+  du « dark mode toggle » de Matteo (@matteodotsui, vidéo du 2026-12-12)
+  que le propriétaire a donnée en exemple de « petits trucs qui rendent
+  l'utilisation extraordinaire » — **l'animation, pas son aspect** : le
+  verre en relief (dégradés, reflets, ombres) a été refusé le même jour,
+  « ça ne colle pas avec la DA ». Donc dans la charte : une piste plate
+  (la couleur d'une pastille au repos), une pastille pleine d'encre qui
+  glisse (`TablInterrupteurApparence`). Elle s'arrête au milieu le temps
+  que la lune se referme en éclipse, cerclée de l'accent, puis l'anneau
+  devient soleil ; le thème change alors et se répand en cercle depuis
+  l'interrupteur sur tout l'écran, bord flou, une lueur vers le jour
+  (`TablBasculeApparence`, posée par `TablApp`). Dessous, « Comme votre
+  téléphone ». Sans animations (réglage du téléphone) : tout change d'un
+  coup. Profil privé : le même geste, un cadenas dont l'anse se ferme
+  (`TablInterrupteurPrive`). Filmé sur Tabl Testeur :
+  `integration_test/apparence_visuel_test.dart` (`FILMER=true` +
+  `simctl io … recordVideo`).
+- **Les Réglages refaits (2026-12-17)** (« le menu des réglages n'est
+  pas très beau ») : des cartes groupées comme sur l'iPhone, sans titres
+  de rubrique (`FeuilleReglages`, `TablGroupeReglages`) — l'apparence et
+  la langue ; le compte (profil privé, comptes bloqués) ; l'aide ; puis
+  se déconnecter. La feuille peint son fond : il suit le thème quand il
+  change feuille ouverte.
+- **Les petits gestes (2026-12-17)**, dans la charte : plus aucune roue
+  de chargement, une petite lune qui passe par ses phases à l'encre
+  (`TablChargementLune`) ; le signet Enregistrer d'une publication se
+  remplit de l'accent de bas en haut, en gonflant un peu ; l'épingle
+  d'une liste tombe et se plante d'un rebond (`TablIconeAnimee`).
+  Proposés ensuite au propriétaire, pas encore faits : la pastille de la
+  barre de navigation qui glisse d'un onglet à l'autre, et tirer pour
+  rafraîchir le Fil avec la lune.
+- **Le point sur les chargements (2026-12-17)**, demandé par le
+  propriétaire (« qu'il ait l'impression que quelque chose se passe, pas
+  un freeze ») : corrigés — la déconnexion sans réponse, Publier qui
+  lançait deux cloches, les repas d'avant en double si l'on quittait
+  pendant l'envoi, la double ouverture d'une notification, l'échec muet
+  d'un instant supprimé, le voile de la langue qui attendait le réseau.
+  Le profil d'un autre et les notifications s'affichent tout de suite
+  dans leur dernière version ; la fiche d'un restaurant ne saute plus et
+  son « 0,0 » de départ a le reflet des formes grises ; l'onglet Tags
+  n'est plus vide ; écran de lancement aux couleurs de l'app (iOS,
+  Android) ; « Réessayer » sur le Fil et les abonnés. Supprimer un moment,
+  garder un restaurant, signaler, bloquer, voter une info : aussitôt.
+  Les publications « dès que possible » repartent au retour du réseau et
+  leur issue est dite. Tirer pour rafraîchir : la lune. Restent, faute
+  d'accord : photos réduites avant l'envoi et miniatures des grilles
+  (paquet `flutter_image_compress`).
+- **La langue se choisit sur place** : la ligne s'ouvre sur chaque langue
+  dans la sienne, avec « Bon appétit » dans la sienne (`bonAppetit`). En
+  choisir une : la coche y passe, l'écran se voile, « Guten Appetit »
+  s'écrit, et l'app (qui repart de zéro, `SelonLaLangue`) revient dessous
+  sur le profil plutôt que sur le Fil (`TablVoileLangue`,
+  `MonProfil.rouvrirApresLangue`).

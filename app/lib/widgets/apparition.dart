@@ -13,7 +13,13 @@ class TablApparition extends StatefulWidget {
     this.duree = const Duration(milliseconds: 650),
     this.montee,
     this.anime = true,
+    this.deplie = false,
   });
+
+  /// Il prend aussi sa place peu à peu (sa hauteur grandit depuis zéro) :
+  /// ce qui arrive tard au milieu d'une page ne fait pas sauter ce qui
+  /// est dessous (la fiche d'un restaurant, 2026-12-17).
+  final bool deplie;
 
   final Widget child;
   final Duration retard;
@@ -60,6 +66,16 @@ class _TablApparitionState extends State<TablApparition>
 
   @override
   Widget build(BuildContext context) {
+    final fondu = _fondu(context);
+    if (!widget.deplie) return fondu;
+    return SizeTransition(
+      sizeFactor: _courbe,
+      alignment: Alignment.topCenter,
+      child: fondu,
+    );
+  }
+
+  Widget _fondu(BuildContext context) {
     final montee = widget.montee;
     if (montee != null) {
       return AnimatedBuilder(

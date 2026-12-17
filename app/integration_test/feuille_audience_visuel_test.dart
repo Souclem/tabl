@@ -80,5 +80,8 @@ void main() {
 
 class _FauxAbonnements implements AbonnementService {
   @override
+  ProfilVisite? profilDejaVu(String id) => null;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }

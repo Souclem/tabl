@@ -16,7 +16,12 @@ class TablBoutonVerre extends StatelessWidget {
     this.pastille = false,
     this.compte,
     this.enAccent = false,
+    this.dessin,
   });
+
+  /// À la place de l'icône : une icône animée ([TablIconeAnimee]),
+  /// l'épingle d'une liste.
+  final Widget? dessin;
 
   final IconData icone;
 
@@ -53,11 +58,13 @@ class TablBoutonVerre extends StatelessWidget {
                   child: IconButton(
                     onPressed: onPresse,
                     tooltip: libelle,
-                    icon: Icon(
-                      icone,
-                      size: 20,
-                      color: enAccent ? c.accentTexte : c.texte,
-                    ),
+                    icon:
+                        dessin ??
+                        Icon(
+                          icone,
+                          size: 20,
+                          color: enAccent ? c.accentTexte : c.texte,
+                        ),
                   ),
                 ),
               ),

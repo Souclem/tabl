@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../memoire_reseau.dart';
 import 'envoi_publications.dart';
 
 /// Relance la file d'envoi à l'ouverture de l'app et à chaque retour au
@@ -9,9 +10,20 @@ import 'envoi_publications.dart';
 /// passe en arrière-plan, et les retire quand elle revient : ils ne sonnent
 /// que l'app fermée.
 class ReprisePublications with WidgetsBindingObserver {
-  ReprisePublications(this._envois);
+  ReprisePublications(this._envois, {this.reseau});
 
   final EnvoiPublications _envois;
+
+  /// Le réseau revient : la file repart aussitôt (elle attendait le
+  /// prochain retour au premier plan, 2026-12-17).
+  final EtatReseau? reseau;
+  bool _sansReseau = false;
+
+  void _surReseau() {
+    final sans = reseau?.sansReseau.value ?? false;
+    if (_sansReseau && !sans) unawaited(_reprendre());
+    _sansReseau = sans;
+  }
   bool _lancementTraite = false;
 
   /// Programmés depuis le dernier retour au premier plan : un départ passe
@@ -20,11 +32,16 @@ class ReprisePublications with WidgetsBindingObserver {
 
   void demarrer() {
     WidgetsBinding.instance.addObserver(this);
+    _sansReseau = reseau?.sansReseau.value ?? false;
+    reseau?.sansReseau.addListener(_surReseau);
     unawaited(_reprendre());
     unawaited(_envois.retirerRappels());
   }
 
-  void arreter() => WidgetsBinding.instance.removeObserver(this);
+  void arreter() {
+    WidgetsBinding.instance.removeObserver(this);
+    reseau?.sansReseau.removeListener(_surReseau);
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

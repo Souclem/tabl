@@ -94,7 +94,7 @@ class _EcranOrganisationTableState extends State<EcranOrganisationTable> {
             Divider(color: c.bordFin, height: 1),
             Expanded(
               child: _chargement
-                  ? Center(child: CircularProgressIndicator())
+                  ? Center(child: TablChargementLune())
                   : _messages.isEmpty
                   ? Center(
                       child: Text(

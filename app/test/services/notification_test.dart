@@ -134,7 +134,7 @@ void main() {
     // Les noms en gras.
     expect(
       phraseNotification(ligne(TypeNotification.reaction, ['Emma'])).first,
-      (texte: 'Emma', gras: true),
+      (texte: 'Emma', gras: true, personne: 0),
     );
   });
 

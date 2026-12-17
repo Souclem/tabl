@@ -242,7 +242,7 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     if (_chargement) {
       return Scaffold(
         backgroundColor: c.fond,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: TablChargementLune()),
       );
     }
     final detail = _detail;

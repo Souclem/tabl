@@ -14,12 +14,14 @@ import 'package:path_provider/path_provider.dart';
 ///   décoder une photo de 1 600 pixels. Quarante cases en pleine
 ///   résolution remplissaient la mémoire des images, qui en jetait :
 ///   des photos restaient vides en remontant.
-/// - **Gardée sur le téléphone** quand c'est une photo d'un moment ou d'un
-///   Instant (un lien signé, voir `liensSignes`) : un nouveau lancement ne
-///   la retélécharge pas. Le lien change à chaque lancement (sa signature),
+/// - **Gardée sur le téléphone** quand c'est la photo d'un moment ou
+///   d'un Instant (un lien signé, voir `liensSignes`) : un nouveau
+///   lancement ne la retélécharge pas. Le lien change à chaque lancement (sa signature),
 ///   le chemin de la photo jamais : c'est lui qui la retrouve. Ces photos
 ///   ne changent pas une fois envoyées ; une photo de profil, elle, peut
-///   changer sous la même adresse : elle n'est gardée qu'en mémoire.
+///   changer sous la même adresse : elle est toujours relue, et sa
+///   dernière version gardée ne sert que sans réseau (l'app hors ligne
+///   montre encore les visages).
 class TablImageReseau extends StatelessWidget {
   const TablImageReseau(
     this.url, {
@@ -115,8 +117,14 @@ class TablImageReseau extends StatelessWidget {
       height: height,
       // Un palier franchi : l'ancienne image reste là jusqu'à la nouvelle.
       gaplessPlayback: true,
+      // Sans attente : un fondu court, pour qu'aucune photo n'apparaisse
+      // d'un coup (2026-12-17).
       frameBuilder: attente == null
-          ? null
+          ? (context, enfant, image, synchrone) => _Fondu(
+              arrivee: image != null,
+              synchrone: synchrone,
+              child: enfant,
+            )
           : (context, enfant, image, synchrone) => _Arrivee(
               arrivee: image != null,
               synchrone: synchrone,
@@ -147,6 +155,52 @@ class TablImageReseau extends StatelessWidget {
   };
 
   static double? _fini(double v) => v.isFinite && v > 0 ? v : null;
+}
+
+/// La photo qui arrive, sans attente derrière : en fondu (0,25 s), sauf
+/// si elle était déjà là (sous 150 ms, ou du cache de la mémoire) — une
+/// liste qu'on fait défiler ne clignote pas.
+class _Fondu extends StatefulWidget {
+  const _Fondu({
+    required this.arrivee,
+    required this.synchrone,
+    required this.child,
+  });
+
+  final bool arrivee;
+  final bool synchrone;
+  final Widget child;
+
+  @override
+  State<_Fondu> createState() => _FonduState();
+}
+
+class _FonduState extends State<_Fondu> {
+  final _depuis = Stopwatch()..start();
+  late bool _sansEffet = widget.synchrone;
+
+  @override
+  void didUpdateWidget(_Fondu avant) {
+    super.didUpdateWidget(avant);
+    if (widget.arrivee && !avant.arrivee) {
+      _depuis.stop();
+      _sansEffet =
+          widget.synchrone ||
+          _depuis.elapsed < const Duration(milliseconds: 150) ||
+          MediaQuery.disableAnimationsOf(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_sansEffet) return widget.child;
+    return AnimatedOpacity(
+      opacity: widget.arrivee ? 1 : 0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+      child: widget.child,
+    );
+  }
 }
 
 /// L'attente, puis la photo qui arrive : sous [_rapide], elle s'affiche
@@ -256,6 +310,10 @@ class _ArriveeState extends State<_Arrivee>
   }
 }
 
+/// L'app essayée sans réseau (`--dart-define=TABL_SANS_RESEAU=true`, en
+/// debug seulement, voir `ClientAvecDelai`).
+const _essaiSansReseau = kDebugMode && bool.fromEnvironment('TABL_SANS_RESEAU');
+
 /// La photo de [url], cherchée d'abord sur le téléphone quand c'est un
 /// lien signé (voir [TablImageReseau]), sinon téléchargée — et alors
 /// gardée.
@@ -267,6 +325,14 @@ class ImageEnCache extends ImageProvider<ImageEnCache> {
 
   /// Un lien signé du stockage : la photo d'un moment ou d'un Instant.
   bool get _signe => url.contains('/storage/v1/object/sign/');
+
+  /// Gardée sur le téléphone : la photo d'un moment ou d'un Instant, qui
+  /// ne change pas une fois envoyée.
+  bool get _aGarder => _signe;
+
+  /// Une autre photo de notre stockage (une photo de profil) : gardée
+  /// aussi, mais seulement montrée de là quand le réseau manque.
+  bool get _deSecours => !_aGarder && url.contains('/storage/v1/object/');
 
   /// Ce qui reconnaît la photo d'un chargement à l'autre : son chemin
   /// pour un lien signé (la signature change), l'adresse sinon.
@@ -287,26 +353,42 @@ class ImageEnCache extends ImageProvider<ImageEnCache> {
   );
 
   Future<ui.Codec> _charger(ImageDecoderCallback decode) async {
-    final fichier = _signe ? await _fichier() : null;
-    if (fichier != null && await fichier.exists()) {
-      try {
-        final octets = await fichier.readAsBytes();
-        if (octets.isNotEmpty) {
-          return await decode(await ui.ImmutableBuffer.fromUint8List(octets));
-        }
-      } catch (e) {
-        debugPrint('ImageEnCache: lecture : $e');
+    final fichier = _aGarder || _deSecours ? await _fichier() : null;
+    if (_aGarder && fichier != null) {
+      final gardee = await _lireGardee(fichier);
+      if (gardee != null) {
+        return decode(await ui.ImmutableBuffer.fromUint8List(gardee));
       }
     }
     // Une seule fois à la fois, même demandée à deux tailles (la photo et
     // son halo) : le second attend le téléchargement du premier.
     // (Le rappel ne rend rien : rendre le téléchargement retiré ferait
     // attendre ce téléchargement par lui-même, sans fin.)
-    final octets = await (_enCours[cle] ??= _telechargerEtGarder(fichier)
-        .whenComplete(() {
-          _enCours.remove(cle);
-        }));
-    return decode(await ui.ImmutableBuffer.fromUint8List(octets));
+    try {
+      final octets = await (_enCours[cle] ??= _telechargerEtGarder(fichier)
+          .whenComplete(() {
+            _enCours.remove(cle);
+          }));
+      return await decode(await ui.ImmutableBuffer.fromUint8List(octets));
+    } catch (e) {
+      // Sans réseau : la dernière version gardée d'une photo de profil.
+      final gardee = _deSecours && fichier != null
+          ? await _lireGardee(fichier)
+          : null;
+      if (gardee == null) rethrow;
+      return decode(await ui.ImmutableBuffer.fromUint8List(gardee));
+    }
+  }
+
+  static Future<Uint8List?> _lireGardee(File fichier) async {
+    try {
+      if (!await fichier.exists()) return null;
+      final octets = await fichier.readAsBytes();
+      return octets.isEmpty ? null : octets;
+    } catch (e) {
+      debugPrint('ImageEnCache: lecture : $e');
+      return null;
+    }
   }
 
   /// Les téléchargements en cours, par [cle].
@@ -346,6 +428,9 @@ class ImageEnCache extends ImageProvider<ImageEnCache> {
   }
 
   Future<Uint8List> _telecharger() async {
+    if (_essaiSansReseau) {
+      throw const SocketException('essai sans réseau');
+    }
     final requete = await _clientPartage.getUrl(Uri.parse(url));
     final reponse = await requete.close();
     if (reponse.statusCode != HttpStatus.ok) {

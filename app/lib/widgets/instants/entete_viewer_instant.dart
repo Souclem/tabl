@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../avatar.dart';
 
 import '../../l10n/textes.dart';
 
@@ -15,9 +16,13 @@ class TablEnteteViewerInstant extends StatelessWidget {
     required this.position,
     required this.total,
     required this.onFermer,
+    this.onPresseAuteur,
   });
 
   final String auteurPseudo;
+
+  /// Son pseudo touché : son profil (pas l'instant suivant).
+  final VoidCallback? onPresseAuteur;
 
   /// "Septime · maintenant".
   final String sousLigne;
@@ -58,9 +63,13 @@ class TablEnteteViewerInstant extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      auteurPseudo,
-                      style: c.pastille.copyWith(fontWeight: FontWeight.w600),
+                    TablVersProfil(
+                      pseudo: auteurPseudo,
+                      onPresse: onPresseAuteur,
+                      child: Text(
+                        auteurPseudo,
+                        style: c.pastille.copyWith(fontWeight: FontWeight.w600),
+                      ),
                     ),
                     Text(
                       sousLigne,

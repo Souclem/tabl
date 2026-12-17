@@ -667,6 +667,7 @@ class _TuileProche extends StatelessWidget {
                         width: 2,
                       ),
                     ),
+                    // Profil : un filtre, la toucher choisit ce proche.
                     child: TablAvatar(
                       pseudo: p.pseudo,
                       photoUrl: p.photoUrl,

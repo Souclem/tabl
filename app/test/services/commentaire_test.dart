@@ -85,4 +85,37 @@ void main() {
       expect(commentairesEnApercu(const []), isEmpty);
     });
   });
+
+  group('mentionEnTete', () {
+    Commentaire de(String pseudo, String id) => Commentaire(
+      id: 'c-$id',
+      texte: 'Bon appétit',
+      creeLe: DateTime(2026, 11, 1),
+      auteurPseudo: pseudo,
+      auteurId: id,
+      estLeMien: false,
+    );
+    final fil = [
+      de('léa', 'lea'),
+      de('léandre', 'leandre'),
+      de('tom.b', 'tom'),
+    ];
+
+    test('« @léa » en tête : son compte, parmi ceux du moment', () {
+      final m = mentionEnTete('@léa merci !', fil);
+      expect(m, (mention: '@léa', id: 'lea', pseudo: 'léa'));
+    });
+
+    test('le pseudo entier, le plus long qui convient', () {
+      expect(mentionEnTete('@léandre oui', fil)?.id, 'leandre');
+      expect(mentionEnTete('@tom.b, demain ?', fil)?.id, 'tom');
+      expect(mentionEnTete('@léa', fil)?.id, 'lea');
+    });
+
+    test('pas de mention en tête, ou personne de ce nom ici : rien', () {
+      expect(mentionEnTete('merci @léa', fil), isNull);
+      expect(mentionEnTete('@inconnu salut', fil), isNull);
+      expect(mentionEnTete('@léan salut', fil), isNull);
+    });
+  });
 }

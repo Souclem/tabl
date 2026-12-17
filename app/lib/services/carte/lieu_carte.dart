@@ -31,10 +31,12 @@ class LieuCarte {
     this.amiPseudo,
     this.amisQuiReviennent = 0,
     this.derniereVisite,
+    this.arriveeLe,
     this.ressentis = const [],
     this.datesRessentis = const [],
     this.cheminPhoto,
     this.visages = const [],
+    this.idsVisages = const [],
     this.mesVisites = 0,
     this.maPremiereVisite,
     this.maDerniereVisite,
@@ -75,6 +77,11 @@ class LieuCarte {
   /// La dernière visite d'un proche.
   final DateTime? derniereVisite;
 
+  /// Le jour où ce lieu est arrivé sur ma carte, par le repas d'un proche
+  /// que je suivais déjà ; `null` : il y était déjà (un proche y était allé
+  /// avant que je le suive), ou la base ne le dit pas.
+  final DateTime? arriveeLe;
+
   /// Les ressentis de mes proches (emoji), du plus récent au plus ancien.
   final List<String> ressentis;
 
@@ -88,6 +95,9 @@ class LieuCarte {
 
   /// Quelques proches (quatre au plus), les plus fidèles d'abord.
   final List<VisageCarte> visages;
+
+  /// Leur compte, dans le même ordre : une tête touchée ouvre son profil.
+  final List<String> idsVisages;
 
   final int mesVisites;
   final DateTime? maPremiereVisite;
@@ -168,6 +178,7 @@ class LieuCarte {
       datesRessentis: datesRessentis,
       cheminPhoto: cheminPhoto,
       visages: visages,
+      idsVisages: idsVisages,
       mesVisites: mesVisites,
       maPremiereVisite: maPremiereVisite,
       maDerniereVisite: maDerniereVisite,

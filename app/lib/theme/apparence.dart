@@ -1,7 +1,12 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../services/apparence/apparence.dart';
+import 'interrupteur_apparence.dart';
 import 'tabl_theme.dart';
 import 'tokens.dart';
 
@@ -25,12 +30,241 @@ class TablApparence extends InheritedNotifier<ValueNotifier<Apparence>> {
   static bool claire(BuildContext context) =>
       !TablCouleurs.of(context).estSombre;
 
-  static void choisir(BuildContext context, Apparence apparence) {
+  /// [depuis] : le point de l'écran d'où part le nouveau thème (un
+  /// cercle qui gagne tout l'écran, [TablBasculeApparence]), après
+  /// [attente] ; sans lui, il change d'un coup (avec le fondu du thème).
+  static Future<void> choisir(
+    BuildContext context,
+    Apparence apparence, {
+    Offset? depuis,
+    Duration attente = Duration.zero,
+  }) async {
     final reglage = context
         .getInheritedWidgetOfExactType<TablApparence>()
         ?.notifier;
-    reglage?.value = apparence;
+    if (reglage == null || reglage.value == apparence) return;
+    // Le jour et la nuit ne changent pas (« Comme votre téléphone », déjà
+    // de jour) : rien à faire monter.
+    final sombreAvant = TablCouleurs.of(context).estSombre;
+    final sombreApres = !apparence.estClaire(
+      telephoneClair:
+          MediaQuery.platformBrightnessOf(context) == Brightness.light,
+    );
+    if (depuis == null || sombreAvant == sombreApres) {
+      reglage.value = apparence;
+      return;
+    }
+    await TablBasculeApparence.basculer(
+      context,
+      centre: depuis,
+      attente: attente,
+      changer: () => reglage.value = apparence,
+    );
   }
+}
+
+/// Posée sur toute l'app (`TablApp`) : quand l'apparence change depuis
+/// un point de l'écran (l'interrupteur des Réglages), l'écran d'avant est
+/// gardé en image, le thème change dessous, et un cercle parti de ce point
+/// gagne tout l'écran — la lumière, ou la nuit, qui se répand (d'après le
+/// « dark mode toggle » de Matteo, 2026-12-17). Sans animations (réglage
+/// du téléphone) : le thème change d'un coup.
+class TablBasculeApparence extends StatefulWidget {
+  const TablBasculeApparence({super.key, required this.child});
+
+  final Widget child;
+
+  /// L'écran d'avant, posé par-dessus le temps que le cercle grandisse.
+  static const voile = ValueKey('bascule-apparence');
+
+  static Future<void> basculer(
+    BuildContext context, {
+    required Offset centre,
+    required VoidCallback changer,
+    Duration attente = Duration.zero,
+  }) async {
+    final etat = context.findAncestorStateOfType<_TablBasculeApparenceState>();
+    if (etat == null || MediaQuery.disableAnimationsOf(context)) {
+      changer();
+      return;
+    }
+    await etat._basculer(centre: centre, changer: changer, attente: attente);
+  }
+
+  @override
+  State<TablBasculeApparence> createState() => _TablBasculeApparenceState();
+}
+
+class _TablBasculeApparenceState extends State<TablBasculeApparence>
+    with SingleTickerProviderStateMixin {
+  final _cadre = GlobalKey();
+  late final _cercle = AnimationController(
+    vsync: this,
+    duration: TablInterrupteurApparenceStyle.dureeBascule,
+  );
+
+  /// L'écran d'avant, tant que le cercle grandit.
+  ui.Image? _avant;
+  Offset _centre = Offset.zero;
+  bool _enCours = false;
+
+  @override
+  void dispose() {
+    _cercle.dispose();
+    _avant?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _basculer({
+    required Offset centre,
+    required VoidCallback changer,
+    required Duration attente,
+  }) async {
+    if (_enCours) {
+      changer();
+      return;
+    }
+    _enCours = true;
+    try {
+      if (attente > Duration.zero) await Future<void>.delayed(attente);
+      if (!mounted) return changer();
+      final boite =
+          _cadre.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boite == null) return changer();
+      final image = await boite.toImage(
+        pixelRatio: MediaQuery.devicePixelRatioOf(context),
+      );
+      if (!mounted) {
+        image.dispose();
+        return changer();
+      }
+      setState(() {
+        _avant = image;
+        _centre = centre;
+      });
+      changer();
+      await _cercle.forward(from: 0);
+    } catch (e) {
+      debugPrint('TablBasculeApparence : $e');
+      changer();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _avant?.dispose();
+          _avant = null;
+        });
+      }
+      _enCours = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final avant = _avant;
+    final c = TablCouleurs.of(context);
+    return Stack(
+      textDirection: TextDirection.ltr,
+      children: [
+        RepaintBoundary(key: _cadre, child: widget.child),
+        if (avant != null)
+          Positioned.fill(
+            key: TablBasculeApparence.voile,
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _cercle,
+                builder: (context, _) => CustomPaint(
+                  painter: _PeintreBascule(
+                    avant: avant,
+                    centre: _centre,
+                    avance: Curves.easeInOutCubic.transform(_cercle.value),
+                    lueur: c.fond,
+                    versLeJour: !c.estSombre,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// L'écran d'avant, troué d'un cercle qui grandit depuis [centre] ; au
+/// bord du cercle, une lueur de la couleur du nouveau fond (vers le jour).
+class _PeintreBascule extends CustomPainter {
+  _PeintreBascule({
+    required this.avant,
+    required this.centre,
+    required this.avance,
+    required this.lueur,
+    required this.versLeJour,
+  });
+
+  final ui.Image avant;
+  final Offset centre;
+  final double avance;
+  final Color lueur;
+  final bool versLeJour;
+
+  /// La largeur du bord flou.
+  static const _plume = 64.0;
+
+  @override
+  void paint(Canvas canvas, Size taille) {
+    final loin = [
+      Offset.zero,
+      Offset(taille.width, 0),
+      Offset(0, taille.height),
+      Offset(taille.width, taille.height),
+    ].map((coin) => (coin - centre).distance).reduce(math.max);
+    // Il part un peu plus grand que l'interrupteur, que le bord flou ne
+    // doit pas toucher (sinon il paraît en double, l'ancien sur le
+    // nouveau) : le bord s'élargit à mesure que le cercle grandit.
+    const depart = TablInterrupteurApparenceStyle.largeur * 0.8;
+    final rayon = depart + (loin + 40 - depart) * avance;
+    final cercle = Rect.fromCircle(center: centre, radius: rayon);
+    // L'écran d'avant, effacé dans le cercle ; son bord est flou, comme
+    // une ombre (ou une lumière) qui avance.
+    canvas.saveLayer(Offset.zero & taille, Paint());
+    canvas.drawImageRect(
+      avant,
+      Offset.zero & Size(avant.width.toDouble(), avant.height.toDouble()),
+      Offset.zero & taille,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    final plume = math.min(_plume, rayon * 0.35);
+    canvas.drawCircle(
+      centre,
+      rayon,
+      Paint()
+        ..blendMode = BlendMode.dstOut
+        ..shader = RadialGradient(
+          colors: const [
+            Color(0xFF000000),
+            Color(0xFF000000),
+            Color(0x00000000),
+          ],
+          stops: [0, (rayon - plume) / rayon, 1],
+        ).createShader(cercle),
+    );
+    canvas.restore();
+    // La lumière qui arrive : une lueur douce au bord du cercle.
+    if (versLeJour) {
+      canvas.drawCircle(
+        centre,
+        rayon,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 46
+          ..color = lueur.withValues(alpha: 0.7 * (1 - avance))
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PeintreBascule ancien) =>
+      ancien.avance != avance || ancien.avant != avant;
 }
 
 /// Sous elle, tout prend les couleurs de la nuit, quelle que soit la

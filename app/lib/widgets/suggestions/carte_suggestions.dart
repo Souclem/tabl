@@ -129,6 +129,7 @@ class _Vignette extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 22, 12, 12),
               child: Column(
                 children: [
+                  // Profil : toute la carte ouvre son profil (onOuvrir).
                   TablAvatar(pseudo: s.pseudo, photoUrl: s.photoUrl, rayon: 34),
                   const SizedBox(height: 10),
                   Text(

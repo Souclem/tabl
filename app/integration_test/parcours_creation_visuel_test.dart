@@ -31,6 +31,9 @@ class _FauxSouvenirService implements SouvenirService {
 
 class _FauxAbonnementService implements AbonnementService {
   @override
+  ProfilVisite? profilDejaVu(String id) => null;
+
+  @override
   Future<bool> monProfilEstPrive() async => false;
   @override
   Future<Set<String>> mesAbonnesIds() async => {};

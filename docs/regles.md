@@ -36,8 +36,9 @@ prépare, puis on signale ce qu'il faut lancer :
   `pubspec.yaml` : finir le code, commiter, puis dire « ça demandera un
   nouveau build ».
 - Scripts qui écrivent dans la vraie base : `scripts/constellation_demo.py`,
-  `donnees_demo.py`, `photos_demo.py`, `importer_annuaire.py`,
-  `nettoyer_photos.*` (tous passent par `supabase_cli.py`).
+  `donnees_demo.py`, `donnees_demo_google.py`, `photos_demo.py`,
+  `importer_annuaire.py`, `nettoyer_photos.*`, `miniatures_photos.py`
+  (tous passent par `supabase_cli.py`).
 - Push sur `main`.
 - Relever `version_app.build_minimal` : ça bloque toutes les versions
   plus anciennes. Seulement une fois le build qui l'atteint disponible
@@ -100,16 +101,31 @@ interdite aussi.
   Côté app, toujours nommer la FK : `profils!commentaires_auteur_id_fkey`.
 - **Stockage** : une policy de lecture qui suit un chemin stocké en base exige
   `(storage.foldername(name))[1]` = l'auteur de la ligne (exception `demo/`).
-- **`peut_voir_souvenir()` est la source unique** de la visibilité d'un
-  moment. Une personne identifiée (`souvenirs_amis_tagues`) voit toujours
+- **Une colonne par laquelle une policy cherche a son index** : la policy
+  des photos cherche le moment par `souvenirs.photo_url`, sans index, et
+  chaque photo signée relisait tous les moments de l'app (79 fois la
+  table entière à chaque ouverture, 2026-12-17). Ce que l'app demande
+  vraiment se voit dans `pg_stat_statements` et `pg_stat_user_tables`
+  (`seq_tup_read`) avant et après une ouverture, pas seulement dans la
+  liste de ses requêtes : signer des photos n'y figure pas.
+- **La visibilité d'un moment a une source unique** : la règle est écrite
+  dans `souvenirs_visibles(ids)`, qui répond pour beaucoup de moments d'un
+  coup ; `peut_voir_souvenir(id)` la demande pour un seul (RLS, Fil,
+  photos). Une fonction qui lit beaucoup de moments (la carte) passe ses
+  candidats à `souvenirs_visibles` une seule fois, jamais
+  `peut_voir_souvenir` ligne par ligne (4 à 8 s au lieu de 60 ms sur la
+  vraie base, 2026-12-17), et filtre `r.source` d'abord. Elle n'a exprès
+  ni `security definer` ni `search_path` (Postgres la fond ainsi dans la
+  requête) et ne s'exécute que depuis nos fonctions. Vérifié par
+  `scripts/tester_visibilite_pglite.mjs`. Une personne identifiée (`souvenirs_amis_tagues`) voit toujours
   un moment publié, quelle que soit l'audience, sauf blocage : le tag est
   lu à chaque fois, jamais recopié dans `souvenirs_audience` (sinon le
   retirer ne la retirerait pas). Un écran ne dit jamais « ne verra pas »
   à propos d'une personne identifiée. Une fonction qui lit beaucoup de moments (`fil_du_reseau`,
   `lieux_carte`) choisit d'abord ses candidats dans un CTE `materialized`
-  (mon réseau, ce qui m'est adressé), puis appelle `peut_voir_souvenir`
-  sur eux seuls : le planificateur la croit bon marché et l'appelait sur
-  toute la table (3,6 s au lieu de 30 ms). Mesurer avec `explain analyze`
+  (mon réseau, ce qui m'est adressé), puis leur applique la règle, à eux
+  seuls : le planificateur la croit bon marché et l'appelait sur toute la
+  table (3,6 s au lieu de 30 ms). Mesurer avec `explain analyze`
   avant de pousser. Deux exceptions, voulues par le propriétaire
   (2026-12-01) : `lieux_reseau_etendu` et `classement_restaurant` comptent,
   sans rien en montrer, les moments « Tout le monde » des comptes privés ;
@@ -121,6 +137,22 @@ interdite aussi.
   moment) ; jamais un « Seulement… » qui ne m'est pas adressé.
   `restaurants_de_mes_abonnements` (les badges) ne compte, elle, que ce
   que `peut_voir_souvenir` me laisse voir.
+- **Une fonction SQL se mesure par son appel**, jamais par son contenu
+  recopié avec des valeurs : Postgres la prépare sans connaître ses
+  paramètres, et choisit un autre plan (la carte : 60 ms recopiée, 2,5 s
+  appelée, 2026-12-17). `scripts/mesurer_requetes.py` mesure toutes les
+  requêtes de l'app sur la vraie base, en lecture seule. Trois causes,
+  trois remèdes : des filtres facultatifs (`p_x is null or …`) s'écrivent
+  d'un seul bloc, `case when … then true else false end` (un par un,
+  Postgres croit qu'il ne restera qu'une ligne, et recalcule tout pour
+  chacune) ; des moments cherchés de plusieurs façons (mes abonnements,
+  ce qui m'est adressé, où l'on m'a identifié) se réunissent par `union`,
+  chacun par son index, jamais par des `or`, qui relisent les moments de
+  toute l'app ; `peut_voir_souvenir` sur beaucoup de lignes devient
+  `souvenirs_visibles`, une fois. Une requête saine ne ralentit pas quand
+  l'app grandit et que mon réseau ne change pas :
+  `scripts/mesurer_croissance_pglite.mjs` (la même personne dans une app
+  vingt fois plus grande).
 - **Seul un lieu ouvert au public a une position.** Chez moi, chez
   quelqu'un, ailleurs = lieu personnel (`restaurants.prive` + `genre`,
   contrainte `lieu_personnel_sans_adresse`). Jamais la position du
@@ -235,15 +267,36 @@ interdite aussi.
 - **Tout envoi passe par `sansMetadonnees`**
   (`services/stockage/sans_metadonnees.dart`). Lire date et GPS
   (`lireMetadonnees`) avant, sur le téléphone ; jamais le contenu de l'image.
+- **Une photo de moment, de recette, d'instant ou de couverture part
+  allégée** (`allegerPhoto`, `services/stockage/photos_legeres.dart`, qui
+  passe par `sansMetadonnees`) : 1 440 px au plus sur son petit côté, et
+  sa miniature de 600 px déposée à côté (`cheminVignette` : son nom suivi
+  de « -vignette.jpg », qui se voit comme elle, `photo_d_origine`). Là où
+  la photo est petite (l'album, les listes, les vignettes, les
+  notifications, les mosaïques des Tables), on charge la miniature :
+  `photoPetite`, `lienPetit`, `liensSignesPetits` ; la photo seulement
+  si elle n'en a pas (avant le 2026-12-17 ; leurs miniatures :
+  `scripts/miniatures_photos.py`, geste du propriétaire). Une photo
+  supprimée emporte sa miniature (`avecVignettes`).
 - **Buckets privés (`souvenirs`, `instants`) : toujours `liensSignes(…)`**
   (`services/stockage/liens_signes.dart`), jamais `createSignedUrl` à la main
-  (liens expirés = photos vides partout).
+  (liens expirés = photos vides partout). Les liens restent sur le
+  téléphone, par compte, effacés à la déconnexion : une photo se signe
+  tous les quatre jours, pas à chaque ouverture (la demande la plus chère
+  du lancement).
+- **La couverture d'une liste prise dans le téléphone** va dans le bucket
+  privé `couvertures`, sous `<auteur>/<liste>/…`, et `listes.couverture`
+  la nomme `couvertures/<chemin>` (`prefixeCouverture`) ; la voit qui voit
+  la liste. Une photo envoyée puis pas gardée repart du stockage
+  (`retirerCouvertures`).
 - **Toute photo venue du réseau passe par `TablImageReseau`**
   (`widgets/image_reseau.dart`), jamais `Image.network` ni `NetworkImage` :
   décodée à la taille où elle s'affiche (l'album en pleine résolution
   vidait la mémoire des images, des photos restaient vides), et les photos
   des buckets privés gardées sur le téléphone (un lancement ne les
-  retélécharge pas). Vérifié par `test/architecture/`.
+  retélécharge pas) ; les photos de profil aussi, mais montrées de
+  là seulement sans réseau (elles changent sous la même adresse).
+  Vérifié par `test/architecture/`.
 - Une image vide sans erreur visible : les `errorBuilder` avalent l'erreur →
   `debugPrint` temporaire pour la voir.
 
@@ -260,9 +313,12 @@ interdite aussi.
   `theme/couverture.dart`), la fiche d'un restaurant (son menu, son
   classement et son formulaire, tout dans `theme/menu_fiche.dart`), les encarts du Fil (style de leur
   maquette, tout dans `theme/encarts_fil.dart`), un restaurant sur
-  la carte (le sien, tout dans `theme/apercu_carte.dart`), l'étiquette
+  la carte (le sien, tout dans `theme/apercu_carte.dart`), la carte des
+  tables (ses fonds, ses étiquettes et ses bulles, tout dans
+  `theme/carte_tables.dart`), l'étiquette
   d'une publication (la sienne, tout dans `theme/etiquette.dart`) ou la barre de
-  navigation (la sienne, tout dans `theme/barre.dart`). Marges et espaces : `TablTokens`. Sur une photo, toujours la nuit
+  navigation (la sienne, tout dans `theme/barre.dart`), et les images des listes
+  (leurs couleurs et leurs tailles, dans `theme/listes.dart`). Marges et espaces : `TablTokens`. Sur une photo, toujours la nuit
   (`TablNuit`). Instrument Sans ; Playfair seulement pour le logo « Tabl. » de
   l'accueil et le mot d'un moment entre « » (dans une publication du Fil,
   le mot et « Tabl. » sont en Instrument Sans, comme la maquette).
@@ -293,7 +349,10 @@ interdite aussi.
   téléphone** : Google est toujours interrogé en français (la ville d'un
   restaurant va sur `restaurants`), et un écran qui montre une ville passe
   par `nomVilleLisible` (sinon un téléphone néerlandais enregistrait
-  « Parijs » pour tous). Un message que l'app écrit pour d'autres (la
+  « Parijs » pour tous). Même en français, Google garde le nom officiel
+  d'une ville flamande (« Brugge ») : la ville passe par
+  `nomFrancaisVille` avant d'être gardée, comme pour l'annuaire
+  (2026-12-12). Un message que l'app écrit pour d'autres (la
   discussion d'une sortie, un signalement pour l'équipe) se garde en
   français (`trReference`) et se redit dans la langue de chacun
   (`messageDeSortieLisible`).
@@ -329,6 +388,37 @@ interdite aussi.
   `tooltip` (« Retour », « Envoyer »…) ou un `Semantics(label: …)`
   (`test/architecture/boutons_icone_nommes_test.dart` pour les
   `IconButton`).
+- **Une tête ou un pseudo touchés ouvrent toujours le profil** de la
+  personne, jamais ce qui l'entoure (la publication, le restaurant, la
+  liste ; décision du propriétaire, 2026-12-17) : `TablVersProfil`
+  (`widgets/avatar.dart`) autour de la tête ou du nom, et
+  `ouvrirProfilDePersonne` (`ecrans/ouvrir_profil.dart`) ou
+  `ouvrirProfilDe` (`ActionsPublications`) pour l'ouvrir. La mienne
+  ouvre mon onglet Profil (`MonProfil`, posé avec les services). Un
+  pseudo dans une phrase a son `TapGestureRecognizer`. Exceptions, dites
+  par « // Profil : … » au-dessus : un choix de personnes dans un
+  formulaire, l'en-tête du profil où l'on est déjà, une ligne entière qui
+  ouvre déjà le profil. Vérifié par
+  `test/architecture/tetes_vers_profil_test.dart`.
+- **Jamais une roue de chargement** : ce qui arrive a ses formes grises
+  à sa place (`TablReflet`) ; sinon la petite lune qui passe par ses
+  phases (`TablChargementLune`, `widgets/chargement.dart`, qui n'apparaît
+  qu'après 150 ms) ; tirer pour rafraîchir, `TablRafraichir`. Vérifié par
+  `test/architecture/chargements_test.dart`.
+- **Jamais d'écran vide ni de geste sans réponse** (le point du
+  2026-12-17) : un écran déjà vu s'affiche tout de suite dans sa
+  dernière version, puis se relit (`dejaVu`, `profilDejaVu`) ; une
+  relecture ratée garde ce qui est à l'écran et le dit. Un geste répond
+  aussitôt (l'écran change, le message s'affiche), la base suit, et tout
+  revient avec l'erreur si elle échoue ; un second toucher pendant
+  l'attente ne relance rien. Ce qui arrive tard au milieu d'une page
+  prend sa place peu à peu (`TablApparition(deplie: true)`) ; une photo
+  arrive en fondu. Une erreur propose « Réessayer ».
+- **Les animations reprennent un mouvement, jamais un autre style** :
+  d'un exemple montré (une vidéo, une autre app), on garde le geste
+  (glisser, se remplir, s'éclipser, se répandre) et on l'habille de la
+  charte, à plat ; pas de verre en relief, de reflets ni de dégradés
+  (décision du propriétaire, 2026-12-17).
 - **Toute UI de visibilité passe par la feuille « Qui peut voir ? ».**
 - **Mapbox** : une couleur dans une expression = chaîne `rgba(…)`, jamais un
   entier ARGB. `clair` est obligatoire sur `TablCarteMapbox` : l'écran
@@ -386,13 +476,43 @@ interdite aussi.
   après 30 s, une fonction Edge après 90 s, un fichier qui part après
   5 min, avec une `ClientException` (une erreur réseau pour
   `estErreurReseau`).
+- **Sans réseau, l'app montre ce qu'elle a vu dernièrement**, comme
+  Instagram (2026-12-14) : chaque lecture de la base qui aboutit est
+  gardée sur le téléphone 7 jours (`MemoireReseau`, dans
+  `ClientAvecDelai`), par compte, effacée à la déconnexion ; elle ne
+  sert que si le réseau manque, et l'app le dit (« Aucune connexion
+  internet », `EtatReseau`). Seules les lectures sont gardées : une table
+  lue, des liens signés, une fonction de `fonctionsDeLecture`, déclarée
+  `stable` dans sa migration ; une fonction qui écrit va dans
+  `fonctionsQuiEcrivent` (`test/architecture/fonctions_hors_ligne_test.dart`
+  refuse une fonction non classée). **Le réseau qui manque ne ferme
+  jamais la session** (il déconnectait tout le monde hors ligne) : le
+  compte est retenu (`MemoireCompte`) et l'app s'ouvre dessus sans
+  attendre ; seul un profil introuvable la ferme. Un jeton échu part
+  quand même sans réseau (`ClientDonnees`) : sinon le client de Supabase
+  abandonnait chaque requête avant de l'envoyer, après dix secondes
+  d'essais. Pour essayer : `flutter run --dart-define=TABL_SANS_RESEAU=true`
+  (en debug seulement).
 - **Une session qui prend fin ailleurs ramène à l'accueil** (révoquée,
   expirée, compte supprimé sur un autre téléphone) : `AuthService
   .sessionPerdue`, écouté par `EcranPrincipal`, au lieu d'écrans dont
   chaque requête échoue.
+- **Au lancement, seulement ce qu'on voit** : un onglet ne se construit
+  qu'ouvert (ou approché). Le profil se chargeait d'avance, en même temps
+  que le Fil : la moitié des 46 demandes de chaque ouverture, chacune avec
+  sa connexion, sur un petit serveur qui les met en file (2026-12-17).
+  Seuls les premiers pas le demandent d'avance
+  (`PremiersPas.attendLeProfil`). La liste montrée en attendant la fraîche
+  ne demande rien pour elle-même (les Instants du Fil).
 - **Ce qui se vérifie en boucle reste léger** : la cloche demande
-  `nombreDeNouveautes()` (les dix plus récentes, sans photos), jamais la
-  liste entière.
+  `nombreDeNouveautes()`, un nombre compté par la base
+  (`nombre_de_nouveautes`), jamais la liste ; et plus rien une fois à
+  « 9+ ».
+- **On ne relit pas ce qui n'a pas pu changer** : la carte, au retour
+  d'une fiche, n'est relue que si ce téléphone a écrit quelque chose
+  entre-temps (`EtatReseau.ecritures`) ou si elle date de plus de deux
+  minutes ; les chiffres des badges (tous les restaurants de mes
+  abonnements) servent dix minutes à toutes les fiches.
 - **Google ne s'appelle que si c'est nécessaire** : chaque appel se paie
   (décision du propriétaire, 2026-12-09). Tout appel passe par `ApiLieux`
   derrière `ApiLieuxEnMemoire` (`services_tabl.dart`) : ce qui vient d'être

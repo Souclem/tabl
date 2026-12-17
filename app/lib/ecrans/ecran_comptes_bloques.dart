@@ -127,7 +127,7 @@ class _EcranComptesBloquesState extends State<EcranComptesBloques> {
                   child: SizedBox(
                     width: 22,
                     height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: TablChargementLune(),
                   ),
                 ),
                 (final liste?, _) when liste.isEmpty => TablEtatVide(

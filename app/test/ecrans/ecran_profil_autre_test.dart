@@ -308,7 +308,7 @@ void main() {
     expect(find.text('Personne n’a encore tagué emma.'), findsOneWidget);
   });
 
-  testWidgets('ses listes publiques : « Liste de emma », à enregistrer', (
+  testWidgets('ses listes publiques : « Liste de emma », à épingler', (
     tester,
   ) async {
     final listes = _FauxListeService();
@@ -330,12 +330,12 @@ void main() {
     await tester.tap(find.text('Liège, mes préférés'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Liste de emma'), findsOneWidget);
-    expect(find.text('Modifier'), findsNothing);
+    expect(find.byTooltip('Plus'), findsNothing);
 
-    await tester.tap(find.text('Enregistrer'));
+    await tester.tap(find.byTooltip('Épingler'));
     await tester.pumpAndSettle();
     expect(listes.enregistrees, ['l1']);
-    expect(find.text('Enregistrée'), findsOneWidget);
+    expect(find.byTooltip('Épinglée'), findsOneWidget);
   });
 
   testWidgets('« Toi & emma » : nos moments à deux, à revoir', (tester) async {

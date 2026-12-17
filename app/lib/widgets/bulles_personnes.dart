@@ -69,6 +69,7 @@ class _Bulle extends StatelessWidget {
         color: TablCouleurs.of(context).fond,
         shape: BoxShape.circle,
       ),
+      // Profil : la bulle l'ouvre par bulle.onPresse, juste en dessous.
       child: TablAvatar(
         pseudo: bulle.pseudo,
         photoUrl: bulle.photoUrl,
@@ -141,6 +142,7 @@ class TablVisageAChoisir extends StatelessWidget {
                         width: 2.5,
                       ),
                     ),
+                    // Profil : une personne à choisir, la toucher la coche.
                     child: TablAvatar(
                       pseudo: pseudo,
                       photoUrl: photoUrl,

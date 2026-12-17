@@ -634,6 +634,13 @@ class PremiersPas extends ChangeNotifier {
   /// Le compte est connu : les bulles peuvent se montrer.
   bool get demarre => _compte != null;
 
+  /// Les bulles à venir dépendent de ce que sait le profil (ses moments,
+  /// ses abonnements), même montrées ailleurs : tant que le profil et
+  /// l'Explorer n'ont pas été vus, il se charge d'avance.
+  bool get attendLeProfil =>
+      demarre &&
+      !(_ecranVu(EcranGuide.profil) && _ecranVu(EcranGuide.explorer));
+
   /// Un compte arrive : ce qu'on savait du précédent ne vaut plus, rien
   /// ne se montre avant [demarrer].
   void arreter() {

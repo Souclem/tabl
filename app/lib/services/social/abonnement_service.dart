@@ -18,6 +18,12 @@ abstract interface class AbonnementService {
   /// Le profil d'une autre personne, avec où j'en suis avec elle.
   Future<ProfilVisite> profil(String id);
 
+  /// Le dernier [profil] lu de [id] pendant cette session, par le compte
+  /// connecté : il s'affiche tout de suite pendant qu'on le relit (le
+  /// profil d'un autre montrait la lune à chaque ouverture). `null` :
+  /// jamais lu.
+  ProfilVisite? profilDejaVu(String id);
+
   /// Moments publiés, abonnés et abonnements d'un profil (relations
   /// acceptées seulement). Visibles sur tout profil, même privé, comme
   /// Instagram : les moments et les listes restent protégés.

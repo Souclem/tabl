@@ -5,6 +5,7 @@ import 'personne_presente.dart';
 import 'personne_qui_aime.dart';
 import 'publication_service.dart';
 import 'souvenir_feed.dart';
+import '../stockage/photos_legeres.dart';
 
 /// Les réactions d'un moment, telles que lues : leur nombre, la mienne
 /// (son émoji, `null` : aucune), leur compte par émoji, et les personnes
@@ -78,10 +79,13 @@ List<String> autresCheminsDeLigne(Map<String, dynamic> ligne) => [
 ];
 
 /// Tous les chemins de photos à signer pour afficher ces moments : la
-/// principale, les suivantes et celles de la recette.
+/// principale et sa miniature (celle d'une photo d'avant les miniatures
+/// n'existe pas : la base ne la signe pas), les suivantes et celles de la
+/// recette.
 List<String> cheminsASigner(List<Map<String, dynamic>> lignes) => [
   for (final l in lignes) ...[
     ?l['photo_url'] as String?,
+    if (l['photo_url'] case final String chemin) cheminVignette(chemin),
     ...autresCheminsDeLigne(l),
     ...cheminsRecette(recetteDeLigne(l)),
   ],
@@ -120,6 +124,7 @@ SouvenirFeed souvenirDepuisLigne(
   return SouvenirFeed(
     id: id,
     photoUrl: chemin == null ? null : urls[chemin],
+    vignetteUrl: chemin == null ? null : urls[cheminVignette(chemin)],
     legende: l['legende'] as String?,
     // « Chez vous », « Chez Léa », « Chez Emma », « Bibo ».
     restaurantNom: libelleLieu(

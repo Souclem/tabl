@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -11,6 +12,7 @@ import '../../config_oauth.dart';
 import '../notifications/notifications_systeme.dart';
 import '../social/photo_profil.dart';
 import 'auth_service.dart';
+import 'memoire_compte.dart';
 import 'message_erreur_auth.dart';
 import 'utilisateur.dart';
 
@@ -21,9 +23,25 @@ import '../../l10n/textes.dart';
 /// Supabase gère les comptes (`auth.users`) ; nous gérons le profil public
 /// (`public.profils`), qui porte le pseudo.
 class AuthServiceSupabase implements AuthService {
-  AuthServiceSupabase(this._client);
+  AuthServiceSupabase(this._client, {MemoireCompte? memoire})
+    : _memoire = memoire ?? MemoireComptePreferences() {
+    // Une session finie (ici ou ailleurs) : le compte n'est plus retenu.
+    _client.auth.onAuthStateChange.listen((etat) {
+      if (etat.event == AuthChangeEvent.signedOut) {
+        unawaited(_memoire.oublier());
+      }
+    });
+  }
 
   final SupabaseClient _client;
+
+  /// Le compte connecté, retenu pour ouvrir l'app sans attendre le réseau.
+  final MemoireCompte _memoire;
+
+  Utilisateur _retenu(Utilisateur utilisateur) {
+    unawaited(_memoire.retenir(utilisateur));
+    return utilisateur;
+  }
 
   /// Quand l'utilisateur a lui-même mis fin à sa session ici : la fin de
   /// session qui suit n'est pas « perdue ».
@@ -68,16 +86,22 @@ class AuthServiceSupabase implements AuthService {
   Future<Utilisateur?> utilisateurConnecte() async {
     final compte = _client.auth.currentSession?.user;
     if (compte == null) return null;
-    try {
-      return await _profilDe(compte);
-    } catch (_) {
-      // Session locale obsolète (compte supprimé côté serveur, projet
-      // Supabase réinitialisé...) : on la purge pour retomber proprement
-      // sur l'écran de connexion plutôt que de bloquer le démarrage.
-      await _client.auth.signOut();
-      return null;
-    }
+    return ouvrirCompte(
+      id: compte.id,
+      email: compte.email ?? '',
+      pseudoDeSecours: compte.userMetadata?['pseudo'] as String?,
+      memoire: _memoire,
+      lireProfil: () => _profilDe(compte),
+      fermerSession: () => _client.auth.signOut(),
+      estDefinitif: _refusDefinitif,
+    );
   }
+
+  /// La base refuse pour de bon : le profil est introuvable et ne peut
+  /// pas être recréé. Une panne passagère du serveur, un jeton échu ne
+  /// ferment pas la session (une session révoquée, Supabase la ferme
+  /// lui-même).
+  static bool _refusDefinitif(Object erreur) => erreur is ErreurAuth;
 
   @override
   Future<ResultatInscription> inscription({
@@ -123,7 +147,13 @@ class AuthServiceSupabase implements AuthService {
     );
 
     return InscriptionReussie(
-      Utilisateur(id: compte.id, email: compte.email ?? email, pseudo: pseudo),
+      _retenu(
+        Utilisateur(
+          id: compte.id,
+          email: compte.email ?? email,
+          pseudo: pseudo,
+        ),
+      ),
     );
   }
 
@@ -218,7 +248,7 @@ class AuthServiceSupabase implements AuthService {
       pseudo: pseudo,
       messageDoublon: tr.cePseudoEstDejaPris,
     );
-    return Utilisateur(id: id, email: email, pseudo: pseudo);
+    return _retenu(Utilisateur(id: id, email: email, pseudo: pseudo));
   }
 
   @override
@@ -226,6 +256,7 @@ class AuthServiceSupabase implements AuthService {
     // Tant qu'on est encore connecté : la ligne de l'appareil est à moi.
     await oublierCetAppareil(_client);
     _finVoulueLe = DateTime.now();
+    await _memoire.oublier();
     await _client.auth.signOut();
   }
 
@@ -276,11 +307,13 @@ class AuthServiceSupabase implements AuthService {
     final ligne = await _ligneProfil(compte.id);
 
     if (ligne != null) {
-      return Utilisateur(
-        id: compte.id,
-        email: compte.email ?? '',
-        pseudo: ligne['pseudo'] as String,
-        photoUrl: urlPhotoProfil(_client, ligne['photo_url'] as String?),
+      return _retenu(
+        Utilisateur(
+          id: compte.id,
+          email: compte.email ?? '',
+          pseudo: ligne['pseudo'] as String,
+          photoUrl: urlPhotoProfil(_client, ligne['photo_url'] as String?),
+        ),
       );
     }
 
@@ -297,10 +330,12 @@ class AuthServiceSupabase implements AuthService {
       pseudo: pseudoMemorise,
       messageDoublon: tr.cePseudoEstDejaPrisContacte,
     );
-    return Utilisateur(
-      id: compte.id,
-      email: compte.email ?? '',
-      pseudo: pseudoMemorise,
+    return _retenu(
+      Utilisateur(
+        id: compte.id,
+        email: compte.email ?? '',
+        pseudo: pseudoMemorise,
+      ),
     );
   }
 
@@ -314,11 +349,13 @@ class AuthServiceSupabase implements AuthService {
       return ProfilAConfigurer(id: compte.id, email: compte.email ?? '');
     }
     return ConnexionOAuthReussie(
-      Utilisateur(
-        id: compte.id,
-        email: compte.email ?? '',
-        pseudo: ligne['pseudo'] as String,
-        photoUrl: urlPhotoProfil(_client, ligne['photo_url'] as String?),
+      _retenu(
+        Utilisateur(
+          id: compte.id,
+          email: compte.email ?? '',
+          pseudo: ligne['pseudo'] as String,
+          photoUrl: urlPhotoProfil(_client, ligne['photo_url'] as String?),
+        ),
       ),
     );
   }

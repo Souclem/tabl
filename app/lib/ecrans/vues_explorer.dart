@@ -3,12 +3,12 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 /// Les vues de la barre du haut de l'Explorer, dans l'ordre : Abonnements,
-/// Envies, Mes adresses, Constellation.
+/// Envies, Mes adresses. La Constellation n'en est plus une : c'est la vue
+/// Moi, vue de loin (2026-12-15).
 const modesBarreExplorer = [
   ModeExplorer.cercle,
   ModeExplorer.envies,
   ModeExplorer.mesAdresses,
-  ModeExplorer.maCarte,
 ];
 
 /// Ce que la barre du haut montre de chaque vue : son nom et son icône.

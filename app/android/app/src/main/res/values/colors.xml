@@ -2,4 +2,7 @@
 <resources>
     <!-- Le papier de l'icône adaptative (le fond de scripts/icone_app.html). -->
     <color name="ic_launcher_background">#F6F3EE</color>
+    <!-- Le fond de l'app (TablMatiere.papier) : l'écran de lancement en a
+         la couleur, pas un blanc qui clignote avant le papier. -->
+    <color name="fond_lancement">#F6F3EE</color>
 </resources>

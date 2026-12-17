@@ -12,6 +12,7 @@ import 'ecran_notifications.dart';
 import 'ecran_viewer_instants.dart';
 import 'gestion_suggestions.dart';
 import 'premiers_pas.dart';
+import 'sans_reseau.dart';
 
 import '../l10n/textes.dart';
 
@@ -126,14 +127,17 @@ class _EcranFeedState extends State<EcranFeed>
   // Chargé une fois au départ : cet écran vit dans les onglets de
   // EcranPrincipal, un changement d'onglet ne relance rien.
   Future<void> _chargerFeed() async {
-    if (await chargerMoments(
-          widget.souvenirService.feed,
-          vue: VueMoments.feed,
-        ) &&
-        mounted) {
-      // Les Instants se relisent pour la liste fraîche.
-      setState(() => _signauxCharges = false);
-    }
+    final frais = await chargerMoments(
+      widget.souvenirService.feed,
+      vue: VueMoments.feed,
+    );
+    if (!mounted) return;
+    // Les Instants se lisent pour la liste fraîche, une fois : pas déjà
+    // pour celle d'avant, montrée en attendant.
+    setState(() {
+      _feedLu = true;
+      if (frais) _signauxCharges = false;
+    });
     unawaited(_lireVisitesEncarts());
     await _lireMesSouvenirs();
     essayerPremiersPas();
@@ -142,15 +146,23 @@ class _EcranFeedState extends State<EcranFeed>
   @override
   void quandDevant() => unawaited(_lireMesSouvenirs());
 
+  /// La base a répondu au moins une fois (ou le réseau manque).
+  bool _feedLu = false;
+
   /// A-t-on déjà des repas d'avant ? Lu dans ce que le profil a gardé
-  /// (rien de plus à demander à la base) ; inconnu : non.
+  /// (rien de plus à demander à la base). Seul un Fil vide le montre :
+  /// le profil pas encore ouvert sur ce téléphone, il le demande.
   bool _aDesSouvenirs = false;
 
   Future<void> _lireMesSouvenirs() async {
     final moi = widget.idMoi;
     if (moi == null || widget.onRepasDAvant == null) return;
     try {
-      final miens = await widget.souvenirService.dejaVu(VueMoments.de(moi));
+      final miens =
+          await widget.souvenirService.dejaVu(VueMoments.de(moi)) ??
+          (_feedLu && (souvenirs?.isEmpty ?? false)
+              ? await widget.souvenirService.souvenirsDe(moi)
+              : null);
       final aDesSouvenirs = miens?.any((m) => m.estSouvenir) ?? false;
       if (mounted && aDesSouvenirs != _aDesSouvenirs) {
         setState(() => _aDesSouvenirs = aDesSouvenirs);
@@ -191,13 +203,19 @@ class _EcranFeedState extends State<EcranFeed>
   /// Les suggestions ont leur carte au milieu des publications.
   bool _suggestionsDansLeFeed = false;
 
+  /// Les suggestions demandées dès l'ouverture, en même temps que le Feed
+  /// (elles attendaient sa réponse : sur un Feed vide, elles sont
+  /// l'essentiel de l'écran).
+  Future<void>? _suggestionsLues;
+
   /// Une fois par Feed : un Feed vide montre les suggestions sous son
   /// invitation ; sinon, elles se glissent après la 4ᵉ publication (voir
   /// [positionSuggestionsDansLeFeed]), dans chaque Feed qui en a.
   Future<void> _deciderSuggestions(List<SouvenirFeed> souvenirs) async {
     if (_suggestionsDecidees) return;
     _suggestionsDecidees = true;
-    await chargerSuggestions();
+    await (_suggestionsLues ??= chargerSuggestions());
+    _suggestionsLues = null;
     if (!mounted || souvenirs.isEmpty || (suggestions?.isEmpty ?? true)) {
       return;
     }
@@ -222,6 +240,7 @@ class _EcranFeedState extends State<EcranFeed>
     WidgetsBinding.instance.addObserver(this);
     widget.remonter?.addListener(_remonter);
     _chargerFeed();
+    _suggestionsLues = chargerSuggestions();
     _verifierNotifications();
     _veiller();
     _memoireEncarts.fermes().then((fermes) {
@@ -293,12 +312,13 @@ class _EcranFeedState extends State<EcranFeed>
       final EncartVille v => TablEncartVille(
         pseudo: v.souvenir.auteurPseudo,
         photoPersonne: v.souvenir.auteurPhotoUrl,
+        onPresseAuteur: () => ouvrirProfil(v.souvenir),
         etiquette: v.etiquette,
         coin: v.coin,
         numero: v.numero,
         ville: v.ville,
         legende: v.legende,
-        photoLieu: v.souvenir.photoUrl,
+        photoLieu: v.souvenir.photoPetite,
         nomLieu: v.souvenir.restaurantNom,
         detailLieu: v.detailLieu,
         libelleAction: tr.voir,
@@ -314,7 +334,7 @@ class _EcranFeedState extends State<EcranFeed>
         lignes: [
           for (final ligne in l.lignes)
             LigneEncartListe(
-              photoUrl: ligne.souvenir.photoUrl,
+              photoUrl: ligne.souvenir.photoPetite,
               nom: ligne.souvenir.restaurantNom,
               detail: ligne.detail,
               emoji: ligne.emoji,
@@ -328,12 +348,13 @@ class _EcranFeedState extends State<EcranFeed>
       final EncartChiffre c => TablEncartChiffre(
         pseudo: c.souvenir.auteurPseudo,
         photoPersonne: c.souvenir.auteurPhotoUrl,
+        onPresseAuteur: () => ouvrirProfil(c.souvenir),
         etiquette: c.etiquette,
         coin: c.coin,
         chiffre: c.chiffre,
         exposant: c.exposant,
         mots: c.mots,
-        photo: c.souvenir.photoUrl,
+        photo: c.souvenir.photoPetite,
         texte: c.texte,
         libelleAction: c.libelleAction,
         onAction: switch (c.action) {
@@ -368,8 +389,29 @@ class _EcranFeedState extends State<EcranFeed>
     }
   }
 
+  /// Le réseau revient : le Fil se relit tout seul (il restait sur sa
+  /// dernière version, ou sur l'erreur, jusqu'à un geste).
+  EtatReseau? _reseau;
+  bool _sansReseau = false;
+
+  void _surReseau() {
+    final sans = _reseau?.sansReseau.value ?? false;
+    if (_sansReseau && !sans && mounted) _rafraichir();
+    _sansReseau = sans;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_reseau != null) return;
+    _reseau = FournisseurServices.maybeOf(context)?.reseau;
+    _sansReseau = _reseau?.sansReseau.value ?? false;
+    _reseau?.sansReseau.addListener(_surReseau);
+  }
+
   @override
   void dispose() {
+    _reseau?.sansReseau.removeListener(_surReseau);
     widget.remonter?.removeListener(_remonter);
     _defilement.dispose();
     _veilleNotifications?.cancel();
@@ -406,10 +448,11 @@ class _EcranFeedState extends State<EcranFeed>
   void _veiller() {
     _veilleNotifications?.cancel();
     if (widget.notificationService == null) return;
-    _veilleNotifications = Timer.periodic(
-      const Duration(minutes: 1),
-      (_) => _verifierNotifications(),
-    );
+    _veilleNotifications = Timer.periodic(const Duration(minutes: 1), (_) {
+      // Déjà « 9+ » : une de plus ne changerait rien, la base n'est pas
+      // redemandée avant qu'on ouvre la cloche.
+      if (_nouveautes <= nombreMaxNouveautesComptees) _verifierNotifications();
+    });
   }
 
   Future<void> _verifierNotifications() async {
@@ -455,9 +498,17 @@ class _EcranFeedState extends State<EcranFeed>
 
   Future<void> _chargerSignaux(List<SouvenirFeed> souvenirs) async {
     final service = widget.instantService;
-    if (service == null || _signauxCharges) return;
+    if (service == null || !_feedLu || _signauxCharges) return;
     _signauxCharges = true;
-    final signaux = await service.signaux(souvenirs.map((s) => s.id).toList());
+    final Map<String, SignalInstants> signaux;
+    try {
+      signaux = await service.signaux(souvenirs.map((s) => s.id).toList());
+    } catch (e) {
+      // Sans réseau (rien de gardé : la lecture dépend de l'heure) : pas
+      // d'Instants pour l'instant ; le prochain rafraîchissement réessaie.
+      debugPrint('EcranFeed: Instants : $e');
+      return;
+    }
     if (!mounted) return;
     setState(() => _signaux = signaux);
   }
@@ -510,6 +561,7 @@ class _EcranFeedState extends State<EcranFeed>
               ContexteInstant(
                 experienceId: c.souvenir.id,
                 auteurPseudo: c.souvenir.auteurPseudo,
+                auteurId: c.souvenir.auteurId,
                 restaurantNom: c.souvenir.restaurantNom,
                 ville: nomVilleLisible(c.souvenir.ville),
               ),
@@ -606,19 +658,34 @@ class _EcranFeedState extends State<EcranFeed>
     );
     final places = placesEncarts(souvenirs.length, encarts.length);
     // Ce que montre la liste, dans l'ordre : chaque encart avant la
-    // publication qui suit sa place.
-    final elements = <Widget Function()>[if (entete != null) () => entete];
+    // publication qui suit sa place. Chacun a sa clé : une liste plus
+    // fraîche qui arrive par-dessus garde chaque publication à sa place,
+    // avec son état. L'en-tête (« À table maintenant ») est toujours là,
+    // sa hauteur grandit quand il arrive : le Fil glisse au lieu de sauter.
+    final elements = <({Key cle, Widget Function() construire})>[
+      (
+        cle: const ValueKey('entete'),
+        construire: () => AnimatedSize(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: entete ?? const SizedBox(width: double.infinity),
+        ),
+      ),
+    ];
     var k = 0;
     for (var i = 0; i <= souvenirs.length; i++) {
       while (k < places.length && places[k] == i) {
         // Le sien, et les autres qu'on fait glisser de côté.
         final pages = encartsAGlisser(encarts, k++);
-        elements.add(
-          () => TablPagesGlissantes(
-            key: ValueKey([for (final e in pages) e.id].join(' ')),
+        final cle = ValueKey([for (final e in pages) e.id].join(' '));
+        elements.add((
+          cle: cle,
+          construire: () => TablPagesGlissantes(
+            key: cle,
             pages: [for (final e in pages) _encart(e, carte)],
           ),
-        );
+        ));
       }
       if (i < souvenirs.length) {
         final souvenir = souvenirs[i];
@@ -626,22 +693,24 @@ class _EcranFeedState extends State<EcranFeed>
         // Après les squelettes, les premières montent en fondu, l'une
         // après l'autre ; jamais ensuite (toujours le même widget autour :
         // la publication garde son état).
-        elements.add(
-          () => TablApparition(
+        final cle = ValueKey('moment ${souvenir.id}');
+        elements.add((
+          cle: cle,
+          construire: () => TablApparition(
+            key: cle,
             anime: _reveler && rang < 3,
             retard: Duration(milliseconds: 80 * rang),
             duree: const Duration(milliseconds: 550),
             montee: 10,
             child: _publication(souvenir),
           ),
-        );
+        ));
       }
     }
-    elements.add(() => const _PiedDeFeed());
-    return RefreshIndicator(
-      color: TablCouleurs.of(context).accent,
-      edgeOffset: TablEcranVerre.haut(context),
-      onRefresh: _rafraichir,
+    elements.add((cle: const ValueKey('pied'), construire: _PiedDeFeed.new));
+    return TablRafraichir(
+      decalage: TablEcranVerre.haut(context),
+      onRefresh: rafraichirEnLeDisant(context, _rafraichir),
       child: ListView.builder(
         controller: _defilement,
         // Même un Feed court se tire vers le bas.
@@ -656,7 +725,14 @@ class _EcranFeedState extends State<EcranFeed>
           TablTokens.espaceXxl + TablTokens.espaceL,
         ),
         itemCount: elements.length,
-        itemBuilder: (context, index) => elements[index](),
+        itemBuilder: (context, index) => KeyedSubtree(
+          key: elements[index].cle,
+          child: elements[index].construire(),
+        ),
+        findChildIndexCallback: (cle) {
+          final i = elements.indexWhere((e) => e.cle == cle);
+          return i < 0 ? null : i;
+        },
       ),
     );
   }
@@ -749,13 +825,27 @@ class _EcranFeedState extends State<EcranFeed>
                 children: const [TablSqueletteFil()],
               );
             }
-            // La lecture a échoué (l'erreur réelle est déjà dans les logs).
+            // La lecture a échoué (l'erreur réelle est déjà dans les logs) :
+            // de quoi réessayer (sans, un premier lancement sans réseau
+            // restait là).
             return Padding(
               padding: EdgeInsets.only(top: TablEcranVerre.haut(context)),
               child: Center(
-                child: Text(
-                  messageErreurGenerique,
-                  style: c.corps.copyWith(color: c.texteDetail),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      messageErreurGenerique,
+                      textAlign: TextAlign.center,
+                      style: c.corps.copyWith(color: c.texteDetail),
+                    ),
+                    const SizedBox(height: TablTokens.espaceM),
+                    TablBouton(
+                      secondaire: true,
+                      libelle: tr.reessayer,
+                      onPresse: recharger,
+                    ),
+                  ],
                 ),
               ),
             );

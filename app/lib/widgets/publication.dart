@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/apparence.dart';
@@ -16,6 +17,7 @@ import 'reactions_publication.dart';
 import 'instants/bouton_ajouter_instant.dart';
 import 'instants/signal_instants_post.dart';
 import 'souvenirs/verre_camera.dart';
+import 'icone_animee.dart';
 import 'image_reseau.dart';
 import 'zoom_photo.dart';
 
@@ -28,6 +30,8 @@ typedef ApercuCommentaire = ({
   String texte,
   bool jaiAime,
   VoidCallback onAimer,
+  // Son pseudo touché : son profil ; `null` : il ouvre les commentaires.
+  VoidCallback? onTapAuteur,
 });
 
 /// Où une publication est affichée — seul ce qui diffère d'un endroit à
@@ -660,7 +664,11 @@ class _Etiquette extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (legende != null)
-                      _Mot(pseudo: p.auteurPseudo, texte: legende),
+                      _Mot(
+                        pseudo: p.auteurPseudo,
+                        texte: legende,
+                        onTapPseudo: p.onTapAuteur,
+                      ),
                     for (final commentaire in p.commentaires)
                       _LigneCommentaire(
                         commentaire: commentaire,
@@ -690,6 +698,8 @@ class _Nom extends StatelessWidget {
     final p = publication;
     final c = TablCouleurs.of(context);
     final devant = switch (p.hotePseudo) {
+      // Profil : chez quelqu'un, le nom entier ouvre le profil de l'hôte
+      // (ouvrirRestaurant, un lieu personnel n'a pas de page).
       final hote? => SizedBox.square(
         dimension: 18,
         child: TablAvatar(pseudo: hote, photoUrl: p.hotePhotoUrl, rayon: 9),
@@ -811,12 +821,16 @@ class _Signet extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           child: SizedBox.fromSize(
             size: TablEtiquette.zoneSignet,
-            child: Icon(
-              enregistre
-                  ? Icons.bookmark_rounded
-                  : Icons.bookmark_border_rounded,
-              size: TablEtiquette.signet,
-              color: enregistre ? c.accent : c.texte,
+            // Gardé : il se remplit de l'accent, de bas en haut.
+            child: Center(
+              child: TablIconeAnimee(
+                vide: Icons.bookmark_border_rounded,
+                pleine: Icons.bookmark_rounded,
+                active: enregistre,
+                taille: TablEtiquette.signet,
+                couleurVide: c.texte,
+                couleurPleine: c.accent,
+              ),
             ),
           ),
         ),
@@ -827,12 +841,13 @@ class _Signet extends StatelessWidget {
 
 /// Le mot de l'auteur, comme le premier commentaire : son pseudo en gras,
 /// puis le texte, coupé après deux lignes par « … plus » ; le toucher le
-/// montre en entier.
+/// montre en entier. Le pseudo touché : son profil.
 class _Mot extends StatefulWidget {
-  const _Mot({required this.pseudo, required this.texte});
+  const _Mot({required this.pseudo, required this.texte, this.onTapPseudo});
 
   final String pseudo;
   final String texte;
+  final VoidCallback? onTapPseudo;
 
   @override
   State<_Mot> createState() => _MotState();
@@ -840,15 +855,24 @@ class _Mot extends StatefulWidget {
 
 class _MotState extends State<_Mot> {
   bool _deplie = false;
+  final _pseudoTouche = TapGestureRecognizer();
+
+  @override
+  void dispose() {
+    _pseudoTouche.dispose();
+    super.dispose();
+  }
 
   TextSpan _span(TablCouleurs c, String texte, {bool coupe = false}) {
     final style = TablEtiquette.texte(c);
+    _pseudoTouche.onTap = widget.onTapPseudo;
     return TextSpan(
       style: style,
       children: [
         TextSpan(
           text: widget.pseudo,
           style: const TextStyle(fontWeight: FontWeight.w600),
+          recognizer: widget.onTapPseudo == null ? null : _pseudoTouche,
         ),
         TextSpan(text: ' $texte'),
         if (coupe) ...[
@@ -1055,9 +1079,9 @@ class _PiluleAuteur extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    return GestureDetector(
-      onTap: onTapAuteur,
-      behavior: HitTestBehavior.opaque,
+    return TablVersProfil(
+      pseudo: auteurPseudo,
+      onPresse: onTapAuteur,
       child: SizedBox(
         height: TablSceauRessenti.hauteur,
         child: _Pilule(
@@ -1171,17 +1195,33 @@ class _Commentaires extends StatelessWidget {
 }
 
 /// Un des derniers commentaires : le pseudo en gras puis le texte, en
-/// entier ; le toucher les ouvre tous. Son cœur, à droite, s'aime sur
-/// place.
-class _LigneCommentaire extends StatelessWidget {
+/// entier ; le toucher les ouvre tous, son pseudo ouvre son profil. Son
+/// cœur, à droite, s'aime sur place.
+class _LigneCommentaire extends StatefulWidget {
   const _LigneCommentaire({required this.commentaire, required this.onOuvrir});
 
   final ApercuCommentaire commentaire;
   final VoidCallback onOuvrir;
 
   @override
+  State<_LigneCommentaire> createState() => _LigneCommentaireState();
+}
+
+class _LigneCommentaireState extends State<_LigneCommentaire> {
+  final _pseudoTouche = TapGestureRecognizer();
+
+  @override
+  void dispose() {
+    _pseudoTouche.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
+    final commentaire = widget.commentaire;
+    final onOuvrir = widget.onOuvrir;
+    _pseudoTouche.onTap = commentaire.onTapAuteur;
     return Row(
       children: [
         Expanded(
@@ -1196,6 +1236,9 @@ class _LigneCommentaire extends StatelessWidget {
                     TextSpan(
                       text: commentaire.pseudo,
                       style: const TextStyle(fontWeight: FontWeight.w600),
+                      recognizer: commentaire.onTapAuteur == null
+                          ? null
+                          : _pseudoTouche,
                     ),
                     TextSpan(text: ' ${commentaire.texte}'),
                   ],

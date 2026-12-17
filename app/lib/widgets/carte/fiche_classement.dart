@@ -44,14 +44,19 @@ class TablClassementFiche extends StatelessWidget {
     this.roi,
     this.maPlace,
     this.onPresse,
+    this.onPresseRoi,
   });
+
+  /// Sa tête ou son nom, en or : son profil.
+  final VoidCallback? onPresseRoi;
 
   /// Du plus fidèle au moins fidèle.
   final List<RangHabitue> rangs;
   final RoiHabitue? roi;
   final MaPlaceHabitue? maPlace;
 
-  /// Ouvre le profil d'un habitué (jamais pour moi).
+  /// Ouvre le profil d'un habitué ; le mien (sans id), mon onglet
+  /// Profil.
   final void Function(RangHabitue rang)? onPresse;
 
   @override
@@ -69,7 +74,11 @@ class TablClassementFiche extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(8),
               child: TablAuRegard(
-                builder: (context, vu) => _BlocRoi(roi: roi, vu: vu),
+                builder: (context, vu) => TablVersProfil(
+                  pseudo: roi.pseudo,
+                  onPresse: onPresseRoi,
+                  child: _BlocRoi(roi: roi, vu: vu),
+                ),
               ),
             ),
           if (rangs.isNotEmpty)
@@ -84,9 +93,7 @@ class TablClassementFiche extends StatelessWidget {
                         part: r.fois / plus,
                         vu: vu,
                         retard: Duration(milliseconds: 120 * i),
-                        onPresse: onPresse == null || r.id == null
-                            ? null
-                            : () => onPresse!(r),
+                        onPresse: onPresse == null ? null : () => onPresse!(r),
                       ),
                   ],
                 ),
@@ -247,6 +254,8 @@ class _TeteRoi extends StatelessWidget {
             child: CustomPaint(painter: _PeintreOr(eclat)),
           ),
         ),
+        // Profil : tout le bloc d'or est dans TablVersProfil
+        // (TablClassementFiche).
         TablAvatar(
           pseudo: roi.pseudo,
           photoUrl: roi.photoUrl,
@@ -486,6 +495,8 @@ class _Piste extends StatelessWidget {
                               BoxShadow(color: c.plein, spreadRadius: 2),
                             ],
                           ),
+                          // Profil : toute la ligne ouvre son profil
+                          // (TablClassementFiche.onPresse).
                           child: TablAvatar(
                             pseudo: rang.pseudo,
                             photoUrl: rang.photoUrl,

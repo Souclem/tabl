@@ -59,17 +59,18 @@ class TablBarreNavigation extends StatefulWidget {
   /// terminé.
   final bool brouillonATerminer;
 
-  /// Distance au bas de l'écran : juste au-dessus du trait de l'iPhone.
-  static double _marge(BuildContext context) {
-    final securite = MediaQuery.paddingOf(context).bottom;
-    return securite > 0 ? securite - 8 : TablTokens.espaceM;
-  }
+  /// Distance au bas de l'écran : juste au-dessus du trait de l'iPhone,
+  /// et jamais moins que sans lui. Le clavier qui monte fait fondre la
+  /// zone de sécurité point par point jusqu'à 0 : sans ce plancher, la
+  /// distance passait sous zéro en chemin (écran d'erreur).
+  static double margeBas(BuildContext context) =>
+      math.max(MediaQuery.paddingOf(context).bottom - 8, TablTokens.espaceM);
 
   /// Hauteur qu'occupe la barre en bas de l'écran (marge et zone de
   /// sécurité du téléphone comprises) — pour qu'un écran place ses
   /// éléments du bas juste au-dessus.
   static double hauteurOccupee(BuildContext context) =>
-      TablStyleBarre.hauteur + _marge(context);
+      TablStyleBarre.hauteur + margeBas(context);
 
   @override
   State<TablBarreNavigation> createState() => _TablBarreNavigationState();
@@ -337,7 +338,7 @@ class _TablBarreNavigationState extends State<TablBarreNavigation>
 
   @override
   Widget build(BuildContext context) {
-    final marge = TablBarreNavigation._marge(context);
+    final marge = TablBarreNavigation.margeBas(context);
     final ecran = MediaQuery.sizeOf(context).width;
     return AnimatedBuilder(
       animation: Listenable.merge([_tassement, _passage, _bulle]),

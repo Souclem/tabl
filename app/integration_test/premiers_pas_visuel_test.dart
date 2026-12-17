@@ -655,6 +655,9 @@ class _SouvenirsCreation implements SouvenirService {
 
 class _AbonnementsCreation implements AbonnementService {
   @override
+  ProfilVisite? profilDejaVu(String id) => null;
+
+  @override
   Future<bool> monProfilEstPrive() async => false;
   @override
   Future<Set<String>> mesAbonnesIds() async => {};

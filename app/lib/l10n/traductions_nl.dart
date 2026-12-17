@@ -320,6 +320,9 @@ class TraductionsNl extends Traductions {
       'Geen adressen van je naasten hier';
 
   @override
+  String get aucuneConnexionInternet => 'Geen internetverbinding';
+
+  @override
   String get aucuneDateNeConvientA => 'Geen enkele datum past voor iedereen.';
 
   @override
@@ -330,10 +333,17 @@ class TraductionsNl extends Traductions {
       'Nog niets opgeslagen. Bewaar een adres om het hier terug te vinden.';
 
   @override
+  String get aucuneListeACeNom => 'Niets met die naam in deze lijsten.';
+
+  @override
   String get aucuneListePourLInstant => 'Nog geen lijsten.';
 
   @override
   String get aucunePersonneTrouvee => 'Niemand gevonden.';
+
+  @override
+  String get aucunePhotoPublieeEncore =>
+      'Je geplaatste foto’s verschijnen hier. Of kies er een van je telefoon.';
 
   @override
   String get aucunLienDansCePartage => 'Geen link in deze gedeelde inhoud.';
@@ -437,6 +447,9 @@ class TraductionsNl extends Traductions {
   String get autreChose => 'Iets anders';
 
   @override
+  String get autresRestaurants => 'Andere restaurants';
+
+  @override
   String aValeurLibelle(Object valeur, Object libelle) {
     return 'op $valeur $libelle';
   }
@@ -522,6 +535,9 @@ class TraductionsNl extends Traductions {
   String get bof => 'Mwah';
 
   @override
+  String get bonAppetit => 'Eet smakelijk';
+
+  @override
   String get bonnesAdresses => 'goede adresjes';
 
   @override
@@ -566,6 +582,12 @@ class TraductionsNl extends Traductions {
 
   @override
   String get carte => 'Kaart';
+
+  @override
+  String get carteTableNouvelle => 'NIEUW';
+
+  @override
+  String get carteTableVue => 'gezien';
 
   @override
   String get casher => 'Koosjer';
@@ -1145,6 +1167,9 @@ class TraductionsNl extends Traductions {
   String get changerLaPhotoDeProfil => 'Profielfoto wijzigen';
 
   @override
+  String get changerLesPhotos => 'Foto’s wijzigen';
+
+  @override
   String get changerLeTri => 'Sortering wijzigen';
 
   @override
@@ -1245,9 +1270,6 @@ class TraductionsNl extends Traductions {
 
   @override
   String get choisirDesPhotos => 'Foto’s kiezen';
-
-  @override
-  String get choisirLesRestaurants => 'Restaurants kiezen';
 
   @override
   String get choisirSurLaCarte => 'Op de kaart kiezen';
@@ -1690,6 +1712,9 @@ class TraductionsNl extends Traductions {
       'Zoek in de fotokiezer naar “Eten”: de iPhone vindt er je gerechten terug.';
 
   @override
+  String get dansLOrdreAlphabetique => 'In alfabetische volgorde';
+
+  @override
   String get dansTouteLApp => 'In de hele app';
 
   @override
@@ -1900,9 +1925,6 @@ class TraductionsNl extends Traductions {
   String get desactive => 'uit';
 
   @override
-  String get description => 'Beschrijving';
-
-  @override
   String desNombreRestaurantsOuVos(Object nombre, Object avisMinBadge) {
     return 'van de $nombre restaurants waar de mensen die je volgt minstens $avisMinBadge beoordelingen achterlieten';
   }
@@ -1959,6 +1981,10 @@ class TraductionsNl extends Traductions {
   @override
   String get elleDisparaitDeCeMoment =>
       'Ze verdwijnt uit dit moment. “Ongedaan maken” zet ze meteen terug.';
+
+  @override
+  String get ellesNYReviennentPas =>
+      'Ze komen niet terug, ook niet als je er weer heen gaat.';
 
   @override
   String get eMail => 'E-mail';
@@ -2039,11 +2065,6 @@ class TraductionsNl extends Traductions {
   String get enregistrer => 'Opslaan';
 
   @override
-  String enregistrerN(Object n) {
-    return 'Opslaan · $n';
-  }
-
-  @override
   String enReponseADestinataire(Object destinataire) {
     return 'Antwoord aan $destinataire';
   }
@@ -2078,6 +2099,9 @@ class TraductionsNl extends Traductions {
   String get entrezLeNomDuRestaurant => 'Vul de naam van het restaurant in.';
 
   @override
+  String get envoiDeLaPhoto => 'Foto wordt geüpload…';
+
+  @override
   String get enVoiture => 'Met de auto';
 
   @override
@@ -2104,6 +2128,12 @@ class TraductionsNl extends Traductions {
 
   @override
   String get envoyerMesDisponibilites => 'Mijn beschikbaarheid versturen';
+
+  @override
+  String get epinglee => 'Vastgezet';
+
+  @override
+  String get epingler => 'Vastzetten';
 
   @override
   String get et => ' en ';
@@ -2290,9 +2320,6 @@ class TraductionsNl extends Traductions {
 
   @override
   String get groupes => 'Groepen';
-
-  @override
-  String get guidesParVille => 'Gidsen per stad';
 
   @override
   String get halal => 'Halal';
@@ -2643,9 +2670,6 @@ class TraductionsNl extends Traductions {
       'Het restaurant komt bij “Opgeslagen”, in Ontdekken.';
 
   @override
-  String get lesAbonnesQueVousAvez => 'De volgers die je hebt geaccepteerd.';
-
-  @override
   String get lesAdressesConnuesParLes =>
       'Adressen die de leden kennen, verschijnen hier.';
 
@@ -2664,6 +2688,9 @@ class TraductionsNl extends Traductions {
   String get lesAdressesPresDeVous => 'Adressen bij jou in de buurt';
 
   @override
+  String get lesDernieresEnregistreesDAbord => 'Laatst opgeslagen eerst';
+
+  @override
   String get lesDernieresVisitesDeVos => 'De laatste bezoeken van je naasten';
 
   @override
@@ -2678,6 +2705,9 @@ class TraductionsNl extends Traductions {
   @override
   String get lesJAimeLesCommentaires =>
       'Likes, reacties en volgverzoeken komen hier terecht.';
+
+  @override
+  String get lesMieuxNoteesDAbord => 'Hoogste score eerst';
 
   @override
   String get lesMieuxNoteesParVos =>
@@ -2759,7 +2789,25 @@ class TraductionsNl extends Traductions {
   String get listeIndisponible => 'Lijst niet beschikbaar';
 
   @override
+  String get listePrivee => 'Privé';
+
+  @override
+  String get listePublique => 'Openbaar';
+
+  @override
   String get listes => 'Lijsten';
+
+  @override
+  String get listesDeVosAbonnements => 'Lijsten van wie je volgt';
+
+  @override
+  String get listesEpinglees => 'Vastgezette lijsten';
+
+  @override
+  String get listesSupprimees => 'Verwijderde lijsten';
+
+  @override
+  String get listeVilleCuisine => 'Lijst, stad, keuken…';
 
   @override
   String longueurMaxPlatCaracteresMaximum(Object longueurMaxPlat) {
@@ -3000,6 +3048,10 @@ class TraductionsNl extends Traductions {
   String get moment => 'Maaltijd';
 
   @override
+  String get momentPublieEnVotreAbsence =>
+      'Je moment is geplaatst terwijl je weg was.';
+
+  @override
   String get momentSupprime => 'Moment verwijderd.';
 
   @override
@@ -3168,12 +3220,34 @@ class TraductionsNl extends Traductions {
   }
 
   @override
+  String nbListes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n lijsten',
+      one: '$n lijst',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String nbMoments(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
       other: '$n momenten',
       one: '$n moment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nbPaysCiel(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n landen',
+      one: '$n land',
     );
     return '$_temp0';
   }
@@ -3207,17 +3281,6 @@ class TraductionsNl extends Traductions {
       locale: localeName,
       other: '$n foto’s',
       one: '$n foto',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String nbRestaurants(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n restaurants',
-      one: '$n restaurant',
     );
     return '$_temp0';
   }
@@ -3386,6 +3449,11 @@ class TraductionsNl extends Traductions {
   }
 
   @override
+  String nomRetireDeLaListe(Object nom) {
+    return '‘$nom’ uit de lijst gehaald';
+  }
+
+  @override
   String nomsEtNbAutresOntAime(Object noms, int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -3426,6 +3494,11 @@ class TraductionsNl extends Traductions {
 
   @override
   String get note => 'Score';
+
+  @override
+  String noteDe(Object pseudo) {
+    return 'Score van $pseudo';
+  }
 
   @override
   String noteNote(Object note) {
@@ -3512,6 +3585,10 @@ class TraductionsNl extends Traductions {
   }
 
   @override
+  String get onLaRetrouveDansSupprimees =>
+      'Je vindt hem terug bij ‘Verwijderde lijsten’, onderaan je lijsten.';
+
+  @override
   String get ontAime => 'vinden dit leuk';
 
   @override
@@ -3542,6 +3619,9 @@ class TraductionsNl extends Traductions {
 
   @override
   String get optionsDeLInstant => 'Opties van de Instant';
+
+  @override
+  String get ordreDeLaListe => 'Lijstvolgorde';
 
   @override
   String get organisation => 'Planning';
@@ -3583,6 +3663,9 @@ class TraductionsNl extends Traductions {
   String get ouvrirLesReglages => 'Instellingen openen';
 
   @override
+  String get parCuisine => 'Per keuken';
+
+  @override
   String get parEcrit => 'Schriftelijk';
 
   @override
@@ -3599,6 +3682,9 @@ class TraductionsNl extends Traductions {
 
   @override
   String get partagezLesBonnesAdressesAvec => 'Deel de goede adresjes met ';
+
+  @override
+  String get parVille => 'Per stad';
 
   @override
   String get pasAuRestaurant => 'Niet in een restaurant';
@@ -4476,7 +4562,15 @@ class TraductionsNl extends Traductions {
   String get photoGardee => 'foto bewaard';
 
   @override
+  String photoNumeroN(int n) {
+    return 'Foto $n';
+  }
+
+  @override
   String get photoPrincipale => 'Hoofdfoto';
+
+  @override
+  String get photosDeLaListe => 'Foto’s van de lijst';
 
   @override
   String get photosGardees => 'foto’s bewaard';
@@ -4540,6 +4634,17 @@ class TraductionsNl extends Traductions {
 
   @override
   String get plusMinuscule => 'meer';
+
+  @override
+  String plusNAutresAdresses(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+ nog $n adressen',
+      one: '+ nog $n adres',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get plusProches => 'Dichtstbij';
@@ -4641,6 +4746,9 @@ class TraductionsNl extends Traductions {
 
   @override
   String get profilPrive => 'Privéprofiel';
+
+  @override
+  String get profilPublic => 'Openbaar profiel';
 
   @override
   String progressionSoumisProgressionEligiblesOnt(
@@ -4770,6 +4878,10 @@ class TraductionsNl extends Traductions {
 
   @override
   String get publicationEnCours => 'Bezig met delen';
+
+  @override
+  String get publicationInterrompueBrouillonGarde =>
+      'Plaatsen onderbroken: je concept is bewaard.';
 
   @override
   String get publications => 'Berichten';
@@ -4927,10 +5039,16 @@ class TraductionsNl extends Traductions {
   String get reglages => 'Instellingen';
 
   @override
-  String get remonter => 'Omhoog';
+  String get remettre => 'Terugplaatsen';
+
+  @override
+  String get rendrePrivee => 'Privé maken';
 
   @override
   String get rendrePublic => 'Openbaar maken';
+
+  @override
+  String get rendrePublique => 'Openbaar maken';
 
   @override
   String get rendreVotreProfilPublic => 'Je profiel openbaar maken?';
@@ -5071,10 +5189,16 @@ class TraductionsNl extends Traductions {
   }
 
   @override
+  String get retablir => 'Terugzetten';
+
+  @override
   String get retire => 'Verwijderd';
 
   @override
   String get retireDeVosEnvies => 'Verwijderd uit Opgeslagen.';
+
+  @override
+  String get retirees => 'Verwijderd';
 
   @override
   String get retirer => 'Verwijderen';
@@ -5249,10 +5373,6 @@ class TraductionsNl extends Traductions {
 
   @override
   String get seulement => 'Alleen…';
-
-  @override
-  String get seulementDesRestaurantsOuVous =>
-      'Alleen restaurants waar je bent geweest.';
 
   @override
   String seulementPseudo(Object pseudo) {
@@ -5487,6 +5607,9 @@ class TraductionsNl extends Traductions {
   String get tags => 'Tags';
 
   @override
+  String get telQueLaListeEstRangee => 'Zoals de lijst is ingedeeld';
+
+  @override
   String get termine => 'Klaar';
 
   @override
@@ -5608,9 +5731,6 @@ class TraductionsNl extends Traductions {
       'Alle Tabl-gebruikers kunnen je momenten zien en je volgen.';
 
   @override
-  String get tousLesUtilisateursDeTablVariante => 'Alle Tabl-gebruikers.';
-
-  @override
   String get tout => 'Alles';
 
   @override
@@ -5623,12 +5743,6 @@ class TraductionsNl extends Traductions {
   String toutesAnneesValeurValeur2(Object valeur, Object valeur2) {
     return 'Alle jaren $valeur · $valeur2';
   }
-
-  @override
-  String get toutesSesAdressesVillePar => 'Alle adressen, stad per stad.';
-
-  @override
-  String get toutesVosAdressesVillePar => 'Al je adressen, stad per stad.';
 
   @override
   String get toutesVosRelationsSontDeja =>
@@ -5663,9 +5777,6 @@ class TraductionsNl extends Traductions {
   String get toutPartDIci => 'Alles begint hier';
 
   @override
-  String get toutVoir => 'Alles bekijken';
-
-  @override
   String get tresBienNotes => 'Zeer goed beoordeeld';
 
   @override
@@ -5686,6 +5797,24 @@ class TraductionsNl extends Traductions {
   String tuMeConseillesDAller(Object restaurant) {
     return 'Raad je me $restaurant aan?';
   }
+
+  @override
+  String get typeBrunch => 'Brunch';
+
+  @override
+  String get typeBurger => 'Burgers';
+
+  @override
+  String get typeGrillades => 'Grill';
+
+  @override
+  String get typePoisson => 'Vis';
+
+  @override
+  String get typeSandwich => 'Broodjes';
+
+  @override
+  String get typeVegetarien => 'Vegetarisch';
 
   @override
   String get unBug => 'Een bug';
@@ -5746,6 +5875,9 @@ class TraductionsNl extends Traductions {
 
   @override
   String get unePersonne => 'Iemand';
+
+  @override
+  String get unePhotoDuTelephone => 'Een foto van je telefoon';
 
   @override
   String get unePhraseSuffitAExpliquer =>
@@ -6228,6 +6360,17 @@ class TraductionsNl extends Traductions {
   String get voirLesAdresses => 'Adressen bekijken';
 
   @override
+  String voirLesNCuisines(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Alle $n keukens bekijken',
+      one: 'De keuken bekijken',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String voirLesNombre(Object nombre) {
     return 'Alle $nombre bekijken';
   }
@@ -6244,6 +6387,17 @@ class TraductionsNl extends Traductions {
 
   @override
   String get voirLesNotes => 'Scores bekijken';
+
+  @override
+  String voirLesNVilles(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Alle $n steden bekijken',
+      one: 'De stad bekijken',
+    );
+    return '$_temp0';
+  }
 
   @override
   String voirLesVignettesNombrePhotos(int n) {
@@ -6267,6 +6421,9 @@ class TraductionsNl extends Traductions {
 
   @override
   String get voirMesVilles => 'Mijn steden bekijken';
+
+  @override
+  String get voirMoins => 'Minder bekijken';
 
   @override
   String get voirSesAdresses => 'Adressen bekijken';
@@ -6538,9 +6695,6 @@ class TraductionsNl extends Traductions {
   String vousProposeDAllerOu(Object ou, Object valeur) {
     return ' stelt voor om af te spreken$ou$valeur';
   }
-
-  @override
-  String get vousSeulLaVoyez => 'Alleen jij ziet ze.';
 
   @override
   String get vousSuit => 'Volgt jou';

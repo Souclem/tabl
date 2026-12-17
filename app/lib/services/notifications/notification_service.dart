@@ -14,7 +14,7 @@ abstract interface class NotificationService {
   /// Combien de nouvelles depuis la dernière visite, compté jusqu'à
   /// [nombreMaxNouveautesComptees] + 1 (« 9+ ») ? Pour le nombre sur la
   /// cloche, vérifié chaque minute : bien plus léger que
-  /// [mesNotifications] (les plus récentes seulement, sans photos).
+  /// [mesNotifications] (la base ne rend qu'un nombre).
   Future<int> nombreDeNouveautes();
 }
 

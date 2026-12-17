@@ -50,6 +50,7 @@ class TablChoixProche extends StatelessWidget {
           ),
           child: Row(
             children: [
+              // Profil : on choisit à qui demander, la toucher le coche.
               TablAvatar(pseudo: pseudo, photoUrl: photoUrl, rayon: 18),
               const SizedBox(width: 12),
               Expanded(

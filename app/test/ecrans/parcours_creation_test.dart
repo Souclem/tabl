@@ -294,8 +294,12 @@ void main() {
 
     // La photo et l'émotion s'écrivent en tâche de fond : on relit jusqu'à
     // les voir (le brouillon peut ne pas encore exister).
+    // Bornée par le temps réel, comme les autres attentes du fichier : un
+    // nombre de tours fixe ne suffisait pas quand la machine est chargée
+    // (toute la suite en parallèle).
     Brouillon? relu;
-    for (var i = 0; i < 80 && relu?.emotion == null; i++) {
+    final montre = Stopwatch()..start();
+    while (relu?.emotion == null && montre.elapsed < _patience) {
       await attendre(tester, tours: 1);
       final liste = await relire(tester) ?? const <Brouillon>[];
       relu = liste.isEmpty ? null : liste.single;

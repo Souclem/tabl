@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,29 +13,32 @@ import '../navigation/fournisseur_services.dart';
 
 import 'ecran_abonnes.dart';
 import 'feuille_filtres_explorer.dart';
-import 'vue_constellation.dart';
 import 'vues_explorer.dart';
 import 'feuille_proposer.dart';
 import 'feuille_restaurant.dart';
+import 'ouvrir_profil.dart';
 import 'premiers_pas.dart';
 import 'recherche_explorer.dart';
+import 'tables_explorer.dart';
 
 import '../l10n/textes.dart';
 
 /// L'onglet Explorer (refonte du 16 novembre 2026) : « où manger, d'après
 /// les gens en qui j'ai confiance ? ». On est toujours sur la carte.
 ///
-/// En haut, sur une ligne : la recherche, les filtres et « ✦
-/// Constellation » (ma carte à moi), qui s'échangent la place quand on
-/// cherche. Sur la carte, la liste des adresses de la zone regardée, qu'on
+/// En haut, sur une ligne : la recherche, les filtres et les vues (Amis,
+/// Enregistrement, Moi), qui s'échangent la place quand on cherche. La
+/// carte est celle des tables (refonte du 15 décembre 2026) : de près, une
+/// étiquette par table ; de loin, des bulles ; du monde entier, la lumière
+/// de mes amis, ou mes étoiles dans la vue Moi (l'ancienne Constellation).
+/// Sur la carte, la liste des adresses de la zone regardée, qu'on
 /// fait glisser entre trois crans : repliée (la barre de navigation se
 /// montre), entrouverte (une adresse en grand : celle touchée, sinon la
 /// première du tri), ouverte (cette adresse en tête, puis les autres en
 /// tuiles). Toucher une tuile la fait monter en tête ; toucher la carte
 /// ailleurs replie la liste.
 ///
-/// Suit la charte ; la Constellation reste de nuit. S'ouvre sur la carte,
-/// ou sur la Constellation si c'est là qu'on était.
+/// Suit la charte, et s'ouvre sur la vue où l'on était.
 class EcranCarte extends StatefulWidget {
   const EcranCarte({
     super.key,
@@ -53,6 +57,7 @@ class EcranCarte extends StatefulWidget {
     this.demandesMaCarte = 0,
     this.personneFiltree,
     this.restaurantAMontrer,
+    this.cadrage,
   });
 
   final CarteService carteService;
@@ -90,8 +95,7 @@ class EcranCarte extends StatefulWidget {
   /// testable.
   final bool afficherCarte;
 
-  /// `true` quand la Constellation s'ouvre en plein écran ou que la liste
-  /// monte, `false` quand on en sort ou qu'elle se replie : l'écran qui
+  /// `true` quand la liste monte, `false` quand elle se replie : l'écran qui
   /// l'accueille cache alors ce qui l'entoure (la barre de navigation).
   final ValueChanged<bool>? onImmersion;
 
@@ -101,7 +105,7 @@ class EcranCarte extends StatefulWidget {
   final ValueChanged<bool>? onDeplacement;
 
   /// Augmente à chaque « Ma carte » touché ailleurs (la couverture du
-  /// profil) : l'Explorer passe à la Constellation.
+  /// profil, le Fil) : l'Explorer passe à la vue Moi, vue du monde.
   final int demandesMaCarte;
 
   /// Ouvert depuis le profil de quelqu'un ([filtresInitiaux] sur lui) :
@@ -112,6 +116,10 @@ class EcranCarte extends StatefulWidget {
   /// restaurant, son étiquette en avant.
   final String? restaurantAMontrer;
 
+  /// Ouvert depuis une liste (« Voir sur la carte ») : la carte s'ouvre
+  /// cadrée sur ses restaurants, pas sur ma position.
+  final ZoneCarte? cadrage;
+
   @override
   State<EcranCarte> createState() => _EcranCarteState();
 }
@@ -121,9 +129,7 @@ class _EcranCarteState extends State<EcranCarte>
   static const _cleMode = 'explorer_mode';
 
   @override
-  EcranGuide get ecranGuide => _explo.mode == ModeExplorer.maCarte
-      ? EcranGuide.constellation
-      : EcranGuide.explorer;
+  EcranGuide get ecranGuide => EcranGuide.explorer;
 
   @override
   SituationGuide? get situationGuide {
@@ -135,7 +141,7 @@ class _EcranCarteState extends State<EcranCarte>
     final mode = _explo.mode;
     // La liste levée, la barre de navigation est cachée : les premiers pas
     // attendent qu'elle se replie.
-    if (_immersion && mode != ModeExplorer.maCarte) return null;
+    if (_immersion) return null;
     return SituationGuide(
       surMesAdresses: mode == ModeExplorer.mesAdresses,
       adressesDesAbonnements: mode == ModeExplorer.cercle
@@ -145,7 +151,7 @@ class _EcranCarteState extends State<EcranCarte>
   }
 
   /// Le mode et la lecture où en étaient les premiers pas : un changement
-  /// (adresses lues, Constellation ouverte) les relance.
+  /// (adresses lues, autre vue) les relance.
   (ModeExplorer, bool)? _etatGuide;
 
   /// La liste est du côté replié : la barre de navigation se montre. Elle
@@ -158,7 +164,7 @@ class _EcranCarteState extends State<EcranCarte>
   bool _immersionDite = false;
 
   bool get _immersion =>
-      _explo.mode == ModeExplorer.maCarte || (!_explo.debuts && !_listeBasse);
+      _galaxie.ouverte.value || !_explo.debuts && !_listeBasse;
 
   void _direImmersion() {
     final immersion = _immersion;
@@ -183,14 +189,6 @@ class _EcranCarteState extends State<EcranCarte>
   /// On cherche : la recherche s'allonge, les vues se rangent en un rond.
   bool _rechercheOuverte = false;
 
-  /// La vue d'où l'on est entré dans la Constellation : on y revient en
-  /// la quittant.
-  ModeExplorer _modeAvantCiel = ModeExplorer.cercle;
-
-  /// Là où s'ouvre la Constellation : ce que montrait la carte quand on l'a
-  /// touchée ; `null` (ouverte d'ailleurs) : sur toutes mes étoiles.
-  ({double latitude, double longitude, double zoom})? _departCiel;
-
   /// Ce que l'Explorer montre et comment il réagit aux gestes : les
   /// lieux, la zone, l'adresse en avant, le cran de la liste
   /// ([Explorateur]). L'écran l'affiche, et amène la caméra où il dit.
@@ -200,10 +198,13 @@ class _EcranCarteState extends State<EcranCarte>
     // Dans son onglet, la barre de navigation d'abord : la liste se lève
     // quand on touche une adresse, ou sa poignée.
     cran: widget.estOnglet ? CranListe.repliee : CranListe.entrouverte,
+    ecritures: () =>
+        FournisseurServices.maybeOf(context)?.reseau.ecritures ?? 0,
   )..addListener(_rafraichir);
 
   void _rafraichir() {
     if (!mounted) return;
+    _donnerLesTables();
     setState(() {
       if (_explo.cran != _cranVu) {
         _cranVu = _explo.cran;
@@ -234,6 +235,182 @@ class _EcranCarteState extends State<EcranCarte>
   /// Le dernier [Explorateur.avisReseauEtendu] dit à l'écran.
   int _avisReseauEtenduVu = 0;
 
+  /// La carte des tables : ce qu'elle montre des lieux, placé à chaque
+  /// mouvement, et le style de son fond.
+  final _tablesCarte = TablesExplorer();
+  List<LieuCarte>? _lieuxDonnes;
+  ModeExplorer? _modeDonne;
+  StyleCarte _styleCarte = StyleCarte.duo;
+  static const _cleStyleCarte = 'carte_style_essai';
+
+  /// Les lieux de l'Explorer vont à la carte des tables quand ils changent.
+  void _donnerLesTables() {
+    // L'adresse en avant dans la liste porte son nom sur la carte ; liste
+    // repliée, seule celle qu'on a touchée.
+    final touchee = _explo.selection;
+    _tablesCarte.choisir(
+      (_explo.cran == CranListe.repliee ? touchee : _explo.enAvant)?.cle,
+      touchee: touchee != null,
+    );
+    if (identical(_explo.lieux, _lieuxDonnes) && _explo.mode == _modeDonne) {
+      return;
+    }
+    _lieuxDonnes = _explo.lieux;
+    _modeDonne = _explo.mode;
+    _tablesCarte.presentateur.lieux(
+      _explo.lieux,
+      mode: _explo.mode,
+      sansFiltre: _explo.filtres.nombreActifs == 0,
+      personneSeule: _explo.filtres.personneSeule != null,
+    );
+  }
+
+  /// Plus loin que la Terre : les planètes de mes abonnements, demandées
+  /// quand on voit la Terre entière.
+  late final _galaxie = ControleurGalaxie()
+    ..ouverte.addListener(_galaxieOuverte);
+
+  /// Entre les planètes : plus aucun bouton, rien que le ciel (décision du
+  /// propriétaire, 2026-12-17). Tout revient quand on se pose.
+  void _galaxieOuverte() {
+    if (!mounted) return;
+    setState(() {});
+    _direImmersion();
+  }
+
+  MaGalaxie _maGalaxie = MaGalaxie.vide;
+  List<PlaneteVue> _planetesVues = const [];
+  List<Float64List> _terres = const [];
+  DateTime? _planetesLues;
+  PlaneteVue _maPlanete = const PlaneteVue(
+    cle: '',
+    nom: '',
+    photoUrl: null,
+    etoiles: [],
+    liens: [],
+  );
+
+  /// Tous les lieux des vues Amis et Moi, pour montrer tout de suite ceux
+  /// de la planète où l'on arrive.
+  List<LieuCarte> _lieuxAmis = const [];
+  List<LieuCarte> _mesLieux = const [];
+
+  Future<void> _preparerPlanetes() async {
+    if (!_tablesCarte.terreEntiere.value || _personnes.isEmpty) return;
+    final lues = _planetesLues;
+    final maintenant = DateTime.now();
+    if (lues != null &&
+        maintenant.difference(lues) < const Duration(minutes: 10)) {
+      return;
+    }
+    _planetesLues = maintenant;
+    try {
+      final (lieux, miens, photo, terres) = await (
+        _explo.tousLesLieux(ModeExplorer.cercle),
+        _explo.tousLesLieux(ModeExplorer.mesAdresses),
+        _maPhoto(),
+        _terres.isEmpty ? chargerTerres() : Future.value(_terres),
+      ).wait;
+      if (!mounted) return;
+      setState(() {
+        _terres = terres;
+        _lieuxAmis = lieux;
+        _mesLieux = [
+          for (final l in miens)
+            if (l.visiteParMoi) l,
+        ];
+        _maPlanete = _maPlaneteVue(photo);
+        final g = _maGalaxie = maGalaxie(_personnes, lieux);
+        _planetesVues = [
+          for (final (i, p) in g.planetes.indexed)
+            PlaneteVue(
+              cle: p.profil.id,
+              nom: p.profil.pseudo,
+              photoUrl: p.profil.photoUrl,
+              etoiles: p.etoiles,
+              liens: p.liens,
+              place: g.places[i],
+              groupe: g.groupes[i],
+              centre: p.centre,
+            ),
+        ];
+      });
+    } catch (e) {
+      // Sans elles, on s'arrête devant sa Terre ; on réessaiera.
+      _planetesLues = null;
+      debugPrint('EcranCarte: planètes : $e');
+    }
+  }
+
+  /// Ma photo de profil, pour ma planète ; sans elle tant pis.
+  Future<String?> _maPhoto() async {
+    final id = FournisseurServices.monProfilDe(context)?.id;
+    final service = widget.abonnementService;
+    if (id == null || service == null) return null;
+    try {
+      return (service.profilDejaVu(id) ?? await service.profil(id)).photoUrl;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  PlaneteVue _maPlaneteVue(String? photo) {
+    final endroits = [
+      for (final l in _mesLieux) (latitude: l.latitude, longitude: l.longitude),
+    ];
+    final etoiles = etoilesDeLoin(endroits);
+    return PlaneteVue(
+      cle: '',
+      nom: ModeExplorer.mesAdresses.libelle,
+      photoUrl: photo,
+      etoiles: etoiles,
+      liens: liensLegers([for (final e in etoiles) (e.latitude, e.longitude)]),
+      centre: centreDesTables(endroits),
+    );
+  }
+
+  /// Une planète touchée : pendant qu'on y vole, la carte devient la
+  /// sienne. `''` : la mienne (la vue Moi) ; sinon la vue Amis, avec cette
+  /// personne pour seul filtre.
+  void _allerChez(String cle) {
+    final chezMoi = cle.isEmpty;
+    final centre = chezMoi
+        ? _maPlanete.centre
+        : _maGalaxie.planetes
+              .where((p) => p.profil.id == cle)
+              .firstOrNull
+              ?.centre;
+    if (centre == null) return;
+    if (cle != _foyer) {
+      _direSiEchec(
+        _explo.voirSeulement(
+          chezMoi ? null : cle,
+          enAttendant: chezMoi
+              ? _mesLieux
+              : [
+                  for (final l in _lieuxAmis)
+                    if (l.idsVisages.contains(cle)) l,
+                ],
+        ),
+      );
+      _retenirMode(_explo.mode);
+    }
+    _controleur.placer(centre.latitude, centre.longitude, zoomTerreEntiere);
+  }
+
+  /// De qui la carte montre la Constellation : `''` pour moi, une personne,
+  /// ou `null` (la vue Amis, les envies).
+  String? get _foyer => _explo.mode == ModeExplorer.mesAdresses
+      ? ''
+      : _explo.mode == ModeExplorer.cercle
+      ? _explo.filtres.personneSeule
+      : null;
+
+  ProfilPublic? get _personneSeule {
+    final id = _foyer;
+    return _personnes.where((p) => p.id == id).firstOrNull;
+  }
+
   List<ResumeTable> _tables = const [];
   late List<ProfilPublic> _personnes = _avecPersonneFiltree(const []);
 
@@ -246,18 +423,26 @@ class _EcranCarteState extends State<EcranCarte>
   @override
   void initState() {
     super.initState();
+    _tablesCarte.terreEntiere.addListener(_preparerPlanetes);
     _restaurerMode();
+    if (kDebugMode) _restaurerStyleCarte();
     _chargerTables();
     _chargerPersonnes();
     final restaurant = widget.restaurantAMontrer;
-    _localiser(recentrer: restaurant == null);
+    final cadrage = widget.cadrage;
+    _localiser(recentrer: restaurant == null && cadrage == null);
     if (restaurant != null) _montrerRestaurant(restaurant);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _mesurerEnTete());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _mesurerEnTete();
+      // Une fois l'en-tête mesuré : les restaurants ne passent pas dessous.
+      if (cadrage != null && mounted) _allerVers(cadrage);
+    });
   }
 
   @override
   void dispose() {
     _explo.dispose();
+    _tablesCarte.dispose();
     super.dispose();
   }
 
@@ -280,8 +465,14 @@ class _EcranCarteState extends State<EcranCarte>
       try {
         final prefs = await SharedPreferences.getInstance();
         final nom = prefs.getString(_cleMode);
-        final retenu = widget.demandesMaCarte > 0
-            ? ModeExplorer.maCarte
+        if (widget.demandesMaCarte > 0) {
+          if (mounted) _ouvrirMaCarte();
+          return;
+        }
+        // La Constellation retenue (avant le 15 décembre 2026) : la vue
+        // Moi, où elle est passée.
+        final retenu = nom == ModeExplorer.maCarte.name
+            ? ModeExplorer.mesAdresses
             : ModeExplorer.values.where((m) => m.name == nom).firstOrNull;
         if (retenu != null && retenu != ModeExplorer.cercle && mounted) {
           _direSiEchec(_explo.choisirMode(retenu));
@@ -300,34 +491,39 @@ class _EcranCarteState extends State<EcranCarte>
   @override
   void didUpdateWidget(EcranCarte ancien) {
     super.didUpdateWidget(ancien);
-    if (widget.demandesMaCarte != ancien.demandesMaCarte) {
-      _choisirMode(ModeExplorer.maCarte);
-    }
+    if (widget.demandesMaCarte != ancien.demandesMaCarte) _ouvrirMaCarte();
   }
 
-  /// [depuisLaCarte] : la Constellation s'ouvre là où est la carte.
-  Future<void> _choisirMode(
-    ModeExplorer mode, {
-    bool depuisLaCarte = false,
-  }) async {
+  Future<void> _choisirMode(ModeExplorer mode) async {
     if (mode == _explo.mode) return;
-    if (mode == ModeExplorer.maCarte) {
-      _modeAvantCiel = _explo.mode;
-      _departCiel = depuisLaCarte ? await _controleur.vue() : null;
-      if (!mounted || mode == _explo.mode) return;
-    }
-    _direSiEchec(
-      // En sortant du ciel, comme en ouvrant l'Explorer.
-      _explo.mode == ModeExplorer.maCarte &&
-              mode == ModeExplorer.cercle &&
-              widget.estOnglet
-          ? _explo.ouvrirSurLesAbonnements()
-          : _explo.choisirMode(mode),
-    );
+    _galaxie.fermer();
+    final chargement = _explo.choisirMode(mode);
+    _direSiEchec(chargement);
+    await _retenirMode(mode);
+    await chargement;
+  }
+
+  Future<void> _retenirMode(ModeExplorer mode) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_cleMode, mode.name);
     } catch (_) {}
+  }
+
+  /// « Ma carte » : la vue Moi, du monde entier, sur mes étoiles.
+  Future<void> _ouvrirMaCarte() async {
+    _explo.fermer();
+    await _choisirMode(ModeExplorer.mesAdresses);
+    if (!mounted) return;
+    final centre = centreDesTables([
+      for (final l in _explo.lieux)
+        if (l.visiteParMoi) (latitude: l.latitude, longitude: l.longitude),
+    ]);
+    await _controleur.centrerSur(
+      centre.latitude,
+      centre.longitude,
+      zoom: zoomTerreEntiere,
+    );
   }
 
   void _charger() => _direSiEchec(_explo.charger());
@@ -356,6 +552,7 @@ class _EcranCarteState extends State<EcranCarte>
       final listes = await widget.abonnementService?.abonnesEtAbonnements();
       if (mounted && listes != null) {
         setState(() => _personnes = _avecPersonneFiltree(listes.abonnements));
+        _preparerPlanetes();
       }
     } catch (e) {
       debugPrint('EcranCarte: personnes : $e');
@@ -473,7 +670,41 @@ class _EcranCarteState extends State<EcranCarte>
   //  Un lieu
   // ---------------------------------------------------------------
 
-  void _tapLieu(String cle) => _recentrerSur(_explo.toucherLieu(cle));
+  void _tapLieu(String cle) {
+    _tablesCarte.presentateur.ouvrir(cle);
+    _recentrerSur(_explo.toucherLieu(cle));
+  }
+
+  /// Une bulle touchée s'ouvre : la carte descend juste assez pour la
+  /// défaire ; un pays, jusqu'à ses villes.
+  void _tapBulle(String id) {
+    if (_tablesCarte.galaxie(id) case final a?) {
+      // Une galaxie s'ouvre sur tout ce qu'elle réunit.
+      final c = a.cadre;
+      _controleur.cadrer(
+        sud: c.sud,
+        ouest: c.ouest,
+        nord: c.nord,
+        est: c.est,
+        haut: _hauteurEnTete,
+        bas: TablFeuilleExplorer.hauteurRepliee + _margeBarre,
+        zoomMax: zoomVille,
+      );
+      return;
+    }
+    switch (_tablesCarte.repere(id)) {
+      case CiblePays(:final latitude, :final longitude):
+        _controleur.centrerSur(latitude, longitude, zoom: zoomPays);
+      case BulleTables(:final latitude, :final longitude, :final zoomOuverture):
+        _controleur.centrerSur(
+          latitude,
+          longitude,
+          zoom: zoomOuverture ?? (_tablesCarte.zoom ?? 10) + 2,
+        );
+      case _:
+        break;
+    }
+  }
 
   /// Un lieu passe en avant (touché sur la carte ou dans la liste, ou
   /// atteint d'un glissé) : la carte se recentre dessus, au milieu de la
@@ -493,6 +724,7 @@ class _EcranCarteState extends State<EcranCarte>
   Future<void> _ouvrirFiche(LieuCarte lieu) async {
     final souvenirs = widget.souvenirService;
     if (souvenirs == null) return;
+    _tablesCarte.presentateur.ouvrir(lieu.cle);
     await ouvrirFeuilleRestaurant(
       context,
       nom: lieu.nom,
@@ -511,8 +743,19 @@ class _EcranCarteState extends State<EcranCarte>
           ? () => _montrerSurLaCarte(lieu)
           : null,
     );
-    if (mounted) _charger();
+    if (mounted) _direSiEchec(_explo.revenir());
   }
+
+  /// Une tête touchée : son profil (docs/regles.md) ; `null` : la base n'a
+  /// pas dit à qui elles sont.
+  ValueChanged<int>? _versProfil(LieuCarte lieu) =>
+      lieu.idsVisages.length < lieu.visages.length
+      ? null
+      : (i) => ouvrirProfilDePersonne(
+          context,
+          id: lieu.idsVisages[i],
+          pseudo: lieu.visages[i].pseudo,
+        );
 
   /// « Proposer » : à une ou plusieurs personnes que je suis.
   Future<void> _proposer(LieuCarte lieu) async {
@@ -584,44 +827,47 @@ class _EcranCarteState extends State<EcranCarte>
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _mesurerEnTete());
-    // La Constellation, en plein écran : rien d'autre que le ciel. La
-    // carte reste dessous, pour ne pas la recréer en revenant.
-    final constellation = _explo.mode == ModeExplorer.maCarte;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _mesurerEnTete();
+      // Les repères restent entre la recherche et la liste.
+      _tablesCarte.zoneLibre(
+        haut: _hauteurEnTete,
+        bas: switch (_explo.cran) {
+          CranListe.repliee => TablFeuilleExplorer.hauteurRepliee + _margeBarre,
+          CranListe.entrouverte => TablFeuilleExplorer.hauteurEntrouverte,
+          CranListe.ouverte => MediaQuery.sizeOf(context).height,
+        },
+      );
+    });
     final ecran = Scaffold(
       backgroundColor: _palette.fond,
       body: Stack(
         children: [
           Positioned.fill(child: _carte()),
-          // L'Explorer s'efface en fondu derrière la Constellation, et
-          // revient de même.
+          Positioned.fill(child: _ciel()),
+          Positioned.fill(child: _autresPlanetes()),
           Positioned.fill(
-            child: IgnorePointer(
-              ignoring: constellation,
-              child: AnimatedOpacity(
-                opacity: constellation ? 0 : 1,
-                duration: const Duration(milliseconds: 300),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: _explo.debuts ? _debuts() : _liste(),
-                    ),
-                    Positioned(left: 0, right: 0, top: 0, child: _enTete()),
-                  ],
-                ),
-              ),
+            child: _quiSEfface(
+              versLeHaut: false,
+              _explo.debuts ? _debuts() : _liste(),
             ),
           ),
-          if (constellation)
-            Positioned.fill(
-              child: VueConstellation(
-                lieux: _explo.lieux,
-                chargement: _explo.chargement || !_explo.chargeUneFois,
-                anime: widget.afficherCarte,
-                carte: widget.afficherCarte ? _controleur : null,
-                depart: _departCiel,
-                onQuitter: () => _choisirMode(_modeAvantCiel),
-                onOuvrirLieu: _ouvrirFiche,
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: _quiSEfface(versLeHaut: true, _enTete()),
+          ),
+          if (kDebugMode && widget.afficherCarte)
+            Positioned(
+              left: TablTokens.espaceM,
+              top: _hauteurEnTete + TablTokens.espaceS,
+              child: _quiSEfface(
+                versLeHaut: true,
+                _BoutonStyleCarte(
+                  style: _styleCarte,
+                  onPresse: _changerStyleCarte,
+                ),
               ),
             ),
         ],
@@ -629,24 +875,115 @@ class _EcranCarteState extends State<EcranCarte>
     );
 
     // L'heure et la batterie, lisibles sur le fond de l'écran.
-    final barreEtat = AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _palette.c.barreEtat,
-      child: ecran,
-    );
-    // La Constellation reste dans la nuit, quelle que soit la charte :
-    // c'est un ciel d'étoiles. Posée en permanence et seulement allumée,
-    // pour que l'arbre (et la carte) gardent leur état.
-    return TablNuit(
-      active: _explo.mode == ModeExplorer.maCarte,
-      child: barreEtat,
+    return ValueListenableBuilder(
+      valueListenable: _tablesCarte.nuitTombee,
+      builder: (_, nuit, enfant) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: nuit ? SystemUiOverlayStyle.light : _palette.c.barreEtat,
+        child: enfant!,
+      ),
+      // Le retour du téléphone nous repose d'abord sur la planète.
+      child: PopScope(
+        canPop: !_galaxie.ouverte.value,
+        onPopInvokedWithResult: (sorti, _) {
+          if (!sorti) _galaxie.revenir();
+        },
+        child: ecran,
+      ),
     );
   }
 
-  /// La palette du thème (le papier ou la nuit) ; la Constellation, un
-  /// ciel, toujours de nuit.
-  PaletteExplorer get _palette => _explo.mode == ModeExplorer.maCarte
-      ? PaletteExplorer.nuit
-      : PaletteExplorer.of(context);
+  /// Ce qui s'en va quand on est entre les planètes : il glisse hors de
+  /// l'écran, et ne répond plus.
+  Widget _quiSEfface(Widget quoi, {required bool versLeHaut}) {
+    final cache = _galaxie.ouverte.value;
+    return IgnorePointer(
+      ignoring: cache,
+      child: ExcludeSemantics(
+        excluding: cache,
+        child: TweenAnimationBuilder(
+          tween: Tween(end: cache ? 1.0 : 0.0),
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
+          builder: (_, t, enfant) => Transform.translate(
+            offset: Offset(0, (versLeHaut ? -70 : 130) * t),
+            child: Opacity(opacity: 1 - t, child: enfant),
+          ),
+          child: quoi,
+        ),
+      ),
+    );
+  }
+
+  /// Vue Moi, de loin : mes restaurants en étoiles au-dessus de la carte
+  /// (toujours là, vide dans les autres vues) ; et, devant la Terre
+  /// entière, ce que compte ma constellation.
+  Widget _ciel() {
+    final bas = TablFeuilleExplorer.hauteurRepliee + _margeBarre;
+    return ListenableBuilder(
+      listenable: _tablesCarte.presentateur,
+      builder: (context, _) => Stack(
+        fit: StackFit.expand,
+        children: [
+          TablCielDeNuit(
+            ciel: _tablesCarte.ciel,
+            camera: _tablesCarte.vueCamera,
+            nuit: TablesExplorer.nuit,
+            margeHaut: _hauteurEnTete,
+            margeBas: bas,
+          ),
+          Positioned(
+            left: TablTokens.espaceL,
+            right: TablTokens.espaceL,
+            top: _hauteurEnTete + TablTokens.espaceM,
+            child: ValueListenableBuilder(
+              valueListenable: _tablesCarte.terreEntiere,
+              builder: (_, visible, enfant) => IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: visible ? 1 : 0,
+                  duration: Duration(milliseconds: visible ? 500 : 120),
+                  child: enfant,
+                ),
+              ),
+              child: TablNuit(
+                child: TablTitreConstellation(
+                  personne: switch (_personneSeule) {
+                    final p? => (pseudo: p.pseudo, photoUrl: p.photoUrl),
+                    null => null,
+                  },
+                  compteurs: compteursDuCiel(
+                    _tablesCarte.presentateur.ciel,
+                    pays: _tablesCarte.presentateur.paysAllumes.length,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Plus loin encore : ma Terre parmi celles des personnes que je suis.
+  Widget _autresPlanetes() => ListenableBuilder(
+    listenable: _tablesCarte.presentateur,
+    builder: (context, _) => TablGalaxie(
+      controleur: _galaxie,
+      moi: _maPlanete,
+      foyer: _foyer,
+      zoomArrivee: zoomTerreEntiere,
+      autres: _planetesVues,
+      filaments: _maGalaxie.liens,
+      terres: _terres,
+      camera: _tablesCarte.vueCamera,
+      onPlanete: _allerChez,
+      // Les boutons sont partis : elle a tout l'écran.
+      margeHaut: MediaQuery.paddingOf(context).top,
+      margeBas: MediaQuery.paddingOf(context).bottom,
+    ),
+  );
+
+  /// La palette du thème : le papier ou la nuit.
+  PaletteExplorer get _palette => PaletteExplorer.of(context);
 
   /// En haut, sur la carte : les filtres, la recherche et les vues ;
   /// dessous, les filtres actifs à retirer.
@@ -690,10 +1027,7 @@ class _EcranCarteState extends State<EcranCarte>
                           .clamp(0, modesBarreExplorer.length - 1),
                       onVue: (i) {
                         if (!_rechercheOuverte) {
-                          _choisirMode(
-                            modesBarreExplorer[i],
-                            depuisLaCarte: true,
-                          );
+                          _choisirMode(modesBarreExplorer[i]);
                         }
                       },
                     ),
@@ -747,14 +1081,18 @@ class _EcranCarteState extends State<EcranCarte>
     if (!widget.afficherCarte) {
       return ColoredBox(color: _palette.surface);
     }
-    final constellation = _explo.mode == ModeExplorer.maCarte;
     return TablCarteMapbox(
-      // Tous les lieux : la carte les regroupe elle-même selon le zoom.
-      // « Ma carte » a sa propre façon de les montrer. L'adresse en avant
-      // se voit sur la carte.
-      geojsonLieux: constellation
-          ? TablCarteMapbox.geojsonVide
-          : geojsonLieux(_explo.lieux, cleChoisie: _explo.enAvant?.cle),
+      // La carte des tables : ses repères sont placés par l'écran
+      // ([TablesExplorer]), pas par les points d'une source.
+      geojsonLieux: TablCarteMapbox.geojsonVide,
+      tables: _tablesCarte.configuration(
+        style: _styleCarte,
+        sombre: _palette.c.estSombre,
+        langue: Localizations.localeOf(context).languageCode,
+        onTapBulle: _tapBulle,
+        onEloigner: _galaxie.eloigner,
+        onEloignerFini: _galaxie.relacher,
+      ),
       // Belgique, avant de connaître la position ; ouverte pour montrer
       // un restaurant, l'entrée descend jusqu'à lui (elle redescendait à
       // toute la Belgique, 2026-12-07).
@@ -764,7 +1102,8 @@ class _EcranCarteState extends State<EcranCarte>
           ? zoomRestaurantMontre
           : 6.5,
       margeBas: _margeBarre,
-      // La Constellation garde sa nuit (voir [_palette]).
+      // Sans service de position, pas de point bleu.
+      avecMaPosition: widget.positionService != null,
       clair: !_palette.c.estSombre,
       controleur: _controleur,
       onTapLieu: _tapLieu,
@@ -772,6 +1111,28 @@ class _EcranCarteState extends State<EcranCarte>
       onTapCarte: _explo.toucherCarte,
       onDeplacement: widget.onDeplacement,
     );
+  }
+
+  /// Pour essayer les fonds de carte (en debug seulement) : le suivant,
+  /// gardé pour la prochaine fois.
+  Future<void> _changerStyleCarte() async {
+    final suivant =
+        StyleCarte.values[(_styleCarte.index + 1) % StyleCarte.values.length];
+    setState(() => _styleCarte = suivant);
+    afficherMessage(context, suivant.nomEssai);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cleStyleCarte, suivant.name);
+    } catch (_) {}
+  }
+
+  Future<void> _restaurerStyleCarte() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final nom = prefs.getString(_cleStyleCarte);
+      final style = StyleCarte.values.where((s) => s.name == nom).firstOrNull;
+      if (style != null && mounted) setState(() => _styleCarte = style);
+    } catch (_) {}
   }
 
   /// Les débuts : la carte floutée derrière, et l'invitation à suivre des
@@ -908,6 +1269,7 @@ class _EcranCarteState extends State<EcranCarte>
         for (final v in lieu.visages.take(4))
           (pseudo: v.pseudo, photoUrl: v.photoUrl),
       ],
+      onVisage: _versProfil(lieu),
       qui: quiYEstAlle(lieu),
       distance: distanceSurTuile(metres),
       envie: lieu.estEnvie,
@@ -931,6 +1293,7 @@ class _EcranCarteState extends State<EcranCarte>
         for (final v in lieu.visages.take(3))
           (pseudo: v.pseudo, photoUrl: v.photoUrl),
       ],
+      onVisage: _versProfil(lieu),
       qui: quiYEstAlle(lieu),
       note: note == null ? null : noteLisible(note.note),
       envie: lieu.estEnvie,
@@ -968,6 +1331,31 @@ class _MessageListe extends StatelessWidget {
           if (action case final action?)
             TablBoutonTexte(libelle: action, onPresse: onAction),
         ],
+      ),
+    );
+  }
+}
+
+/// Le petit bouton qui change le fond de la carte, pour essayer (en debug
+/// seulement, comme le sélecteur de la maquette).
+class _BoutonStyleCarte extends StatelessWidget {
+  const _BoutonStyleCarte({required this.style, required this.onPresse});
+
+  final StyleCarte style;
+  final VoidCallback onPresse;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return Material(
+      color: c.verreBarreHaut,
+      shape: const CircleBorder(),
+      elevation: 2,
+      child: IconButton(
+        tooltip: style.nomEssai,
+        visualDensity: VisualDensity.compact,
+        icon: Icon(Icons.palette_outlined, size: 18, color: c.texte),
+        onPressed: onPresse,
       ),
     );
   }

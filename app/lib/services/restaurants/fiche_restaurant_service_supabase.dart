@@ -165,8 +165,36 @@ class FicheRestaurantServiceSupabase implements FicheRestaurantService {
     );
   }
 
+  /// Tous les restaurants de mes abonnements (des centaines de lignes),
+  /// pour comparer celui qu'on regarde : lus une fois, puis gardés
+  /// [_dureeChiffres], au lieu d'une fois par fiche ouverte.
+  ({String de, DateTime le, Future<List<ChiffresRestaurant>> lecture})?
+  _chiffres;
+  static const _dureeChiffres = Duration(minutes: 10);
+
   @override
-  Future<List<ChiffresRestaurant>> restaurantsDeMesAbonnements() async {
+  Future<List<ChiffresRestaurant>> restaurantsDeMesAbonnements() {
+    final connus = _chiffres;
+    final maintenant = DateTime.now();
+    if (connus != null &&
+        connus.de == _monId &&
+        maintenant.difference(connus.le) < _dureeChiffres) {
+      return connus.lecture;
+    }
+    final lecture = _lireChiffres();
+    final lus = (de: _monId, le: maintenant, lecture: lecture);
+    _chiffres = lus;
+    // Un échec ne se garde pas : la fiche suivante redemande.
+    lecture.then<void>(
+      (_) {},
+      onError: (Object _) {
+        if (identical(_chiffres?.lecture, lecture)) _chiffres = null;
+      },
+    );
+    return lecture;
+  }
+
+  Future<List<ChiffresRestaurant>> _lireChiffres() async {
     final lignes = await _client.rpc<List<dynamic>>(
       'restaurants_de_mes_abonnements',
     );

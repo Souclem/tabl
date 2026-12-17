@@ -149,11 +149,14 @@
   "aucuneAdresse": "Aucune adresse",
   "aucuneAdresseDeVosProches": "Aucune adresse de vos proches ne correspond à ces filtres.",
   "aucuneAdresseDeVosProchesIci": "Aucune adresse de vos proches ici",
+  "aucuneConnexionInternet": "Aucune connexion internet",
   "aucuneDateNeConvientA": "Aucune date ne convient à tout le monde.",
   "aucuneEnvieIci": "Aucune envie ici",
   "aucuneEnviePourLInstant": "Aucune envie pour l'instant. Gardez une adresse pour la retrouver ici.",
+  "aucuneListeACeNom": "Rien à ce nom dans ces listes.",
   "aucuneListePourLInstant": "Aucune liste pour l’instant.",
   "aucunePersonneTrouvee": "Aucune personne trouvée.",
+  "aucunePhotoPublieeEncore": "Vos photos publiées apparaîtront ici. Ou prenez-en une dans le téléphone.",
   "aucunLienDansCePartage": "Aucun lien dans ce partage.",
   "aucunMoment": "Aucun moment",
   "aucunMomentAAfficher": "Aucun moment à afficher.",
@@ -212,6 +215,7 @@
   "autourDeMoi": "Autour de moi",
   "auTravail": "Au travail",
   "autreChose": "Autre chose",
+  "autresRestaurants": "Autres restaurants",
   "aValeurLibelle": "à {valeur} {libelle}",
   "@aValeurLibelle": {
     "placeholders": {
@@ -263,6 +267,7 @@
     }
   },
   "bof": "Bof",
+  "bonAppetit": "Bon appétit",
   "bonnesAdresses": "bonnes adresses",
   "bonRetour": "Bon retour",
   "bordeaux": "Bordeaux",
@@ -278,6 +283,8 @@
   "calme": "Calme",
   "capturesDEcran": "Captures d’écran",
   "carte": "Carte",
+  "carteTableNouvelle": "NEW",
+  "carteTableVue": "vu",
   "casher": "Casher",
   "categorieAfricanRestaurant": "Africain",
   "categorieAmericanRestaurant": "Américain",
@@ -475,6 +482,7 @@
     }
   },
   "changerLaPhotoDeProfil": "Changer la photo de profil",
+  "changerLesPhotos": "Changer les photos",
   "changerLeTri": "Changer le tri",
   "chaqueRestaurantOuVousEtes": "Chaque restaurant où vous êtes allé y devient une étoile.",
   "chargement": "Chargement…",
@@ -530,7 +538,6 @@
   "choisirCeRestaurant": "Choisir ce restaurant",
   "choisirDAutresPhotos": "Choisir d'autres photos",
   "choisirDesPhotos": "Choisir des photos",
-  "choisirLesRestaurants": "Choisir les restaurants",
   "choisirSurLaCarte": "Choisir sur la carte",
   "choisisDAbordDeQuoi": "Choisis d’abord de quoi il s’agit, puis raconte-nous.",
   "choisissezAuMoinsUnePersonne": "Choisissez au moins une personne",
@@ -677,6 +684,7 @@
   "dansCeBrouillonPrivee": "Dans ce brouillon · privée",
   "dansExplorerLaConstellationFait": "Dans Explorer, la Constellation fait une étoile de chaque restaurant où vous êtes allé.",
   "dansLeSelecteurCherchezNourriture": "Dans le sélecteur, cherchez « Nourriture » : l’iPhone y retrouve vos plats.",
+  "dansLOrdreAlphabetique": "Dans l’ordre alphabétique",
   "dansTouteLApp": "Dans toute l'app",
   "dansVosEnvies": "Dans vos envies",
   "dansVotreEntourage": "Dans votre entourage",
@@ -841,7 +849,6 @@
     }
   },
   "desactive": "désactivé",
-  "description": "Description",
   "desNombreRestaurantsOuVos": "des {nombre} restaurants où vos abonnements ont laissé au moins {avisMinBadge} avis",
   "@desNombreRestaurantsOuVos": {
     "placeholders": {
@@ -870,6 +877,7 @@
   },
   "effacerLaRecherche": "Effacer la recherche",
   "elleDisparaitDeCeMoment": "Elle disparaît de ce moment. « Annuler » la remet juste après.",
+  "ellesNYReviennentPas": "Elles n’y reviennent pas, même si vous y retournez.",
   "eMail": "E-mail",
   "emailExemple": "toi@exemple.com",
   "eMailOuMotDe": "E-mail ou mot de passe incorrect.",
@@ -904,12 +912,6 @@
   "enregistree": "Enregistrée",
   "enregistrement": "Enregistrement",
   "enregistrer": "Enregistrer",
-  "enregistrerN": "Enregistrer · {n}",
-  "@enregistrerN": {
-    "placeholders": {
-      "n": {}
-    }
-  },
   "enReponseADestinataire": "En réponse à {destinataire}",
   "@enReponseADestinataire": {
     "placeholders": {
@@ -930,6 +932,7 @@
   "entreUnMotDePasse": "Entre un mot de passe.",
   "entrezLaVille": "Entrez la ville.",
   "entrezLeNomDuRestaurant": "Entrez le nom du restaurant.",
+  "envoiDeLaPhoto": "Envoi de la photo…",
   "enVoiture": "En voiture",
   "enVoyage": "En voyage",
   "envoyer": "Envoyer",
@@ -948,6 +951,8 @@
   "envoyerDesQuePossible": "Envoyer dès que possible",
   "envoyerMaReponse": "Envoyer ma réponse",
   "envoyerMesDisponibilites": "Envoyer mes disponibilités",
+  "epinglee": "Épinglée",
+  "epingler": "Épingler",
   "et": " et ",
   "etatTexteNombreGoGo": "{etatTexte} · {nombreGo} GO",
   "@etatTexteNombreGoGo": {
@@ -1053,7 +1058,6 @@
   "gouter": "goûter",
   "grandAngle": "Grand angle",
   "groupes": "Groupes",
-  "guidesParVille": "Guides par ville",
   "halal": "Halal",
   "halalEtCasherVotreAvis": "Halal et casher : votre avis, pas une certification.",
   "harcelementOuProposHaineux": "Harcèlement ou propos haineux",
@@ -1212,17 +1216,18 @@
   "leRessenti": "Le ressenti",
   "leRestaurant": "Le restaurant",
   "leRestaurantRejointEnregistrementDans": "Le restaurant rejoint « Enregistrement », dans l’Explorer.",
-  "lesAbonnesQueVousAvez": "Les abonnés que vous avez acceptés.",
   "lesAdressesConnuesParLes": "Les adresses connues par les membres apparaîtront ici.",
   "lesAdressesDesAbonnementsDe": "Les adresses des abonnements de vos abonnements",
   "lesAdressesDesPersonnesQue": "Les adresses des personnes que vous suivez se poseront ici, à leur place.",
   "lesAdressesNOntPas": "Les adresses n'ont pas pu être chargées",
   "lesAdressesPresDeVous": "Les adresses près de vous",
+  "lesDernieresEnregistreesDAbord": "Les dernières enregistrées d’abord",
   "lesDernieresVisitesDeVos": "Les dernières visites de vos proches",
   "lesDeuxMotsDePasse": "Les deux mots de passe ne correspondent pas.",
   "lesIngredientsLesEtapes": "Les ingrédients, les étapes…",
   "lesInscriptionsSontFermeesPour": "Les inscriptions sont fermées pour l'instant.",
   "lesJAimeLesCommentaires": "Les j'aime, les commentaires et les demandes de suivi arriveront ici.",
+  "lesMieuxNoteesDAbord": "Les mieux notées d’abord",
   "lesMieuxNoteesParVos": "Les mieux notées par vos proches d’abord",
   "lesMomentsDesPersonnesQue": "Les moments des personnes que vous suivez arriveront ici.",
   "lesParticipantsEnSerontInformes": "Les participants en seront informés.",
@@ -1255,7 +1260,13 @@
     }
   },
   "listeIndisponible": "Liste indisponible",
+  "listePrivee": "Privée",
+  "listePublique": "Publique",
   "listes": "Listes",
+  "listesDeVosAbonnements": "Listes de vos abonnements",
+  "listesEpinglees": "Listes épinglées",
+  "listesSupprimees": "Listes supprimées",
+  "listeVilleCuisine": "Liste, ville, cuisine…",
   "longueurMaxPlatCaracteresMaximum": "{longueurMaxPlat} caractères maximum.",
   "@longueurMaxPlatCaracteresMaximum": {
     "placeholders": {
@@ -1366,6 +1377,7 @@
   "moisSeptembre": "septembre",
   "moisSuivant": "Mois suivant",
   "moment": "Moment",
+  "momentPublieEnVotreAbsence": "Votre moment a été publié pendant votre absence.",
   "momentSupprime": "Moment supprimé.",
   "motDePasse": "Mot de passe",
   "motDePasseTropSimple": "Mot de passe trop simple : choisissez-en un plus long.",
@@ -1460,8 +1472,24 @@
       }
     }
   },
+  "nbListes": "{n, plural, one{{n} liste} other{{n} listes}}",
+  "@nbListes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "nbMoments": "{n, plural, one{{n} moment} other{{n} moments}}",
   "@nbMoments": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nbPaysCiel": "{n, plural, other{{n} pays}}",
+  "@nbPaysCiel": {
     "placeholders": {
       "n": {
         "type": "int"
@@ -1486,14 +1514,6 @@
   },
   "nbPhotos": "{n, plural, one{{n} photo} other{{n} photos}}",
   "@nbPhotos": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "nbRestaurants": "{n, plural, one{{n} restaurant} other{{n} restaurants}}",
-  "@nbRestaurants": {
     "placeholders": {
       "n": {
         "type": "int"
@@ -1633,6 +1653,12 @@
       }
     }
   },
+  "nomRetireDeLaListe": "« {nom} » retiré de la liste",
+  "@nomRetireDeLaListe": {
+    "placeholders": {
+      "nom": {}
+    }
+  },
   "nomsEtNbAutresOntAime": "{noms} et {n, plural, one{{n} autre} other{{n} autres}} ont aimé",
   "@nomsEtNbAutresOntAime": {
     "placeholders": {
@@ -1666,6 +1692,12 @@
   },
   "nosMoments": "Nos moments",
   "note": "Note",
+  "noteDe": "Note de {pseudo}",
+  "@noteDe": {
+    "placeholders": {
+      "pseudo": {}
+    }
+  },
   "noteNote": "note {note}",
   "@noteNote": {
     "placeholders": {
@@ -1746,6 +1778,7 @@
       "email": {}
     }
   },
+  "onLaRetrouveDansSupprimees": "Vous la retrouverez dans « Listes supprimées », en bas de vos listes.",
   "ontAime": "ont aimé",
   "ontAimeVotreCommentaire": " ont aimé votre commentaire",
   "ontAimeVotreMomentOu": " ont aimé votre moment{ou}.",
@@ -1761,6 +1794,7 @@
   "onYVaVariante": " : on y va ?",
   "options": "Options",
   "optionsDeLInstant": "Options de l'Instant",
+  "ordreDeLaListe": "Ordre de la liste",
   "organisation": "Organisation",
   "organisationNbMessages": "Organisation · {n, plural, one{{n} message} other{{n} messages}}",
   "@organisationNbMessages": {
@@ -1778,6 +1812,7 @@
   "ouVariante": "Où",
   "ouvrirLaFiche": "Ouvrir la fiche",
   "ouvrirLesReglages": "Ouvrir les Réglages",
+  "parCuisine": "Par cuisine",
   "parEcrit": "Par écrit",
   "parking": "Parking",
   "parmiLesPalierLesMieux": "Parmi les {palier} % les mieux notés {parmi}.",
@@ -1789,6 +1824,7 @@
   },
   "partagezLaVideoDUn": "Partagez la vidéo d’un restaurant vers Tabl : il rejoint vos Envies.",
   "partagezLesBonnesAdressesAvec": "Partagez les bonnes adresses avec ",
+  "parVille": "Par ville",
   "pasAuRestaurant": "Pas au restaurant",
   "pasClair": "Pas clair",
   "pasDAccord": "Pas d’accord",
@@ -2085,7 +2121,16 @@
   "peuventVoir": "Peuvent voir",
   "photoDeProfilMiseA": "Photo de profil mise à jour.",
   "photoGardee": "photo gardée",
+  "photoNumeroN": "Photo {n}",
+  "@photoNumeroN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "photoPrincipale": "Photo principale",
+  "photosDeLaListe": "Photos de la liste",
   "photosGardees": "photos gardées",
   "photosLeMaximumPubliable": "photos · le maximum publiable",
   "photosRetirezEnValeurPour": "photos · retirez-en {valeur} pour publier",
@@ -2124,6 +2169,14 @@
   "plus": "Plus",
   "plusDeMondeATable": "Plus de monde à table",
   "plusMinuscule": "plus",
+  "plusNAutresAdresses": "{n, plural, one{+ {n} autre adresse} other{+ {n} autres adresses}}",
+  "@plusNAutresAdresses": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "plusProches": "Plus proches",
   "plusTard": "Plus tard",
   "plusTot": "Plus tôt",
@@ -2185,6 +2238,7 @@
   "profil": "Profil",
   "profilIntrouvableContacteLeSupport": "Profil introuvable. Contacte le support.",
   "profilPrive": "Profil privé",
+  "profilPublic": "Profil public",
   "progressionSoumisProgressionEligiblesOnt": "{progressionSoumis}/{progressionEligibles} ont répondu",
   "@progressionSoumisProgressionEligiblesOnt": {
     "placeholders": {
@@ -2293,6 +2347,7 @@
   },
   "publicationDUnSouvenir": "Publication d'un souvenir",
   "publicationEnCours": "Publication en cours",
+  "publicationInterrompueBrouillonGarde": "Publication interrompue : votre brouillon est gardé.",
   "publications": "Publications",
   "publieMaisImpossibleDeLe": "Publié, mais impossible de le partager avec {valeur}.",
   "@publieMaisImpossibleDeLe": {
@@ -2368,8 +2423,10 @@
   "reessayer": "Réessayer",
   "refuser": "Refuser",
   "reglages": "Réglages",
-  "remonter": "Remonter",
+  "remettre": "Remettre",
+  "rendrePrivee": "Rendre privée",
   "rendrePublic": "Rendre public",
+  "rendrePublique": "Rendre publique",
   "rendreVotreProfilPublic": "Rendre votre profil public ?",
   "renommer": "Renommer",
   "repasEnCours": "Repas en cours",
@@ -2467,8 +2524,10 @@
       "mois": {}
     }
   },
+  "retablir": "Rétablir",
   "retire": "Retiré",
   "retireDeVosEnvies": "Retiré de vos envies.",
+  "retirees": "Retirées",
   "retirer": "Retirer",
   "retirerCettePhoto": "Retirer cette photo",
   "retirerDeMesAbonnes": "Retirer de mes abonnés",
@@ -2562,7 +2621,6 @@
   "sesReponsesPartirontAvecLui": "Ses réponses partiront avec lui.",
   "seulE": "Seul·e",
   "seulement": "Seulement…",
-  "seulementDesRestaurantsOuVous": "Seulement des restaurants où vous êtes allé.",
   "seulementPseudo": "Seulement {pseudo}",
   "@seulementPseudo": {
     "placeholders": {
@@ -2687,6 +2745,7 @@
   "tablNeLitQueLa": "Tabl ne lit que la date et le lieu des photos choisies.",
   "tablRangeVosPhotosEn": "Tabl range vos photos en repas, vous vérifiez.",
   "tags": "Tags",
+  "telQueLaListeEstRangee": "Tel que la liste est rangée",
   "termine": "Terminé",
   "terminer": "Terminer",
   "terminerValeur": "Terminer · {valeur}",
@@ -2742,7 +2801,6 @@
   "tousLesRestaurants": "Tous les restaurants",
   "tousLesUtilisateursDeTabl": "Tous les utilisateurs de Tabl pourront voir vos moments partagés avec \"Tout le monde\" et vous suivre sans demande. Les demandes en attente seront acceptées.",
   "tousLesUtilisateursDeTablPeuvent": "Tous les utilisateurs de Tabl peuvent voir vos moments et vous suivre.",
-  "tousLesUtilisateursDeTablVariante": "Tous les utilisateurs de Tabl.",
   "tout": "Tout",
   "toutEffacer": "Tout effacer",
   "toutes": "Toutes",
@@ -2753,8 +2811,6 @@
       "valeur2": {}
     }
   },
-  "toutesSesAdressesVillePar": "Toutes ses adresses, ville par ville.",
-  "toutesVosAdressesVillePar": "Toutes vos adresses, ville par ville.",
   "toutesVosRelationsSontDeja": "Toutes vos relations sont déjà dans cette Table.",
   "toutLeMonde": "Tout le monde",
   "toutLeMondeSauf": "Tout le monde sauf…",
@@ -2769,7 +2825,6 @@
   "toutLeMondeSeulementQuelques": "Tout le monde, seulement quelques personnes, ou tout le monde sauf certaines.",
   "toutPartDeCetteBarre": "Tout part de cette barre : le Fil, la carte, + pour publier, vos Tables et votre profil.",
   "toutPartDIci": "Tout part d’ici",
-  "toutVoir": "Tout voir",
   "tresBienNotes": "Très bien notés",
   "triePar": "Trié par ",
   "troisTempsEtRienSans": "Trois temps, et rien sans votre accord.",
@@ -2781,6 +2836,12 @@
       "restaurant": {}
     }
   },
+  "typeBrunch": "Brunch",
+  "typeBurger": "Burger",
+  "typeGrillades": "Grillades",
+  "typePoisson": "Poisson",
+  "typeSandwich": "Sandwichs",
+  "typeVegetarien": "Végétarien",
   "unBug": "Un bug",
   "unBugUneIdeeUne": "Un bug, une idée, une question",
   "unCompteBloqueNeVoit": "Un compte bloqué ne voit plus vos moments, et vous ne voyez plus les siens.",
@@ -2799,6 +2860,7 @@
   "uneIdee": "Une idée",
   "unEmojiParmiSixRetouchez": "Un émoji parmi six. Retouchez le vôtre pour le retirer.",
   "unePersonne": "Une personne",
+  "unePhotoDuTelephone": "Une photo du téléphone",
   "unePhraseSuffitAExpliquer": "Une phrase suffit à expliquer le « ça dépend »",
   "uneQuestionUnMotPour": "Une question, un mot pour l’équipe",
   "uneTable": "Une Table",
@@ -3020,6 +3082,14 @@
   },
   "voirLeRestaurant": "Voir le restaurant",
   "voirLesAdresses": "Voir les adresses",
+  "voirLesNCuisines": "{n, plural, one{Voir la cuisine} other{Voir les {n} cuisines}}",
+  "@voirLesNCuisines": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "voirLesNombre": "Voir les {nombre}",
   "@voirLesNombre": {
     "placeholders": {
@@ -3039,6 +3109,14 @@
     }
   },
   "voirLesNotes": "Voir les notes",
+  "voirLesNVilles": "{n, plural, one{Voir la ville} other{Voir les {n} villes}}",
+  "@voirLesNVilles": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "voirLesVignettesNombrePhotos": "{n, plural, one{Voir la photo de ce moment} other{Voir les {n} photos de ce moment}}",
   "@voirLesVignettesNombrePhotos": {
     "placeholders": {
@@ -3051,6 +3129,7 @@
   "voirMaConstellation": "Voir ma Constellation",
   "voirMesSouvenirs": "Voir mes souvenirs",
   "voirMesVilles": "Voir mes villes",
+  "voirMoins": "Voir moins",
   "voirSesAdresses": "Voir ses adresses",
   "voirSurLaCarte": "Voir sur la carte",
   "voirSurLibelle": "Voir sur {libelle}",
@@ -3177,7 +3256,6 @@
       "valeur": {}
     }
   },
-  "vousSeulLaVoyez": "Vous seul la voyez.",
   "vousSuit": "Vous suit",
   "vousSuitDesormais": " vous suit désormais.",
   "vousVerifiez": "Vous vérifiez",

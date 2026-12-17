@@ -613,7 +613,7 @@ class _CarteChoixRestaurantState extends State<CarteChoixRestaurant> {
               // La roue seulement si l'on attend la position : pendant le
               // mouvement, le fond seul.
               child: centre == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: TablChargementLune())
                   : null,
             )
           : KeyedSubtree(key: const ValueKey('carte'), child: _carte(centre)),

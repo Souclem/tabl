@@ -5,6 +5,7 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import '../navigation/fournisseur_services.dart';
+import '../navigation/mon_profil.dart';
 import 'ecran_accueil.dart';
 import 'ecran_carte.dart';
 import 'ecran_feed.dart';
@@ -139,9 +140,49 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   /// autre téléphone) : retour à l'accueil.
   StreamSubscription<void>? _sessionPerdue;
 
+  /// Suivi du réseau, gardé pour se désabonner au [dispose].
+  EtatReseau? _reseau;
+  DateTime? _sansReseauDitLe;
+
+  /// Le réseau vient de manquer : on le dit une fois (« Aucune connexion
+  /// internet »), comme Instagram ; ce qui est gardé reste affiché.
+  void _surReseau() {
+    final reseau = _reseau;
+    if (!mounted || reseau == null || !reseau.sansReseau.value) return;
+    final dit = _sansReseauDitLe;
+    final maintenant = DateTime.now();
+    if (dit != null &&
+        maintenant.difference(dit) < const Duration(seconds: 20)) {
+      return;
+    }
+    _sansReseauDitLe = maintenant;
+    afficherErreur(context, tr.aucuneConnexionInternet);
+  }
+
   @override
   void initState() {
     super.initState();
+    // Ma tête touchée n'importe où : mon onglet Profil.
+    _monProfil = FournisseurServices.monProfilDe(context)
+      ?..brancher(id: widget.utilisateur.id, ouvrirOnglet: _ouvrirMonProfil);
+    // Repartie d'un changement de langue : on rouvre sur le profil.
+    if (_monProfil?.aRouvrir() ?? false) {
+      _onglet = TablOnglet.profil;
+      _ongletsConstruits.add(TablOnglet.profil);
+    }
+    _reseau = _services.reseau..sansReseau.addListener(_surReseau);
+    // Ce que la file d'envoi a fait en notre absence : on le dit, une fois
+    // (personne ne le lisait).
+    try {
+      _envois = _services.envois;
+      _envois!.aMontrer.addListener(_montrerEnvois);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _montrerEnvois());
+    } catch (e) {
+      // Sans file d'envoi (un test d'écran), rien à montrer.
+      _envois = null;
+    }
+    // Lancée sans réseau : on le dit dès l'ouverture.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _surReseau());
     _sessionPerdue = _services.auth.sessionPerdue.listen((_) {
       if (!mounted) return;
       afficherMessage(context, tr.votreSessionAPrisFin);
@@ -200,6 +241,9 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     // Déconnecté pendant la question : ce compte n'est plus là.
     if (!mounted) return;
     await services.premiersPas.demarrer(widget.utilisateur.id);
+    if (mounted && services.premiersPas.attendLeProfil) {
+      setState(() => _ongletsConstruits.add(TablOnglet.profil));
+    }
   }
 
   @override
@@ -260,6 +304,8 @@ class _EcranPrincipalState extends State<EcranPrincipal>
 
   @override
   void dispose() {
+    _envois?.aMontrer.removeListener(_montrerEnvois);
+    _monProfil?.debrancher(_ouvrirMonProfil);
     WidgetsBinding.instance.removeObserver(this);
     _arret?.cancel();
     _retourBarre?.cancel();
@@ -267,6 +313,7 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     _remonterFil.dispose();
     _touchees?.cancel();
     _sessionPerdue?.cancel();
+    _reseau?.sansReseau.removeListener(_surReseau);
     super.dispose();
   }
 
@@ -315,19 +362,19 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     );
   }
 
-  // Les onglets Tables et Carte ne sont construits qu'une fois réellement
-  // ouverts : les onglets construisent sinon tous leurs écrans dès le
+  // À part le Fil, un onglet n'est construit qu'une fois réellement ouvert
+  // (ou approché) : les onglets construisent sinon tous leurs écrans dès le
   // premier affichage, ce qui déclencherait des appels réseau même pour
   // qui ne les visite jamais — et la carte Mapbox est lourde à démarrer.
+  // Le profil, construit d'avance, faisait la moitié des demandes de
+  // chaque lancement, en même temps que celles du Fil (2026-12-17). Seuls
+  // les premiers pas le demandent d'avance ([PremiersPas.attendLeProfil]).
   // L'onglet Tables est en construction : il montre seulement une page
   // d'attente. L'écran des Tables (EcranTables) reste tel quel, prêt :
   // repasser à `false` pour le retrouver.
   static const _tablesEnConstruction = true;
 
-  final Set<TablOnglet> _ongletsConstruits = {
-    TablOnglet.feed,
-    TablOnglet.profil,
-  };
+  final Set<TablOnglet> _ongletsConstruits = {TablOnglet.feed};
 
   /// Voir [EcranCarte.demandesMaCarte].
   int _demandesMaCarte = 0;
@@ -359,6 +406,29 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     }
     setState(() => _ongletsConstruits.add(onglet));
   }
+
+  MonProfil? _monProfil;
+  EnvoiPublications? _envois;
+
+  void _montrerEnvois() {
+    final envois = _envois;
+    if (envois == null) return;
+    final resultats = envois.aMontrer.value;
+    if (!mounted || resultats.isEmpty) return;
+    final dernier = resultats.last;
+    for (final r in resultats) {
+      envois.acquitter(r);
+    }
+    afficherMessage(
+      context,
+      switch (dernier.issue) {
+        IssueReprise.publiee => tr.momentPublieEnVotreAbsence,
+        IssueReprise.interrompue => tr.publicationInterrompueBrouillonGarde,
+      },
+    );
+  }
+
+  void _ouvrirMonProfil() => _selectionnerOnglet(TablOnglet.profil);
 
   void _selectionnerOnglet(TablOnglet onglet) {
     if (onglet == _onglet && onglet == TablOnglet.feed) _remonterFil.value++;
@@ -469,16 +539,19 @@ class _EcranPrincipalState extends State<EcranPrincipal>
           onDeplacement: _carteDeplacee,
         );
 
-  Widget _profil(ServicesTabl services) => EcranProfil(
-    authService: services.auth,
-    abonnementService: services.abonnements,
-    souvenirService: services.souvenirs,
-    utilisateur: widget.utilisateur,
-    tableService: services.tables,
-    onMaCarte: _ouvrirMaCarte,
-    onPublier: _publier,
-    demandesImport: _demandesImport,
-  );
+  Widget _profil(ServicesTabl services) =>
+      !_ongletsConstruits.contains(TablOnglet.profil)
+      ? const SizedBox.shrink()
+      : EcranProfil(
+          authService: services.auth,
+          abonnementService: services.abonnements,
+          souvenirService: services.souvenirs,
+          utilisateur: widget.utilisateur,
+          tableService: services.tables,
+          onMaCarte: _ouvrirMaCarte,
+          onPublier: _publier,
+          demandesImport: _demandesImport,
+        );
 
   @override
   Widget build(BuildContext context) {

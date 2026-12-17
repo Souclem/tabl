@@ -317,8 +317,21 @@ void main() {
           composantes: [composante('London', 'postal_town')],
         ),
       ).single;
-      expect(l.ville, 'London');
+      // Gardée en français, lue dans la langue de chacun (nomVilleLisible).
+      expect(l.ville, 'Londres');
       expect(l.adresse, '12 Fleet St');
+    });
+
+    test('une ville flamande garde son nom français (Google, même en '
+        'français, rend « Brugge »), et l’adresse perd bien la ville', () {
+      final l = lieuxDepuisGoogle(
+        lieu(
+          adresse: 'Markt 7, 8000 Brugge, Belgique',
+          composantes: [composante('Brugge', 'locality')],
+        ),
+      ).single;
+      expect(l.ville, 'Bruges');
+      expect(l.adresse, 'Markt 7');
     });
 
     test('sans commune : l’échelon au-dessus ; sans rien : vide', () {

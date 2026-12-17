@@ -175,6 +175,7 @@ class TablLigneFeuille extends StatelessWidget {
     required this.libelle,
     this.icone,
     this.emoji,
+    this.image,
     this.detail,
     this.destructive = false,
     this.fin,
@@ -184,6 +185,9 @@ class TablLigneFeuille extends StatelessWidget {
   final String libelle;
   final IconData? icone;
   final String? emoji;
+
+  /// Une petite image à la place de l'icône : la photo d'un restaurant.
+  final Widget? image;
   final String? detail;
 
   /// Supprimer, retirer : le libellé et l'icône passent en rouge.
@@ -209,20 +213,26 @@ class TablLigneFeuille extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: destructive
-                      ? c.erreur.withValues(alpha: 0.1)
-                      : c.bordFin,
-                  shape: BoxShape.circle,
+              if (image case final image?)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(TablTokens.espaceS),
+                  child: SizedBox.square(dimension: 36, child: image),
+                )
+              else
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: destructive
+                        ? c.erreur.withValues(alpha: 0.1)
+                        : c.bordFin,
+                    shape: BoxShape.circle,
+                  ),
+                  child: emoji != null
+                      ? Text(emoji, style: c.corps.copyWith(height: 1))
+                      : Icon(icone, size: 18, color: encre),
                 ),
-                child: emoji != null
-                    ? Text(emoji, style: c.corps.copyWith(height: 1))
-                    : Icon(icone, size: 18, color: encre),
-              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -241,6 +251,139 @@ class TablLigneFeuille extends StatelessWidget {
                 const SizedBox(width: TablTokens.espaceS),
                 fin,
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Des réglages qui vont ensemble, sur une carte (comme les Réglages de
+/// l'iPhone) : les lignes, un filet fin entre deux, qui part sous le texte.
+class TablGroupeReglages extends StatelessWidget {
+  const TablGroupeReglages({super.key, required this.lignes});
+
+  final List<Widget> lignes;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: TablTokens.margeEcran,
+        vertical: TablTokens.espaceS,
+      ),
+      child: Material(
+        color: c.plein,
+        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, ligne) in lignes.indexed) ...[
+              if (i > 0)
+                Padding(
+                  // Sous le texte, pas sous le rond de l'icône.
+                  padding: const EdgeInsets.only(
+                    left: TablTokens.margeFeuille + 36 + 12,
+                  ),
+                  child: Divider(height: 0.5, thickness: 0.5, color: c.bordFin),
+                ),
+              ligne,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Une langue à choisir : son nom dans sa langue, et « Bon appétit » dans
+/// la sienne ; la coche de celle en cours arrive en grandissant.
+class TablLigneLangue extends StatelessWidget {
+  const TablLigneLangue({
+    super.key,
+    required this.nom,
+    required this.phrase,
+    required this.choisie,
+    required this.onPresse,
+    this.icone,
+  });
+
+  /// « Deutsch ».
+  final String nom;
+
+  /// « Guten Appetit » ; vide : rien.
+  final String phrase;
+  final bool choisie;
+  final VoidCallback onPresse;
+
+  /// « Comme votre téléphone » : un téléphone devant.
+  final IconData? icone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    final icone = this.icone;
+    return Semantics(
+      button: true,
+      selected: choisie,
+      child: InkWell(
+        onTap: onPresse,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.fromLTRB(
+            TablTokens.margeFeuille + 36 + 12,
+            TablTokens.espaceS,
+            TablTokens.margeFeuille,
+            TablTokens.espaceS,
+          ),
+          child: Row(
+            children: [
+              if (icone != null) ...[
+                Icon(icone, size: 16, color: c.texteDetail),
+                const SizedBox(width: TablTokens.espaceS),
+              ],
+              Expanded(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: TablTokens.espaceS,
+                  children: [
+                    Text(
+                      nom,
+                      style: c.corps.copyWith(
+                        color: c.texte,
+                        fontWeight: choisie ? FontWeight.w600 : null,
+                      ),
+                    ),
+                    if (phrase.isNotEmpty)
+                      Text(
+                        phrase,
+                        style: c.detail.copyWith(fontStyle: FontStyle.italic),
+                      ),
+                  ],
+                ),
+              ),
+              AnimatedSwitcher(
+                duration: TablTokens.dureeCourte,
+                transitionBuilder: (enfant, animation) => ScaleTransition(
+                  scale: CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutBack,
+                  ),
+                  child: enfant,
+                ),
+                child: choisie
+                    ? Icon(
+                        Icons.check_rounded,
+                        key: const ValueKey('choisie'),
+                        size: 20,
+                        color: c.accentTexte,
+                      )
+                    : const SizedBox(key: ValueKey('non'), width: 20),
+              ),
             ],
           ),
         ),

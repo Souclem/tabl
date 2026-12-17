@@ -162,7 +162,7 @@ class _EcranTablesState extends State<EcranTables> {
   Widget _corps() {
     final c = TablCouleurs.of(context);
     if (_chargement) {
-      return Center(child: CircularProgressIndicator());
+      return Center(child: TablChargementLune());
     }
     if (_erreur) {
       return Center(

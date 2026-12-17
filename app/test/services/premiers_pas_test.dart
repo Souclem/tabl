@@ -30,6 +30,18 @@ void main() {
     expect(PremiersPas.eteint().aOuvrir(EcranGuide.fil), isNull);
   });
 
+  test('le profil se charge d’avance jusqu’à ce qu’il soit vu, et '
+      'l’Explorer aussi', () {
+    expect(PremiersPas.eteint().attendLeProfil, isFalse);
+    expect(PremiersPas(memoire).attendLeProfil, isFalse);
+    expect(p.attendLeProfil, isTrue);
+    p.aOuvrir(EcranGuide.profil);
+    _derouler(p);
+    expect(p.attendLeProfil, isTrue);
+    p.aOuvrir(EcranGuide.explorer);
+    expect(p.attendLeProfil, isFalse);
+  });
+
   test('un compte neuf, de la bienvenue au premier repas (A → Z)', () {
     // 1. Le Fil vide : bienvenue, la barre, puis « Commencez par vous ».
     final fil = p.aOuvrir(
@@ -211,27 +223,19 @@ void main() {
     expect(photo.etapes[2].apercuPour(p.situation), ApercuGuide.moment);
   });
 
-  test(
-    'l’Explorer avec des abonnements : la liste et les filtres',
-    () {
-      final v = p.aOuvrir(
-        EcranGuide.explorer,
-        situation: const SituationGuide(
-          adressesDesAbonnements: true,
-          surMesAdresses: false,
-        ),
-      );
-      // Le profil n'a pas encore été vu : le fil y ramène.
-      expect(_ids(v), [
-        'exp-vues',
-        'exp-liste',
-        'exp-filtres',
-        'relais-profil',
-      ]);
-      // Avec des abonnements, la carte n'a plus besoin de son film.
-      expect(v!.etapes.first.apercuPour(p.situation), isNull);
-    },
-  );
+  test('l’Explorer avec des abonnements : la liste et les filtres', () {
+    final v = p.aOuvrir(
+      EcranGuide.explorer,
+      situation: const SituationGuide(
+        adressesDesAbonnements: true,
+        surMesAdresses: false,
+      ),
+    );
+    // Le profil n'a pas encore été vu : le fil y ramène.
+    expect(_ids(v), ['exp-vues', 'exp-liste', 'exp-filtres', 'relais-profil']);
+    // Avec des abonnements, la carte n'a plus besoin de son film.
+    expect(v!.etapes.first.apercuPour(p.situation), isNull);
+  });
 
   test('retenu pour chaque compte, sur ce téléphone', () async {
     p.aOuvrir(EcranGuide.importRepas);

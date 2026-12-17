@@ -19,6 +19,7 @@ class TablTuileLieu extends StatelessWidget {
     required this.onPresse,
     required this.onEnvie,
     this.visages = const [],
+    this.onVisage,
     this.note,
     this.envie = false,
     this.etendu = false,
@@ -31,6 +32,9 @@ class TablTuileLieu extends StatelessWidget {
 
   /// Trois au plus, puis combien ils sont ("12 proches").
   final List<({String pseudo, String? photoUrl})> visages;
+
+  /// Une tête touchée, par sa place dans [visages] : son profil.
+  final ValueChanged<int>? onVisage;
   final String qui;
 
   /// "4,0" ; `null` : pas de note.
@@ -98,6 +102,7 @@ class TablTuileLieu extends StatelessWidget {
                               visages: visages,
                               taille: TablApercuCarte.visageTuile,
                               anneau: fond,
+                              onPresse: onVisage,
                             ),
                             const SizedBox(width: 7),
                           ],

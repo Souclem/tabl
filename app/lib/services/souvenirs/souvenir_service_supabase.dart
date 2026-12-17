@@ -16,7 +16,7 @@ import 'couverture_profil.dart';
 import 'depot_publication_supabase.dart';
 import '../social/photo_profil.dart';
 import '../stockage/liens_signes.dart';
-import '../stockage/sans_metadonnees.dart';
+import '../stockage/photos_legeres.dart';
 import 'date_souvenir.dart';
 import 'emotion.dart';
 import 'filtre_reseau.dart';
@@ -424,7 +424,7 @@ class SouvenirServiceSupabase implements SouvenirService {
         .where((c) => c.startsWith('$_monId/'));
     if (retires.isEmpty) return;
     try {
-      await _client.storage.from('souvenirs').remove(retires.toList());
+      await _client.storage.from('souvenirs').remove(avecVignettes(retires));
     } catch (e) {
       // La recette est enregistrée : un fichier resté là ne se voit plus.
       debugPrint('SouvenirServiceSupabase: photos de la recette : $e');
@@ -476,7 +476,7 @@ class SouvenirServiceSupabase implements SouvenirService {
     }.difference(chemins.toSet()).where((c) => c.startsWith('$_monId/'));
     if (retires.isEmpty) return;
     try {
-      await _client.storage.from('souvenirs').remove(retires.toList());
+      await _client.storage.from('souvenirs').remove(avecVignettes(retires));
     } catch (e) {
       // Le moment est enregistré : un fichier resté là ne se voit plus.
       debugPrint('SouvenirServiceSupabase: photos retirées : $e');
@@ -841,7 +841,7 @@ class SouvenirServiceSupabase implements SouvenirService {
       await (
         photos.isEmpty
             ? Future.value(const <FileObject>[])
-            : _client.storage.from('souvenirs').remove(photos),
+            : _client.storage.from('souvenirs').remove(avecVignettes(photos)),
         medias.isEmpty
             ? Future.value(const <FileObject>[])
             : _client.storage.from('instants').remove(medias),
@@ -1210,13 +1210,22 @@ class SouvenirServiceSupabase implements SouvenirService {
         ? '${DateTime.now().millisecondsSinceEpoch}.jpg'
         : '${DateTime.now().millisecondsSinceEpoch}-$suffixe.jpg';
     final chemin = '$_monId/$nomFichier';
-    await _client.storage
-        .from('souvenirs')
-        .uploadBinary(
-          chemin,
-          sansMetadonnees(photo),
+    // Allégée, sa miniature à côté (l'album, les listes).
+    final allegee = await allegerPhoto(photo);
+    final souvenirs = _client.storage.from('souvenirs');
+    await Future.wait([
+      souvenirs.uploadBinary(
+        chemin,
+        allegee.photo,
+        fileOptions: const FileOptions(contentType: 'image/jpeg'),
+      ),
+      if (allegee.vignette case final vignette?)
+        souvenirs.uploadBinary(
+          cheminVignette(chemin),
+          vignette,
           fileOptions: const FileOptions(contentType: 'image/jpeg'),
-        );
+        ),
+    ]);
     return chemin;
   }
 

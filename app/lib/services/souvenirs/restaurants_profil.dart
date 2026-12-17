@@ -3,6 +3,7 @@ import 'couverture_profil.dart';
 import '../../l10n/textes.dart';
 
 import '../recherche_texte.dart';
+import '../restaurants/type_cuisine.dart';
 import '../carte/noms_villes.dart';
 
 /// Un restaurant de l'onglet Restaurants d'un profil : combien de fois on
@@ -16,6 +17,7 @@ class RestaurantDuProfil {
     this.restaurantId,
     this.latitude,
     this.longitude,
+    this.categories = const [],
   });
 
   final String? restaurantId;
@@ -25,6 +27,7 @@ class RestaurantDuProfil {
   final DateTime derniereVisite;
   final double? latitude;
   final double? longitude;
+  final List<String> categories;
 
   /// Pour une liste ou une clé de widget : l'id, sinon le nom.
   String get cle => restaurantId ?? nom;
@@ -70,6 +73,7 @@ List<RestaurantDuProfil> restaurantsDuProfil(
           ville: groupe.first.ville,
           latitude: groupe.first.latitude,
           longitude: groupe.first.longitude,
+          categories: groupe.first.categories,
           visites: groupe.length,
           derniereVisite: groupe
               .map((v) => v.dateVisite)
@@ -93,7 +97,7 @@ List<RestaurantDuProfil> restaurantsDuProfil(
 
 /// Les villes d'un profil, de celle qui a le plus d'adresses à celle qui
 /// en a le moins, avec leurs restaurants (les plus visités d'abord) : les
-/// guides par ville de l'onglet Listes.
+/// listes par ville de l'onglet Listes.
 List<({String ville, List<RestaurantDuProfil> restaurants})> guidesParVille(
   List<VisiteProfil> visites,
 ) {
@@ -111,4 +115,22 @@ List<({String ville, List<RestaurantDuProfil> restaurants})> guidesParVille(
     final ecart = b.restaurants.length.compareTo(a.restaurants.length);
     return ecart != 0 ? ecart : ordre.indexOf(a.ville) - ordre.indexOf(b.ville);
   });
+}
+
+/// Les types de restaurants d'un profil (« Italien », « Brasserie »…), du
+/// plus au moins fréquenté, avec leurs restaurants : les listes par
+/// cuisine de l'onglet Listes.
+List<({TypeCuisine type, List<RestaurantDuProfil> restaurants})>
+listesParCuisine(List<VisiteProfil> visites) {
+  final parType = <TypeCuisine, List<RestaurantDuProfil>>{};
+  for (final r in restaurantsDuProfil(visites)) {
+    final type = typeDeCuisine(r.categories);
+    if (type != null) (parType[type] ??= []).add(r);
+  }
+  final ordre = parType.keys.toList();
+  return [for (final t in ordre) (type: t, restaurants: parType[t]!)]
+    ..sort((a, b) {
+      final ecart = b.restaurants.length.compareTo(a.restaurants.length);
+      return ecart != 0 ? ecart : ordre.indexOf(a.type) - ordre.indexOf(b.type);
+    });
 }

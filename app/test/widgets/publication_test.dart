@@ -342,6 +342,7 @@ void main() {
     ) async {
       var ouverts = 0;
       var aimes = 0;
+      var profils = 0;
       const long =
           'On cale une date en décembre ? Je réserve le comptoir, il '
           'paraît que la salle est bien moins drôle, et on finit par la '
@@ -351,12 +352,19 @@ void main() {
           ContextePublication.feed,
           onCommenter: () => ouverts++,
           commentaires: [
-            (pseudo: 'Léa', texte: 'Trop bon', jaiAime: true, onAimer: () {}),
+            (
+              pseudo: 'Léa',
+              texte: 'Trop bon',
+              jaiAime: true,
+              onAimer: () {},
+              onTapAuteur: () => profils++,
+            ),
             (
               pseudo: 'Tom',
               texte: long,
               jaiAime: false,
               onAimer: () => aimes++,
+              onTapAuteur: null,
             ),
           ],
         ),
@@ -389,6 +397,10 @@ void main() {
       );
       await tester.tap(find.bySemanticsLabel('Aimer le commentaire de Tom'));
       expect(aimes, 1);
+      expect(ouverts, 1);
+      // Son pseudo : son profil, pas les commentaires.
+      await tester.tapOnText(find.textRange.ofSubstring('Léa'));
+      expect(profils, 1);
       expect(ouverts, 1);
     });
   });

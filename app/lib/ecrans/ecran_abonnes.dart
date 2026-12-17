@@ -297,7 +297,31 @@ class _EcranAbonnesState extends State<EcranAbonnes>
   List<Widget> _demandesEtRelations() {
     final c = TablCouleurs.of(context);
     if (!_charge) {
-      return [if (_chargementDemandes) const _Sablier()];
+      // Pas encore lues, ou la lecture a échoué : la lune, ou de quoi
+      // réessayer (une liste vide, avant).
+      return [
+        if (_chargementDemandes)
+          const _Sablier()
+        else
+          Padding(
+            padding: const EdgeInsets.all(TablTokens.espaceXl),
+            child: Column(
+              children: [
+                Text(
+                  messageErreurGenerique,
+                  textAlign: TextAlign.center,
+                  style: c.corps.copyWith(color: c.texteDetail),
+                ),
+                const SizedBox(height: TablTokens.espaceM),
+                TablBouton(
+                  secondaire: true,
+                  libelle: tr.reessayer,
+                  onPresse: _chargerDemandes,
+                ),
+              ],
+            ),
+          ),
+      ];
     }
     final liste = _ongletAbonnes ? _abonnes : _abonnements;
     return [
@@ -495,11 +519,7 @@ class _Sablier extends StatelessWidget {
     return const Padding(
       padding: EdgeInsets.all(TablTokens.espaceXl),
       child: Center(
-        child: SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
+        child: SizedBox(width: 22, height: 22, child: TablChargementLune()),
       ),
     );
   }

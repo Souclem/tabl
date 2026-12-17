@@ -25,7 +25,8 @@ class NotificationServiceSupabase implements NotificationService {
       _client.rpc<String?>('mes_notifications_vues_le'),
     ).wait;
     final brutes = lignes.cast<Map<String, dynamic>>();
-    final photos = await liensSignes(_client, 'souvenirs', {
+    // Montrées en petit : les miniatures.
+    final photos = await liensSignesPetits(_client, 'souvenirs', {
       for (final l in brutes) ?l['souvenir_photo'] as String?,
     });
     return (
@@ -61,27 +62,15 @@ class NotificationServiceSupabase implements NotificationService {
   }
 
   @override
-  Future<int> nombreDeNouveautes() async {
-    // Les plus récentes seulement (une de plus que le plafond, pour
-    // « 9+ »), sans signer de photo.
-    final (lignes, vuesLe) = await (
-      _client.rpc<List<dynamic>>(
-        'mes_notifications',
-        params: {'p_limite': nombreMaxNouveautesComptees + 1},
-      ),
-      _client.rpc<String?>('mes_notifications_vues_le'),
-    ).wait;
-    final depuis = vuesLe == null ? null : DateTime.parse(vuesLe);
-    return lignes
-        .cast<Map<String, dynamic>>()
-        .where(
-          (l) =>
-              TypeNotification.depuisValeur(l['type'] as String?) != null &&
-              (depuis == null ||
-                  DateTime.parse(l['cree_le'] as String).isAfter(depuis)),
-        )
-        .length;
-  }
+  Future<int> nombreDeNouveautes() => _client.rpc<int>(
+    'nombre_de_nouveautes',
+    params: {
+      // Seulement les genres que cette version sait montrer.
+      'p_types': [for (final t in TypeNotification.values) t.valeur],
+      // Une de plus que le plafond, pour « 9+ ».
+      'p_max': nombreMaxNouveautesComptees + 1,
+    },
+  );
 
   @override
   Future<void> marquerVues(DateTime moment) async {

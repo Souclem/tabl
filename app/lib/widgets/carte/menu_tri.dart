@@ -84,11 +84,16 @@ class TablMenuTri extends StatelessWidget {
               tr.triePar,
               style: c.pastille.copyWith(color: palette.texteDetail),
             ),
-            Text(
-              options[choisi].libelle,
-              style: c.pastille.copyWith(
-                fontWeight: FontWeight.w600,
-                color: palette.texte,
+            // Un tri au nom long, un texte agrandi : coupé, jamais débordé.
+            Flexible(
+              child: Text(
+                options[choisi].libelle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: c.pastille.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: palette.texte,
+                ),
               ),
             ),
             const SizedBox(width: 2),

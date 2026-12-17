@@ -789,6 +789,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
         TablRondChoixCreation(
           libelle: p.pseudo,
           semantique: tr.chezPseudo(p.pseudo),
+          // Profil : on choisit l'hôte d'un moment, la toucher la choisit.
           avatar: TablAvatar(pseudo: p.pseudo, photoUrl: p.photoUrl, rayon: 24),
           choisi: choix?.hoteId == p.id,
           onPresse: () => _suggerer(

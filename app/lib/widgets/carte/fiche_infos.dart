@@ -539,10 +539,16 @@ class TablProchesFiche extends StatelessWidget {
                       BoxShadow(color: c.plein, spreadRadius: 1.5),
                     ],
                   ),
-                  child: TablAvatar(
+                  // Une tête : son profil ([BullePersonne.onPresse]) ;
+                  // ailleurs, le cadre ouvre « Qui y est allé ».
+                  child: TablVersProfil(
                     pseudo: v.pseudo,
-                    photoUrl: v.photoUrl,
-                    rayon: _visage / 2,
+                    onPresse: v.onPresse,
+                    child: TablAvatar(
+                      pseudo: v.pseudo,
+                      photoUrl: v.photoUrl,
+                      rayon: _visage / 2,
+                    ),
                   ),
                 ),
               ),

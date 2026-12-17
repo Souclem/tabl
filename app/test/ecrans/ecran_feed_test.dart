@@ -59,6 +59,25 @@ class _FauxSouvenirService extends SouvenirServiceSimule {
   }
 }
 
+/// Le Fil d'hier, gardé sur le téléphone, puis le frais quand le test le
+/// décide.
+class _FilDejaVu extends SouvenirServiceSimule {
+  _FilDejaVu({required this.avant, required this.frais});
+
+  final List<SouvenirFeed> avant;
+  final List<SouvenirFeed> frais;
+  final _reponse = Completer<List<SouvenirFeed>>();
+
+  void repondre() => _reponse.complete(frais);
+
+  @override
+  Future<List<SouvenirFeed>?> dejaVu(VueMoments vue) async =>
+      vue == VueMoments.feed ? [...avant] : null;
+
+  @override
+  Future<List<SouvenirFeed>> feed() => _reponse.future;
+}
+
 /// Le premier Feed tout de suite, le suivant quand le test le décide.
 class _FeedEnDeuxTemps extends _FauxSouvenirService {
   _FeedEnDeuxTemps({required List<SouvenirFeed> premier, required this.suite})
@@ -221,10 +240,14 @@ class _FauxInstantService extends InstantServiceSimule {
 
   final Map<String, SignalInstants> signauxParId;
 
+  /// Les publications demandées, appel par appel.
+  final List<List<String>> appels = [];
+
   @override
   Future<Map<String, SignalInstants>> signaux(
     List<String> experienceIds,
   ) async {
+    appels.add(experienceIds);
     return {
       for (final id in experienceIds)
         id: signauxParId[id] ?? SignalInstants.aucun,
@@ -258,10 +281,15 @@ void main() {
   ) async {
     _agrandirSurface(tester);
     await tester.pumpWidget(
-      MaterialApp(
-        home: EcranFeed(
-          souvenirService: _FauxSouvenirService(souvenirs: [_souvenirDeTest()]),
-          abonnementService: _FauxAbonnementService(),
+      FournisseurServices(
+        services: ServicesSimules(),
+        child: MaterialApp(
+          home: EcranFeed(
+            souvenirService: _FauxSouvenirService(
+              souvenirs: [_souvenirDeTest()],
+            ),
+            abonnementService: _FauxAbonnementService(),
+          ),
         ),
       ),
     );
@@ -340,17 +368,20 @@ void main() {
   testWidgets('« Trouver des personnes » : toucher quelqu\'un ouvre '
       'son profil', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: EcranFeed(
-          souvenirService: _FauxSouvenirService(),
-          abonnementService: _FauxAbonnementService(
-            abonnements: const [
-              ProfilPublic(
-                id: 'martin-id',
-                pseudo: 'martin',
-                statut: StatutAbonnement.abonne,
-              ),
-            ],
+      FournisseurServices(
+        services: ServicesSimules(),
+        child: MaterialApp(
+          home: EcranFeed(
+            souvenirService: _FauxSouvenirService(),
+            abonnementService: _FauxAbonnementService(
+              abonnements: const [
+                ProfilPublic(
+                  id: 'martin-id',
+                  pseudo: 'martin',
+                  statut: StatutAbonnement.abonne,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -596,8 +627,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(service.lectures, 2);
-    // Pendant la lecture : l'ancienne liste, pas de roue à sa place.
+    // Pendant la lecture : l'ancienne liste reste ; seule la lune du
+    // rafraîchissement, en haut, dit qu'on relit (jamais une roue).
     expect(find.text('LE COMPTOIR'), findsOneWidget);
+    expect(find.byType(TablChargementLune), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
 
     suite.complete([_souvenirDeTest(restaurantNom: 'Bibo')]);
@@ -624,7 +657,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('LE COMPTOIR'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(TablChargementLune), findsNothing);
 
     suite.complete([_souvenirDeTest(restaurantNom: 'Bibo')]);
     await tester.pumpAndSettle();
@@ -976,6 +1009,39 @@ void main() {
     },
   );
 
+  testWidgets('les Instants se demandent une fois, pour la liste fraîche, '
+      'pas pour celle montrée en attendant', (tester) async {
+    _agrandirSurface(tester);
+    final instants = _FauxInstantService();
+    final service = _FilDejaVu(
+      avant: [_souvenirDeTest(id: 'hier')],
+      frais: [_souvenirDeTest(id: 'neuf')],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EcranFeed(
+          souvenirService: service,
+          abonnementService: _FauxAbonnementService(),
+          instantService: instants,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.textContaining(RegExp('le comptoir', caseSensitive: false)),
+      findsWidgets,
+    );
+    expect(instants.appels, isEmpty);
+
+    service.repondre();
+    await tester.pumpAndSettle();
+    expect(instants.appels, [
+      ['neuf'],
+    ]);
+  });
+
   testWidgets('signal "3 nouveaux Instants" affiché sur le post', (
     tester,
   ) async {
@@ -1208,6 +1274,16 @@ void main() {
     final avant = notifications.appels;
     await tester.pump(const Duration(minutes: 1));
     expect(notifications.appels, avant + 1);
+
+    // Jusqu'à « 9+ » : ensuite, rien à redemander.
+    for (var i = 0; i < 10; i++) {
+      notifications.notifications.add(notifications.notifications.first);
+    }
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump();
+    expect(find.text('9+'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 5));
+    expect(notifications.appels, avant + 2);
   });
 
   group('Suggestions dans le Feed', () {

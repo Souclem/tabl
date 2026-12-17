@@ -34,15 +34,25 @@ double? noteSurCinq(Iterable<String> ressentis) {
 ({double note, String titre})? noteLieu(
   LieuCarte lieu, {
   DateTime? maintenant,
+}) => noteDesRessentis(
+  lieu.ressentis,
+  lieu.datesRessentis,
+  maintenant: maintenant,
+);
+
+/// La même règle, sur des ressentis et le jour de chacun.
+({double note, String titre})? noteDesRessentis(
+  List<String> ressentis,
+  List<DateTime?> dates, {
+  DateTime? maintenant,
 }) {
   final annee = (maintenant ?? DateTime.now()).year;
-  final dates = lieu.datesRessentis;
   final deLAnnee = noteSurCinq([
-    for (final (i, ressenti) in lieu.ressentis.indexed)
+    for (final (i, ressenti) in ressentis.indexed)
       if (dates.elementAtOrNull(i)?.year == annee) ressenti,
   ]);
   if (deLAnnee != null) return (note: deLAnnee, titre: tr.noteYear(annee));
-  final toutes = noteSurCinq(lieu.ressentis);
+  final toutes = noteSurCinq(ressentis);
   return toutes == null ? null : (note: toutes, titre: tr.note);
 }
 
@@ -156,6 +166,55 @@ String? cuisineOuLieu(LieuCarte lieu) {
 /// Au-delà, la distance ne dit plus rien d'utile sur une tuile
 /// (« 8 955 km ») : on la tait.
 const double distanceMaxSurTuile = 50000;
+
+/// La zone qui montre tous [lieux] (une liste sur la carte), jamais plus
+/// serrée qu'un quartier : un seul restaurant ne se montre pas au
+/// zoom maximal. `null` : aucun lieu.
+ZoneCarte? zoneDesLieux(Iterable<LieuCarte> lieux) {
+  if (lieux.isEmpty) return null;
+  final lats = lieux.map((l) => l.latitude);
+  final lons = lieux.map((l) => l.longitude);
+  const demiMin = 0.008;
+  final (sud, nord) = (lats.reduce(math.min), lats.reduce(math.max));
+  final (ouest, est) = (lons.reduce(math.min), lons.reduce(math.max));
+  // Ce qui manque de chaque côté pour atteindre un quartier.
+  final enPlusH = math.max(0.0, demiMin - (nord - sud) / 2);
+  final enPlusL = math.max(0.0, demiMin - (est - ouest) / 2);
+  return ZoneCarte(
+    sud: sud - enPlusH,
+    ouest: ouest - enPlusL,
+    nord: nord + enPlusH,
+    est: est + enPlusL,
+  );
+}
+
+/// Le zoom de Mapbox qui montre toute [zone] dans [largeur] × [hauteur]
+/// points, sans dépasser [zoomMax] : la vue de départ d'une carte, posée
+/// d'emblée (un cadrage demandé ensuite était écrasé par sa vue initiale).
+double zoomPourVoir(
+  ZoneCarte zone, {
+  required double largeur,
+  required double hauteur,
+  double zoomMax = 14,
+}) {
+  // Mapbox : le monde fait 512 points de large au zoom 0.
+  const tuile = 512.0;
+  double y(double latitude) {
+    final l = latitude.clamp(-85.0, 85.0) * math.pi / 180;
+    return math.log(math.tan(math.pi / 4 + l / 2));
+  }
+
+  final partLargeur = ((zone.est - zone.ouest) / 360).clamp(1e-9, 1.0);
+  final partHauteur = ((y(zone.nord) - y(zone.sud)) / (2 * math.pi)).clamp(
+    1e-9,
+    1.0,
+  );
+  final zoom = math.min(
+    math.log(largeur / tuile / partLargeur) / math.ln2,
+    math.log(hauteur / tuile / partHauteur) / math.ln2,
+  );
+  return zoom.clamp(0.0, zoomMax).toDouble();
+}
 
 /// La zone où se rendre après une recherche : [zone] telle quelle si au
 /// moins un lieu s'y trouve. Sinon, la même, centrée sur le même point,

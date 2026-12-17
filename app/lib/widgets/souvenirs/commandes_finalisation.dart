@@ -4,6 +4,7 @@ import '../../theme/tokens.dart';
 import 'verre_camera.dart';
 
 import '../../l10n/textes.dart';
+import '../chargement.dart';
 
 /// Hauteur des commandes du haut (l'audience) : la place du doigt.
 const _hauteurCommande = 40.0;
@@ -111,10 +112,7 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
                 ? SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: texte,
-                    ),
+                    child: TablChargementLune(couleur: texte),
                   )
                 : AnimatedSwitcher(
                     duration: const Duration(milliseconds: 160),

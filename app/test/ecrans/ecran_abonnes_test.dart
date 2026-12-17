@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:app/navigation/fournisseur_services.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
@@ -97,10 +98,13 @@ void main() {
       demandes: const [DemandeAbonnement(suiveurId: 'u1', pseudo: 'martin')],
     );
     await tester.pumpWidget(
-      MaterialApp(
-        home: EcranAbonnes(
-          abonnementService: service,
-          souvenirService: SouvenirServiceSimule(),
+      FournisseurServices(
+        services: ServicesSimules(),
+        child: MaterialApp(
+          home: EcranAbonnes(
+            abonnementService: service,
+            souvenirService: SouvenirServiceSimule(),
+          ),
         ),
       ),
     );
@@ -128,10 +132,13 @@ void main() {
         ),
       ];
     await tester.pumpWidget(
-      MaterialApp(
-        home: EcranAbonnes(
-          abonnementService: service,
-          souvenirService: SouvenirServiceSimule(),
+      FournisseurServices(
+        services: ServicesSimules(),
+        child: MaterialApp(
+          home: EcranAbonnes(
+            abonnementService: service,
+            souvenirService: SouvenirServiceSimule(),
+          ),
         ),
       ),
     );

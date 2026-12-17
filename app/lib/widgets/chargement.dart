@@ -441,3 +441,226 @@ class _Barre extends StatelessWidget {
         : FractionallySizedBox(widthFactor: part, child: trait);
   }
 }
+
+/// Ce qui attend quand une forme grise n'a pas de place (un bouton, une
+/// feuille qui s'ouvre, une liste qui arrive) : une petite lune qui passe
+/// par ses phases, à l'encre — l'éclipse de l'interrupteur des Réglages,
+/// en boucle (2026-12-17). Jamais une roue. Sans animations (réglage du
+/// téléphone) : la lune pleine.
+class TablChargementLune extends StatefulWidget {
+  const TablChargementLune({super.key, this.taille = 28, this.couleur});
+
+  /// Sous des contraintes serrées (un bouton), elle prend leur taille.
+  final double taille;
+
+  /// `null` : l'encre (`texte`).
+  final Color? couleur;
+
+  static const periode = Duration(milliseconds: 1600);
+
+  @override
+  State<TablChargementLune> createState() => _TablChargementLuneState();
+}
+
+class _TablChargementLuneState extends State<TablChargementLune>
+    with TickerProviderStateMixin {
+  late final _phase = AnimationController(
+    vsync: this,
+    duration: TablChargementLune.periode,
+  );
+
+  /// Rien pendant 150 ms, puis elle arrive en fondu : un chargement rapide
+  /// ne la fait pas clignoter (comme les formes grises du Fil).
+  late final _apparition = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 330),
+  );
+  late final _opacite = CurvedAnimation(
+    parent: _apparition,
+    curve: const Interval(0.45, 1, curve: Curves.easeOut),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      // La lune pleine (à 0, l'ombre est loin).
+      _phase
+        ..stop()
+        ..value = 0;
+      _apparition.value = 1;
+    } else {
+      if (!_phase.isAnimating) _phase.repeat();
+      if (_apparition.isDismissed) _apparition.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _phase.dispose();
+    _apparition.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final couleur = widget.couleur ?? TablCouleurs.of(context).texte;
+    return Semantics(
+      label: tr.chargement,
+      child: SizedBox.square(
+        dimension: widget.taille,
+        child: FadeTransition(
+          opacity: _opacite,
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _phase,
+              builder: (context, _) =>
+                  CustomPaint(painter: _PeintreLune(_phase.value, couleur)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// La lune à la phase [phase] (0 → 1 : nouvelle, croissante, pleine,
+/// décroissante) ; son contour léger reste, pour qu'on la voie toujours.
+class _PeintreLune extends CustomPainter {
+  _PeintreLune(this.phase, this.couleur);
+
+  final double phase;
+  final Color couleur;
+
+  @override
+  void paint(Canvas canvas, Size taille) {
+    final r = taille.shortestSide / 2 * 0.78;
+    final centre = taille.center(Offset.zero);
+    canvas.drawCircle(
+      centre,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1, r * 0.12)
+        ..color = couleur.withValues(alpha: couleur.a * 0.22),
+    );
+    // L'ombre passe devant, de gauche à droite : la lune croît, est
+    // pleine quand l'ombre est loin, puis décroît.
+    final dx = (phase * 2 - 1) * r * 2.3;
+    canvas.saveLayer(Rect.fromCircle(center: centre, radius: r * 1.2), Paint());
+    canvas.drawCircle(centre, r, Paint()..color = couleur);
+    canvas.drawCircle(
+      centre + Offset(-dx, -r * 0.08 * math.sin(phase * math.pi)),
+      r * 1.02,
+      Paint()..blendMode = BlendMode.dstOut,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PeintreLune ancien) =>
+      ancien.phase != phase || ancien.couleur != couleur;
+}
+
+/// Tirer pour rafraîchir, sans roue (2026-12-17) : à mesure qu'on tire,
+/// une lune se remplit en haut de la liste ; assez tirée, elle est
+/// pleine ; lâchée, elle passe par ses phases le temps de [onRefresh].
+/// [decalage] : le haut de la liste (sous une barre de verre).
+class TablRafraichir extends StatefulWidget {
+  const TablRafraichir({
+    super.key,
+    required this.onRefresh,
+    required this.child,
+    this.decalage = 0,
+  });
+
+  final RefreshCallback onRefresh;
+  final Widget child;
+  final double decalage;
+
+  /// Tirée de tant, la lune est pleine : lâcher rafraîchit.
+  static const seuil = 90.0;
+
+  @override
+  State<TablRafraichir> createState() => _TablRafraichirState();
+}
+
+class _TablRafraichirState extends State<TablRafraichir> {
+  RefreshIndicatorStatus? _etat;
+
+  /// De combien la liste est tirée au-delà de son haut.
+  double _tire = 0;
+
+  bool _suivre(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    var tire = _tire;
+    if (n is OverscrollNotification && n.overscroll < 0) {
+      // Android : la liste ne dépasse pas, on compte ce qui force.
+      tire += -n.overscroll;
+    } else if (n is ScrollUpdateNotification) {
+      final depasse = n.metrics.minScrollExtent - n.metrics.pixels;
+      // iPhone : la liste dépasse son haut et rebondit.
+      tire = depasse > 0 ? depasse : (n.dragDetails == null ? tire : 0);
+    } else if (n is ScrollEndNotification) {
+      tire = 0;
+    }
+    if (tire != _tire) setState(() => _tire = tire);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final etat = _etat;
+    final couleur = TablCouleurs.of(context).texte;
+    final enCours =
+        etat == RefreshIndicatorStatus.snap ||
+        etat == RefreshIndicatorStatus.refresh;
+    final visible =
+        enCours ||
+        etat == RefreshIndicatorStatus.drag ||
+        etat == RefreshIndicatorStatus.armed;
+    final plein = (_tire / TablRafraichir.seuil).clamp(0.0, 1.0);
+    return Stack(
+      children: [
+        RefreshIndicator.noSpinner(
+          onRefresh: widget.onRefresh,
+          onStatusChange: (etat) => setState(() {
+            _etat = etat;
+            if (etat == null ||
+                etat == RefreshIndicatorStatus.done ||
+                etat == RefreshIndicatorStatus.canceled) {
+              _tire = 0;
+            }
+          }),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _suivre,
+            child: widget.child,
+          ),
+        ),
+        Positioned(
+          top: widget.decalage + TablTokens.espaceS,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: visible ? 1 : 0,
+              duration: TablTokens.dureeCourte,
+              child: Center(
+                child: enCours
+                    ? const TablChargementLune(taille: 30)
+                    // Elle se remplit à mesure qu'on tire : nouvelle (0,5)
+                    // à pleine (0).
+                    : SizedBox.square(
+                        dimension: 30,
+                        child: CustomPaint(
+                          painter: _PeintreLune(0.5 * (1 - plein), couleur),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

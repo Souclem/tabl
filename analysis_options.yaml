@@ -1,0 +1,6 @@
+# Analyse lancée à la racine (`flutter analyze`) : app/ a la sienne.
+analyzer:
+  exclude:
+    # Se lance depuis app/ (`flutter test ../scripts/…`), qui seul connaît
+    # package:app et flutter_test : voir scripts/donnees_demo_google.py.
+    - scripts/restaurants_google_demo.dart

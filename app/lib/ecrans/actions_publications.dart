@@ -35,9 +35,14 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   PositionService? get positionService => null;
 
   /// Son propre profil (l'onglet Profil), quand on touche sa tête sur sa
-  /// publication ou dans « Qui était là » ; `null` : sa tête n'est pas
-  /// touchable.
-  VoidCallback? get ouvrirMonProfil => null;
+  /// publication ou dans « Qui était là » : d'où qu'on soit, les pages
+  /// par-dessus se referment ([MonProfil]) ; `null` : sa tête n'est pas
+  /// touchable (un test d'écran seul).
+  VoidCallback? get ouvrirMonProfil {
+    final monProfil = FournisseurServices.monProfilDe(context);
+    if (monProfil?.id == null) return null;
+    return () => monProfil!.ouvrir(context);
+  }
 
   /// La publication dépliée sur place (une seule à la fois), voir
   /// [publicationDepliable].
@@ -219,7 +224,9 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     // Chez quelqu'un de Tabl, on ouvre son profil.
     if (souvenir.lieuPersonnel) {
       final hoteId = souvenir.hoteId;
-      if (hoteId != null && !souvenir.jeSuisLHote) {
+      if (souvenir.jeSuisLHote) {
+        ouvrirMonProfil?.call();
+      } else if (hoteId != null) {
         await ouvrirProfilDe(hoteId, souvenir.hotePseudo ?? '');
       }
       return;
@@ -234,7 +241,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       abonnementService: abonnementService,
     );
     if (!mounted) return;
-    recharger();
+    _rechargerAuRetour();
   }
 
   /// La ville d'une publication : son restaurant sur la carte de
@@ -267,6 +274,12 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   /// Le profil de quelqu'un, en page ; à son retour, la liste est
   /// rechargée (un abonnement a pu changer ce qui est visible).
   Future<void> ouvrirProfilDe(String profilId, String pseudo) async {
+    // Le mien : mon onglet Profil.
+    final monProfil = FournisseurServices.monProfilDe(context);
+    if (monProfil != null && monProfil.id == profilId) {
+      monProfil.ouvrir(context);
+      return;
+    }
     final service = abonnementService;
     if (service == null) return;
     await Navigator.of(context).push(
@@ -280,7 +293,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       ),
     );
     if (!mounted) return;
-    recharger();
+    _rechargerAuRetour();
   }
 
   /// Une publication en ligne compacte, qui se déplie sur place en
@@ -303,7 +316,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
         avatarPseudo: titreAuteur ? souvenir.auteurPseudo : null,
         avatarPhotoUrl: titreAuteur ? souvenir.auteurPhotoUrl : null,
         dateLisible: moisLisibleSouvenir(souvenir.dateVisite),
-        photoUrl: souvenir.photoUrl,
+        photoUrl: souvenir.photoPetite,
         emoji: souvenir.emotion?.emoji,
         legende: legendeAffichee(souvenir.legende),
         resumeReactions: souvenir.nombreReactions == 0
@@ -499,20 +512,42 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       destructive: true,
     );
     if (confirme != true || !mounted) return;
-    try {
-      await souvenirService.supprimer(souvenir.id);
-    } catch (e) {
-      debugPrint('ActionsPublications: suppression : $e');
-      if (mounted) afficherErreur(context);
-      return;
-    }
-    if (!mounted) return;
+    // Aussitôt : il disparaît, le message le dit ; la base suit (il restait
+    // là près d'une seconde, et le menu permettait de recommencer). S'il
+    // reste en base, il revient, avec l'erreur.
+    final avant = souvenirs;
     _revenirIci();
-    recharger();
+    setState(() {
+      souvenirs = [
+        for (final s in avant ?? const <SouvenirFeed>[])
+          if (s.id != souvenir.id) s,
+      ];
+    });
     afficherMessage(
       context,
       souvenir.estSouvenir ? tr.souvenirSupprime : tr.momentSupprime,
     );
+    try {
+      await souvenirService.supprimer(souvenir.id);
+    } catch (e) {
+      debugPrint('ActionsPublications: suppression : $e');
+      if (!mounted) return;
+      setState(() => souvenirs = avant);
+      afficherErreur(context);
+      return;
+    }
+    if (mounted) recharger();
+  }
+
+  /// Revenu d'une page (un restaurant, un profil) : la liste se relit un
+  /// peu après, seulement si on est resté ici. Relue tout de suite, ses
+  /// dix à seize requêtes passaient en même temps que celles de la page
+  /// qu'on ouvrait ensuite, qui attendait d'autant (2026-12-17).
+  void _rechargerAuRetour() {
+    Future<void>.delayed(const Duration(milliseconds: 600), () {
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent ?? true) recharger();
+    });
   }
 
   /// Le moment agrandi, s'il était ouvert par-dessus, n'est plus à jour :
@@ -583,6 +618,14 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
             texte: c.texte,
             jaiAime: c.jaiAime,
             onAimer: () => aimerCommentaire(souvenir.id, c),
+            onTapAuteur: switch (c.auteurId) {
+              _ when c.estLeMien => ouvrirMonProfil,
+              final id? when abonnementService != null => () => ouvrirProfilDe(
+                id,
+                c.auteurPseudo,
+              ),
+              _ => null,
+            },
           ),
       ],
       visite: switch (souvenir.rangVisite) {

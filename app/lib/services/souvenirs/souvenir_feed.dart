@@ -11,6 +11,7 @@ class SouvenirFeed {
   const SouvenirFeed({
     required this.id,
     required this.photoUrl,
+    this.vignetteUrl,
     required this.legende,
     required this.restaurantNom,
     required this.ville,
@@ -56,6 +57,14 @@ class SouvenirFeed {
   /// `null` si le souvenir n'a pas de photo, ou si l'URL n'a pas pu être
   /// résolue (fichier introuvable côté bucket).
   final String? photoUrl;
+
+  /// La miniature de [photoUrl] (≈ 600 px, quelques dizaines de Ko), pour
+  /// là où la photo est petite (l'album, les listes) ; `null` : une photo
+  /// d'avant les miniatures, on charge la grande.
+  final String? vignetteUrl;
+
+  /// Ce qu'une petite place charge : la miniature, sinon la photo.
+  String? get photoPetite => vignetteUrl ?? photoUrl;
 
   final String? legende;
   final String restaurantNom;
@@ -237,6 +246,7 @@ class SouvenirFeed {
     return SouvenirFeed(
       id: id,
       photoUrl: photoUrl,
+      vignetteUrl: vignetteUrl,
       legende: legende,
       restaurantNom: restaurantNom,
       ville: ville,

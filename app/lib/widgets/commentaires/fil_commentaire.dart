@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
@@ -21,6 +22,8 @@ class CommentaireAffiche {
     this.onModifier,
     this.onSignaler,
     this.onTapAuteur,
+    this.mention,
+    this.onTapMention,
   });
 
   final String pseudo;
@@ -49,6 +52,11 @@ class CommentaireAffiche {
 
   /// Ouvre le profil de l'auteur ; `null` : pas touchable.
   final VoidCallback? onTapAuteur;
+
+  /// « @léa », au début de [texte] : la personne à qui il répond ; la
+  /// toucher ouvre son profil ([onTapMention]).
+  final String? mention;
+  final VoidCallback? onTapMention;
 }
 
 /// Un commentaire et ses réponses, prêts à afficher.
@@ -125,7 +133,7 @@ class TablFilCommentaire extends StatelessWidget {
   }
 }
 
-class _LigneCommentaire extends StatelessWidget {
+class _LigneCommentaire extends StatefulWidget {
   const _LigneCommentaire({required this.commentaire, this.reponse = false});
 
   final CommentaireAffiche commentaire;
@@ -134,8 +142,50 @@ class _LigneCommentaire extends StatelessWidget {
   final bool reponse;
 
   @override
+  State<_LigneCommentaire> createState() => _LigneCommentaireState();
+}
+
+class _LigneCommentaireState extends State<_LigneCommentaire> {
+  final _mentionTouchee = TapGestureRecognizer();
+
+  @override
+  void dispose() {
+    _mentionTouchee.dispose();
+    super.dispose();
+  }
+
+  /// Le texte, « @léa » en tête touchable vers son profil.
+  Widget _texte(TablCouleurs couleurs) {
+    final c = widget.commentaire;
+    final style = couleurs.corps.copyWith(height: 1.35);
+    final mention = c.mention;
+    final onTap = c.onTapMention;
+    if (mention == null || onTap == null || !c.texte.startsWith(mention)) {
+      return Text(c.texte, style: style);
+    }
+    _mentionTouchee.onTap = onTap;
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: mention,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: couleurs.accentTexte,
+            ),
+            recognizer: _mentionTouchee,
+          ),
+          TextSpan(text: c.texte.substring(mention.length)),
+        ],
+      ),
+      style: style,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final c = commentaire;
+    final c = widget.commentaire;
+    final reponse = widget.reponse;
     final couleurs = TablCouleurs.of(context);
     final discret = couleurs.petit;
     final libelleJaime = c.libelleJaime;
@@ -144,20 +194,13 @@ class _LigneCommentaire extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            button: c.onTapAuteur != null,
-            label: c.onTapAuteur != null
-                ? tr.voirLeProfilDePseudo(c.pseudo)
-                : c.pseudo,
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: c.onTapAuteur,
-              behavior: HitTestBehavior.opaque,
-              child: TablAvatar(
-                pseudo: c.pseudo,
-                photoUrl: c.photoUrl,
-                rayon: reponse ? 13 : 17,
-              ),
+          TablVersProfil(
+            pseudo: c.pseudo,
+            onPresse: c.onTapAuteur,
+            child: TablAvatar(
+              pseudo: c.pseudo,
+              photoUrl: c.photoUrl,
+              rayon: reponse ? 13 : 17,
             ),
           ),
           SizedBox(width: reponse ? 10 : 12),
@@ -165,22 +208,27 @@ class _LigneCommentaire extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: c.pseudo,
-                        style: couleurs.detail.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: couleurs.texte,
+                // Son pseudo (et l'heure, collée) : son profil.
+                TablVersProfil(
+                  pseudo: c.pseudo,
+                  onPresse: c.onTapAuteur,
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: c.pseudo,
+                          style: couleurs.detail.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: couleurs.texte,
+                          ),
                         ),
-                      ),
-                      TextSpan(text: '  ${c.quand}', style: discret),
-                    ],
+                        TextSpan(text: '  ${c.quand}', style: discret),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(c.texte, style: couleurs.corps.copyWith(height: 1.35)),
+                _texte(couleurs),
                 const SizedBox(height: 6),
                 Row(
                   children: [

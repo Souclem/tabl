@@ -64,4 +64,28 @@ void main() {
     final reponse = await rapide.send(requete('GET', '/rest/v1/souvenirs'));
     expect(reponse.statusCode, 200);
   });
+
+  test(
+    'chaque écriture dans une table est comptée, jamais une lecture',
+    () async {
+      final etat = EtatReseau();
+      final client = ClientAvecDelai(
+        interieur: _Serveur(repond: true),
+        etat: etat,
+      );
+      for (final (methode, chemin) in [
+        ('GET', '/rest/v1/souvenirs'),
+        ('POST', '/rest/v1/rpc/lieux_carte'),
+        ('POST', '/storage/v1/object/sign/souvenirs'),
+        ('POST', '/auth/v1/token'),
+      ]) {
+        await client.send(requete(methode, chemin));
+      }
+      expect(etat.ecritures, 0);
+      await client.send(requete('POST', '/rest/v1/souvenirs'));
+      await client.send(requete('PATCH', '/rest/v1/profils'));
+      await client.send(requete('DELETE', '/rest/v1/restaurants_sauvegardes'));
+      expect(etat.ecritures, 3);
+    },
+  );
 }

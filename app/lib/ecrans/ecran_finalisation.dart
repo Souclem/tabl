@@ -810,6 +810,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
   }
 
   Future<void> _publier() async {
+    if (_enCours) return;
     final b = _brouillon;
     final brouillons = _ecran.brouillons;
     final envois = _ecran.envois;
@@ -1046,8 +1047,16 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     int photos,
     Future<Brouillon?> Function() terminer,
   ) async {
-    if (!_peutTerminer(photos)) return;
-    final b = await terminer();
+    // Une seule fois : écrire les photos importées peut prendre un moment,
+    // un second toucher lançait une seconde cloche.
+    if (_enCours || !_peutTerminer(photos)) return;
+    setState(() => _enCours = true);
+    Brouillon? b;
+    try {
+      b = await terminer();
+    } finally {
+      if (mounted) setState(() => _enCours = false);
+    }
     if (!mounted || b == null) return;
     setState(() => _brouillon = b);
     await _publier();
@@ -1238,7 +1247,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     color: TablCouleurs.nuit.fond,
     child: Stack(
       children: [
-        const Center(child: CircularProgressIndicator()),
+        const Center(child: TablChargementLune()),
         Positioned(
           left: 14,
           top: dispositionCamera(

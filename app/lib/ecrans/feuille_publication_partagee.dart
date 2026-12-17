@@ -181,9 +181,24 @@ class _FeuillePublicationPartageeState extends State<FeuillePublicationPartagee>
 
   /// « Ce n'est pas le bon restaurant » : il ressort de mes envies (s'il
   /// vient d'y entrer), on choisit le bon ; lui passe en dernier.
+  /// « Ce n'est pas le bon » est en cours : un second toucher n'y fait
+  /// rien.
+  bool _pasLeBonEnCours = false;
+
   Future<void> _pasLeBon() async {
     final ajoute = _ajoute;
-    if (ajoute == null) return;
+    if (ajoute == null || _pasLeBonEnCours) return;
+    _pasLeBonEnCours = true;
+    try {
+      await _pasLeBonUne(ajoute);
+    } finally {
+      _pasLeBonEnCours = false;
+    }
+  }
+
+  Future<void> _pasLeBonUne(
+    ({LieuRestaurant lieu, EnregistrementPartage enregistrement}) ajoute,
+  ) async {
     if (ajoute.enregistrement.nouveau) {
       try {
         await widget.partage.retirer(ajoute.enregistrement.restaurantId);
@@ -287,10 +302,29 @@ class _FeuillePublicationPartageeState extends State<FeuillePublicationPartagee>
                   style: c.detail,
                 ),
                 const SizedBox(height: TablTokens.espaceM),
+                // L'étape en cours sous la lune : lire la publication, puis
+                // chercher son restaurant (jusqu'à une vingtaine de secondes,
+                // avec un seul message avant).
                 if (!_repere)
-                  const SizedBox(
+                  SizedBox(
                     height: 160,
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const TablChargementLune(),
+                        const SizedBox(height: TablTokens.espaceS),
+                        AnimatedSwitcher(
+                          duration: TablTokens.dureeCourte,
+                          child: Text(
+                            _lue
+                                ? tr.rechercheDuRestaurant
+                                : tr.lectureDeLaPublication,
+                            key: ValueKey(_lue),
+                            style: c.detail,
+                          ),
+                        ),
+                      ],
+                    ),
                   )
                 else if (_ajoute != null)
                   _vueTrouve(c)

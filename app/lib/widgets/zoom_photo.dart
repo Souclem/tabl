@@ -236,6 +236,7 @@ class TablAvatarAgrandissable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Profil : l'en-tête de son profil, on y est déjà ; elle s'agrandit.
     final avatar = TablAvatar(pseudo: pseudo, photoUrl: photoUrl, rayon: rayon);
     final url = photoUrl;
     if (url == null) return avatar;
@@ -317,6 +318,7 @@ class _AvatarEnGrand extends StatelessWidget {
           child: Center(
             child: Hero(
               tag: tag,
+              // Profil : sa photo agrandie, sur son profil.
               child: TablAvatar(
                 pseudo: pseudo,
                 photoUrl: photoUrl,

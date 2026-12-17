@@ -117,6 +117,7 @@ Future<List<int>> _ouvrir(
   WidgetTester tester,
   _FauxSouvenirService service, {
   RetourService? retour,
+  void Function(String profilId, String pseudo)? onOuvrirProfil,
 }) async {
   tester.view.physicalSize = const Size(800, 1400);
   tester.view.devicePixelRatio = 1;
@@ -134,6 +135,7 @@ Future<List<int>> _ouvrir(
                 souvenirService: service,
                 souvenir: _souvenir,
                 onCommentaires: (c) => nombres.add(c.length),
+                onOuvrirProfil: onOuvrirProfil,
               ),
               child: const Text('Ouvrir'),
             ),
@@ -158,6 +160,35 @@ String _champ(WidgetTester tester) =>
     tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
 void main() {
+  testWidgets('une tête, un pseudo ou « @louise » en tête d’une réponse : '
+      'leur profil', (tester) async {
+    final ouverts = <String>[];
+    final service = _FauxSouvenirService(
+      commentaires: [
+        _commentaire('c1', pseudo: 'louise'),
+        _commentaire(
+          'r1',
+          pseudo: 'tom',
+          texte: '@louise On y retourne ?',
+          parentId: 'c1',
+          jour: 21,
+        ),
+      ],
+    );
+    await _ouvrir(
+      tester,
+      service,
+      onOuvrirProfil: (id, pseudo) => ouverts.add(id),
+    );
+    await tester.tap(find.text('Voir la réponse'));
+    await tester.pumpAndSettle();
+
+    await tester.tapOnText(find.textRange.ofSubstring('@louise'));
+    await tester.tapOnText(find.textRange.ofSubstring('tom'));
+    await tester.tap(find.byType(TablAvatar).first);
+    expect(ouverts, ['louise-id', 'tom-id', 'louise-id']);
+  });
+
   testWidgets('aucun commentaire : on invite à commencer', (tester) async {
     await _ouvrir(tester, _FauxSouvenirService());
 

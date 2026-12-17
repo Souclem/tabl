@@ -134,3 +134,29 @@ List<Commentaire> commentairesEnApercu(Iterable<Commentaire> commentaires) {
       ? racines
       : racines.sublist(racines.length - nombreCommentairesEnApercu);
 }
+
+/// La personne nommée au début d'une réponse (« @léa merci ! », que
+/// « Répondre » écrit tout seul) : la mention telle qu'écrite et le compte
+/// de qui elle nomme, cherché parmi les auteurs de [commentaires] (ceux
+/// du moment). `null` : pas de mention en tête, ou personne de ce nom ici.
+({String mention, String id, String pseudo})? mentionEnTete(
+  String texte,
+  List<Commentaire> commentaires,
+) {
+  if (!texte.startsWith('@')) return null;
+  ({String mention, String id, String pseudo})? trouvee;
+  for (final c in commentaires) {
+    final id = c.auteurId;
+    final pseudo = c.auteurPseudo;
+    if (id == null || pseudo.isEmpty) continue;
+    final mention = '@$pseudo';
+    if (!texte.startsWith(mention)) continue;
+    // Le pseudo entier : « @léa » ne nomme pas « léandre ».
+    final apres = texte.length > mention.length ? texte[mention.length] : ' ';
+    if (RegExp(r'[\p{L}\p{N}_.]', unicode: true).hasMatch(apres)) continue;
+    if (trouvee == null || mention.length > trouvee.mention.length) {
+      trouvee = (mention: mention, id: id, pseudo: pseudo);
+    }
+  }
+  return trouvee;
+}

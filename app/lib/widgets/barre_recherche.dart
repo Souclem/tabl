@@ -13,9 +13,13 @@ class TablBarreRecherche extends StatelessWidget {
     required this.controleur,
     required this.indication,
     required this.onChanged,
+    this.autofocus = false,
   });
 
   final TextEditingController controleur;
+
+  /// Le clavier s'ouvre tout de suite (une recherche qu'on vient d'ouvrir).
+  final bool autofocus;
   final String indication;
 
   /// Aussi appelé avec `''` quand on efface par la croix.
@@ -40,6 +44,7 @@ class TablBarreRecherche extends StatelessWidget {
             child: TextField(
               // Longueur : une recherche, rien n'est enregistré.
               controller: controleur,
+              autofocus: autofocus,
               onChanged: onChanged,
               textInputAction: TextInputAction.search,
               autocorrect: false,

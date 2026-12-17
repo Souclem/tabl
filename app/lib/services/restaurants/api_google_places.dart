@@ -230,7 +230,10 @@ List<LieuRestaurant> lieuxDepuisGoogle(
     lieux.add(
       LieuRestaurant(
         nom: nom.trim(),
-        ville: _ville(p) ?? '',
+        // Google garde le nom officiel d'une ville flamande (« Brugge »),
+        // même en français : on enregistre le nom français, comme pour
+        // l'annuaire, sinon Bruges serait « Brugge » pour tous.
+        ville: nomFrancaisVille(_ville(p) ?? ''),
         adresse: _adresse(p),
         latitude: lat,
         longitude: lng,

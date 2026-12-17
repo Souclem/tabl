@@ -10,6 +10,7 @@ import 'package:app/widgets/widgets.dart';
 import 'package:app/ecrans/ecran_accueil.dart';
 import 'package:app/ecrans/ecran_feed.dart';
 import 'package:app/ecrans/ecran_principal.dart';
+import 'package:app/ecrans/ecran_profil.dart';
 import 'package:app/navigation/fournisseur_services.dart';
 import '../services/services_simules.dart';
 
@@ -17,7 +18,14 @@ import '../services/services_simules.dart';
 /// [appelsFeed] compte les chargements.
 class _FauxSouvenirService extends SouvenirServiceSimule {
   int appelsFeed = 0;
+  int appelsProfil = 0;
   bool publie = false;
+
+  @override
+  Future<List<SouvenirFeed>> souvenirsDe(String auteurId) async {
+    appelsProfil++;
+    return const [];
+  }
 
   @override
   Future<List<SouvenirFeed>> feed() async {
@@ -80,6 +88,18 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('le profil ne se charge qu’une fois ouvert', (tester) async {
+    await demarrer(tester);
+    expect(souvenirs.appelsFeed, 1);
+    expect(souvenirs.appelsProfil, 0);
+    expect(find.byType(EcranProfil), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('Profil'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EcranProfil), findsOneWidget);
+    expect(souvenirs.appelsProfil, 1);
+  });
 
   group('brouillon ouvert', () {
     late Directory racine;

@@ -304,4 +304,47 @@ void main() {
       (-90, 90, -180, 180),
     );
   });
+
+  group('zoneDesLieux (une liste sur la carte)', () {
+    test('tous ses restaurants, de Liège à Santorin', () {
+      final zone = zoneDesLieux([
+        _lieu('Bibo'),
+        _lieu('Kamari', latitude: 36.38, longitude: 25.48),
+      ])!;
+      expect(zone.contient(50.64, 5.57), isTrue);
+      expect(zone.contient(36.38, 25.48), isTrue);
+    });
+
+    test('un seul restaurant : un quartier autour, pas le zoom maximal', () {
+      final zone = zoneDesLieux([_lieu('Bibo')])!;
+      expect(zone.nord - zone.sud, greaterThan(0.01));
+      expect(zone.est - zone.ouest, greaterThan(0.01));
+      expect(zone.contient(50.64, 5.57), isTrue);
+    });
+
+    test('aucun restaurant situé : rien à cadrer', () {
+      expect(zoneDesLieux(const []), isNull);
+    });
+  });
+
+  group('zoomPourVoir (la vue de départ d’une carte)', () {
+    test('une ville : de près ; de Liège à Santorin : de loin', () {
+      const liege = ZoneCarte(sud: 50.60, ouest: 5.50, nord: 50.68, est: 5.65);
+      const europe = ZoneCarte(sud: 36.3, ouest: 5.5, nord: 50.7, est: 25.5);
+      final ville = zoomPourVoir(liege, largeur: 350, hauteur: 400);
+      final loin = zoomPourVoir(europe, largeur: 350, hauteur: 400);
+      expect(ville, inInclusiveRange(10.5, 12.5));
+      expect(loin, inInclusiveRange(2.5, 4.5));
+    });
+
+    test('un seul restaurant : jamais plus près que zoomMax', () {
+      const point = ZoneCarte(
+        sud: 50.64,
+        ouest: 5.57,
+        nord: 50.6401,
+        est: 5.5701,
+      );
+      expect(zoomPourVoir(point, largeur: 350, hauteur: 400), 14);
+    });
+  });
 }

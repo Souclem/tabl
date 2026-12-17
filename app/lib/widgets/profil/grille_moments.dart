@@ -15,6 +15,7 @@ class TuileMoment {
     required this.onPresse,
     this.plusieursPhotos = false,
     this.auteur,
+    this.onPresseAuteur,
   });
 
   final String? photoUrl;
@@ -30,6 +31,9 @@ class TuileMoment {
   /// Publié par quelqu'un d'autre que la personne du profil (l'onglet de
   /// ses tags) : sa tête, en bas à gauche de la photo. `null` : rien.
   final ({String pseudo, String? photoUrl})? auteur;
+
+  /// Sa tête touchée : son profil, pas le moment.
+  final VoidCallback? onPresseAuteur;
 }
 
 /// L'album d'un profil, comme celui de l'iPhone : une seule grille de trois
@@ -201,9 +205,13 @@ class _Tuile extends StatelessWidget {
                   Positioned(
                     left: 6,
                     bottom: 6,
-                    child: _TeteAuteur(
+                    child: TablVersProfil(
                       pseudo: auteur.pseudo,
-                      photoUrl: auteur.photoUrl,
+                      onPresse: tuile.onPresseAuteur,
+                      child: _TeteAuteur(
+                        pseudo: auteur.pseudo,
+                        photoUrl: auteur.photoUrl,
+                      ),
                     ),
                   ),
               ],
@@ -232,6 +240,7 @@ class _TeteAuteur extends StatelessWidget {
         border: Border.all(color: nuit.texte, width: 2),
         boxShadow: nuit.ombreCarte,
       ),
+      // Profil : la tuile l'enveloppe de TablVersProfil.
       child: TablAvatar(pseudo: pseudo, photoUrl: photoUrl, rayon: 12),
     );
   }

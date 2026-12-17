@@ -131,7 +131,7 @@ class _EcranAttenteConfirmationState extends State<EcranAttenteConfirmation>
                     SizedBox(
                       width: 24,
                       height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: TablChargementLune(),
                     ),
                     const SizedBox(height: TablTokens.espaceXl),
                     TablBoutonTexte(

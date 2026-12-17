@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 
 import '../../l10n/textes.dart';
+import '../chargement.dart';
 
 /// Le champ pour écrire un commentaire, et le publier. Quand on répond à
 /// quelqu'un, une ligne le rappelle au-dessus, avec de quoi y renoncer.
@@ -126,7 +127,7 @@ class TablSaisieCommentaire extends StatelessWidget {
                       padding: const EdgeInsets.all(14),
                       child: SizedBox.square(
                         dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: TablChargementLune(),
                       ),
                     )
                   // Rien d'écrit : la flèche s'éteint, il n'y a rien à

@@ -7,6 +7,7 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import '../l10n/textes.dart';
+import 'ouvrir_profil.dart';
 
 /// Une expérience à afficher dans le viewer — métadonnées déjà connues
 /// (issues du Feed ou de la sheet "À table maintenant"), les Instants
@@ -18,10 +19,14 @@ class ContexteInstant {
     required this.auteurPseudo,
     required this.restaurantNom,
     required this.ville,
+    this.auteurId,
   });
 
   final String experienceId;
   final String auteurPseudo;
+
+  /// Son compte : son pseudo touché ouvre son profil.
+  final String? auteurId;
   final String restaurantNom;
   final String ville;
 }
@@ -123,6 +128,19 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
     _minuteurVu = Timer(const Duration(milliseconds: 1200), () {
       widget.instantService.marquerVu(instant.id);
     });
+
+    // La photo suivante se charge pendant qu'on regarde celle-ci : elle
+    // est là au toucher (elle arrivait sur du noir).
+    final suivant = _instants?.elementAtOrNull(_indexMedia + 1);
+    if (suivant != null && suivant.type == TypeMediaInstant.photo) {
+      unawaited(
+        TablImageReseau.precharger(
+          context,
+          suivant.mediaUrl,
+          MediaQuery.sizeOf(context),
+        ),
+      );
+    }
   }
 
   void _media(int delta) {
@@ -171,7 +189,14 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
     );
     if (confirme != true) return;
 
-    await widget.instantService.supprimer(instantId);
+    try {
+      await widget.instantService.supprimer(instantId);
+    } catch (e) {
+      // Il reste là, et on le dit (l'échec passait sans un mot).
+      debugPrint('EcranViewerInstants: supprimer : $e');
+      if (mounted) afficherErreur(context);
+      return;
+    }
     HapticFeedback.lightImpact();
     if (!mounted) return;
 
@@ -213,7 +238,7 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
       child: Scaffold(
         backgroundColor: TablSurPhoto.fondVisionneuse,
         body: switch (_mode) {
-          _Mode.chargement => Center(child: CircularProgressIndicator()),
+          _Mode.chargement => Center(child: TablChargementLune()),
           _Mode.indisponible => _Indisponible(
             onFermer: () => Navigator.of(context).pop(),
           ),
@@ -260,6 +285,14 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
                 right: 0,
                 child: TablEnteteViewerInstant(
                   auteurPseudo: _contexte.auteurPseudo,
+                  onPresseAuteur: switch (_contexte.auteurId) {
+                    final id? => () => ouvrirProfilDePersonne(
+                      context,
+                      id: id,
+                      pseudo: _contexte.auteurPseudo,
+                    ),
+                    null => null,
+                  },
                   sousLigne: tr.restaurantNomMaintenant(
                     _contexte.restaurantNom,
                   ),

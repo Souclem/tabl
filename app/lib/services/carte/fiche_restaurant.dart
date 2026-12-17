@@ -115,6 +115,9 @@ typedef MaPlaceFiche = ({String rang, String sur, String? top});
 typedef ClassementFiche = ({
   /// `null` tant que personne n'y est allé deux fois.
   RoiFiche? roi,
+
+  /// Son compte (sa tête touchée ouvre son profil) ; `null` : moi.
+  String? idRoi,
   List<RangFiche> rangs,
   MaPlaceFiche? maPlace,
 });
@@ -127,6 +130,7 @@ class ResumeFiche {
     required this.categories,
     required this.plats,
     required this.visites,
+    this.idsVisites = const [],
     required this.tendance,
     required this.classement,
     required this.connaissent,
@@ -148,6 +152,10 @@ class ResumeFiche {
 
   /// Les cinq dernières visites, de la plus récente à la plus ancienne.
   final List<VisiteFiche> visites;
+
+  /// Le compte de qui a fait chacune de ces [visites], dans le même ordre
+  /// (sa tête touchée ouvre son profil ; la mienne, mon onglet Profil).
+  final List<String?> idsVisites;
   final TendanceFiche? tendance;
 
   /// Une seule visite n'apprend rien de plus que la note et sa publication.
@@ -316,6 +324,7 @@ ResumeFiche resumerFiche(
     categories: categories,
     plats: plats,
     visites: visites,
+    idsVisites: [for (final m in recents.take(visitesMontrees)) m.auteurId],
     tendance: tendanceVisites([
       for (final m in recents.reversed) ?noteDuMoment(m.emotion),
     ]),
@@ -426,6 +435,7 @@ ClassementFiche? _classement(
   // Seul avec son bloc d'or : sa ligne ne dirait rien de plus.
   final seul = habitues.length == 1 && connues.isEmpty;
   return (
+    idRoi: premier.moi ? null : premier.id,
     roi: premier.ses.length < 2
         ? null
         : (

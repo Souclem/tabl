@@ -96,4 +96,23 @@ void main() {
     expect(actifs.single.libelle, 'Réseau étendu');
     expect(actifs.single.sans.reseauEtendu, isFalse);
   });
+
+  test('une liste sur la carte : sa pastille porte son nom, la retirer '
+      'rend toute la carte ; elle ne laisse pas venir le réseau étendu', () {
+    const filtres = FiltresCarte(
+      liste: (nom: 'Dimanche en famille', restaurantsIds: ['a', 'b']),
+      coupsDeCoeur: true,
+    );
+    final actifs = filtresActifs(filtres);
+    expect(actifs.first.libelle, 'Dimanche en famille');
+    expect(actifs.first.sans.liste, isNull);
+    expect(actifs.first.sans.coupsDeCoeur, isTrue);
+    expect(filtres.nombreActifs, 2);
+    expect(filtres.permetReseauEtendu, isFalse);
+    // Changer un autre filtre garde la liste.
+    expect(
+      filtres.copierAvec(coupsDeCoeur: false).liste?.nom,
+      'Dimanche en famille',
+    );
+  });
 }

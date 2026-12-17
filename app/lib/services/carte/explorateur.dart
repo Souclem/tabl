@@ -29,6 +29,9 @@ const zoomRestaurantMontre = 15.5;
 const minimumAdressesReseau = 5;
 const adressesSansReseauEtendu = 8;
 
+/// Les lieux d'une vue déjà lus : quand, et combien de fois j'avais écrit.
+typedef _Retenus = ({List<LieuCarte> lieux, DateTime lus, int ecritures});
+
 /// Ce que montre l'Explorer, et comment il réagit : les lieux du mode
 /// (filtres appliqués par la base), la zone regardée, l'adresse en avant
 /// et le cran de la liste, les photos déjà signées.
@@ -43,6 +46,8 @@ class Explorateur extends ChangeNotifier {
     this._filtres = const FiltresCarte(),
     this._cran = CranListe.entrouverte,
     this.delaiFermeture = const Duration(milliseconds: 80),
+    this._maintenant = DateTime.now,
+    this._ecritures = _aucuneEcriture,
   });
 
   final CarteService _carte;
@@ -50,6 +55,13 @@ class Explorateur extends ChangeNotifier {
   /// Un tap sur la carte ferme l'aperçu, mais ce temps-là plus tard : si
   /// ce tap était en fait sur un lieu, son ouverture l'annule.
   final Duration delaiFermeture;
+
+  final DateTime Function() _maintenant;
+
+  /// Combien de fois j'ai écrit dans la base (`EtatReseau.ecritures`) : un
+  /// moment publié, une envie… et les lieux déjà lus sont à relire.
+  final int Function() _ecritures;
+  static int _aucuneEcriture() => 0;
 
   ModeExplorer _mode = ModeExplorer.cercle;
   FiltresCarte _filtres;
@@ -86,6 +98,18 @@ class Explorateur extends ChangeNotifier {
   /// Ce qui est montré : [_lieux], puis ceux du réseau étendu qui n'y
   /// sont pas déjà ; recomposé à chaque changement ([_notifier]).
   List<LieuCarte> _tous = const [];
+
+  /// Les lieux déjà lus de chaque vue, avec ces filtres : d'Amis à Moi et
+  /// retour, la carte les remontre tout de suite, et la base n'est
+  /// relue que s'ils ont plus de [_fraicheur], ou si j'ai écrit quelque
+  /// chose depuis ([_aJour]).
+  final Map<String, _Retenus> _retenus = {};
+  static const _fraicheur = Duration(minutes: 2);
+
+  bool _aJour(_Retenus? r) =>
+      r != null &&
+      r.ecritures == _ecritures() &&
+      _maintenant().difference(r.lus) < _fraicheur;
 
   bool _chargement = false;
   bool _chargeUneFois = false;
@@ -319,6 +343,8 @@ class Explorateur extends ChangeNotifier {
     Future<(ModeExplorer, List<LieuCarte>)> Function() lire,
   ) async {
     final numero = ++_demande;
+    // Avant de lire : ce que j'écris pendant la lecture n'y est pas.
+    final ecritures = _ecritures();
     _chargement = true;
     _notifier();
     try {
@@ -326,6 +352,11 @@ class Explorateur extends ChangeNotifier {
       if (_ferme || numero != _demande) return true;
       _mode = mode;
       _lieux = lieux;
+      _retenus[mode.valeur] = (
+        lieux: lieux,
+        lus: _maintenant(),
+        ecritures: ecritures,
+      );
       _chargeUneFois = true;
       _enErreur = false;
       _reevaluerReseauEtenduAuto();
@@ -354,6 +385,14 @@ class Explorateur extends ChangeNotifier {
     }
   }
 
+  /// De retour d'une page ouverte depuis la carte (la fiche d'un
+  /// restaurant) : les lieux ne sont relus que si quelque chose a pu y
+  /// changer. Même retour que [charger].
+  Future<bool> revenir() =>
+      !_enErreur && _aJour(_retenus[_mode.valeur]) && !_chargement
+      ? Future.value(true)
+      : charger();
+
   /// Change de mode : ce qui était ouvert se ferme, les lieux du nouveau
   /// mode se chargent. Même retour que [charger].
   Future<bool> choisirMode(ModeExplorer mode) {
@@ -370,9 +409,41 @@ class Explorateur extends ChangeNotifier {
       _suivreReseauEtendu();
       return Future.value(true);
     }
-    _lieux = const [];
-    _notifier();
+    final retenus = _retenus[mode.valeur];
+    _lieux = retenus?.lieux ?? const [];
+    if (retenus != null) {
+      // Une lecture partie pour l'autre vue ne doit pas la ramener.
+      _demande++;
+      _chargement = false;
+      _enErreur = false;
+      _reevaluerReseauEtenduAuto();
+      _notifier();
+      _suivreReseauEtendu();
+      if (_aJour(retenus)) return Future.value(true);
+    } else {
+      _notifier();
+    }
     return charger();
+  }
+
+  /// Où [personneId] est allée, dans la vue Amis ; `null` : moi, dans la
+  /// vue Moi. Les autres filtres s'enlèvent. [enAttendant] : ce qu'on sait
+  /// déjà de ses lieux, montré pendant la lecture. Même retour que
+  /// [charger].
+  Future<bool> voirSeulement(
+    String? personneId, {
+    required List<LieuCarte> enAttendant,
+  }) {
+    _mode = personneId == null ? ModeExplorer.mesAdresses : ModeExplorer.cercle;
+    _lieux = enAttendant;
+    return appliquerFiltres(FiltresCarte(personnesIds: {?personneId}));
+  }
+
+  /// Tous les restaurants d'une vue, sans filtre ni changer de vue.
+  Future<List<LieuCarte>> tousLesLieux(ModeExplorer mode) async {
+    final retenus = _retenus[mode.valeur];
+    if (retenus != null && _filtres.nombreActifs == 0) return retenus.lieux;
+    return _carte.lieuxReseau(ZoneCarte.monde, FiltresCarte.aucun, mode: mode);
   }
 
   /// D'autres filtres : ce qui était ouvert se ferme, les lieux se
@@ -381,6 +452,7 @@ class Explorateur extends ChangeNotifier {
     // Redemandé dans les filtres : il pourra de nouveau venir seul.
     if (filtres.reseauEtendu) _etenduRetire = false;
     _filtres = filtres;
+    _retenus.clear();
     _selection = null;
     _reevaluerReseauEtenduAuto();
     _notifier();
@@ -679,6 +751,12 @@ class Explorateur extends ChangeNotifier {
     ];
     _lieux = marquer(_lieux);
     _etendus = marquer(_etendus);
+    // Les autres vues le savent aussi ; celle des envies est à relire, un
+    // lieu y entre ou en sort.
+    _retenus.remove(ModeExplorer.envies.valeur);
+    _retenus.updateAll(
+      (_, r) => (lieux: marquer(r.lieux), lus: r.lus, ecritures: r.ecritures),
+    );
     final s = _selection;
     if (s != null && s.cle == cle) _selection = s.copierAvec(estEnvie: envie);
     _notifier();

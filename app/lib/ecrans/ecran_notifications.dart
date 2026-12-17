@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import 'actions_publications.dart';
 import 'ecran_repondre_avis.dart';
 import 'feuille_restaurant.dart';
 import 'page_publications.dart';
+import 'sans_reseau.dart';
 
 import '../l10n/textes.dart';
 
@@ -47,6 +49,18 @@ class _EcranNotificationsState extends State<EcranNotifications>
     with ActionsPublications<EcranNotifications> {
   List<LigneNotification>? _demandes;
   List<LigneNotification> _autres = const [];
+
+  /// La dernière liste lue pendant la session, par compte : elle s'affiche
+  /// tout de suite à la prochaine ouverture, pendant la relecture (la lune
+  /// à chaque fois, avant). En mémoire seulement.
+  static ({
+    String moi,
+    List<LigneNotification> demandes,
+    List<LigneNotification> autres,
+  })?
+  _derniere;
+
+  String? get _moi => FournisseurServices.monProfilDe(context)?.id;
   bool _erreur = false;
 
   /// Les demandes auxquelles on vient de répondre : elles disparaissent
@@ -65,6 +79,11 @@ class _EcranNotificationsState extends State<EcranNotifications>
   @override
   void initState() {
     super.initState();
+    final derniere = _derniere;
+    if (derniere != null && derniere.moi == _moi) {
+      _demandes = derniere.demandes;
+      _autres = derniere.autres;
+    }
     recharger();
   }
 
@@ -80,6 +99,13 @@ class _EcranNotificationsState extends State<EcranNotifications>
         _autres = rangees.autres;
         _erreur = false;
       });
+      if (_moi case final moi?) {
+        _derniere = (
+          moi: moi,
+          demandes: rangees.demandes,
+          autres: rangees.autres,
+        );
+      }
       // Vu : la pastille de la cloche s'éteint. Les nouvelles restent
       // marquées pendant cette visite.
       final plusRecente = notifications.firstOrNull?.creeLe;
@@ -134,6 +160,7 @@ class _EcranNotificationsState extends State<EcranNotifications>
           demandeId: demandeId,
           demandeur: l.acteur.pseudo,
           demandeurPhotoUrl: l.acteur.photoUrl,
+          demandeurId: l.acteur.id,
           question: l.texte ?? questionAvis(l.restaurantNom ?? tr.ceRestaurant),
           restaurantNom: l.restaurantNom,
         ),
@@ -153,7 +180,21 @@ class _EcranNotificationsState extends State<EcranNotifications>
     }
   }
 
+  /// Une notification est en train de s'ouvrir : un second toucher
+  /// ouvrait une seconde page.
+  bool _ouverture = false;
+
   Future<void> _ouvrir(LigneNotification l) async {
+    if (_ouverture) return;
+    _ouverture = true;
+    try {
+      await _ouvrirUne(l);
+    } finally {
+      _ouverture = false;
+    }
+  }
+
+  Future<void> _ouvrirUne(LigneNotification l) async {
     if (l.type == TypeNotification.demandeAvis && widget.avisService != null) {
       await _repondreAvis(l);
       return;
@@ -221,10 +262,19 @@ class _EcranNotificationsState extends State<EcranNotifications>
       key: ValueKey(
         '${l.type.valeur}-${l.acteur.id}-${l.souvenirId}-${l.creeLe}',
       ),
+      // Une tête ou un nom touchés : son profil, pas la notification.
       visages: [
         for (final a in l.acteurs.take(2))
-          BullePersonne(pseudo: a.pseudo, photoUrl: a.photoUrl),
+          BullePersonne(
+            pseudo: a.pseudo,
+            photoUrl: a.photoUrl,
+            onPresse: () => ouvrirProfilDe(a.id, a.pseudo),
+          ),
       ],
+      onPresseActeur: (i) {
+        final a = l.acteurs.elementAtOrNull(i);
+        if (a != null) ouvrirProfilDe(a.id, a.pseudo);
+      },
       phrase: phraseNotification(l),
       quand: dateLisibleCommentaire(l.creeLe),
       nouvelle: l.nouvelle && !demande && !avis,
@@ -285,9 +335,9 @@ class _EcranNotificationsState extends State<EcranNotifications>
           onRetour: () => Navigator.of(context).pop(),
         ),
       ),
-      corps: RefreshIndicator(
-        edgeOffset: haut,
-        onRefresh: recharger,
+      corps: TablRafraichir(
+        decalage: haut,
+        onRefresh: rafraichirEnLeDisant(context, recharger),
         child: ListView(
           padding: EdgeInsets.only(
             top: haut + TablTokens.espaceS,
@@ -302,7 +352,7 @@ class _EcranNotificationsState extends State<EcranNotifications>
             else if (!charge)
               Padding(
                 padding: EdgeInsets.all(TablTokens.espaceXl),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: TablChargementLune()),
               )
             else if (demandes.isEmpty && _autres.isEmpty)
               TablEtatVide(

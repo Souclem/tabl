@@ -98,6 +98,7 @@ class _Tete extends StatelessWidget {
                       child: AnimatedOpacity(
                         duration: duree,
                         opacity: cochee ? 1 : 0.75,
+                        // Profil : un choix de personnes, la toucher la coche.
                         child: TablAvatar(
                           pseudo: personne.pseudo,
                           photoUrl: personne.photoUrl,

@@ -364,6 +364,104 @@ void main() {
     expect(explo.mode, ModeExplorer.maCarte);
   });
 
+  group('d\'une vue à l\'autre', () {
+    late DateTime heure;
+    late int ecritures;
+    setUp(() {
+      heure = DateTime(2026, 12, 17, 12);
+      ecritures = 0;
+      explo.dispose();
+      explo = Explorateur(
+        carte: carte,
+        delaiFermeture: Duration.zero,
+        maintenant: () => heure,
+        ecritures: () => ecritures,
+      );
+      carte.parMode[ModeExplorer.mesAdresses] = [_a];
+    });
+
+    test('revenir à une vue déjà lue : elle est là tout de suite, sans rien '
+        'redemander', () async {
+      await explo.charger();
+      await explo.choisirMode(ModeExplorer.mesAdresses);
+      expect(carte.modes, hasLength(2));
+      final retour = explo.choisirMode(ModeExplorer.cercle);
+      expect(explo.lieux, hasLength(4));
+      await retour;
+      expect(carte.modes, hasLength(2));
+    });
+
+    test('lue depuis un moment : montrée, puis relue', () async {
+      await explo.charger();
+      await explo.choisirMode(ModeExplorer.mesAdresses);
+      heure = heure.add(const Duration(minutes: 3));
+      carte.lieux = [_a, _b];
+      final retour = explo.choisirMode(ModeExplorer.cercle);
+      expect(explo.lieux, hasLength(4));
+      await retour;
+      expect(explo.lieux, hasLength(2));
+      expect(carte.modes, hasLength(3));
+    });
+
+    test('de retour d\'une fiche : rien à relire, sauf si j\'ai écrit '
+        'quelque chose ou si la lecture date', () async {
+      await explo.charger();
+      expect(await explo.revenir(), isTrue);
+      expect(carte.modes, hasLength(1));
+      ecritures++;
+      await explo.revenir();
+      expect(carte.modes, hasLength(2));
+      await explo.revenir();
+      expect(carte.modes, hasLength(2));
+      heure = heure.add(const Duration(minutes: 3));
+      await explo.revenir();
+      expect(carte.modes, hasLength(3));
+    });
+
+    test('un moment publié entre-temps : l\'autre vue est relue', () async {
+      await explo.charger();
+      await explo.choisirMode(ModeExplorer.mesAdresses);
+      ecritures++;
+      await explo.choisirMode(ModeExplorer.cercle);
+      expect(carte.modes, hasLength(3));
+    });
+
+    test('une lecture partie pour l\'autre vue ne la ramène pas', () async {
+      await explo.charger();
+      await explo.choisirMode(ModeExplorer.mesAdresses);
+      carte.retenir = true;
+      final lente = explo.charger();
+      await explo.choisirMode(ModeExplorer.cercle);
+      carte.retenues.single.complete([_a]);
+      await lente;
+      expect(explo.mode, ModeExplorer.cercle);
+      expect(explo.lieux, hasLength(4));
+      expect(explo.chargement, isFalse);
+    });
+
+    test('une envie ajoutée se voit dans l\'autre vue, et la vue des '
+        'envies est relue', () async {
+      await explo.choisirMode(ModeExplorer.envies);
+      await explo.choisirMode(ModeExplorer.mesAdresses);
+      await explo.choisirMode(ModeExplorer.cercle);
+      await explo.basculerEnvie(_a);
+      await explo.choisirMode(ModeExplorer.mesAdresses);
+      expect(explo.lieux.single.estEnvie, isTrue);
+      final demandes = carte.modes.length;
+      await explo.choisirMode(ModeExplorer.envies);
+      expect(carte.modes, hasLength(demandes + 1));
+    });
+
+    test('d\'autres filtres : tout se relit', () async {
+      await explo.charger();
+      await explo.choisirMode(ModeExplorer.mesAdresses);
+      await explo.appliquerFiltres(const FiltresCarte(coupsDeCoeur: true));
+      final demandes = carte.modes.length;
+      await explo.choisirMode(ModeExplorer.cercle);
+      expect(carte.modes, hasLength(demandes + 1));
+    });
+  });
+
   test('d\'autres filtres oublient le lieu touché et rechargent', () async {
     await regarderLiege();
     explo.toucherLieu('a');

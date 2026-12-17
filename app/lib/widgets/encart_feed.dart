@@ -166,10 +166,14 @@ class TablEncartVille extends StatelessWidget {
     required this.libelleAction,
     this.onAction,
     this.onFermer,
+    this.onPresseAuteur,
   });
 
   final String pseudo;
   final String? photoPersonne;
+
+  /// Sa tête ou l'étiquette qui la nomme : son profil.
+  final VoidCallback? onPresseAuteur;
   final String etiquette;
   final String coin;
 
@@ -195,6 +199,7 @@ class TablEncartVille extends StatelessWidget {
           _Etiquettes(
             pseudo: pseudo,
             photoPersonne: photoPersonne,
+            onPresseAuteur: onPresseAuteur,
             gauche: etiquette,
             droite: coin,
             couleur: creme,
@@ -479,11 +484,14 @@ class TablEncartChiffre extends StatelessWidget {
     this.libelleAction,
     this.onAction,
     this.onFermer,
+    this.onPresseAuteur,
   });
 
-  /// La personne dont il parle : sa tête devant l'étiquette.
+  /// La personne dont il parle : sa tête devant l'étiquette ; la toucher
+  /// ouvre son profil ([onPresseAuteur]).
   final String? pseudo;
   final String? photoPersonne;
+  final VoidCallback? onPresseAuteur;
   final String etiquette;
   final String coin;
   final String chiffre;
@@ -514,6 +522,7 @@ class TablEncartChiffre extends StatelessWidget {
           _Etiquettes(
             pseudo: pseudo,
             photoPersonne: photoPersonne,
+            onPresseAuteur: onPresseAuteur,
             gauche: etiquette,
             droite: coin,
             couleur: encre,
@@ -681,6 +690,7 @@ class _Etiquettes extends StatelessWidget {
     this.pseudo,
     this.photoPersonne,
     this.onFermer,
+    this.onPresseAuteur,
   });
 
   final String gauche;
@@ -692,21 +702,39 @@ class _Etiquettes extends StatelessWidget {
   final String? photoPersonne;
   final VoidCallback? onFermer;
 
+  /// Sa tête, ou l'étiquette qui la nomme : son profil.
+  final VoidCallback? onPresseAuteur;
+
   @override
   Widget build(BuildContext context) {
     final droite = this.droite;
+    final pseudo = this.pseudo;
     return Row(
       children: [
-        if (pseudo case final p?) ...[
-          TablAvatar(pseudo: p, photoUrl: photoPersonne, rayon: 11),
-          const SizedBox(width: 8),
-        ],
         Expanded(
-          child: Text(
-            gauche.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TablEncartsFil.etiquette(couleur),
+          child: TablVersProfil(
+            pseudo: pseudo ?? '',
+            onPresse: pseudo == null ? null : onPresseAuteur,
+            child: Row(
+              children: [
+                if (pseudo != null) ...[
+                  TablAvatar(
+                    pseudo: pseudo,
+                    photoUrl: photoPersonne,
+                    rayon: 11,
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Text(
+                    gauche.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TablEncartsFil.etiquette(couleur),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         if (droite != null)

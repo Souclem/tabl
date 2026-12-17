@@ -82,6 +82,7 @@ class TablLigneAvis extends StatelessWidget {
                   Row(
                     children: [
                       if (avatarPseudo != null) ...[
+                        // Profil : la ligne compacte d'une publication, qui se déplie.
                         TablAvatar(
                           pseudo: avatarPseudo!,
                           photoUrl: avatarPhotoUrl,

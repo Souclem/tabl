@@ -163,6 +163,7 @@ class TablLigneProcheRecherche extends StatelessWidget {
         ),
         child: Row(
           children: [
+            // Profil : toute la ligne choisit ce proche (onPresse).
             TablAvatar(pseudo: pseudo, photoUrl: photoUrl, rayon: 18),
             const SizedBox(width: 14),
             Expanded(

@@ -10,6 +10,9 @@ import '../test/services/services_simules.dart';
 
 class _FauxAbonnementService implements AbonnementService {
   @override
+  ProfilVisite? profilDejaVu(String id) => null;
+
+  @override
   Future<List<SuggestionAmi>> suggestions() async => const [];
 
   @override

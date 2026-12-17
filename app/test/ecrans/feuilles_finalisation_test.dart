@@ -497,7 +497,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         expect(find.byType(CarteChoixRestaurant), findsOneWidget);
         expect(find.byType(TablCarteMapbox), findsNothing);
-        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.byType(TablChargementLune), findsNothing);
         // Posée : la carte, qui entre en douceur.
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pump(const Duration(milliseconds: 300));
@@ -605,7 +605,7 @@ void main() {
         final position = Completer<Coordonnees?>();
         await ouvrirAvecCarte(tester, position: _PositionLente(position));
         expect(find.byType(TablCarteMapbox), findsNothing);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(TablChargementLune), findsOneWidget);
 
         position.complete((latitude: 50.6455, longitude: 5.5733));
         await tester.pump();

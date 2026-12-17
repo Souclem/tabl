@@ -25,6 +25,8 @@ List<({String libelle, FiltresCarte sans})> filtresActifs(
   final pseudos = {for (final p in personnes) p.id: p.pseudo};
   final table = tables.where((t) => t.id == f.tableId).firstOrNull?.nom;
   return [
+    if (f.liste case final liste?)
+      (libelle: liste.nom, sans: f.copierAvec(liste: () => null)),
     if (f.moment != null)
       (
         libelle: libelleMomentRepas(f.moment!) ?? f.moment!,

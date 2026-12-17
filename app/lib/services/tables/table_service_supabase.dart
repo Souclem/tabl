@@ -20,6 +20,7 @@ import 'statut_membre_table.dart';
 import 'table_service.dart';
 
 import '../../l10n/textes.dart';
+import '../stockage/photos_legeres.dart';
 
 /// Tables adossées à Supabase (voir la migration
 /// `20260917010000_tables_groupes.sql` pour le schéma et les policies
@@ -103,7 +104,8 @@ class TableServiceSupabase implements TableService {
       for (final l in tablesRows)
         if (l['couverture_photo_url'] != null)
           l['couverture_photo_url'] as String,
-      for (final chemins in photosChemins) ...chemins,
+      // La mosaïque est petite : ses miniatures.
+      ...avecVignettes([for (final chemins in photosChemins) ...chemins]),
     }.toList();
 
     final (mesInterets, urlParChemin) = await (
@@ -144,7 +146,7 @@ class TableServiceSupabase implements TableService {
 
       final chemin = l['couverture_photo_url'] as String?;
       final mosaique = (photosChaminsParTable[id] ?? const [])
-          .map((c) => urlParChemin[c])
+          .map((c) => lienPetit(urlParChemin, c))
           .whereType<String>()
           .toList();
 
@@ -255,7 +257,8 @@ class TableServiceSupabase implements TableService {
     final couvertureChemin = ligne['couverture_photo_url'] as String?;
     final urlParChemin = await liensSignes(_client, 'souvenirs', [
       ?couvertureChemin,
-      ...cheminsRecents,
+      // La mosaïque est petite : ses miniatures.
+      ...avecVignettes(cheminsRecents),
     ]);
 
     MembreTable? moi;
@@ -275,7 +278,10 @@ class TableServiceSupabase implements TableService {
           ? null
           : urlParChemin[couvertureChemin],
       mosaiquePhotosUrls: selectionnerMosaique(
-        cheminsRecents.map((c) => urlParChemin[c]).whereType<String>().toList(),
+        cheminsRecents
+            .map((c) => lienPetit(urlParChemin, c))
+            .whereType<String>()
+            .toList(),
       ),
       creeParMoi: ligne['cree_par'] == _monId,
       jeSuisAdmin: moi?.estAdmin ?? false,
@@ -361,7 +367,8 @@ class TableServiceSupabase implements TableService {
         )
         .whereType<String>()
         .toList();
-    final urlParChemin = await liensSignes(_client, 'souvenirs', chemins);
+    // Montrées en petit (56 px) : les miniatures.
+    final urlParChemin = await liensSignesPetits(_client, 'souvenirs', chemins);
 
     final experiences = lignes.map((l) {
       final s = l['souvenirs'] as Map<String, dynamic>;

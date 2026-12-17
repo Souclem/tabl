@@ -666,6 +666,12 @@ abstract class Traductions {
   /// **'Aucune adresse de vos proches ici'**
   String get aucuneAdresseDeVosProchesIci;
 
+  /// No description provided for @aucuneConnexionInternet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune connexion internet'**
+  String get aucuneConnexionInternet;
+
   /// No description provided for @aucuneDateNeConvientA.
   ///
   /// In fr, this message translates to:
@@ -684,6 +690,12 @@ abstract class Traductions {
   /// **'Aucune envie pour l\'instant. Gardez une adresse pour la retrouver ici.'**
   String get aucuneEnviePourLInstant;
 
+  /// No description provided for @aucuneListeACeNom.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à ce nom dans ces listes.'**
+  String get aucuneListeACeNom;
+
   /// No description provided for @aucuneListePourLInstant.
   ///
   /// In fr, this message translates to:
@@ -695,6 +707,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Aucune personne trouvée.'**
   String get aucunePersonneTrouvee;
+
+  /// No description provided for @aucunePhotoPublieeEncore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos photos publiées apparaîtront ici. Ou prenez-en une dans le téléphone.'**
+  String get aucunePhotoPublieeEncore;
 
   /// No description provided for @aucunLienDansCePartage.
   ///
@@ -864,6 +882,12 @@ abstract class Traductions {
   /// **'Autre chose'**
   String get autreChose;
 
+  /// No description provided for @autresRestaurants.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autres restaurants'**
+  String get autresRestaurants;
+
   /// No description provided for @aValeurLibelle.
   ///
   /// In fr, this message translates to:
@@ -1014,6 +1038,12 @@ abstract class Traductions {
   /// **'Bof'**
   String get bof;
 
+  /// No description provided for @bonAppetit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bon appétit'**
+  String get bonAppetit;
+
   /// No description provided for @bonnesAdresses.
   ///
   /// In fr, this message translates to:
@@ -1103,6 +1133,18 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Carte'**
   String get carte;
+
+  /// No description provided for @carteTableNouvelle.
+  ///
+  /// In fr, this message translates to:
+  /// **'NEW'**
+  String get carteTableNouvelle;
+
+  /// No description provided for @carteTableVue.
+  ///
+  /// In fr, this message translates to:
+  /// **'vu'**
+  String get carteTableVue;
 
   /// No description provided for @casher.
   ///
@@ -2226,6 +2268,12 @@ abstract class Traductions {
   /// **'Changer la photo de profil'**
   String get changerLaPhotoDeProfil;
 
+  /// No description provided for @changerLesPhotos.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer les photos'**
+  String get changerLesPhotos;
+
   /// No description provided for @changerLeTri.
   ///
   /// In fr, this message translates to:
@@ -2405,12 +2453,6 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Choisir des photos'**
   String get choisirDesPhotos;
-
-  /// No description provided for @choisirLesRestaurants.
-  ///
-  /// In fr, this message translates to:
-  /// **'Choisir les restaurants'**
-  String get choisirLesRestaurants;
 
   /// No description provided for @choisirSurLaCarte.
   ///
@@ -3258,6 +3300,12 @@ abstract class Traductions {
   /// **'Dans le sélecteur, cherchez « Nourriture » : l’iPhone y retrouve vos plats.'**
   String get dansLeSelecteurCherchezNourriture;
 
+  /// No description provided for @dansLOrdreAlphabetique.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans l’ordre alphabétique'**
+  String get dansLOrdreAlphabetique;
+
   /// No description provided for @dansTouteLApp.
   ///
   /// In fr, this message translates to:
@@ -3594,12 +3642,6 @@ abstract class Traductions {
   /// **'désactivé'**
   String get desactive;
 
-  /// No description provided for @description.
-  ///
-  /// In fr, this message translates to:
-  /// **'Description'**
-  String get description;
-
   /// No description provided for @desNombreRestaurantsOuVos.
   ///
   /// In fr, this message translates to:
@@ -3701,6 +3743,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Elle disparaît de ce moment. « Annuler » la remet juste après.'**
   String get elleDisparaitDeCeMoment;
+
+  /// No description provided for @ellesNYReviennentPas.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elles n’y reviennent pas, même si vous y retournez.'**
+  String get ellesNYReviennentPas;
 
   /// No description provided for @eMail.
   ///
@@ -3846,12 +3894,6 @@ abstract class Traductions {
   /// **'Enregistrer'**
   String get enregistrer;
 
-  /// No description provided for @enregistrerN.
-  ///
-  /// In fr, this message translates to:
-  /// **'Enregistrer · {n}'**
-  String enregistrerN(Object n);
-
   /// No description provided for @enReponseADestinataire.
   ///
   /// In fr, this message translates to:
@@ -3912,6 +3954,12 @@ abstract class Traductions {
   /// **'Entrez le nom du restaurant.'**
   String get entrezLeNomDuRestaurant;
 
+  /// No description provided for @envoiDeLaPhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoi de la photo…'**
+  String get envoiDeLaPhoto;
+
   /// No description provided for @enVoiture.
   ///
   /// In fr, this message translates to:
@@ -3959,6 +4007,18 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Envoyer mes disponibilités'**
   String get envoyerMesDisponibilites;
+
+  /// No description provided for @epinglee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épinglée'**
+  String get epinglee;
+
+  /// No description provided for @epingler.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épingler'**
+  String get epingler;
 
   /// No description provided for @et.
   ///
@@ -4283,12 +4343,6 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Groupes'**
   String get groupes;
-
-  /// No description provided for @guidesParVille.
-  ///
-  /// In fr, this message translates to:
-  /// **'Guides par ville'**
-  String get guidesParVille;
 
   /// No description provided for @halal.
   ///
@@ -4902,12 +4956,6 @@ abstract class Traductions {
   /// **'Le restaurant rejoint « Enregistrement », dans l’Explorer.'**
   String get leRestaurantRejointEnregistrementDans;
 
-  /// No description provided for @lesAbonnesQueVousAvez.
-  ///
-  /// In fr, this message translates to:
-  /// **'Les abonnés que vous avez acceptés.'**
-  String get lesAbonnesQueVousAvez;
-
   /// No description provided for @lesAdressesConnuesParLes.
   ///
   /// In fr, this message translates to:
@@ -4938,6 +4986,12 @@ abstract class Traductions {
   /// **'Les adresses près de vous'**
   String get lesAdressesPresDeVous;
 
+  /// No description provided for @lesDernieresEnregistreesDAbord.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les dernières enregistrées d’abord'**
+  String get lesDernieresEnregistreesDAbord;
+
   /// No description provided for @lesDernieresVisitesDeVos.
   ///
   /// In fr, this message translates to:
@@ -4967,6 +5021,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Les j\'aime, les commentaires et les demandes de suivi arriveront ici.'**
   String get lesJAimeLesCommentaires;
+
+  /// No description provided for @lesMieuxNoteesDAbord.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les mieux notées d’abord'**
+  String get lesMieuxNoteesDAbord;
 
   /// No description provided for @lesMieuxNoteesParVos.
   ///
@@ -5100,11 +5160,47 @@ abstract class Traductions {
   /// **'Liste indisponible'**
   String get listeIndisponible;
 
+  /// No description provided for @listePrivee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Privée'**
+  String get listePrivee;
+
+  /// No description provided for @listePublique.
+  ///
+  /// In fr, this message translates to:
+  /// **'Publique'**
+  String get listePublique;
+
   /// No description provided for @listes.
   ///
   /// In fr, this message translates to:
   /// **'Listes'**
   String get listes;
+
+  /// No description provided for @listesDeVosAbonnements.
+  ///
+  /// In fr, this message translates to:
+  /// **'Listes de vos abonnements'**
+  String get listesDeVosAbonnements;
+
+  /// No description provided for @listesEpinglees.
+  ///
+  /// In fr, this message translates to:
+  /// **'Listes épinglées'**
+  String get listesEpinglees;
+
+  /// No description provided for @listesSupprimees.
+  ///
+  /// In fr, this message translates to:
+  /// **'Listes supprimées'**
+  String get listesSupprimees;
+
+  /// No description provided for @listeVilleCuisine.
+  ///
+  /// In fr, this message translates to:
+  /// **'Liste, ville, cuisine…'**
+  String get listeVilleCuisine;
 
   /// No description provided for @longueurMaxPlatCaracteresMaximum.
   ///
@@ -5538,6 +5634,12 @@ abstract class Traductions {
   /// **'Moment'**
   String get moment;
 
+  /// No description provided for @momentPublieEnVotreAbsence.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre moment a été publié pendant votre absence.'**
+  String get momentPublieEnVotreAbsence;
+
   /// No description provided for @momentSupprime.
   ///
   /// In fr, this message translates to:
@@ -5760,11 +5862,23 @@ abstract class Traductions {
   /// **'{n} j\'aime'**
   String nbJaime(int n);
 
+  /// No description provided for @nbListes.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, one{{n} liste} other{{n} listes}}'**
+  String nbListes(int n);
+
   /// No description provided for @nbMoments.
   ///
   /// In fr, this message translates to:
   /// **'{n, plural, one{{n} moment} other{{n} moments}}'**
   String nbMoments(int n);
+
+  /// No description provided for @nbPaysCiel.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, other{{n} pays}}'**
+  String nbPaysCiel(int n);
 
   /// No description provided for @nbPaysVisites.
   ///
@@ -5783,12 +5897,6 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'{n, plural, one{{n} photo} other{{n} photos}}'**
   String nbPhotos(int n);
-
-  /// No description provided for @nbRestaurants.
-  ///
-  /// In fr, this message translates to:
-  /// **'{n, plural, one{{n} restaurant} other{{n} restaurants}}'**
-  String nbRestaurants(int n);
 
   /// No description provided for @nbSouvenirs.
   ///
@@ -5985,6 +6093,12 @@ abstract class Traductions {
   /// **'{voyelle, select, oui{{sorte} d’{region}} other{{sorte} de {region}}}'**
   String nomRegion(Object sorte, Object region, String voyelle);
 
+  /// No description provided for @nomRetireDeLaListe.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {nom} » retiré de la liste'**
+  String nomRetireDeLaListe(Object nom);
+
   /// No description provided for @nomsEtNbAutresOntAime.
   ///
   /// In fr, this message translates to:
@@ -6024,6 +6138,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Note'**
   String get note;
+
+  /// No description provided for @noteDe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Note de {pseudo}'**
+  String noteDe(Object pseudo);
 
   /// No description provided for @noteNote.
   ///
@@ -6145,6 +6265,12 @@ abstract class Traductions {
   /// **'On a envoyé un lien de confirmation à {email}. Cette page se met à jour toute seule dès que tu l\'as confirmé.'**
   String onAEnvoyeUnLien(Object email);
 
+  /// No description provided for @onLaRetrouveDansSupprimees.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous la retrouverez dans « Listes supprimées », en bas de vos listes.'**
+  String get onLaRetrouveDansSupprimees;
+
   /// No description provided for @ontAime.
   ///
   /// In fr, this message translates to:
@@ -6204,6 +6330,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Options de l\'Instant'**
   String get optionsDeLInstant;
+
+  /// No description provided for @ordreDeLaListe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ordre de la liste'**
+  String get ordreDeLaListe;
 
   /// No description provided for @organisation.
   ///
@@ -6265,6 +6397,12 @@ abstract class Traductions {
   /// **'Ouvrir les Réglages'**
   String get ouvrirLesReglages;
 
+  /// No description provided for @parCuisine.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par cuisine'**
+  String get parCuisine;
+
   /// No description provided for @parEcrit.
   ///
   /// In fr, this message translates to:
@@ -6294,6 +6432,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Partagez les bonnes adresses avec '**
   String get partagezLesBonnesAdressesAvec;
+
+  /// No description provided for @parVille.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par ville'**
+  String get parVille;
 
   /// No description provided for @pasAuRestaurant.
   ///
@@ -7999,11 +8143,23 @@ abstract class Traductions {
   /// **'photo gardée'**
   String get photoGardee;
 
+  /// No description provided for @photoNumeroN.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo {n}'**
+  String photoNumeroN(int n);
+
   /// No description provided for @photoPrincipale.
   ///
   /// In fr, this message translates to:
   /// **'Photo principale'**
   String get photoPrincipale;
+
+  /// No description provided for @photosDeLaListe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photos de la liste'**
+  String get photosDeLaListe;
 
   /// No description provided for @photosGardees.
   ///
@@ -8109,6 +8265,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'plus'**
   String get plusMinuscule;
+
+  /// No description provided for @plusNAutresAdresses.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, one{+ {n} autre adresse} other{+ {n} autres adresses}}'**
+  String plusNAutresAdresses(int n);
 
   /// No description provided for @plusProches.
   ///
@@ -8284,6 +8446,12 @@ abstract class Traductions {
   /// **'Profil privé'**
   String get profilPrive;
 
+  /// No description provided for @profilPublic.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil public'**
+  String get profilPublic;
+
   /// No description provided for @progressionSoumisProgressionEligiblesOnt.
   ///
   /// In fr, this message translates to:
@@ -8442,6 +8610,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Publication en cours'**
   String get publicationEnCours;
+
+  /// No description provided for @publicationInterrompueBrouillonGarde.
+  ///
+  /// In fr, this message translates to:
+  /// **'Publication interrompue : votre brouillon est gardé.'**
+  String get publicationInterrompueBrouillonGarde;
 
   /// No description provided for @publications.
   ///
@@ -8713,17 +8887,29 @@ abstract class Traductions {
   /// **'Réglages'**
   String get reglages;
 
-  /// No description provided for @remonter.
+  /// No description provided for @remettre.
   ///
   /// In fr, this message translates to:
-  /// **'Remonter'**
-  String get remonter;
+  /// **'Remettre'**
+  String get remettre;
+
+  /// No description provided for @rendrePrivee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rendre privée'**
+  String get rendrePrivee;
 
   /// No description provided for @rendrePublic.
   ///
   /// In fr, this message translates to:
   /// **'Rendre public'**
   String get rendrePublic;
+
+  /// No description provided for @rendrePublique.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rendre publique'**
+  String get rendrePublique;
 
   /// No description provided for @rendreVotreProfilPublic.
   ///
@@ -8932,6 +9118,12 @@ abstract class Traductions {
     Object mois,
   );
 
+  /// No description provided for @retablir.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rétablir'**
+  String get retablir;
+
   /// No description provided for @retire.
   ///
   /// In fr, this message translates to:
@@ -8943,6 +9135,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Retiré de vos envies.'**
   String get retireDeVosEnvies;
+
+  /// No description provided for @retirees.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirées'**
+  String get retirees;
 
   /// No description provided for @retirer.
   ///
@@ -9231,12 +9429,6 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Seulement…'**
   String get seulement;
-
-  /// No description provided for @seulementDesRestaurantsOuVous.
-  ///
-  /// In fr, this message translates to:
-  /// **'Seulement des restaurants où vous êtes allé.'**
-  String get seulementDesRestaurantsOuVous;
 
   /// No description provided for @seulementPseudo.
   ///
@@ -9634,6 +9826,12 @@ abstract class Traductions {
   /// **'Tags'**
   String get tags;
 
+  /// No description provided for @telQueLaListeEstRangee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tel que la liste est rangée'**
+  String get telQueLaListeEstRangee;
+
   /// No description provided for @termine.
   ///
   /// In fr, this message translates to:
@@ -9844,12 +10042,6 @@ abstract class Traductions {
   /// **'Tous les utilisateurs de Tabl peuvent voir vos moments et vous suivre.'**
   String get tousLesUtilisateursDeTablPeuvent;
 
-  /// No description provided for @tousLesUtilisateursDeTablVariante.
-  ///
-  /// In fr, this message translates to:
-  /// **'Tous les utilisateurs de Tabl.'**
-  String get tousLesUtilisateursDeTablVariante;
-
   /// No description provided for @tout.
   ///
   /// In fr, this message translates to:
@@ -9873,18 +10065,6 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Toutes années {valeur} · {valeur2}'**
   String toutesAnneesValeurValeur2(Object valeur, Object valeur2);
-
-  /// No description provided for @toutesSesAdressesVillePar.
-  ///
-  /// In fr, this message translates to:
-  /// **'Toutes ses adresses, ville par ville.'**
-  String get toutesSesAdressesVillePar;
-
-  /// No description provided for @toutesVosAdressesVillePar.
-  ///
-  /// In fr, this message translates to:
-  /// **'Toutes vos adresses, ville par ville.'**
-  String get toutesVosAdressesVillePar;
 
   /// No description provided for @toutesVosRelationsSontDeja.
   ///
@@ -9928,12 +10108,6 @@ abstract class Traductions {
   /// **'Tout part d’ici'**
   String get toutPartDIci;
 
-  /// No description provided for @toutVoir.
-  ///
-  /// In fr, this message translates to:
-  /// **'Tout voir'**
-  String get toutVoir;
-
   /// No description provided for @tresBienNotes.
   ///
   /// In fr, this message translates to:
@@ -9969,6 +10143,42 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Tu me conseilles d\'aller chez {restaurant} ?'**
   String tuMeConseillesDAller(Object restaurant);
+
+  /// No description provided for @typeBrunch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Brunch'**
+  String get typeBrunch;
+
+  /// No description provided for @typeBurger.
+  ///
+  /// In fr, this message translates to:
+  /// **'Burger'**
+  String get typeBurger;
+
+  /// No description provided for @typeGrillades.
+  ///
+  /// In fr, this message translates to:
+  /// **'Grillades'**
+  String get typeGrillades;
+
+  /// No description provided for @typePoisson.
+  ///
+  /// In fr, this message translates to:
+  /// **'Poisson'**
+  String get typePoisson;
+
+  /// No description provided for @typeSandwich.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sandwichs'**
+  String get typeSandwich;
+
+  /// No description provided for @typeVegetarien.
+  ///
+  /// In fr, this message translates to:
+  /// **'Végétarien'**
+  String get typeVegetarien;
 
   /// No description provided for @unBug.
   ///
@@ -10077,6 +10287,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Une personne'**
   String get unePersonne;
+
+  /// No description provided for @unePhotoDuTelephone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une photo du téléphone'**
+  String get unePhotoDuTelephone;
 
   /// No description provided for @unePhraseSuffitAExpliquer.
   ///
@@ -10936,6 +11152,12 @@ abstract class Traductions {
   /// **'Voir les adresses'**
   String get voirLesAdresses;
 
+  /// No description provided for @voirLesNCuisines.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, one{Voir la cuisine} other{Voir les {n} cuisines}}'**
+  String voirLesNCuisines(int n);
+
   /// No description provided for @voirLesNombre.
   ///
   /// In fr, this message translates to:
@@ -10959,6 +11181,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Voir les notes'**
   String get voirLesNotes;
+
+  /// No description provided for @voirLesNVilles.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, one{Voir la ville} other{Voir les {n} villes}}'**
+  String voirLesNVilles(int n);
 
   /// No description provided for @voirLesVignettesNombrePhotos.
   ///
@@ -10989,6 +11217,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Voir mes villes'**
   String get voirMesVilles;
+
+  /// No description provided for @voirMoins.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir moins'**
+  String get voirMoins;
 
   /// No description provided for @voirSesAdresses.
   ///
@@ -11457,12 +11691,6 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **' vous propose d\'aller{ou}{valeur}'**
   String vousProposeDAllerOu(Object ou, Object valeur);
-
-  /// No description provided for @vousSeulLaVoyez.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vous seul la voyez.'**
-  String get vousSeulLaVoyez;
 
   /// No description provided for @vousSuit.
   ///

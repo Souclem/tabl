@@ -218,7 +218,12 @@ class TablDecouvertPar extends StatelessWidget {
     this.nom,
     this.libre = false,
     this.personne,
+    this.onPresse,
   });
+
+  /// La personne touchée (sa tête, la phrase qui la nomme) : son profil ;
+  /// `null` : rien à ouvrir (personne, ou quelqu'un que je ne peux voir).
+  final VoidCallback? onPresse;
 
   /// Sa hauteur, réservée tant qu'elle se lit.
   static const hauteur = 26.0;
@@ -245,6 +250,7 @@ class TablDecouvertPar extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: c.accent, width: 1.5),
             ),
+            // Profil : toute la ligne est dans TablVersProfil, plus bas.
             child: TablAvatar(
               pseudo: personne.pseudo,
               photoUrl: personne.photoUrl,
@@ -270,39 +276,44 @@ class TablDecouvertPar extends StatelessWidget {
     );
     return Semantics(
       label: libelle,
+      button: onPresse != null,
       excludeSemantics: true,
-      child: SizedBox(
-        height: hauteur,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox.square(
-              dimension: diametre,
-              child: Center(child: rond),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: debut),
-                    if (nom != null)
-                      TextSpan(
-                        text: nom,
-                        style: TextStyle(
-                          color: libre ? c.texteIndication : c.texte,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    TextSpan(text: fin),
-                  ],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style,
+      child: TablVersProfil(
+        pseudo: personne?.pseudo ?? '',
+        onPresse: personne == null ? null : onPresse,
+        child: SizedBox(
+          height: hauteur,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: diametre,
+                child: Center(child: rond),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: debut),
+                      if (nom != null)
+                        TextSpan(
+                          text: nom,
+                          style: TextStyle(
+                            color: libre ? c.texteIndication : c.texte,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      TextSpan(text: fin),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -650,10 +661,15 @@ class TablRessortMenu extends StatefulWidget {
     required this.plats,
     required this.libelleTout,
     required this.onTout,
+    this.onPresseAuteur,
   });
 
   /// Ceux qui défilent.
   final List<PlatNote> plats;
+
+  /// La tête ou le nom de qui l'a noté : son profil (le reste de la
+  /// carte ouvre toute la liste).
+  final ValueChanged<PlatNote>? onPresseAuteur;
 
   /// « Voir les 9 » ; `null` : il n'y en a pas d'autre.
   final String? libelleTout;
@@ -753,7 +769,14 @@ class _TablRessortMenuState extends State<TablRessortMenu> {
                     child: enfant,
                   ),
                 ),
-                child: _CartePlat(key: ValueKey(_index), plat: plats[_index]),
+                child: _CartePlat(
+                  key: ValueKey(_index),
+                  plat: plats[_index],
+                  onPresseAuteur: switch (widget.onPresseAuteur) {
+                    final ouvrir? => () => ouvrir(plats[_index]),
+                    null => null,
+                  },
+                ),
               ),
             ),
           ),
@@ -768,9 +791,10 @@ class _TablRessortMenuState extends State<TablRessortMenu> {
 }
 
 class _CartePlat extends StatelessWidget {
-  const _CartePlat({super.key, required this.plat});
+  const _CartePlat({super.key, required this.plat, this.onPresseAuteur});
 
   final PlatNote plat;
+  final VoidCallback? onPresseAuteur;
 
   @override
   Widget build(BuildContext context) {
@@ -784,7 +808,7 @@ class _CartePlat extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: c.bordFin),
       ),
-      child: TablLignePlat(plat: plat),
+      child: TablLignePlat(plat: plat, onPresseAuteur: onPresseAuteur),
     );
   }
 }
@@ -793,12 +817,20 @@ class _CartePlat extends StatelessWidget {
 /// en serif italique, des points de conduite et sa note, comme sur un
 /// menu.
 class TablLignePlat extends StatelessWidget {
-  const TablLignePlat({super.key, required this.plat, this.onPresse});
+  const TablLignePlat({
+    super.key,
+    required this.plat,
+    this.onPresse,
+    this.onPresseAuteur,
+  });
 
   final PlatNote plat;
 
-  /// Ouvre le profil de qui l'a noté ; `null` : pas touchable.
+  /// Toute la ligne ; `null` : pas touchable.
   final VoidCallback? onPresse;
+
+  /// Sa tête ou son nom seulement : son profil, quoi que fasse la ligne.
+  final VoidCallback? onPresseAuteur;
 
   @override
   Widget build(BuildContext context) {
@@ -810,7 +842,15 @@ class TablLignePlat extends StatelessWidget {
     );
     final ligne = Row(
       children: [
-        TablAvatar(pseudo: plat.pseudo, photoUrl: plat.photoUrl, rayon: 18),
+        TablVersProfil(
+          pseudo: plat.pseudo,
+          onPresse: onPresseAuteur,
+          child: TablAvatar(
+            pseudo: plat.pseudo,
+            photoUrl: plat.photoUrl,
+            rayon: 18,
+          ),
+        ),
         SizedBox(width: etroit ? 10 : 12),
         Expanded(
           child: Column(
@@ -820,11 +860,20 @@ class TablLignePlat extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      plat.pseudo,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: c.pastille.copyWith(fontWeight: FontWeight.w600),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TablVersProfil(
+                        pseudo: plat.pseudo,
+                        onPresse: onPresseAuteur,
+                        child: Text(
+                          plat.pseudo,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: c.pastille.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   Text(plat.quand, style: c.petit.copyWith(height: 1.2)),
@@ -947,9 +996,13 @@ class TablVisitesMenu extends StatelessWidget {
     required this.visites,
     this.tendance,
     this.hausse = true,
+    this.onPresseVisite,
   });
 
   final List<VisiteMenu> visites;
+
+  /// Une tête touchée : le profil de qui est venu.
+  final ValueChanged<int>? onPresseVisite;
 
   /// « En forme », « En baisse » ; `null` : rien.
   final String? tendance;
@@ -989,13 +1042,21 @@ class TablVisitesMenu extends StatelessWidget {
                     width: colonne,
                     child: Semantics(
                       label: [v.pseudo, ?v.note, v.quand].join(', '),
+                      button: onPresseVisite != null,
                       excludeSemantics: true,
                       child: Column(
                         children: [
-                          TablAvatar(
+                          TablVersProfil(
                             pseudo: v.pseudo,
-                            photoUrl: v.photoUrl,
-                            rayon: 20,
+                            onPresse: switch (onPresseVisite) {
+                              final ouvrir? => () => ouvrir(i),
+                              null => null,
+                            },
+                            child: TablAvatar(
+                              pseudo: v.pseudo,
+                              photoUrl: v.photoUrl,
+                              rayon: 20,
+                            ),
                           ),
                           if (notees) const SizedBox(height: 6),
                           if (v.note case final note?)
@@ -1144,10 +1205,14 @@ class TablPublicationsFiche extends StatelessWidget {
     required this.publications,
     required this.onOuvrir,
     this.marge = TablTokens.margeEcran,
+    this.onOuvrirAuteur,
   });
 
   final List<CartePublication> publications;
   final void Function(int index) onOuvrir;
+
+  /// La tête ou le nom de l'auteur, sous la carte : son profil.
+  final void Function(int index)? onOuvrirAuteur;
 
   /// La marge de l'écran, à gauche de la première carte.
   final double marge;
@@ -1220,36 +1285,43 @@ class TablPublicationsFiche extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 9),
-                    Row(
-                      children: [
-                        TablAvatar(
-                          pseudo: p.pseudo,
-                          photoUrl: p.photoAuteur,
-                          rayon: 12,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                p.pseudo,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: c.pastille.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Text(
-                                p.quand,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: c.petit.copyWith(height: 1.2),
-                              ),
-                            ],
+                    TablVersProfil(
+                      pseudo: p.pseudo,
+                      onPresse: switch (onOuvrirAuteur) {
+                        final ouvrir? => () => ouvrir(i),
+                        null => null,
+                      },
+                      child: Row(
+                        children: [
+                          TablAvatar(
+                            pseudo: p.pseudo,
+                            photoUrl: p.photoAuteur,
+                            rayon: 12,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.pseudo,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: c.pastille.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  p.quand,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: c.petit.copyWith(height: 1.2),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

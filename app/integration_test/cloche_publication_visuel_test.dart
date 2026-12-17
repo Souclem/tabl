@@ -63,6 +63,9 @@ class _FauxSysteme implements NotificationsSysteme {
 
 class _FauxAbonnements implements AbonnementService {
   @override
+  ProfilVisite? profilDejaVu(String id) => null;
+
+  @override
   Future<bool> monProfilEstPrive() async => false;
   @override
   Future<Set<String>> mesAbonnesIds() async => {};

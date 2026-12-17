@@ -142,7 +142,7 @@ void main() {
       );
     });
 
-    test('les guides par ville : la ville qui a le plus d\'adresses '
+    test('les listes par ville : la ville qui a le plus d\'adresses '
         'd\'abord', () {
       final g = guidesParVille(visites);
       expect(g.map((e) => e.ville), ['Liège', 'Namur']);
@@ -175,35 +175,13 @@ void main() {
       ville: 'Namur',
     );
 
-    test('le résumé : le nombre et les villes', () {
-      const liste = ListeRestaurants(
-        id: 'l',
-        auteurId: 'a',
-        auteurPseudo: 'léa',
-        nom: 'Préférés',
-        publique: true,
-        restaurants: [bibo, sansEpingle],
-      );
-      expect(liste.resume, '2 restaurants · Liège, Namur');
-    });
-
     test('sur la carte, seulement ceux qui ont une position', () {
       expect(lieuxDeListe([bibo, sansEpingle]).map((l) => l.nom), ['Bibo']);
     });
 
-    test('qui la voit : moi seul, ou selon mon profil', () {
-      expect(
-        libelleVisibiliteListe(publique: false, profilPrive: true),
-        'Moi seul',
-      );
-      expect(
-        libelleVisibiliteListe(publique: true, profilPrive: true),
-        'Mes abonnés',
-      );
-      expect(
-        libelleVisibiliteListe(publique: true, profilPrive: false),
-        'Tout le monde',
-      );
+    test('qui la voit : privée ou publique', () {
+      expect(libelleVisibiliteListe(publique: false), 'Privée');
+      expect(libelleVisibiliteListe(publique: true), 'Publique');
     });
   });
 }

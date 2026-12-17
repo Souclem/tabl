@@ -180,6 +180,8 @@ final _horsAffichage = RegExp(
 const _fichiersPermis = [
   // Les noms tels que les écrit regions.json, et les clés de nomDuPays.
   'services/carte/pays_du_monde.dart',
+  // Les mêmes noms, pour trouver leur code ISO (jamais affichés).
+  'services/carte/iso_pays.dart',
   // Les noms de villes à reconnaître (Antwerpen, Brussel…), et les clés
   // de nomVilleLisible.
   'services/carte/noms_villes.dart',
@@ -187,6 +189,7 @@ const _fichiersPermis = [
   'services/carte/filtres_carte.dart',
   // Les catégories de l'annuaire (en anglais, comme il les stocke).
   'services/restaurants/categories_lieu.dart',
+  'services/restaurants/type_cuisine.dart',
   'services/restaurants/api_google_places.dart',
   // Les mots à reconnaître dans une publication partagée.
   'services/restaurants/publication_partagee.dart',
@@ -195,15 +198,27 @@ const _fichiersPermis = [
   // Les messages d'erreur de Supabase à reconnaître (en anglais).
   'services/auth/message_erreur_auth.dart',
   // Le GeoJSON, les étiquettes EXIF, les couches et polices de Mapbox.
+  // Et les fonds de la carte des tables : leurs polices, et le nom de
+  // chacun pour le bouton d'essai (en debug seulement, jamais publié).
+  'widgets/carte/style_fond_carte.dart',
+  'widgets/carte/calques_tables.dart',
+  'widgets/carte/fondu_reperes.dart',
+  'services/carte/presentateur_tables.dart',
+  'services/carte/ciel_de_moi.dart',
+  'theme/carte_tables.dart',
   'services/carte/geojson_carte.dart',
   'services/souvenirs/metadonnees_photo.dart',
   'widgets/carte/carte_mapbox.dart',
+  // Les en-têtes HTTP qui distinguent une lecture gardée (Range, Prefer…).
+  'services/memoire_reseau.dart',
 ];
 
 /// Des chaînes qui ne s'affichent pas, ou pas traduites exprès.
 const _chainesPermises = {
   // Le nom de l'app, et son logo.
   'Tabl', 'Tabl.', 'Aa',
+  // L'erreur de l'essai sans réseau (debug), jamais affichée.
+  'SocketException: essai sans réseau',
   // Le message pour le développeur quand le token Mapbox manque.
   'Token Mapbox absent : lancer avec --dart-define-from-file=.env ',
   '(la carte restera vide).',

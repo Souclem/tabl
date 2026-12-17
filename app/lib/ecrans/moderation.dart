@@ -29,6 +29,9 @@ Future<void> signalerContenu(
     ],
   );
   if (motif == null || !context.mounted) return;
+  // Le merci aussitôt (rien ne se passait le temps de l'envoi) ; une
+  // erreur le remplace.
+  afficherMessage(context, tr.merciLEquipeVaRegarder);
   try {
     await service.envoyer(
       type: TypeRetour.signalement,
@@ -43,9 +46,7 @@ Future<void> signalerContenu(
   } catch (e) {
     debugPrint('Signaler : $e');
     if (context.mounted) afficherErreur(context);
-    return;
   }
-  if (context.mounted) afficherMessage(context, tr.merciLEquipeVaRegarder);
 }
 
 /// Après confirmation. Rend `true` une fois le compte bloqué.
@@ -63,6 +64,9 @@ Future<bool> bloquerCompte(
     destructive: true,
   );
   if (!confirme || !context.mounted) return false;
+  // Dit aussitôt (une demi-seconde sans rien, avant) ; une erreur le
+  // remplace.
+  afficherMessage(context, tr.compteBloquePoint);
   try {
     await abonnements.bloquer(profilId);
   } catch (e) {
@@ -70,7 +74,6 @@ Future<bool> bloquerCompte(
     if (context.mounted) afficherErreur(context);
     return false;
   }
-  if (context.mounted) afficherMessage(context, tr.compteBloquePoint);
   return true;
 }
 
@@ -88,6 +91,7 @@ Future<bool> debloquerCompte(
     action: tr.debloquer,
   );
   if (!confirme || !context.mounted) return false;
+  afficherMessage(context, tr.compteDebloque);
   try {
     await abonnements.debloquer(profilId);
   } catch (e) {
@@ -95,6 +99,5 @@ Future<bool> debloquerCompte(
     if (context.mounted) afficherErreur(context);
     return false;
   }
-  if (context.mounted) afficherMessage(context, tr.compteDebloque);
   return true;
 }

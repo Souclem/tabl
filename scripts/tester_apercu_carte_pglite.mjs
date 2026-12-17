@@ -81,6 +81,8 @@ await test('quatre visages, les plus fidèles d’abord', async () => {
   assert.equal(l.amis, 5);
   assert.deepEqual(l.visages_pseudos, ['proche1', 'proche2', 'proche3', 'proche4']);
   assert.equal(l.visages_photos.length, 4);
+  // Le compte de chacun, dans le même ordre : sa tête ouvre son profil.
+  assert.deepEqual(l.visages_ids, PROCHES.slice(0, 4));
 });
 
 await test('le réseau étendu : jamais le jour d’un compte privé', async () => {
@@ -90,12 +92,14 @@ await test('le réseau étendu : jamais le jour d’un compte privé', async () 
   assert.deepEqual(l.ressentis, ['😍']);
   assert.deepEqual(l.jours, ['2026-05-01']);
   assert.deepEqual(l.visages_pseudos, ['proche6']);
+  assert.deepEqual(l.visages_ids, [LEA], 'jamais celui d’un compte privé');
 });
 
 await test('un lieu sans ressenti : des listes vides, pas de null', async () => {
   const [l] = (await lu(PROCHES[1], `select * from public.lieux_carte(${ZONE}, p_mode => 'moi')`)).rows;
   assert.deepEqual(l.ressentis, []);
   assert.deepEqual(l.ressentis_dates, []);
+  assert.deepEqual(l.visages_ids, []);
 });
 
 await test('fermées sans compte, et toujours security definer', async () => {

@@ -148,8 +148,13 @@ enum PeriodeCarte {
 }
 
 /// Les filtres de la carte, tous combinés (ET), appliqués par la base.
+/// Une liste montrée sur la carte (« Voir sur la carte ») : son nom, pour
+/// sa pastille, et ses restaurants.
+typedef ListeSurLaCarte = ({String nom, List<String> restaurantsIds});
+
 class FiltresCarte {
   const FiltresCarte({
+    this.liste,
     this.personnesIds = const {},
     this.tableId,
     this.familles = const {},
@@ -163,6 +168,10 @@ class FiltresCarte {
   });
 
   static const aucun = FiltresCarte();
+
+  /// Seulement les restaurants de cette liste, tous, même là où aucun
+  /// proche n'est allé.
+  final ListeSurLaCarte? liste;
 
   /// Des proches précis : là où l'un d'eux est allé (la carte d'une
   /// personne, depuis son profil, en a un seul).
@@ -197,10 +206,16 @@ class FiltresCarte {
   /// d'adresses ([Explorateur.reseauEtenduMontre]).
   final bool reseauEtendu;
 
+  /// La personne qu'on regarde seule, sans aucun autre filtre : la carte
+  /// devient sa Constellation quand on s'éloigne.
+  String? get personneSeule =>
+      personnesIds.length == 1 && nombreActifs == 1 ? personnesIds.first : null;
+
   /// Le réseau étendu n'a de sens qu'avec la cuisine pour seul autre
   /// filtre : les autres portent sur mes proches, mes Tables, mes envies
   /// ou le détail des visites, qu'il ne donne pas.
   bool get permetReseauEtendu =>
+      liste == null &&
       personnesIds.isEmpty &&
       tableId == null &&
       !mesEnvies &&
@@ -211,6 +226,7 @@ class FiltresCarte {
       periode == PeriodeCarte.tout;
 
   int get nombreActifs => [
+    liste != null,
     personnesIds.isNotEmpty,
     tableId != null,
     familles.isNotEmpty,
@@ -230,6 +246,7 @@ class FiltresCarte {
       : [for (final f in familles) ...?famillesCuisine[f]];
 
   FiltresCarte copierAvec({
+    ListeSurLaCarte? Function()? liste,
     Set<String>? personnesIds,
     String? Function()? tableId,
     Set<String>? familles,
@@ -242,6 +259,7 @@ class FiltresCarte {
     bool? reseauEtendu,
   }) {
     return FiltresCarte(
+      liste: liste != null ? liste() : this.liste,
       personnesIds: personnesIds ?? this.personnesIds,
       tableId: tableId != null ? tableId() : this.tableId,
       familles: familles ?? this.familles,

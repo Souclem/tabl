@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import '../restaurants/lieu_restaurant.dart';
-import '../stockage/sans_metadonnees.dart';
+import '../stockage/photos_legeres.dart';
 import 'precompletion_souvenir.dart';
 import 'presentation_finalisation.dart';
 import 'publication_service.dart';
@@ -129,15 +129,21 @@ class PublicationEnDeuxTemps implements PublicationService {
     surProgression?.call(0, total);
     var envoyees = 0;
     // Toutes ensemble : dix photos l'une après l'autre feraient attendre.
+    // Chacune allégée, sa miniature à côté (l'album, les listes).
+    Future<String> deposer(int rang) async {
+      final chemin = cheminPhotoMoment(monId, demande.id, rang);
+      final allegee = await allegerPhoto(demande.photos[rang]);
+      await Future.wait([
+        _depot.deposerPhoto(chemin, allegee.photo),
+        if (allegee.vignette case final vignette?)
+          _depot.deposerPhoto(cheminVignette(chemin), vignette),
+      ]);
+      surProgression?.call(++envoyees, total);
+      return chemin;
+    }
+
     final chemins = await Future.wait([
-      for (var rang = 0; rang < total; rang++)
-        _depot
-            .deposerPhoto(
-              cheminPhotoMoment(monId, demande.id, rang),
-              sansMetadonnees(demande.photos[rang]),
-            )
-            .then((_) => surProgression?.call(++envoyees, total))
-            .then((_) => cheminPhotoMoment(monId, demande.id, rang)),
+      for (var rang = 0; rang < total; rang++) deposer(rang),
     ]);
     final photosRecette = demande.recettePhotos
         .take(nombreMaxPhotosRecette)
@@ -146,11 +152,11 @@ class PublicationEnDeuxTemps implements PublicationService {
       for (var rang = 0; rang < photosRecette.length; rang++)
         cheminPhotoRecette(monId, demande.id, rang),
     ];
+    // Allégées aussi ; sans miniature (la recette les montre en grand).
     await Future.wait([
       for (var rang = 0; rang < photosRecette.length; rang++)
-        _depot.deposerPhoto(
-          cheminsRecette[rang],
-          sansMetadonnees(photosRecette[rang]),
+        allegerPhoto(photosRecette[rang], avecVignette: false).then(
+          (allegee) => _depot.deposerPhoto(cheminsRecette[rang], allegee.photo),
         ),
     ]);
     final texteSaisi = demande.recetteTexte?.trim() ?? '';

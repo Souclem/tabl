@@ -2,8 +2,10 @@ import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../theme/apparence.dart';
 import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
+import '../carte/segment_mode_carte.dart';
 import '../feuille_menu.dart';
 import 'commandes_finalisation.dart';
 import 'verre_camera.dart';
@@ -371,26 +373,12 @@ class TablBoutonCarteCreation extends StatelessWidget {
   final bool actif;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      toggled: actif,
-      label: tr.choisirSurLaCarte,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onPresse,
-        child: _RondRecherche(
-          fond: actif ? _c.accent : _c.accent.withValues(alpha: 0.16),
-          bord: _c.accent,
-          enfant: Icon(
-            actif ? Icons.map_rounded : Icons.map_outlined,
-            size: 20,
-            color: actif ? TablSurPhoto.encre : _c.accentTexte,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: TablNuit(
+      child: TablBoutonCarte(actif: actif, onPresse: onPresse),
+    ),
+  );
 }
 
 /// Un rond à droite de la recherche d'« Où et quand ».

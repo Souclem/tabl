@@ -122,6 +122,33 @@ void main() {
     }
   });
 
+  testWidgets('le clavier qui monte : la zone de sécurité fond jusqu’à 0, la '
+      'barre reste posée au-dessus du bas, sans saut', (tester) async {
+    for (final tassement in [0.0, 1.0]) {
+      await _poser(tester, tassement: tassement);
+      await tester.pumpAndSettle();
+      double? avant;
+      for (var clavier = 0.0; clavier <= 40; clavier++) {
+        // Comme iOS : le clavier mange la zone de sécurité (34 points).
+        tester.view.viewInsets = FakeViewPadding(bottom: clavier);
+        tester.view.padding = FakeViewPadding(
+          bottom: clavier < 34 ? 34 - clavier : 0,
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: 'clavier $clavier');
+        final marge = TablBarreNavigation.margeBas(
+          tester.element(find.byType(TablBarreNavigation)),
+        );
+        expect(marge, greaterThanOrEqualTo(TablTokens.espaceM));
+        if (avant != null) expect((marge - avant).abs(), lessThanOrEqualTo(1));
+        avant = marge;
+      }
+      tester.view
+        ..resetViewInsets()
+        ..resetPadding();
+    }
+  });
+
   testWidgets('petit téléphone, grands textes : rien ne déborde', (
     tester,
   ) async {
@@ -231,10 +258,7 @@ void _testsDeLaBulle() {
     await tester.pump();
     await tester.pump();
     // Déjà sous « Profil » : elle ne glisse pas depuis « Fil ».
-    expect(
-      (tester.getCenter(pilule).dx - profil.dx).abs(),
-      lessThan(40),
-    );
+    expect((tester.getCenter(pilule).dx - profil.dx).abs(), lessThan(40));
     await tester.pumpAndSettle();
     expect(actif, TablOnglet.profil);
     expect(opacite(), 1);

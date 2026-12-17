@@ -14,6 +14,7 @@ import 'ecrans/ecran_onboarding.dart';
 import 'ecrans/ecran_principal.dart';
 import 'navigation/fournisseur_services.dart';
 import 'navigation/langue_de_l_app.dart';
+import 'navigation/mon_profil.dart';
 
 import 'l10n/textes.dart';
 
@@ -71,6 +72,9 @@ Future<void> main() async {
     compte: LangueDuCompteSupabase(TablBackend.client),
   );
 
+  // Sans réseau, une erreur le dit (« Aucune connexion internet »).
+  reseauAbsent = TablBackend.reseau.sansReseau;
+
   runApp(
     TablApp(
       // Le seul endroit où l'app se branche sur Supabase : les écrans ne
@@ -79,9 +83,11 @@ Future<void> main() async {
         TablBackend.client,
         envois: TablBackend.envois,
         annuaire: annuaire,
+        reseau: TablBackend.reseau,
       ),
       apparence: apparence,
       langue: langue,
+      monProfil: MonProfil(),
     ),
   );
 }
@@ -93,7 +99,11 @@ class TablApp extends StatelessWidget {
     this.apparence,
     this.langue,
     this.accueil,
+    this.monProfil,
   });
+
+  /// Ma tête touchée n'importe où : mon onglet Profil ([MonProfil]).
+  final MonProfil? monProfil;
 
   /// Les services de l'app, posés au-dessus de tous les écrans
   /// ([FournisseurServices]).
@@ -142,24 +152,34 @@ class TablApp extends StatelessWidget {
           child: GardeVersion(child: ecran ?? const SizedBox()),
         );
         if (reglage == null) return corps;
-        return TablApparence(reglage: reglage, child: corps);
+        // Le thème qui change depuis l'interrupteur des Réglages se
+        // répand en cercle sur tout l'écran.
+        return TablApparence(
+          reglage: reglage,
+          child: TablBasculeApparence(child: corps),
+        );
       },
       home: accueil ?? EcranDemarrage(etatOnboarding: etatOnboarding),
     );
 
     return FournisseurServices(
       services: services,
-      child: SelonLaLangue(
-        reglage: langue,
-        builder: (langue) => reglage == null
-            ? application(Apparence.automatique, langue)
-            // Le thème suit le réglage Apparence : un changement ne rebâtit
-            // que le MaterialApp (le navigateur et ses écrans gardent leur
-            // état), et les couleurs fondent d'un thème à l'autre.
-            : ValueListenableBuilder<Apparence>(
-                valueListenable: reglage,
-                builder: (context, choix, _) => application(choix, langue),
-              ),
+      monProfil: monProfil,
+      // Changer de langue : un voile et « Bon appétit » dans la nouvelle,
+      // le temps que l'app reparte dessous.
+      child: TablVoileLangue(
+        child: SelonLaLangue(
+          reglage: langue,
+          builder: (langue) => reglage == null
+              ? application(Apparence.automatique, langue)
+              // Le thème suit le réglage Apparence : un changement ne rebâtit
+              // que le MaterialApp (le navigateur et ses écrans gardent leur
+              // état), et les couleurs fondent d'un thème à l'autre.
+              : ValueListenableBuilder<Apparence>(
+                  valueListenable: reglage,
+                  builder: (context, choix, _) => application(choix, langue),
+                ),
+        ),
       ),
     );
   }
