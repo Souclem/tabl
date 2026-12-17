@@ -172,9 +172,15 @@ sont dans `docs/regles.md`.
   (ITMS-90683). Playfair se télécharge encore chez Google à l'affichage
   (`google_fonts`) : à embarquer dans l'app (il manque le fichier de
   l'italique, à télécharger avec l'accord du propriétaire).
-- La réaction sous 24 heures suppose que l'équipe lise les signalements
-  (onglet de la feuille Google) et sache retirer un contenu ou un compte
-  (aujourd'hui : à la main, depuis Supabase).
+- La réaction sous 24 heures (2026-12-17) : chaque signalement envoie un
+  e-mail à l'équipe (propriété `ALERTES` de la feuille,
+  `scripts/feuille_retours.gs`, à redéployer), et `scripts/moderer.py`
+  (geste du propriétaire) retire un moment ou un commentaire par son
+  identifiant, fichiers compris, ou suspend un compte (`ban_duration` de
+  Supabase Auth ; ce qu'il a publié reste, à retirer à part). Sans
+  `--appliquer`, il ne fait que dire ce qui partirait. Pas de filtre
+  automatique des mots : à décider (risque de refuser des mots de
+  cuisine).
 
 ## Signaler et bloquer (2026-11-25)
 

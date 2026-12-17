@@ -19,7 +19,9 @@
  *  2. Extensions → Apps Script : remplacer le contenu par ce fichier.
  *  3. Paramètres du projet (roue dentée) → Propriétés du script →
  *     ajouter JETON avec le jeton secret (le même que
- *     FEUILLE_RETOURS_JETON côté Supabase).
+ *     FEUILLE_RETOURS_JETON côté Supabase), et ALERTES : les adresses
+ *     e-mail de l'équipe, séparées par des virgules, prévenues de chaque
+ *     signalement (Apple demande d'agir sous 24 heures).
  *  4. Choisir la fonction `installer`, Exécuter, accepter les
  *     autorisations : les onglets, colonnes, listes et couleurs se créent.
  *  5. Déployer → Nouveau déploiement → type « Application Web » ;
@@ -281,12 +283,44 @@ function doPost(e) {
       if (liens.length) {
         onglet.getRange(ligne, COL.captures).setRichTextValue(avecLiens_(liens));
       }
+      if (donnees.type === 'Signalement') alerter_(classeur, donnees);
       return repondre_({ ok: true });
     } finally {
       verrou.releaseLock();
     }
   } catch (erreur) {
     return repondre_({ ok: false, erreur: String(erreur) });
+  }
+}
+
+/**
+ * Prévient l'équipe d'un signalement : Apple demande qu'un contenu
+ * signalé soit traité sous 24 heures. Le message dit ce qui est signalé
+ * et son identifiant ; `scripts/moderer.py` le retire. Un e-mail qui ne
+ * part pas n'empêche pas la ligne d'être rangée.
+ */
+function alerter_(classeur, donnees) {
+  const adresses = PropertiesService.getScriptProperties().getProperty('ALERTES');
+  if (!adresses) return;
+  try {
+    MailApp.sendEmail({
+      to: adresses,
+      subject: 'Tabl · Signalement à traiter sous 24 h',
+      body: [
+        `Signalé par : ${donnees.auteur || 'inconnu'}`,
+        '',
+        String(donnees.message || ''),
+        '',
+        `Feuille de l’équipe : ${classeur.getUrl()}`,
+        '',
+        'Pour agir, depuis le dépôt :',
+        '  python3 scripts/moderer.py voir <id>',
+        '  python3 scripts/moderer.py retirer <id> --appliquer',
+        '  python3 scripts/moderer.py suspendre <pseudo> --appliquer',
+      ].join('\n'),
+    });
+  } catch (erreur) {
+    console.error('alerte non envoyée : ' + erreur);
   }
 }
 

@@ -37,7 +37,8 @@ prépare, puis on signale ce qu'il faut lancer :
   nouveau build ».
 - Scripts qui écrivent dans la vraie base : `scripts/constellation_demo.py`,
   `donnees_demo.py`, `donnees_demo_google.py`, `photos_demo.py`,
-  `importer_annuaire.py`, `nettoyer_photos.*`, `miniatures_photos.py`
+  `importer_annuaire.py`, `nettoyer_photos.*`, `miniatures_photos.py`,
+  `moderer.py`
   (tous passent par `supabase_cli.py`).
 - Push sur `main`.
 - Relever `version_app.build_minimal` : ça bloque toutes les versions
