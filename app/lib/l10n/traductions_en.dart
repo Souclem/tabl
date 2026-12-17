@@ -1028,6 +1028,9 @@ class TraductionsEn extends Traductions {
   String get categorieYakitoriRestaurant => 'Yakitori';
 
   @override
+  String get ceCodeNEstPasValide => 'This code isn’t right: digits only';
+
+  @override
   String get ceCommentaire => 'this comment';
 
   @override
@@ -1167,6 +1170,9 @@ class TraductionsEn extends Traductions {
   String get changerLaPhotoDeProfil => 'Change profile photo';
 
   @override
+  String get changerLeMotDePasse => 'Change password';
+
+  @override
   String get changerLesPhotos => 'Change photos';
 
   @override
@@ -1295,6 +1301,10 @@ class TraductionsEn extends Traductions {
       'Choose from your photos instead.';
 
   @override
+  String get choisissezUnAutreMotDePasse =>
+      'Choose a password different from your old one.';
+
+  @override
   String get choisissezUnProche => 'Choose someone';
 
   @override
@@ -1320,6 +1330,21 @@ class TraductionsEn extends Traductions {
 
   @override
   String get cocktails => 'Cocktails';
+
+  @override
+  String codeEnvoyeSiCompte(Object email) {
+    return 'If an account exists for $email, a code has just been sent there.';
+  }
+
+  @override
+  String get codeFauxOuExpire =>
+      'This code is wrong or has expired. Ask for a new one.';
+
+  @override
+  String get codeRecuParEMail => 'Code from the email';
+
+  @override
+  String get codeRenvoye => 'Code sent again';
 
   @override
   String get commencer => 'Get started';
@@ -2098,6 +2123,9 @@ class TraductionsEn extends Traductions {
   String get entrezLaVille => 'Enter the city.';
 
   @override
+  String get entrezLeCodeRecu => 'Enter the code from the email';
+
+  @override
   String get entrezLeNomDuRestaurant => 'Enter the restaurant’s name.';
 
   @override
@@ -2487,6 +2515,11 @@ class TraductionsEn extends Traductions {
 
   @override
   String get jAdore => 'Love it';
+
+  @override
+  String jAiAuMoinsAge(int age) {
+    return 'I\'m $age or older';
+  }
 
   @override
   String get jAime => 'Like';
@@ -2949,6 +2982,9 @@ class TraductionsEn extends Traductions {
   String get modifier => 'Edit';
 
   @override
+  String get modifierLAdresse => 'Use another email';
+
+  @override
   String get modifierLeProfil => 'Edit profile';
 
   @override
@@ -3053,6 +3089,12 @@ class TraductionsEn extends Traductions {
 
   @override
   String get motDePasse => 'Password';
+
+  @override
+  String get motDePasseChange => 'Password changed';
+
+  @override
+  String get motDePasseOublie => 'Forgot password?';
 
   @override
   String get motDePasseTropSimple =>
@@ -3525,6 +3567,9 @@ class TraductionsEn extends Traductions {
 
   @override
   String get notreHistoire => 'Our story';
+
+  @override
+  String get nouveauMotDePasse => 'New password';
 
   @override
   String get nouvelleListe => 'New list';
@@ -5016,6 +5061,13 @@ class TraductionsEn extends Traductions {
   String get recette => 'Recipe';
 
   @override
+  String get recevezUnCodePourChoisir =>
+      'We’ll email you a code to choose a new one.';
+
+  @override
+  String get recevoirUnCode => 'Get a code';
+
+  @override
   String get rechercheDuRestaurant => 'Looking for the restaurant…';
 
   @override
@@ -5050,6 +5102,9 @@ class TraductionsEn extends Traductions {
 
   @override
   String get renommer => 'Rename';
+
+  @override
+  String get renvoyerLeCode => 'Resend the code';
 
   @override
   String get repasEnCours => 'Meal in progress';
@@ -5596,6 +5651,11 @@ class TraductionsEn extends Traductions {
   @override
   String get tablRangeVosPhotosEn =>
       'Tabl sorts your photos into meals, you check.';
+
+  @override
+  String tablReserveAuxPlusDe(int age) {
+    return 'Tabl is only for people aged $age or older.';
+  }
 
   @override
   String get tags => 'Tags';

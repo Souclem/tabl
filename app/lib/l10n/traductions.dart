@@ -2022,6 +2022,12 @@ abstract class Traductions {
   /// **'Yakitori'**
   String get categorieYakitoriRestaurant;
 
+  /// No description provided for @ceCodeNEstPasValide.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce code n\'a pas la bonne forme : seulement des chiffres'**
+  String get ceCodeNEstPasValide;
+
   /// No description provided for @ceCommentaire.
   ///
   /// In fr, this message translates to:
@@ -2268,6 +2274,12 @@ abstract class Traductions {
   /// **'Changer la photo de profil'**
   String get changerLaPhotoDeProfil;
 
+  /// No description provided for @changerLeMotDePasse.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer le mot de passe'**
+  String get changerLeMotDePasse;
+
   /// No description provided for @changerLesPhotos.
   ///
   /// In fr, this message translates to:
@@ -2490,6 +2502,12 @@ abstract class Traductions {
   /// **'Choisissez plutôt dans vos photos.'**
   String get choisissezPlutotDansVosPhotos;
 
+  /// No description provided for @choisissezUnAutreMotDePasse.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez un mot de passe différent de l\'ancien.'**
+  String get choisissezUnAutreMotDePasse;
+
   /// No description provided for @choisissezUnProche.
   ///
   /// In fr, this message translates to:
@@ -2543,6 +2561,30 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Cocktails'**
   String get cocktails;
+
+  /// No description provided for @codeEnvoyeSiCompte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si un compte existe avec {email}, un code vient d\'y être envoyé.'**
+  String codeEnvoyeSiCompte(Object email);
+
+  /// No description provided for @codeFauxOuExpire.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce code est faux ou a expiré. Demandez-en un nouveau.'**
+  String get codeFauxOuExpire;
+
+  /// No description provided for @codeRecuParEMail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code reçu par e-mail'**
+  String get codeRecuParEMail;
+
+  /// No description provided for @codeRenvoye.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code renvoyé'**
+  String get codeRenvoye;
 
   /// No description provided for @commencer.
   ///
@@ -3948,6 +3990,12 @@ abstract class Traductions {
   /// **'Entrez la ville.'**
   String get entrezLaVille;
 
+  /// No description provided for @entrezLeCodeRecu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez le code reçu par e-mail'**
+  String get entrezLeCodeRecu;
+
   /// No description provided for @entrezLeNomDuRestaurant.
   ///
   /// In fr, this message translates to:
@@ -4625,6 +4673,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'J\'adore'**
   String get jAdore;
+
+  /// No description provided for @jAiAuMoinsAge.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai {age} ans ou plus'**
+  String jAiAuMoinsAge(int age);
 
   /// No description provided for @jAime.
   ///
@@ -5442,6 +5496,12 @@ abstract class Traductions {
   /// **'Modifier'**
   String get modifier;
 
+  /// No description provided for @modifierLAdresse.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer d\'adresse e-mail'**
+  String get modifierLAdresse;
+
   /// No description provided for @modifierLeProfil.
   ///
   /// In fr, this message translates to:
@@ -5651,6 +5711,18 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Mot de passe'**
   String get motDePasse;
+
+  /// No description provided for @motDePasseChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe changé'**
+  String get motDePasseChange;
+
+  /// No description provided for @motDePasseOublie.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe oublié ?'**
+  String get motDePasseOublie;
 
   /// No description provided for @motDePasseTropSimple.
   ///
@@ -6186,6 +6258,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Notre histoire'**
   String get notreHistoire;
+
+  /// No description provided for @nouveauMotDePasse.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau mot de passe'**
+  String get nouveauMotDePasse;
 
   /// No description provided for @nouvelleListe.
   ///
@@ -8851,6 +8929,18 @@ abstract class Traductions {
   /// **'Recette'**
   String get recette;
 
+  /// No description provided for @recevezUnCodePourChoisir.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous recevrez par e-mail un code pour en choisir un nouveau.'**
+  String get recevezUnCodePourChoisir;
+
+  /// No description provided for @recevoirUnCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recevoir un code'**
+  String get recevoirUnCode;
+
   /// No description provided for @rechercheDuRestaurant.
   ///
   /// In fr, this message translates to:
@@ -8922,6 +9012,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Renommer'**
   String get renommer;
+
+  /// No description provided for @renvoyerLeCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renvoyer le code'**
+  String get renvoyerLeCode;
 
   /// No description provided for @repasEnCours.
   ///
@@ -9819,6 +9915,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Tabl range vos photos en repas, vous vérifiez.'**
   String get tablRangeVosPhotosEn;
+
+  /// No description provided for @tablReserveAuxPlusDe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tabl est réservé aux personnes de {age} ans ou plus.'**
+  String tablReserveAuxPlusDe(int age);
 
   /// No description provided for @tags.
   ///

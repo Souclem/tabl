@@ -6,6 +6,7 @@ import 'connexion_tierce.dart';
 import '../navigation/transitions.dart';
 import 'ecran_accueil.dart';
 import 'ecran_inscription.dart';
+import 'ecran_mot_de_passe_oublie.dart';
 import 'ecran_principal.dart';
 
 import '../l10n/textes.dart';
@@ -72,6 +73,12 @@ class _EcranConnexionState extends State<EcranConnexion> with ConnexionTierce {
     }
   }
 
+  void _motDePasseOublie() {
+    Navigator.of(
+      context,
+    ).push(ouvrirFormulaire<void>(EcranMotDePasseOublie(email: _email.text)));
+  }
+
   void _allerVersInscription() {
     Navigator.of(
       context,
@@ -125,7 +132,14 @@ class _EcranConnexionState extends State<EcranConnexion> with ConnexionTierce {
           },
           onSoumis: (_) => _seConnecter(),
         ),
-        const SizedBox(height: TablTokens.espaceXl),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TablBoutonTexte(
+            libelle: tr.motDePasseOublie,
+            onPresse: enCours ? null : _motDePasseOublie,
+          ),
+        ),
+        const SizedBox(height: TablTokens.espaceM),
         TablBouton(
           libelle: tr.seConnecterVariante,
           enCours: enCours,

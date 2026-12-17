@@ -20,8 +20,17 @@ String messageErreurAuth({String? code, required String message}) {
       est('email_exists', 'already exists')) {
     return tr.unCompteExisteDejaAvec;
   }
+  // Le code de « Mot de passe oublié » : faux, déjà servi ou trop vieux
+  // (« Token has expired or is invalid ») ; avant l'adresse
+  // invalide, dont le message dit aussi « is invalid ».
+  if (est('otp_expired', 'token has expired') || est('otp_disabled')) {
+    return tr.codeFauxOuExpire;
+  }
   if (est('email_address_invalid', 'is invalid')) {
     return tr.cetteAdresseEMailN;
+  }
+  if (est('same_password', 'different from the old')) {
+    return tr.choisissezUnAutreMotDePasse;
   }
   if (est('weak_password', 'password should')) {
     return tr.motDePasseTropSimple;

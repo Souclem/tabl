@@ -30,7 +30,9 @@ class _EcranInscriptionState extends State<EcranInscription>
   String? _erreurEmail;
   String? _erreurMotDePasse;
   String? _erreurConfirmation;
+  String? _erreurAge;
   bool _motDePasseVisible = false;
+  bool _ageConfirme = false;
 
   @override
   void dispose() {
@@ -50,18 +52,22 @@ class _EcranInscriptionState extends State<EcranInscription>
       _confirmationMotDePasse.text,
     );
 
+    final erreurAge = Validation.age(confirme: _ageConfirme);
+
     setState(() {
       _erreurPseudo = erreurPseudo;
       _erreurEmail = erreurEmail;
       _erreurMotDePasse = erreurMotDePasse;
       _erreurConfirmation = erreurConfirmation;
+      _erreurAge = erreurAge;
     });
 
     final valide =
         erreurPseudo == null &&
         erreurEmail == null &&
         erreurMotDePasse == null &&
-        erreurConfirmation == null;
+        erreurConfirmation == null &&
+        erreurAge == null;
     if (!valide) return;
 
     setState(() => enCours = true);
@@ -179,7 +185,18 @@ class _EcranInscriptionState extends State<EcranInscription>
           },
           onSoumis: (_) => _sInscrire(),
         ),
-        const SizedBox(height: TablTokens.espaceXl),
+        const SizedBox(height: TablTokens.espaceM),
+        TablCaseACocher(
+          libelle: tr.jAiAuMoinsAge(Validation.ageMinimum),
+          cochee: _ageConfirme,
+          erreur: _erreurAge,
+          actif: !enCours,
+          onChange: (v) => setState(() {
+            _ageConfirme = v;
+            _erreurAge = null;
+          }),
+        ),
+        const SizedBox(height: TablTokens.espaceL),
         TablBouton(
           libelle: tr.creerMonCompte,
           enCours: enCours,

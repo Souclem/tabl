@@ -14,6 +14,11 @@ class Validation {
   /// Longueur minimale d'un mot de passe.
   static const int longueurMinMotDePasse = 8;
 
+  /// L'âge à partir duquel on peut créer un compte (choix du
+  /// propriétaire, 2026-12-17 : valable dans toute l'Union européenne
+  /// sans accord des parents).
+  static const int ageMinimum = 16;
+
   /// Longueur minimale d'un pseudo.
   static const int longueurMinPseudo = 3;
 
@@ -45,6 +50,21 @@ class Validation {
     if (valeur.isEmpty) return tr.entreTonMotDePasse;
     return null;
   }
+
+  /// Le code de « Mot de passe oublié » : des chiffres, six par défaut
+  /// (Supabase en permet jusqu'à dix).
+  static String? codeEmail(String valeur) {
+    final v = valeur.replaceAll(' ', '');
+    if (v.isEmpty) return tr.entrezLeCodeRecu;
+    if (!_formatCode.hasMatch(v)) return tr.ceCodeNEstPasValide;
+    return null;
+  }
+
+  static final RegExp _formatCode = RegExp(r'^\d{6,10}$');
+
+  /// La case « J'ai 16 ans ou plus », à l'inscription.
+  static String? age({required bool confirme}) =>
+      confirme ? null : tr.tablReserveAuxPlusDe(ageMinimum);
 
   static String? pseudo(String valeur) {
     final v = valeur.trim();

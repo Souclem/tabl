@@ -158,6 +158,20 @@ sont dans `docs/regles.md`.
   par le propriétaire (éditeur, contact, région d'hébergement, âge
   minimum, droit applicable), puis à mettre en ligne. Ensuite seulement :
   rendre les deux mentions de l'app cliquables vers leurs adresses.
+- **16 ans au moins** (choix du propriétaire, 2026-12-17 : valable dans
+  toute l'Union européenne sans accord des parents) : une case « J'ai 16
+  ans ou plus » à l'inscription par e-mail et au choix du pseudo après
+  Apple ou Google (`Validation.ageMinimum`) ; sans elle, pas de compte.
+  Rien n'est gardé en base.
+- **Déclarations d'iOS** (2026-12-17) : la position approximative
+  (`LocationAccuracy.medium`, envoyée à Google et Mapbox pour chercher
+  autour de soi) est déclarée dans `PrivacyInfo.xcprivacy`. Les textes
+  « Always » de la position restent dans `Info.plist` bien que l'app ne
+  demande que « pendant l'utilisation » : le code de geolocator y fait
+  référence, et App Store Connect refuse un build où ils manquent
+  (ITMS-90683). Playfair se télécharge encore chez Google à l'affichage
+  (`google_fonts`) : à embarquer dans l'app (il manque le fichier de
+  l'italique, à télécharger avec l'accord du propriétaire).
 - La réaction sous 24 heures suppose que l'équipe lise les signalements
   (onglet de la feuille Google) et sache retirer un contenu ou un compte
   (aujourd'hui : à la main, depuis Supabase).
@@ -1556,12 +1570,27 @@ Réglages → « Aide et contact » : type + texte + 3 captures → table `retou
 `scripts/feuille_retours.gs`). Le suivi (statut, priorité…) vit dans la
 feuille, pas en base.
 
+## Mot de passe oublié (2026-12-17)
+
+« Mot de passe oublié ? » sous le mot de passe de la connexion : l'adresse
+(celle déjà tapée suit), puis **un code reçu par e-mail** et le nouveau mot
+de passe, sur le même écran ; une fois changé, la session est ouverte.
+Un code plutôt qu'un lien : l'app n'a pas de liens profonds. L'écran ne
+dit jamais si l'adresse a un compte (« Si un compte existe avec… »).
+Attend le propriétaire : le modèle d'e-mail « Reset Password » du
+dashboard doit contenir `{{ .Token }}`, et l'envoi d'e-mails un vrai SMTP
+(voir « Inscription par e-mail » en tête).
+
 ## Supprimer son compte
 
 Réglages → « Supprimer mon compte » → fonction Edge `supprimer-compte` (ne
 supprime que le compte du jeton) : souvenirs, lieux personnels, fichiers des
-buckets, puis le compte ; le reste part en cascade depuis `profils`. Les
-`retours` restent, sans auteur.
+buckets (souvenirs et leurs miniatures, instants, avatars, couvertures de
+listes, captures d'« Aide et contact »), puis le compte ; le reste part en
+cascade depuis `profils`. Les `retours` restent, sans auteur ni captures
+(2026-12-17 : les couvertures et les captures restaient). Google Play
+demande aussi une page web pour demander la suppression sans l'app : elle
+sera avec les textes légaux, une fois en ligne.
 
 ## Partager une publication vers Tabl (2026-12-07)
 

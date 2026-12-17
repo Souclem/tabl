@@ -579,6 +579,16 @@ class AuthServiceSimule implements AuthService {
   }) async => _aRedefinir('completerProfil');
 
   @override
+  Future<void> envoyerCodeMotDePasse(String email) async {}
+
+  @override
+  Future<Utilisateur> changerMotDePasseAvecCode({
+    required String email,
+    required String code,
+    required String nouveauMotDePasse,
+  }) async => _aRedefinir('changerMotDePasseAvecCode');
+
+  @override
   Future<void> deconnexion() async {}
 
   @override

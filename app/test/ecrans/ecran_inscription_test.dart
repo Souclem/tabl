@@ -33,13 +33,21 @@ class _FauxAbonnementService extends AbonnementServiceSimule {
 }
 
 void main() {
-  Future<void> remplirEtSoumettre(WidgetTester tester) async {
+  Future<void> remplirEtSoumettre(
+    WidgetTester tester, {
+    bool age = true,
+  }) async {
     final champs = find.byType(TextField);
     await tester.enterText(champs.at(0), 'camille');
     await tester.enterText(champs.at(1), 'camille@exemple.com');
     await tester.enterText(champs.at(2), 'motdepasse123');
     await tester.enterText(champs.at(3), 'motdepasse123');
     await tester.pump();
+    if (age) {
+      await tester.ensureVisible(find.text("J'ai 16 ans ou plus"));
+      await tester.tap(find.text("J'ai 16 ans ou plus"));
+      await tester.pump();
+    }
     await tester.ensureVisible(find.text('Créer mon compte'));
     await tester.tap(find.text('Créer mon compte'));
     await tester.pump();
@@ -95,4 +103,44 @@ void main() {
 
     expect(find.byType(EcranPrincipal), findsOneWidget);
   });
+
+  testWidgets("sans la case « 16 ans ou plus », aucun compte n'est créé", (
+    tester,
+  ) async {
+    var appels = 0;
+    final auth = _AuthCompteur(() => appels++);
+    await tester.pumpWidget(
+      FournisseurServices(
+        services: ServicesSimules(
+          auth: auth,
+          abonnements: _FauxAbonnementService(),
+        ),
+        child: MaterialApp(home: EcranInscription()),
+      ),
+    );
+
+    await remplirEtSoumettre(tester, age: false);
+
+    expect(appels, 0);
+    expect(
+      find.text('Tabl est réservé aux personnes de 16 ans ou plus.'),
+      findsOneWidget,
+    );
+  });
+}
+
+class _AuthCompteur extends AuthServiceSimule {
+  _AuthCompteur(this.surInscription);
+
+  final void Function() surInscription;
+
+  @override
+  Future<ResultatInscription> inscription({
+    required String email,
+    required String motDePasse,
+    required String pseudo,
+  }) async {
+    surInscription();
+    return const InscriptionEnAttenteConfirmation();
+  }
 }

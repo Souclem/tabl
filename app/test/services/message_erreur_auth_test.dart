@@ -51,6 +51,33 @@ void main() {
       );
     });
 
+    test('le code de « Mot de passe oublié » faux ou expiré', () {
+      const attendu = 'Ce code est faux ou a expiré. Demandez-en un nouveau.';
+      expect(
+        messageErreurAuth(
+          code: 'otp_expired',
+          message: 'Token has expired or is invalid',
+        ),
+        attendu,
+      );
+      // Sans code : le message dit aussi « is invalid », comme une
+      // adresse invalide.
+      expect(
+        messageErreurAuth(message: 'Token has expired or is invalid'),
+        attendu,
+      );
+    });
+
+    test("un nouveau mot de passe identique à l'ancien", () {
+      expect(
+        messageErreurAuth(
+          code: 'same_password',
+          message: 'New password should be different from the old password.',
+        ),
+        "Choisissez un mot de passe différent de l'ancien.",
+      );
+    });
+
     test("un refus inconnu reste en français, jamais l'anglais brut", () {
       expect(
         messageErreurAuth(code: 'unexpected_failure', message: 'Boom'),

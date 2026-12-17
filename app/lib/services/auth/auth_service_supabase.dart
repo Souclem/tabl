@@ -158,6 +158,42 @@ class AuthServiceSupabase implements AuthService {
   }
 
   @override
+  Future<void> envoyerCodeMotDePasse(String email) async {
+    try {
+      // Le code (`{{ .Token }}`) est dans le modèle d'e-mail « Reset
+      // Password » du dashboard : pas de lien à ouvrir dans l'app, qui
+      // n'a pas de liens profonds.
+      await _client.auth.resetPasswordForEmail(email);
+    } on AuthException catch (e) {
+      throw ErreurAuth(_messageLisible(e));
+    }
+  }
+
+  @override
+  Future<Utilisateur> changerMotDePasseAvecCode({
+    required String email,
+    required String code,
+    required String nouveauMotDePasse,
+  }) async {
+    final User? compte;
+    try {
+      final reponse = await _client.auth.verifyOTP(
+        email: email,
+        token: code,
+        type: OtpType.recovery,
+      );
+      compte = reponse.user;
+      if (compte == null) throw ErreurAuth(tr.codeFauxOuExpire);
+      await _client.auth.updateUser(
+        UserAttributes(password: nouveauMotDePasse),
+      );
+    } on AuthException catch (e) {
+      throw ErreurAuth(_messageLisible(e));
+    }
+    return _profilDe(compte);
+  }
+
+  @override
   Future<ResultatConnexionOAuth?> connexionApple() async {
     final rawNonce = _genererNonce();
     final nonceHache = sha256.convert(utf8.encode(rawNonce)).toString();

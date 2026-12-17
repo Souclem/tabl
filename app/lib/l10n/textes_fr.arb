@@ -431,6 +431,7 @@
   "categorieWinery": "Domaine viticole",
   "categorieWingsJoint": "Ailes de poulet",
   "categorieYakitoriRestaurant": "Yakitori",
+  "ceCodeNEstPasValide": "Ce code n'a pas la bonne forme : seulement des chiffres",
   "ceCommentaire": "ce commentaire",
   "ceCompte": "ce compte",
   "ceLieuSeraVisibleSur": "Ce lieu sera visible sur la carte par vos abonnés.",
@@ -482,6 +483,7 @@
     }
   },
   "changerLaPhotoDeProfil": "Changer la photo de profil",
+  "changerLeMotDePasse": "Changer le mot de passe",
   "changerLesPhotos": "Changer les photos",
   "changerLeTri": "Changer le tri",
   "chaqueRestaurantOuVousEtes": "Chaque restaurant où vous êtes allé y devient une étoile.",
@@ -544,6 +546,7 @@
   "choisissezLesPhotosDeVos": "Choisissez les photos de vos restos : Tabl les range en repas.",
   "choisissezLesPhotosDUn": "Choisissez les photos d'un repas : Tabl retrouve le restaurant, le jour et le moment. Vous n'avez plus qu'à vérifier.",
   "choisissezPlutotDansVosPhotos": "Choisissez plutôt dans vos photos.",
+  "choisissezUnAutreMotDePasse": "Choisissez un mot de passe différent de l'ancien.",
   "choisissezUnProche": "Choisissez un proche",
   "choisissezVosDates": "Choisissez vos dates",
   "choisisTonPseudo": "Choisis ton pseudo",
@@ -553,6 +556,15 @@
   "classement": "Classement",
   "cochezAuMoinsUneCase": "Cochez au moins une case",
   "cocktails": "Cocktails",
+  "codeEnvoyeSiCompte": "Si un compte existe avec {email}, un code vient d'y être envoyé.",
+  "@codeEnvoyeSiCompte": {
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "codeFauxOuExpire": "Ce code est faux ou a expiré. Demandez-en un nouveau.",
+  "codeRecuParEMail": "Code reçu par e-mail",
+  "codeRenvoye": "Code renvoyé",
   "commencer": "Commencer",
   "commencezParVosTroisRestaurants": "Commencez par vos trois restaurants préférés.",
   "commencezParVous": "Commencez par vous",
@@ -931,6 +943,7 @@
   "entreTonMotDePasse": "Entre ton mot de passe.",
   "entreUnMotDePasse": "Entre un mot de passe.",
   "entrezLaVille": "Entrez la ville.",
+  "entrezLeCodeRecu": "Entrez le code reçu par e-mail",
   "entrezLeNomDuRestaurant": "Entrez le nom du restaurant.",
   "envoiDeLaPhoto": "Envoi de la photo…",
   "enVoiture": "En voiture",
@@ -1146,6 +1159,14 @@
   "itineraire": "Itinéraire",
   "ivoireEtRouge": "Ivoire et rouge",
   "jAdore": "J'adore",
+  "jAiAuMoinsAge": "J'ai {age} ans ou plus",
+  "@jAiAuMoinsAge": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
   "jAime": "J'aime",
   "jamaisEssaye": "Jamais essayé",
   "jamaisParVous": "Jamais par vous.",
@@ -1345,6 +1366,7 @@
     }
   },
   "modifier": "Modifier",
+  "modifierLAdresse": "Changer d'adresse e-mail",
   "modifierLeProfil": "Modifier le profil",
   "modifierMesDisponibilites": "Modifier mes disponibilités",
   "modifierVotreCommentaire": "Modifier votre commentaire",
@@ -1380,6 +1402,8 @@
   "momentPublieEnVotreAbsence": "Votre moment a été publié pendant votre absence.",
   "momentSupprime": "Moment supprimé.",
   "motDePasse": "Mot de passe",
+  "motDePasseChange": "Mot de passe changé",
+  "motDePasseOublie": "Mot de passe oublié ?",
   "motDePasseTropSimple": "Mot de passe trop simple : choisissez-en un plus long.",
   "moutarde": "Moutarde",
   "musique": "Musique",
@@ -1725,6 +1749,7 @@
   },
   "notifications": "Notifications",
   "notreHistoire": "Notre histoire",
+  "nouveauMotDePasse": "Nouveau mot de passe",
   "nouvelleListe": "Nouvelle liste",
   "nouvelles": "Nouvelles",
   "nouvelleTable": "Nouvelle Table",
@@ -2417,6 +2442,8 @@
   "recemmentATableAvecVous": "Récemment à table avec vous",
   "recents": "Récents",
   "recette": "Recette",
+  "recevezUnCodePourChoisir": "Vous recevrez par e-mail un code pour en choisir un nouveau.",
+  "recevoirUnCode": "Recevoir un code",
   "rechercheDuRestaurant": "Recherche du restaurant…",
   "rechercher": "Rechercher",
   "reduire": "Réduire",
@@ -2429,6 +2456,7 @@
   "rendrePublique": "Rendre publique",
   "rendreVotreProfilPublic": "Rendre votre profil public ?",
   "renommer": "Renommer",
+  "renvoyerLeCode": "Renvoyer le code",
   "repasEnCours": "Repas en cours",
   "repasNombreRepas": "{n} repas",
   "@repasNombreRepas": {
@@ -2744,6 +2772,14 @@
   "tablLesRangeEnRepas": "Tabl les range en repas",
   "tablNeLitQueLa": "Tabl ne lit que la date et le lieu des photos choisies.",
   "tablRangeVosPhotosEn": "Tabl range vos photos en repas, vous vérifiez.",
+  "tablReserveAuxPlusDe": "Tabl est réservé aux personnes de {age} ans ou plus.",
+  "@tablReserveAuxPlusDe": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
   "tags": "Tags",
   "telQueLaListeEstRangee": "Tel que la liste est rangée",
   "termine": "Terminé",

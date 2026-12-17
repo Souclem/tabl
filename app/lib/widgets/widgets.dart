@@ -23,6 +23,7 @@ export 'boutons_auth_tierce.dart';
 export 'bulle_loupe.dart';
 export 'chargement.dart';
 export 'bulles_personnes.dart';
+export 'case_a_cocher.dart';
 export 'carte/barre_explorer.dart';
 export 'carte/calques_tables.dart';
 export 'carte/carnet_filtres.dart';

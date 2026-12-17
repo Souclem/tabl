@@ -26,6 +26,8 @@ class _EcranChoixPseudoState extends State<EcranChoixPseudo> {
   final _pseudo = TextEditingController();
 
   String? _erreurPseudo;
+  String? _erreurAge;
+  bool _ageConfirme = false;
   bool _enCours = false;
 
   @override
@@ -36,8 +38,12 @@ class _EcranChoixPseudoState extends State<EcranChoixPseudo> {
 
   Future<void> _continuer() async {
     final erreurPseudo = Validation.pseudo(_pseudo.text);
-    setState(() => _erreurPseudo = erreurPseudo);
-    if (erreurPseudo != null) return;
+    final erreurAge = Validation.age(confirme: _ageConfirme);
+    setState(() {
+      _erreurPseudo = erreurPseudo;
+      _erreurAge = erreurAge;
+    });
+    if (erreurPseudo != null || erreurAge != null) return;
 
     setState(() => _enCours = true);
     try {
@@ -81,7 +87,18 @@ class _EcranChoixPseudoState extends State<EcranChoixPseudo> {
           },
           onSoumis: (_) => _continuer(),
         ),
-        const SizedBox(height: TablTokens.espaceXl),
+        const SizedBox(height: TablTokens.espaceM),
+        TablCaseACocher(
+          libelle: tr.jAiAuMoinsAge(Validation.ageMinimum),
+          cochee: _ageConfirme,
+          erreur: _erreurAge,
+          actif: !_enCours,
+          onChange: (v) => setState(() {
+            _ageConfirme = v;
+            _erreurAge = null;
+          }),
+        ),
+        const SizedBox(height: TablTokens.espaceL),
         TablBouton(
           libelle: tr.continuer,
           enCours: _enCours,

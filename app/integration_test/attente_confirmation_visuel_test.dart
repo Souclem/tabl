@@ -33,6 +33,9 @@ void main() {
     await tester.enterText(champs.at(2), 'motdepasse123');
     await tester.enterText(champs.at(3), 'motdepasse123');
     await tester.pump();
+    await tester.ensureVisible(find.text("J'ai 16 ans ou plus"));
+    await tester.tap(find.text("J'ai 16 ans ou plus"));
+    await tester.pump();
     await tester.ensureVisible(find.text('Créer mon compte'));
     await tester.tap(find.text('Créer mon compte'));
     await tester.pump();
