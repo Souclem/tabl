@@ -73,3 +73,8 @@ scripts/.cache_miniatures/
 
 # Captures du simulateur prises par les agents (vérification de fin de fonctionnalité)
 app/captures/
+
+# Brouillons des textes légaux : hors du dépôt public tant que le
+# propriétaire ne les a pas relus (docs/decisions.md, « Confidentialité »).
+docs/politique_confidentialite.md
+docs/conditions_utilisation.md
