@@ -97,7 +97,8 @@ class _EcranAttenteConfirmationState extends State<EcranAttenteConfirmation>
           child: Stack(
             children: [
               Center(
-                child: Padding(
+                // Un grand texte sur un petit écran : la colonne défile.
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.all(TablTokens.espaceL),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

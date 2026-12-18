@@ -504,7 +504,14 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
             children: [
               Icon(Icons.lock_outline_rounded, size: 13, color: c.texteDetail),
               const SizedBox(width: 6),
-              Text(tr.lesPhotosDejaImporteesSeront, style: c.petit),
+              // Le texte peut grandir : il passe à la ligne.
+              Flexible(
+                child: Text(
+                  tr.lesPhotosDejaImporteesSeront,
+                  style: c.petit,
+                  textAlign: TextAlign.center,
+                ),
+              ),
             ],
           ),
         ],

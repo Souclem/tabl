@@ -64,102 +64,129 @@ class _EcranAccueilState extends State<EcranAccueil>
           child: SafeArea(
             child: Stack(
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: TablTokens.margeFeuille,
-                  ),
-                  child: Column(
-                    children: [
-                      const Spacer(flex: 3),
-                      TablEntreeEchelonnee(
-                        controleur: _entree,
-                        debut: 0,
-                        fin: 0.55,
-                        depart: const Offset(0, -0.15),
-                        child: Column(
-                          children: [
-                            TablLogo(grand: true),
-                            SizedBox(height: TablTokens.espaceM),
-                            SizedBox(
-                              width: 40,
-                              child: Divider(color: c.bordFin),
-                            ),
-                          ],
-                        ),
+                // Un grand texte sur un petit écran : tout défile, et les
+                // espaces s'ouvrent seulement quand il y a de la place.
+                LayoutBuilder(
+                  builder: (context, contraintes) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: contraintes.maxHeight,
                       ),
-                      const SizedBox(height: TablTokens.espaceL),
-                      TablEntreeEchelonnee(
-                        controleur: _entree,
-                        debut: 0.15,
-                        fin: 0.7,
-                        depart: const Offset(0, 0.15),
-                        child: Text.rich(
-                          TextSpan(
-                            style: c.corps.copyWith(fontSize: 19, height: 1.4),
+                      child: IntrinsicHeight(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: TablTokens.margeFeuille,
+                          ),
+                          child: Column(
                             children: [
-                              TextSpan(text: tr.partagezLesBonnesAdressesAvec),
-                              TextSpan(
-                                text: tr.lesPersonnesQuiComptentVraiment,
-                                style: TextStyle(color: c.accentTexte),
+                              const Spacer(flex: 3),
+                              TablEntreeEchelonnee(
+                                controleur: _entree,
+                                debut: 0,
+                                fin: 0.55,
+                                depart: const Offset(0, -0.15),
+                                child: Column(
+                                  children: [
+                                    TablLogo(grand: true),
+                                    SizedBox(height: TablTokens.espaceM),
+                                    SizedBox(
+                                      width: 40,
+                                      child: Divider(color: c.bordFin),
+                                    ),
+                                  ],
+                                ),
                               ),
+                              const SizedBox(height: TablTokens.espaceL),
+                              TablEntreeEchelonnee(
+                                controleur: _entree,
+                                debut: 0.15,
+                                fin: 0.7,
+                                depart: const Offset(0, 0.15),
+                                child: Text.rich(
+                                  TextSpan(
+                                    style: c.corps.copyWith(
+                                      fontSize: 19,
+                                      height: 1.4,
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: tr.partagezLesBonnesAdressesAvec,
+                                      ),
+                                      TextSpan(
+                                        text:
+                                            tr.lesPersonnesQuiComptentVraiment,
+                                        style: TextStyle(color: c.accentTexte),
+                                      ),
+                                    ],
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                              const Spacer(flex: 4),
+                              TablEntreeEchelonnee(
+                                controleur: _entree,
+                                debut: 0.35,
+                                fin: 0.9,
+                                depart: const Offset(0, 0.2),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    TablBoutonsAuthTierce(
+                                      styleApple: TablBoutonSocialStyle.clair,
+                                      styleGoogle: TablBoutonSocialStyle.sombre,
+                                      avecApple: connexionAppleProposee,
+                                      onPresseApple: enCours
+                                          ? null
+                                          : connexionApple,
+                                      onPresseGoogle: enCours
+                                          ? null
+                                          : connexionGoogle,
+                                    ),
+                                    const SizedBox(height: TablTokens.espaceM),
+                                    TablBoutonSocial(
+                                      libelle: tr.creerUnCompteAvecUn,
+                                      icone: Icons.mail_outline_rounded,
+                                      style:
+                                          TablBoutonSocialStyle.contourAccent,
+                                      onPresse: enCours
+                                          ? null
+                                          : _allerVersInscription,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: TablTokens.espaceXl),
+                              TablEntreeEchelonnee(
+                                controleur: _entree,
+                                debut: 0.55,
+                                fin: 1,
+                                child: Column(
+                                  children: [
+                                    TablSeparateurTexte(
+                                      texte: tr.dejaMembre,
+                                      espacementLettres: 1.2,
+                                    ),
+                                    const SizedBox(height: TablTokens.espaceM),
+                                    TablBoutonTexte(
+                                      libelle: tr.seConnecter,
+                                      onPresse: _allerVersConnexion,
+                                    ),
+                                    const SizedBox(height: TablTokens.espaceL),
+                                    TablPhraseAvecLiens(
+                                      texte: tr.enContinuantVousAcceptezNos,
+                                      liens: LiensLegaux.dansUnePhrase,
+                                      style: c.detail,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: TablTokens.espaceM),
                             ],
                           ),
-                          textAlign: TextAlign.center,
                         ),
                       ),
-                      const Spacer(flex: 4),
-                      TablEntreeEchelonnee(
-                        controleur: _entree,
-                        debut: 0.35,
-                        fin: 0.9,
-                        depart: const Offset(0, 0.2),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TablBoutonsAuthTierce(
-                              styleApple: TablBoutonSocialStyle.clair,
-                              styleGoogle: TablBoutonSocialStyle.sombre,
-                              avecApple: connexionAppleProposee,
-                              onPresseApple: enCours ? null : connexionApple,
-                              onPresseGoogle: enCours ? null : connexionGoogle,
-                            ),
-                            const SizedBox(height: TablTokens.espaceM),
-                            TablBoutonSocial(
-                              libelle: tr.creerUnCompteAvecUn,
-                              icone: Icons.mail_outline_rounded,
-                              style: TablBoutonSocialStyle.contourAccent,
-                              onPresse: enCours ? null : _allerVersInscription,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: TablTokens.espaceXl),
-                      TablEntreeEchelonnee(
-                        controleur: _entree,
-                        debut: 0.55,
-                        fin: 1,
-                        child: Column(
-                          children: [
-                            TablSeparateurTexte(
-                              texte: tr.dejaMembre,
-                              espacementLettres: 1.2,
-                            ),
-                            const SizedBox(height: TablTokens.espaceM),
-                            TablBoutonTexte(
-                              libelle: tr.seConnecter,
-                              onPresse: _allerVersConnexion,
-                            ),
-                            const SizedBox(height: TablTokens.espaceL),
-                            TablPhraseAvecLiens(
-                              texte: tr.enContinuantVousAcceptezNos,
-                              liens: LiensLegaux.dansUnePhrase,
-                              style: c.detail,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: TablTokens.espaceM),
-                    ],
+                    ),
                   ),
                 ),
                 // Rien à faire du bouton retour si l'accueil est déjà la

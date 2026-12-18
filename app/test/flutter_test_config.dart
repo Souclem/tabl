@@ -10,6 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// cherchent un texte français échouent alors, c'est normal.
 const _langue = String.fromEnvironment('LANGUE_TESTS', defaultValue: 'fr');
 
+/// `--dart-define=TAILLE_TEXTE=1.35` : le plus grand texte ordinaire
+/// d'iOS (Réglages › Luminosité › Taille du texte), pour vérifier que rien
+/// ne déborde (« overflowed ») : docs/regles.md, « Le texte peut grandir ».
+const _tailleTexte = String.fromEnvironment('TAILLE_TEXTE');
+
 /// Les tests parlent français, comme un téléphone réglé en français : la
 /// langue des fichiers de référence (`lib/l10n/textes_fr.arb`). Un test
 /// qui en veut une autre appelle `choisirLangue`, ou change
@@ -22,8 +27,11 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     // un test sans widgets couperait ses vraies requêtes HTTP (un faux
     // serveur local).
     try {
-      TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue =
-          const [Locale(_langue, 'BE')];
+      final plateforme = TestWidgetsFlutterBinding.instance.platformDispatcher;
+      plateforme.localesTestValue = const [Locale(_langue, 'BE')];
+      if (double.tryParse(_tailleTexte) case final taille?) {
+        plateforme.textScaleFactorTestValue = taille;
+      }
     } on FlutterError {
       // Un test sans widgets : rien à régler.
     }

@@ -396,7 +396,9 @@ interdite aussi.
   `platformDispatcher.textScaleFactorTestValue = 1.35` (le plus grand
   texte ordinaire d'iOS), puis compter les « overflowed » de
   `flutter test test/ecrans test/widgets` (82 le 2026-12-10, 0 après
-  correction).
+  correction ; 16 le 2026-12-18, 0 après correction). Depuis le
+  2026-12-18 : `bash scripts/verifier_grand_texte.sh`
+  (`--dart-define=TAILLE_TEXTE=1.35`), aussi à chaque push sur GitHub.
 - **Actions d'un moment : icônes sans libellé.** Mais jamais sans nom
   pour VoiceOver et TalkBack : un bouton fait d'une icône seule a son
   `tooltip` (« Retour », « Envoyer »…) ou un `Semantics(label: …)`
