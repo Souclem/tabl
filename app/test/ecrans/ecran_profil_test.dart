@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:network_image_mock/network_image_mock.dart';
@@ -407,7 +409,12 @@ void main() {
       moreOrLessEquals(TablPublication.proportionPhoto, epsilon: 0.01),
     );
     expect(comptoir.top, bibo.top);
-    final ecran = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    // Le profil vit dans sa colonne (TablColonne) : la vue des tests est
+    // plus large qu'un téléphone.
+    final ecran = math.min(
+      tester.view.physicalSize.width / tester.view.devicePixelRatio,
+      TablTokens.largeurColonne,
+    );
     expect(bibo.width, moreOrLessEquals((ecran - 4) / 3, epsilon: 0.5));
   });
 
@@ -835,9 +842,15 @@ void main() {
     final zone = tester.getRect(bouton);
     final largeur =
         tester.view.physicalSize.width / tester.view.devicePixelRatio;
-    // Calé à droite, dans la page (sous la couverture), au-dessus du
-    // prénom : à côté de la photo.
-    expect(zone.right, closeTo(largeur - TablTokens.margeEcran, 0.5));
+    // Calé à droite de la colonne du profil (TablColonne), dans la page
+    // (sous la couverture), au-dessus du prénom : à côté de la photo.
+    expect(
+      zone.right,
+      closeTo(
+        largeur - TablColonne.marge(largeur) - TablTokens.margeEcran,
+        0.5,
+      ),
+    );
     final nom = tester.getRect(find.text(_moi.pseudo).first);
     expect(zone.bottom, lessThan(nom.top + 4));
     final photo = tester.getRect(find.byType(TablAvatar).first);

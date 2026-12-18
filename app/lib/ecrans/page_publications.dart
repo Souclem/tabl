@@ -60,53 +60,55 @@ class _PagePublications extends StatelessWidget {
     final apres = i <= 0 ? moments : moments.sublist(i);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.margeEcran,
-                TablTokens.espaceS,
-                TablTokens.margeEcran,
-                TablTokens.espaceS,
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TablBoutonRetour(
-                  onPresse: () => Navigator.of(context).maybePop(),
+      body: TablColonne(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.margeEcran,
+                  TablTokens.espaceS,
+                  TablTokens.margeEcran,
+                  TablTokens.espaceS,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TablBoutonRetour(
+                    onPresse: () => Navigator.of(context).maybePop(),
+                  ),
                 ),
               ),
-            ),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: changements,
-                builder: (context, _) => CustomScrollView(
-                  center: _cleDepart,
-                  slivers: [
-                    // Au-dessus du point de départ : le plus proche d'abord.
-                    SliverList.builder(
-                      itemCount: avant.length,
-                      itemBuilder: (_, k) =>
-                          publication(aJour(avant[avant.length - 1 - k])),
-                    ),
-                    SliverList.builder(
-                      key: _cleDepart,
-                      itemCount: apres.length,
-                      itemBuilder: (_, k) => publication(aJour(apres[k])),
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height:
-                            MediaQuery.paddingOf(context).bottom +
-                            TablTokens.espaceL,
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: changements,
+                  builder: (context, _) => CustomScrollView(
+                    center: _cleDepart,
+                    slivers: [
+                      // Au-dessus du point de départ : le plus proche d'abord.
+                      SliverList.builder(
+                        itemCount: avant.length,
+                        itemBuilder: (_, k) =>
+                            publication(aJour(avant[avant.length - 1 - k])),
                       ),
-                    ),
-                  ],
+                      SliverList.builder(
+                        key: _cleDepart,
+                        itemCount: apres.length,
+                        itemBuilder: (_, k) => publication(aJour(apres[k])),
+                      ),
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height:
+                              MediaQuery.paddingOf(context).bottom +
+                              TablTokens.espaceL,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -92,14 +92,16 @@ class EcranMiseAJour extends StatelessWidget {
   Widget build(BuildContext context) {
     final action = onMettreAJour;
     return Scaffold(
-      body: Center(
-        child: TablEtatVide(
-          icone: Icons.system_update_rounded,
-          titre: tr.mettezTablAJour,
-          texte: tr.cetteVersionNEstPlus,
-          action: action == null
-              ? null
-              : TablBouton(libelle: tr.mettreAJour, onPresse: action),
+      body: TablColonne(
+        child: Center(
+          child: TablEtatVide(
+            icone: Icons.system_update_rounded,
+            titre: tr.mettezTablAJour,
+            texte: tr.cetteVersionNEstPlus,
+            action: action == null
+                ? null
+                : TablBouton(libelle: tr.mettreAJour, onPresse: action),
+          ),
         ),
       ),
     );

@@ -76,82 +76,84 @@ class _EcranOrganisationTableState extends State<EcranOrganisationTable> {
     final c = TablCouleurs.of(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: TablTokens.espaceM,
-                vertical: TablTokens.espaceS,
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: TablTokens.espaceM,
+                  vertical: TablTokens.espaceS,
+                ),
+                child: TablTitreAvecRetour(
+                  titre: tr.organisation,
+                  onRetour: () => Navigator.of(context).pop(),
+                  style: c.titreFeuille,
+                ),
               ),
-              child: TablTitreAvecRetour(
-                titre: tr.organisation,
-                onRetour: () => Navigator.of(context).pop(),
-                style: c.titreFeuille,
+              Divider(color: c.bordFin, height: 1),
+              Expanded(
+                child: _chargement
+                    ? Center(child: TablChargementLune())
+                    : _messages.isEmpty
+                    ? Center(
+                        child: Text(
+                          tr.discutezDesDetailsPratiquesIci,
+                          style: c.corps,
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: TablTokens.espaceM,
+                          vertical: TablTokens.espaceS,
+                        ),
+                        children: [
+                          for (final m in _messages)
+                            TablBulleMessageOrganisation(
+                              auteurPseudo: m.auteurPseudo,
+                              contenu: m.contenu,
+                              parMoi: m.parMoi,
+                              onSupprimer: m.parMoi
+                                  ? () => _supprimer(m.id)
+                                  : null,
+                            ),
+                        ],
+                      ),
               ),
-            ),
-            Divider(color: c.bordFin, height: 1),
-            Expanded(
-              child: _chargement
-                  ? Center(child: TablChargementLune())
-                  : _messages.isEmpty
-                  ? Center(
-                      child: Text(
-                        tr.discutezDesDetailsPratiquesIci,
+              Divider(color: c.bordFin, height: 1),
+              Padding(
+                padding: const EdgeInsets.all(TablTokens.espaceS),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _controleur,
                         style: c.corps,
-                      ),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: TablTokens.espaceM,
-                        vertical: TablTokens.espaceS,
-                      ),
-                      children: [
-                        for (final m in _messages)
-                          TablBulleMessageOrganisation(
-                            auteurPseudo: m.auteurPseudo,
-                            contenu: m.contenu,
-                            parMoi: m.parMoi,
-                            onSupprimer: m.parMoi
-                                ? () => _supprimer(m.id)
-                                : null,
+                        maxLength: 500,
+                        decoration: TablTheme.champNu(
+                          indication: tr.message,
+                          styleIndication: c.corps.copyWith(
+                            color: c.texteIndication,
                           ),
-                      ],
-                    ),
-            ),
-            Divider(color: c.bordFin, height: 1),
-            Padding(
-              padding: const EdgeInsets.all(TablTokens.espaceS),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controleur,
-                      style: c.corps,
-                      maxLength: 500,
-                      decoration: TablTheme.champNu(
-                        indication: tr.message,
-                        styleIndication: c.corps.copyWith(
-                          color: c.texteIndication,
+                          marge: const EdgeInsets.symmetric(
+                            horizontal: TablTokens.espaceS,
+                            vertical: 12,
+                          ),
                         ),
-                        marge: const EdgeInsets.symmetric(
-                          horizontal: TablTokens.espaceS,
-                          vertical: 12,
-                        ),
+                        onSubmitted: (_) => _envoyer(),
                       ),
-                      onSubmitted: (_) => _envoyer(),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: tr.envoyer,
-                    onPressed: _envoi ? null : _envoyer,
-                    icon: Icon(Icons.send, color: c.accentTexte),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: tr.envoyer,
+                      onPressed: _envoi ? null : _envoyer,
+                      icon: Icon(Icons.send, color: c.accentTexte),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

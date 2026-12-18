@@ -141,15 +141,17 @@ class _EcranClocheState extends State<EcranCloche>
       canPop: false,
       child: Scaffold(
         backgroundColor: TablCouleurs.of(context).fond,
-        body: ListenableBuilder(
-          listenable: _suivi,
-          builder: (context, _) => TablClochePublication(
-            progression: _suivi.progression,
-            pourcentage: '${_suivi.pourcentage}',
-            mot: tr.aTable,
-            estompe: _suivi.enAttenteDuChoix,
-            note: _note(),
-            actions: [for (final g in _suivi.gestes) _action(g)],
+        body: TablColonne(
+          child: ListenableBuilder(
+            listenable: _suivi,
+            builder: (context, _) => TablClochePublication(
+              progression: _suivi.progression,
+              pourcentage: '${_suivi.pourcentage}',
+              mot: tr.aTable,
+              estompe: _suivi.enAttenteDuChoix,
+              note: _note(),
+              actions: [for (final g in _suivi.gestes) _action(g)],
+            ),
           ),
         ),
       ),

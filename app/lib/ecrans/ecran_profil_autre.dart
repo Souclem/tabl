@@ -270,137 +270,139 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
     final hauteur = hauteurCouverture(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: pageAvecAlbum(
-        context,
-        TablRafraichir(
-          decalage: MediaQuery.paddingOf(context).top + kToolbarHeight,
-          onRefresh: rafraichirEnLeDisant(context, _charger),
-          child: CustomScrollView(
-            controller: defilementProfil,
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                expandedHeight: TablEnTeteProfil.hauteurDepliee(
-                  context,
-                  hauteurCouverture: hauteur,
-                  avecAction: true,
-                ),
-                backgroundColor: Colors.transparent,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                scrolledUnderElevation: 0,
-                automaticallyImplyLeading: false,
-                leadingWidth: 44 + TablTokens.espaceM,
-                leading: Padding(
-                  padding: const EdgeInsets.only(left: TablTokens.espaceM),
-                  child: Center(
-                    // Sur une couverture sombre : le verre sombre.
-                    child: TablNuit(
-                      active: couvertureSombre,
-                      child: TablBoutonVerre(
-                        icone: Icons.arrow_back_rounded,
-                        libelle: tr.retour,
-                        onPresse: () => Navigator.of(context).pop(),
+      body: TablColonne(
+        child: pageAvecAlbum(
+          context,
+          TablRafraichir(
+            decalage: MediaQuery.paddingOf(context).top + kToolbarHeight,
+            onRefresh: rafraichirEnLeDisant(context, _charger),
+            child: CustomScrollView(
+              controller: defilementProfil,
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  expandedHeight: TablEnTeteProfil.hauteurDepliee(
+                    context,
+                    hauteurCouverture: hauteur,
+                    avecAction: true,
+                  ),
+                  backgroundColor: Colors.transparent,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  automaticallyImplyLeading: false,
+                  leadingWidth: 44 + TablTokens.espaceM,
+                  leading: Padding(
+                    padding: const EdgeInsets.only(left: TablTokens.espaceM),
+                    child: Center(
+                      // Sur une couverture sombre : le verre sombre.
+                      child: TablNuit(
+                        active: couvertureSombre,
+                        child: TablBoutonVerre(
+                          icone: Icons.arrow_back_rounded,
+                          libelle: tr.retour,
+                          onPresse: () => Navigator.of(context).pop(),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                flexibleSpace: TablEnTeteProfil(
-                  pseudo: pseudo,
-                  photoUrl: profil?.photoUrl,
-                  couverture: couverture(context),
-                  hauteurCouverture: hauteur,
-                  couvertureSombre: couvertureSombre,
-                  avecRetour: true,
-                  boutons: profil == null
-                      ? null
-                      : (surCouverture) => TablBoutonsCouverture(
-                          palette: surCouverture ? paletteCouverture : null,
-                          libelleCarte: tr.saCarte,
-                          onMaCarte: profil.publicationsVisibles
-                              ? () => _voirSaCarte(profil)
-                              : null,
-                          onPlus: (ancre) => _ouvrirMenu(profil, ancre),
-                        ),
-                  abonnes: CompteurProfil(
-                    nombre: _compteurs?.abonnes,
-                    libelle: tr.abonnesMinuscule,
-                  ),
-                  abonnements: CompteurProfil(
-                    nombre: _compteurs?.abonnements,
-                    libelle: tr.abonnements,
-                  ),
-                  // Ses chiffres quand ses moments me sont ouverts ; sinon
-                  // le total publié (comme Instagram).
-                  chiffres: visibles
-                      ? chiffresProfil()
-                      : [
-                          CompteurProfil(
-                            nombre: null,
-                            libelle: tr.restaurantsMinuscule,
+                  flexibleSpace: TablEnTeteProfil(
+                    pseudo: pseudo,
+                    photoUrl: profil?.photoUrl,
+                    couverture: couverture(context),
+                    hauteurCouverture: hauteur,
+                    couvertureSombre: couvertureSombre,
+                    avecRetour: true,
+                    boutons: profil == null
+                        ? null
+                        : (surCouverture) => TablBoutonsCouverture(
+                            palette: surCouverture ? paletteCouverture : null,
+                            libelleCarte: tr.saCarte,
+                            onMaCarte: profil.publicationsVisibles
+                                ? () => _voirSaCarte(profil)
+                                : null,
+                            onPlus: (ancre) => _ouvrirMenu(profil, ancre),
                           ),
-                          CompteurProfil(
-                            nombre: _compteurs?.moments,
-                            libelle: tr.experiences,
-                          ),
-                        ],
-                  action: SizedBox(
-                    height: TablTokens.hauteurBouton,
-                    child: profil == null ? null : _boutonSuivi(profil),
+                    abonnes: CompteurProfil(
+                      nombre: _compteurs?.abonnes,
+                      libelle: tr.abonnesMinuscule,
+                    ),
+                    abonnements: CompteurProfil(
+                      nombre: _compteurs?.abonnements,
+                      libelle: tr.abonnements,
+                    ),
+                    // Ses chiffres quand ses moments me sont ouverts ; sinon
+                    // le total publié (comme Instagram).
+                    chiffres: visibles
+                        ? chiffresProfil()
+                        : [
+                            CompteurProfil(
+                              nombre: null,
+                              libelle: tr.restaurantsMinuscule,
+                            ),
+                            CompteurProfil(
+                              nombre: _compteurs?.moments,
+                              libelle: tr.experiences,
+                            ),
+                          ],
+                    action: SizedBox(
+                      height: TablTokens.hauteurBouton,
+                      child: profil == null ? null : _boutonSuivi(profil),
+                    ),
                   ),
                 ),
-              ),
-              if (_chargement && profil == null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(TablTokens.espaceXl),
-                    child: Center(child: TablChargementLune()),
-                  ),
-                )
-              else if (_erreur || profil == null)
-                SliverToBoxAdapter(
-                  child: _Message(texte: messageErreurGenerique),
-                )
-              else if (profil.bloque)
-                const SliverToBoxAdapter(child: _CompteBloque())
-              else if (!profil.publicationsVisibles)
-                SliverToBoxAdapter(child: _ProfilPrive(pseudo: profil.pseudo))
-              else if (publications == null)
-                SliverToBoxAdapter(
-                  // L'en-tête déjà là, ses moments pas encore : on attend.
-                  child: _chargement
-                      ? const Padding(
-                          padding: EdgeInsets.all(TablTokens.espaceXl),
-                          child: Center(child: TablChargementLune()),
-                        )
-                      : _Message(texte: messageErreurGenerique),
-                )
-              else ...[
-                if (duo != null)
+                if (_chargement && profil == null)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        TablTokens.margeEcran,
-                        TablTokens.espaceS,
-                        TablTokens.margeEcran,
-                        TablTokens.espaceS,
-                      ),
-                      child: TablCarteDuo(
-                        monPseudo: tr.toi,
-                        sonPseudo: pseudo,
-                        saPhotoUrl: profil.photoUrl,
-                        depuis: duo.depuis,
-                        resume: duo.resume,
-                        onRevoir: () => revoirMomentsADeux(duo.souvenirs),
+                      padding: const EdgeInsets.all(TablTokens.espaceXl),
+                      child: Center(child: TablChargementLune()),
+                    ),
+                  )
+                else if (_erreur || profil == null)
+                  SliverToBoxAdapter(
+                    child: _Message(texte: messageErreurGenerique),
+                  )
+                else if (profil.bloque)
+                  const SliverToBoxAdapter(child: _CompteBloque())
+                else if (!profil.publicationsVisibles)
+                  SliverToBoxAdapter(child: _ProfilPrive(pseudo: profil.pseudo))
+                else if (publications == null)
+                  SliverToBoxAdapter(
+                    // L'en-tête déjà là, ses moments pas encore : on attend.
+                    child: _chargement
+                        ? const Padding(
+                            padding: EdgeInsets.all(TablTokens.espaceXl),
+                            child: Center(child: TablChargementLune()),
+                          )
+                        : _Message(texte: messageErreurGenerique),
+                  )
+                else ...[
+                  if (duo != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          TablTokens.margeEcran,
+                          TablTokens.espaceS,
+                          TablTokens.margeEcran,
+                          TablTokens.espaceS,
+                        ),
+                        child: TablCarteDuo(
+                          monPseudo: tr.toi,
+                          sonPseudo: pseudo,
+                          saPhotoUrl: profil.photoUrl,
+                          depuis: duo.depuis,
+                          resume: duo.resume,
+                          onRevoir: () => revoirMomentsADeux(duo.souvenirs),
+                        ),
                       ),
                     ),
-                  ),
-                ...slivresOnglets(publications),
+                  ...slivresOnglets(publications),
+                ],
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: TablTokens.espaceXxl),
+                ),
               ],
-              const SliverToBoxAdapter(
-                child: SizedBox(height: TablTokens.espaceXxl),
-              ),
-            ],
+            ),
           ),
         ),
       ),

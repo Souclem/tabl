@@ -846,17 +846,19 @@ class _EcranCarteState extends State<EcranCarte>
           Positioned.fill(child: _carte()),
           Positioned.fill(child: _ciel()),
           Positioned.fill(child: _autresPlanetes()),
+          // Sur un iPad, la carte reste d'un bord à l'autre ; la liste et
+          // la barre du haut gardent la largeur d'une colonne.
           Positioned.fill(
             child: _quiSEfface(
               versLeHaut: false,
-              _explo.debuts ? _debuts() : _liste(),
+              TablColonne(child: _explo.debuts ? _debuts() : _liste()),
             ),
           ),
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            child: _quiSEfface(versLeHaut: true, _enTete()),
+            child: _quiSEfface(versLeHaut: true, TablColonne(child: _enTete())),
           ),
           if (kDebugMode && widget.afficherCarte)
             Positioned(

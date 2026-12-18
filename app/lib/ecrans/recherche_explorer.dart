@@ -215,52 +215,54 @@ class _RechercheExplorerState extends State<_RechercheExplorer> {
     final palette = PaletteExplorer.of(context);
     return Scaffold(
       backgroundColor: palette.surface,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Au même endroit que dans l'Explorer (voir `EcranCarte`).
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceM,
-                TablTokens.espaceS,
-                TablTokens.espaceM,
-                TablTokens.espaceS,
-              ),
-              child: TablBarreHautExplorer(
-                rechercheOuverte: true,
-                filtresActifs: widget.filtresActifs,
-                onRechercher: _fermer,
-                onFiltres: () => _choisir(const FiltresDemandes()),
-                vues: vuesBarreExplorer,
-                vueChoisie: modesBarreExplorer
-                    .indexOf(widget.mode)
-                    .clamp(0, modesBarreExplorer.length - 1),
-                onVue: (_) => _fermer(),
-                champ: TablChampRechercheExplorer(
-                  controleur: _saisie,
-                  onChanged: _changer,
-                  indication: _restaurants
-                      ? tr.nomDUnRestaurant
-                      : tr.villeQuartierAdresse,
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Au même endroit que dans l'Explorer (voir `EcranCarte`).
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceM,
+                  TablTokens.espaceS,
+                  TablTokens.espaceM,
+                  TablTokens.espaceS,
+                ),
+                child: TablBarreHautExplorer(
+                  rechercheOuverte: true,
+                  filtresActifs: widget.filtresActifs,
+                  onRechercher: _fermer,
+                  onFiltres: () => _choisir(const FiltresDemandes()),
+                  vues: vuesBarreExplorer,
+                  vueChoisie: modesBarreExplorer
+                      .indexOf(widget.mode)
+                      .clamp(0, modesBarreExplorer.length - 1),
+                  onVue: (_) => _fermer(),
+                  champ: TablChampRechercheExplorer(
+                    controleur: _saisie,
+                    onChanged: _changer,
+                    indication: _restaurants
+                        ? tr.nomDUnRestaurant
+                        : tr.villeQuartierAdresse,
+                  ),
                 ),
               ),
-            ),
-            Expanded(
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _suivreDefilement,
-                child: ListView(
-                  // Même courte, la liste se tire : vers le haut, elle referme.
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.only(bottom: TablTokens.espaceXl),
-                  children: _restaurants
-                      ? _resultatsRestaurants()
-                      : _resultatsEndroits(),
+              Expanded(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _suivreDefilement,
+                  child: ListView(
+                    // Même courte, la liste se tire : vers le haut, elle referme.
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.only(bottom: TablTokens.espaceXl),
+                    children: _restaurants
+                        ? _resultatsRestaurants()
+                        : _resultatsEndroits(),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

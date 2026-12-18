@@ -95,32 +95,34 @@ class _EcranOnboardingState extends State<EcranOnboarding> {
     final c = TablCouleurs.of(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView.builder(
-                controller: _controleur,
-                itemCount: _etapes.length,
-                onPageChanged: (index) => setState(() => _index = index),
-                itemBuilder: (context, index) {
-                  final etape = _etapes[index];
-                  final derniereEtape = index == _etapes.length - 1;
-                  return EtapeOnboarding(
-                    titre: etape.titre,
-                    texte: etape.texte,
-                    icone: etape.icone,
-                    onPasser: derniereEtape ? _terminerOnboarding : null,
-                    libellePasser: tr.commencer,
-                  );
-                },
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: PageView.builder(
+                  controller: _controleur,
+                  itemCount: _etapes.length,
+                  onPageChanged: (index) => setState(() => _index = index),
+                  itemBuilder: (context, index) {
+                    final etape = _etapes[index];
+                    final derniereEtape = index == _etapes.length - 1;
+                    return EtapeOnboarding(
+                      titre: etape.titre,
+                      texte: etape.texte,
+                      icone: etape.icone,
+                      onPasser: derniereEtape ? _terminerOnboarding : null,
+                      libellePasser: tr.commencer,
+                    );
+                  },
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: TablTokens.espaceL),
-              child: TablIndicateurPage(total: _etapes.length, index: _index),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.only(bottom: TablTokens.espaceL),
+                child: TablIndicateurPage(total: _etapes.length, index: _index),
+              ),
+            ],
+          ),
         ),
       ),
     );

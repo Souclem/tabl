@@ -79,136 +79,138 @@ class _EcranRepondreAvisState extends State<EcranRepondreAvis> {
     final reponse = _reponse;
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceM,
-                TablTokens.espaceS,
-                TablTokens.espaceM,
-                0,
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TablBoutonRetour(
-                  onPresse: () => Navigator.of(context).pop(),
-                ),
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  TablTokens.margeFeuille,
-                  TablTokens.espaceL,
-                  TablTokens.margeFeuille,
-                  TablTokens.espaceL,
+                  TablTokens.espaceM,
+                  TablTokens.espaceS,
+                  TablTokens.espaceM,
+                  0,
                 ),
-                children: [
-                  TablVersProfil(
-                    pseudo: widget.demandeur,
-                    onPresse: switch (widget.demandeurId) {
-                      final id? => () => ouvrirProfilDePersonne(
-                        context,
-                        id: id,
-                        pseudo: widget.demandeur,
-                      ),
-                      null => null,
-                    },
-                    child: Row(
-                      children: [
-                        TablAvatar(
-                          pseudo: widget.demandeur,
-                          photoUrl: widget.demandeurPhotoUrl,
-                          rayon: 20,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            tr.demandeurVousDemande(widget.demandeur),
-                            style: c.corps.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: c.texte,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: TablTokens.espaceM),
-                  Text(
-                    tr.entreGuillemets(widget.question),
-                    style: c.titreSerif.copyWith(
-                      fontSize: 26,
-                      height: 1.25,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                  const SizedBox(height: TablTokens.espaceXl),
-                  Text(tr.repondezEnUnToucherVotre, style: c.detail),
-                  const SizedBox(height: TablTokens.espaceM - 4),
-                  for (final r in ReponseAvis.values)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: TablChoixReponse(
-                        emoji: r.emoji,
-                        libelle: r.libelle,
-                        choisie: reponse == r,
-                        onPresse: () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _reponse = r);
-                        },
-                      ),
-                    ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 240),
-                    alignment: Alignment.topCenter,
-                    child: reponse == null
-                        ? const SizedBox(width: double.infinity)
-                        : Padding(
-                            padding: const EdgeInsets.only(
-                              top: TablTokens.espaceM,
-                            ),
-                            child: TablChampTexte(
-                              libelle: tr.ajouterUnMotQuestion,
-                              controleur: _mot,
-                              longueurMax: longueurMaxMotAvis,
-                              indication: reponse == ReponseAvis.depend
-                                  ? tr.unePhraseSuffitAExpliquer
-                                  : tr.facultatif,
-                              lignes: 2,
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.margeFeuille,
-                TablTokens.espaceS,
-                TablTokens.margeFeuille,
-                TablTokens.espaceM,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TablBouton(
-                    libelle: tr.envoyerMaReponse,
-                    enCours: _enCours,
-                    onPresse: reponse == null ? null : _envoyer,
-                  ),
-                  TablBoutonTexte(
-                    libelle: tr.plusTard,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TablBoutonRetour(
                     onPresse: () => Navigator.of(context).pop(),
                   ),
-                ],
+                ),
               ),
-            ),
-          ],
+              Expanded(
+                child: ListView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(
+                    TablTokens.margeFeuille,
+                    TablTokens.espaceL,
+                    TablTokens.margeFeuille,
+                    TablTokens.espaceL,
+                  ),
+                  children: [
+                    TablVersProfil(
+                      pseudo: widget.demandeur,
+                      onPresse: switch (widget.demandeurId) {
+                        final id? => () => ouvrirProfilDePersonne(
+                          context,
+                          id: id,
+                          pseudo: widget.demandeur,
+                        ),
+                        null => null,
+                      },
+                      child: Row(
+                        children: [
+                          TablAvatar(
+                            pseudo: widget.demandeur,
+                            photoUrl: widget.demandeurPhotoUrl,
+                            rayon: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              tr.demandeurVousDemande(widget.demandeur),
+                              style: c.corps.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: c.texte,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: TablTokens.espaceM),
+                    Text(
+                      tr.entreGuillemets(widget.question),
+                      style: c.titreSerif.copyWith(
+                        fontSize: 26,
+                        height: 1.25,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                    const SizedBox(height: TablTokens.espaceXl),
+                    Text(tr.repondezEnUnToucherVotre, style: c.detail),
+                    const SizedBox(height: TablTokens.espaceM - 4),
+                    for (final r in ReponseAvis.values)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: TablChoixReponse(
+                          emoji: r.emoji,
+                          libelle: r.libelle,
+                          choisie: reponse == r,
+                          onPresse: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _reponse = r);
+                          },
+                        ),
+                      ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      alignment: Alignment.topCenter,
+                      child: reponse == null
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(
+                                top: TablTokens.espaceM,
+                              ),
+                              child: TablChampTexte(
+                                libelle: tr.ajouterUnMotQuestion,
+                                controleur: _mot,
+                                longueurMax: longueurMaxMotAvis,
+                                indication: reponse == ReponseAvis.depend
+                                    ? tr.unePhraseSuffitAExpliquer
+                                    : tr.facultatif,
+                                lignes: 2,
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.margeFeuille,
+                  TablTokens.espaceS,
+                  TablTokens.margeFeuille,
+                  TablTokens.espaceM,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TablBouton(
+                      libelle: tr.envoyerMaReponse,
+                      enCours: _enCours,
+                      onPresse: reponse == null ? null : _envoyer,
+                    ),
+                    TablBoutonTexte(
+                      libelle: tr.plusTard,
+                      onPresse: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -151,7 +151,12 @@ class TablEnTeteProfil extends StatelessWidget {
         ? SystemUiOverlayStyle.light
         : SystemUiOverlayStyle.dark;
     final hautPage = hauteurCouverture - morsure;
-    final largeur = MediaQuery.sizeOf(context).width;
+    // La largeur de la colonne où vit le profil (`TablColonne`) : sur un
+    // iPad, la photo reste au milieu du profil, pas de l'écran.
+    final largeur = math.min(
+      MediaQuery.sizeOf(context).width,
+      TablTokens.largeurColonne,
+    );
 
     // La photo et le prénom glissent de leur place (la photo au milieu,
     // à cheval sur la couverture) jusqu'à la barre compacte : 0 dépliés,

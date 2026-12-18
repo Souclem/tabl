@@ -87,59 +87,61 @@ class EcranChoixSouvenir extends StatelessWidget {
     final c = TablCouleurs.of(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            TablTokens.margeFeuille,
-            TablTokens.espaceS,
-            TablTokens.margeFeuille,
-            TablTokens.espaceL,
-          ),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TablBoutonRetour(
-                onPresse: () => Navigator.of(context).pop(),
-              ),
+      body: TablColonne(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              TablTokens.margeFeuille,
+              TablTokens.espaceS,
+              TablTokens.margeFeuille,
+              TablTokens.espaceL,
             ),
-            const SizedBox(height: TablTokens.espaceL),
-            TablSurtitreSouvenir(texte: tr.souvenirs),
-            const SizedBox(height: TablTokens.espaceS),
-            Text(
-              tr.commentRetrouverVosSouvenirs,
-              style: c.titreAccueil.copyWith(height: 1.12),
-            ),
-            const SizedBox(height: TablTokens.espaceS),
-            Text(tr.vosRepasPassesSeRangent, style: c.detail),
-            const SizedBox(height: TablTokens.espaceL),
-            TablCarteAjoutSouvenir(
-              titre: tr.ajouterUnSouvenir,
-              texte: tr.choisissezLesPhotosDUn,
-              libelleBouton: tr.choisirDesPhotos,
-              onChoisirPhotos: () => _choisirPhotos(context),
-              photosUrls: photosRecentes,
-            ),
-            const SizedBox(height: TablTokens.espaceM),
-            TablMethodeSouvenir(
-              icone: Icons.auto_awesome_outlined,
-              titre: tr.ajouterPlusieursDeManiereIntelligente,
-              texte: tr.tablRangeVosPhotosEn,
-              onPresse: () => _importer(context),
-            ),
-            const SizedBox(height: TablTokens.espaceL),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.lock_outline_rounded,
-                  size: 13,
-                  color: c.texteDetail,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TablBoutonRetour(
+                  onPresse: () => Navigator.of(context).pop(),
                 ),
-                const SizedBox(width: 6),
-                Flexible(child: Text(tr.tablNeLitQueLa, style: c.petit)),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: TablTokens.espaceL),
+              TablSurtitreSouvenir(texte: tr.souvenirs),
+              const SizedBox(height: TablTokens.espaceS),
+              Text(
+                tr.commentRetrouverVosSouvenirs,
+                style: c.titreAccueil.copyWith(height: 1.12),
+              ),
+              const SizedBox(height: TablTokens.espaceS),
+              Text(tr.vosRepasPassesSeRangent, style: c.detail),
+              const SizedBox(height: TablTokens.espaceL),
+              TablCarteAjoutSouvenir(
+                titre: tr.ajouterUnSouvenir,
+                texte: tr.choisissezLesPhotosDUn,
+                libelleBouton: tr.choisirDesPhotos,
+                onChoisirPhotos: () => _choisirPhotos(context),
+                photosUrls: photosRecentes,
+              ),
+              const SizedBox(height: TablTokens.espaceM),
+              TablMethodeSouvenir(
+                icone: Icons.auto_awesome_outlined,
+                titre: tr.ajouterPlusieursDeManiereIntelligente,
+                texte: tr.tablRangeVosPhotosEn,
+                onPresse: () => _importer(context),
+              ),
+              const SizedBox(height: TablTokens.espaceL),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 13,
+                    color: c.texteDetail,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(tr.tablNeLitQueLa, style: c.petit)),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

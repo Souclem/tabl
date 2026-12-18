@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import 'colonne.dart';
 
 // Les deux matières de la charte (docs/charte_verre.md) :
 // - le verre ([TablVerre]) seulement quand quelque chose varie derrière (une
@@ -100,13 +101,16 @@ class TablEcranVerre extends StatelessWidget {
       body: Stack(
         children: [
           const Positioned.fill(child: TablFond()),
-          Positioned.fill(child: corps),
+          Positioned.fill(child: TablColonne(child: corps)),
           Positioned(
             left: 0,
             right: 0,
             top: 0,
             child: TablVoileHaut(
-              child: SizedBox(height: hauteurBarre, child: barre),
+              child: SizedBox(
+                height: hauteurBarre,
+                child: TablColonne(child: barre),
+              ),
             ),
           ),
         ],

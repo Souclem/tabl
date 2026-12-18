@@ -92,64 +92,66 @@ class _EcranAttenteConfirmationState extends State<EcranAttenteConfirmation>
     final c = TablCouleurs.of(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(TablTokens.espaceL),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 96,
-                      height: 96,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: c.plein,
-                        shape: BoxShape.circle,
+      body: TablColonne(
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(TablTokens.espaceL),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 96,
+                        height: 96,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: c.plein,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.mail_outline_rounded,
+                          size: 44,
+                          color: c.accentTexte,
+                        ),
                       ),
-                      child: Icon(
-                        Icons.mail_outline_rounded,
-                        size: 44,
-                        color: c.accentTexte,
+                      const SizedBox(height: TablTokens.espaceXl),
+                      Text(
+                        tr.verifieTaBoiteMail,
+                        textAlign: TextAlign.center,
+                        style: c.titreAccueil,
                       ),
-                    ),
-                    const SizedBox(height: TablTokens.espaceXl),
-                    Text(
-                      tr.verifieTaBoiteMail,
-                      textAlign: TextAlign.center,
-                      style: c.titreAccueil,
-                    ),
-                    const SizedBox(height: TablTokens.espaceM),
-                    Text(
-                      tr.onAEnvoyeUnLien(widget.email),
-                      textAlign: TextAlign.center,
-                      style: c.corps.copyWith(color: c.texteDetail),
-                    ),
-                    const SizedBox(height: TablTokens.espaceXl),
-                    SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: TablChargementLune(),
-                    ),
-                    const SizedBox(height: TablTokens.espaceXl),
-                    TablBoutonTexte(
-                      libelle: tr.dejaConfirmeVerifierMaintenant,
-                      onPresse: _verifier,
-                    ),
-                  ],
+                      const SizedBox(height: TablTokens.espaceM),
+                      Text(
+                        tr.onAEnvoyeUnLien(widget.email),
+                        textAlign: TextAlign.center,
+                        style: c.corps.copyWith(color: c.texteDetail),
+                      ),
+                      const SizedBox(height: TablTokens.espaceXl),
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: TablChargementLune(),
+                      ),
+                      const SizedBox(height: TablTokens.espaceXl),
+                      TablBoutonTexte(
+                        libelle: tr.dejaConfirmeVerifierMaintenant,
+                        onPresse: _verifier,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              top: TablTokens.espaceS,
-              left: TablTokens.espaceM,
-              child: TablBoutonRetour(
-                onPresse: () => revenirVersAccueilOuSecours(context),
+              Positioned(
+                top: TablTokens.espaceS,
+                left: TablTokens.espaceM,
+                child: TablBoutonRetour(
+                  onPresse: () => revenirVersAccueilOuSecours(context),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

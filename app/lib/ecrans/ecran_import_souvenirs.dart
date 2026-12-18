@@ -384,43 +384,48 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
       },
       child: Scaffold(
         backgroundColor: c.fond,
-        body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  TablTokens.espaceM,
-                  TablTokens.espaceS,
-                  TablTokens.espaceM,
-                  0,
+        body: TablColonne(
+          child: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    TablTokens.espaceM,
+                    TablTokens.espaceS,
+                    TablTokens.espaceM,
+                    0,
+                  ),
+                  child: Row(
+                    children: [
+                      TablBoutonVerre(
+                        icone: _etape == _Etape.accueil
+                            ? Icons.arrow_back_rounded
+                            : Icons.close_rounded,
+                        libelle: tr.fermer,
+                        onPresse: _quitter,
+                      ),
+                      const Spacer(),
+                      if (_etape == _Etape.revue)
+                        // « repas » ne prend pas de s.
+                        Text(
+                          tr.repasNombreRepas(_repas.length),
+                          style: c.detail,
+                        ),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    TablBoutonVerre(
-                      icone: _etape == _Etape.accueil
-                          ? Icons.arrow_back_rounded
-                          : Icons.close_rounded,
-                      libelle: tr.fermer,
-                      onPresse: _quitter,
-                    ),
-                    const Spacer(),
-                    if (_etape == _Etape.revue)
-                      // « repas » ne prend pas de s.
-                      Text(tr.repasNombreRepas(_repas.length), style: c.detail),
-                  ],
+                Expanded(
+                  child: switch (_etape) {
+                    _Etape.accueil => _accueil(),
+                    _Etape.lecture => _lecture(),
+                    _Etape.revue => _revue(),
+                    _Etape.rien => _rien(),
+                    _Etape.bilan => _bilan(),
+                  },
                 ),
-              ),
-              Expanded(
-                child: switch (_etape) {
-                  _Etape.accueil => _accueil(),
-                  _Etape.lecture => _lecture(),
-                  _Etape.revue => _revue(),
-                  _Etape.rien => _rien(),
-                  _Etape.bilan => _bilan(),
-                },
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

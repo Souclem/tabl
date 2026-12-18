@@ -259,6 +259,18 @@ interdite aussi.
   léger à télécharger que l'APK de toutes les architectures). Ne pas
   passer `--no-pub` à un build release : la liste des plugins resterait
   celle du debug (`integration_test` introuvable).
+- **Sur un iPad, le contenu garde la largeur où il se lit** : l'app
+  s'installe sur iPad (`TARGETED_DEVICE_FAMILY = "1,2"`, toutes les
+  orientations). Chaque écran passe le `body` de son `Scaffold` par
+  `TablColonne` (640 points au plus, centrés ; rien ne change sur un
+  téléphone) ; la carte de l'Explorer reste d'un bord à l'autre, sa
+  liste et sa barre dans la colonne ; seuls la caméra, les photos en
+  plein écran et le cadre des onglets s'en passent
+  (`test/architecture/colonne_ipad_test.dart`). Une position calculée
+  sur la largeur de l'écran prend celle de la colonne
+  (`math.min(…, TablTokens.largeurColonne)`). Pour voir :
+  `integration_test/ipad_visuel_test.dart` sur le simulateur « Tabl
+  iPad ».
 - **Une erreur ne laisse jamais le gris de Flutter** dans l'app publiée
   (`TablErreurAffichage`, posé par `main.dart`) ; une erreur non
   rattrapée est écrite dans la console.

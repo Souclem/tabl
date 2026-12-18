@@ -96,18 +96,20 @@ class _EcranAideState extends State<EcranAide> {
     final c = TablCouleurs.of(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 350),
-          child: _envoye
-              ? TablConfirmationEnvoi(
-                  key: const ValueKey('merci'),
-                  titre: tr.merci,
-                  message: tr.tonMessageEstBienArrive,
-                  libelleBouton: tr.revenir,
-                  onPresse: () => Navigator.of(context).pop(),
-                )
-              : _formulaire(),
+      body: TablColonne(
+        child: SafeArea(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            child: _envoye
+                ? TablConfirmationEnvoi(
+                    key: const ValueKey('merci'),
+                    titre: tr.merci,
+                    message: tr.tonMessageEstBienArrive,
+                    libelleBouton: tr.revenir,
+                    onPresse: () => Navigator.of(context).pop(),
+                  )
+                : _formulaire(),
+          ),
         ),
       ),
     );

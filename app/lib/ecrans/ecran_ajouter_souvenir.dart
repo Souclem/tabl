@@ -215,204 +215,209 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
       canPop: !_enCours,
       child: Scaffold(
         backgroundColor: c.fond,
-        body: Stack(
-          children: [
-            SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  zonePhotos(
-                    context,
-                    actions: [
-                      (
-                        icone: Icons.photo_library_outlined,
-                        libelle: tr.ajouterDesPhotos,
-                        onPresse: _ajouterPhotos,
-                      ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      TablTokens.margeFeuille,
-                      TablTokens.espaceL,
-                      TablTokens.margeFeuille,
-                      0,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TablSurtitreSouvenir(
-                          texte: endroits.isNotEmpty || heurePhotos != null
-                              ? tr.souvenirDApresVosPhotos
-                              : tr.souvenir,
-                        ),
-                        const SizedBox(height: 10),
-                        TablTitreLieuSouvenir(
-                          nom: lieu?.nom,
-                          detail: detailLieu,
-                          indication: tr.quelRestaurant,
-                          action: lieu == null ? tr.choisir : tr.changer,
-                          onPresse: changerLieu,
-                        ),
-                        const SizedBox(height: TablTokens.espaceM),
-                        TablLigneOption(
-                          icone: Icons.event_outlined,
-                          texte: date == null
-                              ? tr.quandEtaitCe
-                              : [
-                                  date.libelle,
-                                  ?libelleMomentRepas(_moment ?? ''),
-                                ].join(' · '),
-                          detail: heurePhotos == null
-                              ? null
-                              : tr.dApresVosPhotosValeur(
-                                  heureLisible(heurePhotos),
-                                ),
-                          vide: date == null,
-                          onPresse: _choisirQuand,
-                        ),
-                        const SizedBox(height: TablTokens.espaceM),
-                        Divider(height: 1, color: c.plein),
-                        const SizedBox(height: TablTokens.margeFeuille),
-                        Text(tr.commentCEtait, style: c.detail),
-                        const SizedBox(height: TablTokens.espaceS),
-                        TablSelecteurEmotion(
-                          emojis: [for (final e in Emotion.proposees) e.emoji],
-                          selection: _emotion?.emoji,
-                          onSelection: (emoji) => setState(() {
-                            final choisie = Emotion.depuisEmoji(emoji);
-                            _emotion = choisie == _emotion ? null : choisie;
-                          }),
-                        ),
-                        const SizedBox(height: TablTokens.margeFeuille),
-                        TablChampLegende(
-                          controleur: _legende,
-                          indication: tr.quelquesMotsSiVousLe,
-                        ),
-                        const SizedBox(height: TablTokens.espaceM),
-                        Divider(height: 1, color: c.plein),
-                        const SizedBox(height: TablTokens.espaceM),
-                        FutureBuilder<DonneesAudience>(
-                          future: _futurAudience,
-                          builder: (context, snapshot) {
-                            final donnees = snapshot.data;
-                            return TablLigneAudience(
-                              libelle: libelleAudience(
-                                _audience,
-                                nomsTables: {
-                                  for (final t
-                                      in donnees?.tables ??
-                                          const <ResumeTable>[])
-                                    t.id: t.nom,
-                                },
-                                pseudos: {
-                                  for (final r
-                                      in donnees?.relations ??
-                                          const <ProfilPublic>[])
-                                    r.id: r.pseudo,
-                                },
-                              ),
-                              restreinte:
-                                  _audience.mode != ModeAudience.toutLeMonde,
-                              onPresse: _choisirAudience,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: TablTokens.espaceS),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.nightlight_round,
-                              size: 13,
-                              color: c.texteDetail,
-                            ),
-                            const SizedBox(width: TablTokens.espaceS),
-                            Expanded(
-                              child: Text(
-                                tr.visibleSurVotreProfilJamais,
-                                style: c.detail,
-                              ),
-                            ),
-                          ],
-                        ),
-                        // La place du bouton, qui flotte par-dessus.
-                        SizedBox(
-                          height: 110 + MediaQuery.paddingOf(context).bottom,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: TablTokens.espaceM,
-                    vertical: TablTokens.espaceS,
-                  ),
-                  child: Row(
-                    children: [
-                      TablBoutonVerre(
-                        icone: Icons.close_rounded,
-                        libelle: tr.fermer,
-                        onPresse: () {
-                          if (!_enCours) Navigator.of(context).pop();
-                        },
-                      ),
-                      const Spacer(),
-                      if (photos.isNotEmpty && placesRestantes > 0)
-                        TablBoutonVerre(
-                          icone: Icons.add_photo_alternate_outlined,
+        body: TablColonne(
+          child: Stack(
+            children: [
+              SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    zonePhotos(
+                      context,
+                      actions: [
+                        (
+                          icone: Icons.photo_library_outlined,
                           libelle: tr.ajouterDesPhotos,
                           onPresse: _ajouterPhotos,
                         ),
-                    ],
-                  ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TablTokens.margeFeuille,
+                        TablTokens.espaceL,
+                        TablTokens.margeFeuille,
+                        0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TablSurtitreSouvenir(
+                            texte: endroits.isNotEmpty || heurePhotos != null
+                                ? tr.souvenirDApresVosPhotos
+                                : tr.souvenir,
+                          ),
+                          const SizedBox(height: 10),
+                          TablTitreLieuSouvenir(
+                            nom: lieu?.nom,
+                            detail: detailLieu,
+                            indication: tr.quelRestaurant,
+                            action: lieu == null ? tr.choisir : tr.changer,
+                            onPresse: changerLieu,
+                          ),
+                          const SizedBox(height: TablTokens.espaceM),
+                          TablLigneOption(
+                            icone: Icons.event_outlined,
+                            texte: date == null
+                                ? tr.quandEtaitCe
+                                : [
+                                    date.libelle,
+                                    ?libelleMomentRepas(_moment ?? ''),
+                                  ].join(' · '),
+                            detail: heurePhotos == null
+                                ? null
+                                : tr.dApresVosPhotosValeur(
+                                    heureLisible(heurePhotos),
+                                  ),
+                            vide: date == null,
+                            onPresse: _choisirQuand,
+                          ),
+                          const SizedBox(height: TablTokens.espaceM),
+                          Divider(height: 1, color: c.plein),
+                          const SizedBox(height: TablTokens.margeFeuille),
+                          Text(tr.commentCEtait, style: c.detail),
+                          const SizedBox(height: TablTokens.espaceS),
+                          TablSelecteurEmotion(
+                            emojis: [
+                              for (final e in Emotion.proposees) e.emoji,
+                            ],
+                            selection: _emotion?.emoji,
+                            onSelection: (emoji) => setState(() {
+                              final choisie = Emotion.depuisEmoji(emoji);
+                              _emotion = choisie == _emotion ? null : choisie;
+                            }),
+                          ),
+                          const SizedBox(height: TablTokens.margeFeuille),
+                          TablChampLegende(
+                            controleur: _legende,
+                            indication: tr.quelquesMotsSiVousLe,
+                          ),
+                          const SizedBox(height: TablTokens.espaceM),
+                          Divider(height: 1, color: c.plein),
+                          const SizedBox(height: TablTokens.espaceM),
+                          FutureBuilder<DonneesAudience>(
+                            future: _futurAudience,
+                            builder: (context, snapshot) {
+                              final donnees = snapshot.data;
+                              return TablLigneAudience(
+                                libelle: libelleAudience(
+                                  _audience,
+                                  nomsTables: {
+                                    for (final t
+                                        in donnees?.tables ??
+                                            const <ResumeTable>[])
+                                      t.id: t.nom,
+                                  },
+                                  pseudos: {
+                                    for (final r
+                                        in donnees?.relations ??
+                                            const <ProfilPublic>[])
+                                      r.id: r.pseudo,
+                                  },
+                                ),
+                                restreinte:
+                                    _audience.mode != ModeAudience.toutLeMonde,
+                                onPresse: _choisirAudience,
+                              );
+                            },
+                          ),
+                          const SizedBox(height: TablTokens.espaceS),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.nightlight_round,
+                                size: 13,
+                                color: c.texteDetail,
+                              ),
+                              const SizedBox(width: TablTokens.espaceS),
+                              Expanded(
+                                child: Text(
+                                  tr.visibleSurVotreProfilJamais,
+                                  style: c.detail,
+                                ),
+                              ),
+                            ],
+                          ),
+                          // La place du bouton, qui flotte par-dessus.
+                          SizedBox(
+                            height: 110 + MediaQuery.paddingOf(context).bottom,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [c.fond.withValues(alpha: 0), c.fond],
-                    stops: const [0, 0.22],
-                  ),
-                ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
                 child: SafeArea(
-                  top: false,
+                  bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      TablTokens.margeFeuille,
-                      TablTokens.espaceL,
-                      TablTokens.margeFeuille,
-                      TablTokens.espaceS,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: TablTokens.espaceM,
+                      vertical: TablTokens.espaceS,
                     ),
-                    child: TablBouton(
-                      libelle: tr.ajouterAMonProfil,
-                      enCours: _enCours,
-                      onPresse:
-                          photos.isNotEmpty && lieu != null && date != null
-                          ? _ajouter
-                          : null,
+                    child: Row(
+                      children: [
+                        TablBoutonVerre(
+                          icone: Icons.close_rounded,
+                          libelle: tr.fermer,
+                          onPresse: () {
+                            if (!_enCours) Navigator.of(context).pop();
+                          },
+                        ),
+                        const Spacer(),
+                        if (photos.isNotEmpty && placesRestantes > 0)
+                          TablBoutonVerre(
+                            icone: Icons.add_photo_alternate_outlined,
+                            libelle: tr.ajouterDesPhotos,
+                            onPresse: _ajouterPhotos,
+                          ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [c.fond.withValues(alpha: 0), c.fond],
+                      stops: const [0, 0.22],
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TablTokens.margeFeuille,
+                        TablTokens.espaceL,
+                        TablTokens.margeFeuille,
+                        TablTokens.espaceS,
+                      ),
+                      child: TablBouton(
+                        libelle: tr.ajouterAMonProfil,
+                        enCours: _enCours,
+                        onPresse:
+                            photos.isNotEmpty && lieu != null && date != null
+                            ? _ajouter
+                            : null,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

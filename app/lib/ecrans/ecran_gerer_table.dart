@@ -152,99 +152,101 @@ class _EcranGererTableState extends State<EcranGererTable> {
     final estAdmin = _table.jeSuisAdmin;
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceL,
-                TablTokens.espaceM,
-                TablTokens.espaceL,
-                0,
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceL,
+                  TablTokens.espaceM,
+                  TablTokens.espaceL,
+                  0,
+                ),
+                child: TablTitreAvecRetour(
+                  titre: tr.gererLaTable,
+                  onRetour: () => Navigator.of(context).pop(false),
+                  ecart: TablTokens.espaceM,
+                ),
               ),
-              child: TablTitreAvecRetour(
-                titre: tr.gererLaTable,
-                onRetour: () => Navigator.of(context).pop(false),
-                ecart: TablTokens.espaceM,
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(TablTokens.espaceL),
-                children: [
-                  TablChampTexte(
-                    libelle: tr.nom,
-                    controleur: _nom,
-                    longueurMax: longueurMaxNomTable,
-                    indication: _table.nom,
-                    actif: estAdmin,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  if (estAdmin) ...[
-                    const SizedBox(height: TablTokens.espaceS),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TablBouton(
-                        libelle: tr.renommer,
-                        enCours: _renommageEnCours,
-                        onPresse:
-                            _nom.text.trim().isNotEmpty &&
-                                _nom.text.trim() != _table.nom
-                            ? _renommer
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(TablTokens.espaceL),
+                  children: [
+                    TablChampTexte(
+                      libelle: tr.nom,
+                      controleur: _nom,
+                      longueurMax: longueurMaxNomTable,
+                      indication: _table.nom,
+                      actif: estAdmin,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    if (estAdmin) ...[
+                      const SizedBox(height: TablTokens.espaceS),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TablBouton(
+                          libelle: tr.renommer,
+                          enCours: _renommageEnCours,
+                          onPresse:
+                              _nom.text.trim().isNotEmpty &&
+                                  _nom.text.trim() != _table.nom
+                              ? _renommer
+                              : null,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: TablTokens.espaceL),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(tr.membres, style: c.titreFeuille),
+                        if (estAdmin)
+                          TextButton(
+                            onPressed: _inviter,
+                            child: Text(tr.inviter),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: TablTokens.espaceXs),
+                    for (final membre in _table.membres)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(membre.pseudo, style: c.corps),
+                        subtitle: Text(
+                          statutDuMembre(membre),
+                          style: c.detail.copyWith(color: c.texteDetail),
+                        ),
+                        trailing: estAdmin && !membre.estAdmin
+                            ? IconButton(
+                                icon: Icon(Icons.close, color: c.texteDetail),
+                                tooltip: tr.retirer,
+                                onPressed: () => _retirer(membre),
+                              )
                             : null,
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: TablTokens.espaceL),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(tr.membres, style: c.titreFeuille),
-                      if (estAdmin)
-                        TextButton(
-                          onPressed: _inviter,
-                          child: Text(tr.inviter),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: TablTokens.espaceXs),
-                  for (final membre in _table.membres)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(membre.pseudo, style: c.corps),
-                      subtitle: Text(
-                        statutDuMembre(membre),
-                        style: c.detail.copyWith(color: c.texteDetail),
-                      ),
-                      trailing: estAdmin && !membre.estAdmin
-                          ? IconButton(
-                              icon: Icon(Icons.close, color: c.texteDetail),
-                              tooltip: tr.retirer,
-                              onPressed: () => _retirer(membre),
-                            )
-                          : null,
-                    ),
-                  const SizedBox(height: TablTokens.espaceXl),
-                  OutlinedButton(
-                    onPressed: _quitter,
-                    child: Text(tr.quitterLaTable),
-                  ),
-                  if (estAdmin) ...[
-                    const SizedBox(height: TablTokens.espaceS),
+                    const SizedBox(height: TablTokens.espaceXl),
                     OutlinedButton(
-                      onPressed: _supprimer,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: c.erreur,
-                        side: BorderSide(color: c.erreur),
-                      ),
-                      child: Text(tr.supprimerLaTable),
+                      onPressed: _quitter,
+                      child: Text(tr.quitterLaTable),
                     ),
+                    if (estAdmin) ...[
+                      const SizedBox(height: TablTokens.espaceS),
+                      OutlinedButton(
+                        onPressed: _supprimer,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: c.erreur,
+                          side: BorderSide(color: c.erreur),
+                        ),
+                        child: Text(tr.supprimerLaTable),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

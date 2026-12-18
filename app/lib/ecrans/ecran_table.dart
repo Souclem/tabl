@@ -192,36 +192,38 @@ class _EcranTableState extends State<EcranTable> {
     if (_chargement) {
       return Scaffold(
         backgroundColor: c.fond,
-        body: Center(child: TablChargementLune()),
+        body: TablColonne(child: Center(child: TablChargementLune())),
       );
     }
     final table = _table;
     if (_erreur || table == null) {
       return Scaffold(
         backgroundColor: c.fond,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _boutonRetourSeul(),
-              Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Message sobre, pas de crash, pas de fuite de nom/membres
-                      // (règle 89) — couvre aussi bien "supprimée" que "hors
-                      // ligne"/"non autorisé".
-                      Text(tr.cetteTableNEstPlus, style: c.corps),
-                      const SizedBox(height: TablTokens.espaceM),
-                      OutlinedButton(
-                        onPressed: _charger,
-                        child: Text(tr.reessayer),
-                      ),
-                    ],
+        body: TablColonne(
+          child: SafeArea(
+            child: Column(
+              children: [
+                _boutonRetourSeul(),
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Message sobre, pas de crash, pas de fuite de nom/membres
+                        // (règle 89) — couvre aussi bien "supprimée" que "hors
+                        // ligne"/"non autorisé".
+                        Text(tr.cetteTableNEstPlus, style: c.corps),
+                        const SizedBox(height: TablTokens.espaceM),
+                        OutlinedButton(
+                          onPressed: _charger,
+                          child: Text(tr.reessayer),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -229,38 +231,42 @@ class _EcranTableState extends State<EcranTable> {
 
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceM,
-                TablTokens.espaceS,
-                TablTokens.espaceM,
-                0,
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceM,
+                  TablTokens.espaceS,
+                  TablTokens.espaceM,
+                  0,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TablBoutonRetour(
+                      onPresse: () => Navigator.of(context).pop(),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.settings_outlined, color: c.texteDetail),
+                      tooltip: tr.gererLaTable,
+                      onPressed: _gererLaTable,
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
-                  IconButton(
-                    icon: Icon(Icons.settings_outlined, color: c.texteDetail),
-                    tooltip: tr.gererLaTable,
-                    onPressed: _gererLaTable,
-                  ),
-                ],
+              _entete(table),
+              TablTabsTable(
+                options: _libellesTabs,
+                selectionne: _tab,
+                onSelection: (i) => setState(() => _tab = i),
               ),
-            ),
-            _entete(table),
-            TablTabsTable(
-              options: _libellesTabs,
-              selectionne: _tab,
-              onSelection: (i) => setState(() => _tab = i),
-            ),
-            Divider(color: c.bordFin, height: 1),
-            Expanded(child: _contenuTab(table)),
-          ],
+              Divider(color: c.bordFin, height: 1),
+              Expanded(child: _contenuTab(table)),
+            ],
+          ),
         ),
       ),
     );

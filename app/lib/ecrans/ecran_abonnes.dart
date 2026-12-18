@@ -217,51 +217,53 @@ class _EcranAbonnesState extends State<EcranAbonnes>
     final enRecherche = _recherche.text.trim().isNotEmpty;
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceM,
-                TablTokens.espaceS,
-                TablTokens.espaceM,
-                0,
-              ),
-              child: TablTitreAvecRetour(
-                titre: tr.abonnes,
-                onRetour: () => Navigator.of(context).pop(),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.margeEcran,
-                TablTokens.espaceM,
-                TablTokens.margeEcran,
-                TablTokens.espaceS,
-              ),
-              child: TablBarreRecherche(
-                controleur: _recherche,
-                indication: tr.trouverDesPersonnes,
-                onChanged: _rechercherAvecDebounce,
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.only(
-                  bottom:
-                      MediaQuery.paddingOf(context).bottom +
-                      TablTokens.espaceXl,
+      body: TablColonne(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceM,
+                  TablTokens.espaceS,
+                  TablTokens.espaceM,
+                  0,
                 ),
-                children: enRecherche
-                    ? _resultatsRecherche()
-                    : _demandesEtRelations(),
+                child: TablTitreAvecRetour(
+                  titre: tr.abonnes,
+                  onRetour: () => Navigator.of(context).pop(),
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.margeEcran,
+                  TablTokens.espaceM,
+                  TablTokens.margeEcran,
+                  TablTokens.espaceS,
+                ),
+                child: TablBarreRecherche(
+                  controleur: _recherche,
+                  indication: tr.trouverDesPersonnes,
+                  onChanged: _rechercherAvecDebounce,
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.only(
+                    bottom:
+                        MediaQuery.paddingOf(context).bottom +
+                        TablTokens.espaceXl,
+                  ),
+                  children: enRecherche
+                      ? _resultatsRecherche()
+                      : _demandesEtRelations(),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

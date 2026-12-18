@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/gestures.dart';
@@ -293,7 +294,11 @@ class _AvatarEnGrand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final arrivee = ModalRoute.of(context)!.animation!;
-    final largeur = MediaQuery.sizeOf(context).width;
+    // Sur un iPad, pas plus grande que la colonne du contenu.
+    final largeur = math.min(
+      MediaQuery.sizeOf(context).width,
+      TablTokens.largeurColonne,
+    );
     final rayon = (largeur - 2 * TablTokens.espaceXl) / 2;
     return Semantics(
       button: true,

@@ -1,5 +1,6 @@
 import '../navigation/fournisseur_services.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
@@ -765,8 +766,9 @@ class _EcranFeedState extends State<EcranFeed>
     if (liste == null) return;
     final i = liste.indexWhere((s) => s.id == souvenir.id);
     if (i < 0) return;
+    // La largeur de la colonne du Fil (`TablColonne`), comme à l'affichage.
     final taille = TablPublication.taillePhoto(
-      MediaQuery.sizeOf(context).width,
+      math.min(MediaQuery.sizeOf(context).width, TablTokens.largeurColonne),
     );
     for (final suivant in liste.skip(i + 1).take(3)) {
       final url = suivant.photoUrl;

@@ -335,6 +335,12 @@ abstract final class TablTokens {
   /// tablette.
   static const double largeurMaxFormulaire = 420;
 
+  /// Largeur maximale du contenu d'un écran (`TablColonne`) : sur un iPad,
+  /// le Fil, un profil, une liste restent à la largeur où ils se lisent,
+  /// centrés ; celle des feuilles (Material 3). Un téléphone n'est jamais
+  /// si large : rien n'y change.
+  static const double largeurColonne = 640;
+
   // --- Mouvement -------------------------------------------------------------
   static const dureeCourte = Duration(milliseconds: 160);
   static const duree = Duration(milliseconds: 250);

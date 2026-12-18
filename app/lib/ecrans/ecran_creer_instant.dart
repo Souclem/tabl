@@ -126,21 +126,23 @@ class _EcranCreerInstantState extends State<EcranCreerInstant> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: TablSurPhoto.fondVisionneuse,
-      body: SafeArea(
-        child: _etape == _Etape.camera
-            ? _VueCamera(
-                onTapPhoto: _capturerPhoto,
-                onLongPressVideo: _capturerVideo,
-                onFermer: () => Navigator.of(context).pop(false),
-              )
-            : _VuePrevisualisation(
-                media: _media!,
-                type: _type!,
-                controleurVideo: _controleurVideo,
-                enCours: _enCours,
-                onReprendre: _reprendre,
-                onAjouter: _ajouter,
-              ),
+      body: TablColonne(
+        child: SafeArea(
+          child: _etape == _Etape.camera
+              ? _VueCamera(
+                  onTapPhoto: _capturerPhoto,
+                  onLongPressVideo: _capturerVideo,
+                  onFermer: () => Navigator.of(context).pop(false),
+                )
+              : _VuePrevisualisation(
+                  media: _media!,
+                  type: _type!,
+                  controleurVideo: _controleurVideo,
+                  enCours: _enCours,
+                  onReprendre: _reprendre,
+                  onAjouter: _ajouter,
+                ),
+        ),
       ),
     );
   }

@@ -608,107 +608,109 @@ class _EcranProfilState extends State<EcranProfil>
     final onMaCarte = widget.onMaCarte;
     return Scaffold(
       backgroundColor: c.fond,
-      body: Builder(
-        builder: (context) {
-          final mesSouvenirs = souvenirs;
-          final termine = mesSouvenirs != null || erreurMoments != null;
-          final hauteur = hauteurCouverture(context);
-          // Son profil encore vide : une bulle montre le « + » de la barre.
-          final bulle =
-              mesSouvenirs != null &&
-                  mesSouvenirs.isEmpty &&
-                  widget.onPublier != null
-              ? invitationPremierMoment(DateTime.now())
-              : null;
-          final page = TablRafraichir(
-            decalage: MediaQuery.paddingOf(context).top + kToolbarHeight,
-            onRefresh: rafraichirEnLeDisant(context, _rafraichir),
-            child: CustomScrollView(
-              controller: defilementProfil,
-              slivers: [
-                SliverAppBar(
-                  pinned: true,
-                  expandedHeight: TablEnTeteProfil.hauteurDepliee(
-                    context,
-                    hauteurCouverture: hauteur,
-                    avecAction: false,
-                  ),
-                  backgroundColor: Colors.transparent,
-                  surfaceTintColor: Colors.transparent,
-                  elevation: 0,
-                  scrolledUnderElevation: 0,
-                  automaticallyImplyLeading: false,
-                  flexibleSpace: _EnTete(
-                    utilisateur: widget.utilisateur,
-                    photoUrl: _photoUrl ?? widget.utilisateur.photoUrl,
-                    couverture: TablCible(
-                      id: 'couverture',
-                      rayon: 0,
-                      marge: 0,
-                      child: couverture(
-                        context,
-                        invitation: (
-                          libelle: tr.ajouterMaPremiereAdresse,
-                          onPresse: _importerDesRepas,
+      body: TablColonne(
+        child: Builder(
+          builder: (context) {
+            final mesSouvenirs = souvenirs;
+            final termine = mesSouvenirs != null || erreurMoments != null;
+            final hauteur = hauteurCouverture(context);
+            // Son profil encore vide : une bulle montre le « + » de la barre.
+            final bulle =
+                mesSouvenirs != null &&
+                    mesSouvenirs.isEmpty &&
+                    widget.onPublier != null
+                ? invitationPremierMoment(DateTime.now())
+                : null;
+            final page = TablRafraichir(
+              decalage: MediaQuery.paddingOf(context).top + kToolbarHeight,
+              onRefresh: rafraichirEnLeDisant(context, _rafraichir),
+              child: CustomScrollView(
+                controller: defilementProfil,
+                slivers: [
+                  SliverAppBar(
+                    pinned: true,
+                    expandedHeight: TablEnTeteProfil.hauteurDepliee(
+                      context,
+                      hauteurCouverture: hauteur,
+                      avecAction: false,
+                    ),
+                    backgroundColor: Colors.transparent,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 0,
+                    scrolledUnderElevation: 0,
+                    automaticallyImplyLeading: false,
+                    flexibleSpace: _EnTete(
+                      utilisateur: widget.utilisateur,
+                      photoUrl: _photoUrl ?? widget.utilisateur.photoUrl,
+                      couverture: TablCible(
+                        id: 'couverture',
+                        rayon: 0,
+                        marge: 0,
+                        child: couverture(
+                          context,
+                          invitation: (
+                            libelle: tr.ajouterMaPremiereAdresse,
+                            onPresse: _importerDesRepas,
+                          ),
                         ),
                       ),
-                    ),
-                    hauteurCouverture: hauteur,
-                    couvertureSombre: couvertureSombre,
-                    chiffres: chiffresProfil(),
-                    compteurs: _compteurs,
-                    nombreDemandes: _nombreDemandes,
-                    onModifier: _modifierProfil,
-                    onAbonnes: () => _allerVersAbonnes(ongletAbonnes: true),
-                    onAbonnements: () =>
-                        _allerVersAbonnes(ongletAbonnes: false),
-                    onAjouterSouvenir: _ajouterDesSouvenirs,
-                    boutons: (surCouverture) => TablBoutonsCouverture(
-                      palette: surCouverture ? paletteCouverture : null,
-                      onMaCarte: onMaCarte,
-                      onPlus: _ouvrirMenu,
+                      hauteurCouverture: hauteur,
+                      couvertureSombre: couvertureSombre,
+                      chiffres: chiffresProfil(),
+                      compteurs: _compteurs,
+                      nombreDemandes: _nombreDemandes,
+                      onModifier: _modifierProfil,
+                      onAbonnes: () => _allerVersAbonnes(ongletAbonnes: true),
+                      onAbonnements: () =>
+                          _allerVersAbonnes(ongletAbonnes: false),
+                      onAjouterSouvenir: _ajouterDesSouvenirs,
+                      boutons: (surCouverture) => TablBoutonsCouverture(
+                        palette: surCouverture ? paletteCouverture : null,
+                        onMaCarte: onMaCarte,
+                        onPlus: _ouvrirMenu,
+                      ),
                     ),
                   ),
-                ),
-                if (!termine)
+                  if (!termine)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(TablTokens.espaceXl),
+                        child: Center(child: TablChargementLune()),
+                      ),
+                    )
+                  else if (mesSouvenirs == null)
+                    SliverToBoxAdapter(
+                      child: _MessageListe(texte: messageErreurGenerique),
+                    )
+                  else
+                    ...slivresOnglets(mesSouvenirs),
+                  // La barre de navigation flotte par-dessus (voir
+                  // EcranPrincipal) : tout en bas, les dernières photos
+                  // s'arrêtent juste contre elle, sans bande de papier
+                  // (2026-12-07 ; 120 points laissaient un vide).
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(TablTokens.espaceXl),
-                      child: Center(child: TablChargementLune()),
+                    child: SizedBox(
+                      height: TablBarreNavigation.hauteurOccupee(context),
                     ),
-                  )
-                else if (mesSouvenirs == null)
-                  SliverToBoxAdapter(
-                    child: _MessageListe(texte: messageErreurGenerique),
-                  )
-                else
-                  ...slivresOnglets(mesSouvenirs),
-                // La barre de navigation flotte par-dessus (voir
-                // EcranPrincipal) : tout en bas, les dernières photos
-                // s'arrêtent juste contre elle, sans bande de papier
-                // (2026-12-07 ; 120 points laissaient un vide).
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: TablBarreNavigation.hauteurOccupee(context),
                   ),
+                ],
+              ),
+            );
+            final avecAlbum = pageAvecAlbum(context, page);
+            if (bulle == null) return avecAlbum;
+            return Stack(
+              children: [
+                avecAlbum,
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: TablBarreNavigation.hauteurOccupee(context) + 4,
+                  child: Center(child: TablBulleVersPlus(texte: bulle)),
                 ),
               ],
-            ),
-          );
-          final avecAlbum = pageAvecAlbum(context, page);
-          if (bulle == null) return avecAlbum;
-          return Stack(
-            children: [
-              avecAlbum,
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: TablBarreNavigation.hauteurOccupee(context) + 4,
-                child: Center(child: TablBulleVersPlus(texte: bulle)),
-              ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

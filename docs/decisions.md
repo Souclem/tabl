@@ -1582,6 +1582,16 @@ Réglages → « Aide et contact » : type + texte + 3 captures → table `retou
 `scripts/feuille_retours.gs`). Le suivi (statut, priorité…) vit dans la
 feuille, pas en base.
 
+## iPad (2026-12-18)
+
+Le propriétaire veut une version iPad (plutôt que réserver l'app à
+l'iPhone). Comme Instagram sur iPad : le Fil, les profils, les listes,
+la fiche d'un restaurant, les formulaires gardent une colonne de 640
+points centrée, sur le fond de l'app ; la carte de l'Explorer occupe tout
+l'écran, sa barre et sa liste restent dans la colonne. Les feuilles
+(Material 3) ont déjà cette largeur. Pas encore : une mise en page à deux
+colonnes (liste à gauche, carte ou publication à droite), à décider.
+
 ## Mot de passe oublié (2026-12-17)
 
 « Mot de passe oublié ? » sous le mot de passe de la connexion : l'adresse

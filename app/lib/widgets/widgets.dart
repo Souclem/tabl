@@ -22,6 +22,7 @@ export 'boutons.dart';
 export 'boutons_auth_tierce.dart';
 export 'bulle_loupe.dart';
 export 'chargement.dart';
+export 'colonne.dart';
 export 'bulles_personnes.dart';
 export 'case_a_cocher.dart';
 export 'phrase_avec_liens.dart';

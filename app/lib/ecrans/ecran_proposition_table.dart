@@ -242,33 +242,35 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
     if (_chargement) {
       return Scaffold(
         backgroundColor: c.fond,
-        body: Center(child: TablChargementLune()),
+        body: TablColonne(child: Center(child: TablChargementLune())),
       );
     }
     final detail = _detail;
     if (_erreur || detail == null) {
       return Scaffold(
         backgroundColor: c.fond,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _boutonRetour(),
-              Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(tr.cettePropositionNEstPlus, style: c.corps),
-                      const SizedBox(height: TablTokens.espaceM),
-                      OutlinedButton(
-                        onPressed: _charger,
-                        child: Text(tr.reessayer),
-                      ),
-                    ],
+        body: TablColonne(
+          child: SafeArea(
+            child: Column(
+              children: [
+                _boutonRetour(),
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(tr.cettePropositionNEstPlus, style: c.corps),
+                        const SizedBox(height: TablTokens.espaceM),
+                        OutlinedButton(
+                          onPressed: _charger,
+                          child: Text(tr.reessayer),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -276,34 +278,36 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
 
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _boutonRetour(),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  TablTokens.espaceL,
-                  0,
-                  TablTokens.espaceL,
-                  TablTokens.espaceL,
-                ),
-                children: [
-                  Text(detail.restaurantNom, style: c.titreEcran),
-                  Text(
-                    tr.villeProposeParProposePar(
-                      nomVilleLisible(detail.ville),
-                      detail.proposePar,
-                    ),
-                    style: c.detail.copyWith(color: c.texteDetail),
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _boutonRetour(),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    TablTokens.espaceL,
+                    0,
+                    TablTokens.espaceL,
+                    TablTokens.espaceL,
                   ),
-                  const SizedBox(height: TablTokens.espaceM),
-                  ..._corpsSelonEtat(detail),
-                ],
+                  children: [
+                    Text(detail.restaurantNom, style: c.titreEcran),
+                    Text(
+                      tr.villeProposeParProposePar(
+                        nomVilleLisible(detail.ville),
+                        detail.proposePar,
+                      ),
+                      style: c.detail.copyWith(color: c.texteDetail),
+                    ),
+                    const SizedBox(height: TablTokens.espaceM),
+                    ..._corpsSelonEtat(detail),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -798,92 +798,94 @@ class _EcranListeState extends State<EcranListe> {
         (liste == null || _tri == TriListe.ordre);
     return Scaffold(
       backgroundColor: TablPageListe.fond(context),
-      body: CustomScrollView(
-        slivers: [
-          _enTete(liste, surLaCarte: surLaCarte),
-          _titre(liste, restaurants.length),
-          if (restaurants.length > 1) _rangement(restaurants),
-          if (restaurants.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(TablTokens.espaceXl),
-                child: Text(
-                  tr.aucunRestaurantDansCetteListe,
-                  textAlign: TextAlign.center,
-                  style: c.corps.copyWith(color: c.texteDetail),
-                ),
-              ),
-            )
-          else ...[
-            if (restaurants.length == 1)
-              const SliverToBoxAdapter(
-                child: SizedBox(height: TablTokens.espaceM),
-              ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: TablTokens.margeEcran,
-              ),
-              sliver: ranger
-                  ? SliverReorderableList(
-                      itemCount: rangees.length,
-                      onReorderItem: _deplacer,
-                      proxyDecorator: (enfant, _, _) => Material(
-                        type: MaterialType.transparency,
-                        child: enfant,
-                      ),
-                      itemBuilder: (_, i) =>
-                          ReorderableDelayedDragStartListener(
-                            key: ValueKey(rangees[i].restaurantId),
-                            index: i,
-                            child: _adresse(rangees[i]),
-                          ),
-                    )
-                  : SliverList.builder(
-                      itemCount: rangees.length,
-                      itemBuilder: (_, i) => KeyedSubtree(
-                        key: ValueKey(rangees[i].restaurantId),
-                        child: _adresse(rangees[i]),
-                      ),
-                    ),
-            ),
-          ],
-          if (_aMoi && _retraits.isNotEmpty) ...[
-            SliverToBoxAdapter(child: TablEnTeteRubrique(titre: tr.retirees)),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  TablTokens.margeEcran,
-                  0,
-                  TablTokens.margeEcran,
-                  TablTokens.espaceS,
-                ),
-                child: Text(
-                  tr.ellesNYReviennentPas,
-                  style: c.corps.copyWith(color: c.texteDetail),
-                ),
-              ),
-            ),
-            SliverList.list(
-              children: [
-                for (final r in _retraits)
-                  TablLigneFeuille(
-                    key: ValueKey('retire-${r.restaurantId}'),
-                    icone: Icons.visibility_off_outlined,
-                    libelle: r.nom,
-                    detail: nomVilleLisible(r.ville),
-                    fin: Text(
-                      tr.remettre,
-                      style: c.bouton.copyWith(color: c.accent),
-                    ),
-                    onPresse: () => _remettre(r),
+      body: TablColonne(
+        child: CustomScrollView(
+          slivers: [
+            _enTete(liste, surLaCarte: surLaCarte),
+            _titre(liste, restaurants.length),
+            if (restaurants.length > 1) _rangement(restaurants),
+            if (restaurants.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(TablTokens.espaceXl),
+                  child: Text(
+                    tr.aucunRestaurantDansCetteListe,
+                    textAlign: TextAlign.center,
+                    style: c.corps.copyWith(color: c.texteDetail),
                   ),
-              ],
+                ),
+              )
+            else ...[
+              if (restaurants.length == 1)
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: TablTokens.espaceM),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: TablTokens.margeEcran,
+                ),
+                sliver: ranger
+                    ? SliverReorderableList(
+                        itemCount: rangees.length,
+                        onReorderItem: _deplacer,
+                        proxyDecorator: (enfant, _, _) => Material(
+                          type: MaterialType.transparency,
+                          child: enfant,
+                        ),
+                        itemBuilder: (_, i) =>
+                            ReorderableDelayedDragStartListener(
+                              key: ValueKey(rangees[i].restaurantId),
+                              index: i,
+                              child: _adresse(rangees[i]),
+                            ),
+                      )
+                    : SliverList.builder(
+                        itemCount: rangees.length,
+                        itemBuilder: (_, i) => KeyedSubtree(
+                          key: ValueKey(rangees[i].restaurantId),
+                          child: _adresse(rangees[i]),
+                        ),
+                      ),
+              ),
+            ],
+            if (_aMoi && _retraits.isNotEmpty) ...[
+              SliverToBoxAdapter(child: TablEnTeteRubrique(titre: tr.retirees)),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    TablTokens.margeEcran,
+                    0,
+                    TablTokens.margeEcran,
+                    TablTokens.espaceS,
+                  ),
+                  child: Text(
+                    tr.ellesNYReviennentPas,
+                    style: c.corps.copyWith(color: c.texteDetail),
+                  ),
+                ),
+              ),
+              SliverList.list(
+                children: [
+                  for (final r in _retraits)
+                    TablLigneFeuille(
+                      key: ValueKey('retire-${r.restaurantId}'),
+                      icone: Icons.visibility_off_outlined,
+                      libelle: r.nom,
+                      detail: nomVilleLisible(r.ville),
+                      fin: Text(
+                        tr.remettre,
+                        style: c.bouton.copyWith(color: c.accent),
+                      ),
+                      onPresse: () => _remettre(r),
+                    ),
+                ],
+              ),
+            ],
+            const SliverToBoxAdapter(
+              child: SizedBox(height: TablTokens.espaceXxl),
             ),
           ],
-          const SliverToBoxAdapter(
-            child: SizedBox(height: TablTokens.espaceXxl),
-          ),
-        ],
+        ),
       ),
     );
   }

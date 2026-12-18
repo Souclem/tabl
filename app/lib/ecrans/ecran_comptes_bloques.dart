@@ -92,80 +92,83 @@ class _EcranComptesBloquesState extends State<EcranComptesBloques> {
     final bloques = _bloques;
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceM,
-                TablTokens.espaceS,
-                TablTokens.espaceM,
-                0,
+      body: TablColonne(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceM,
+                  TablTokens.espaceS,
+                  TablTokens.espaceM,
+                  0,
+                ),
+                child: TablTitreAvecRetour(
+                  titre: tr.comptesBloques,
+                  onRetour: () => Navigator.of(context).pop(),
+                ),
               ),
-              child: TablTitreAvecRetour(
-                titre: tr.comptesBloques,
-                onRetour: () => Navigator.of(context).pop(),
-              ),
-            ),
-            Expanded(
-              child: switch ((bloques, _erreur)) {
-                (_, true) => TablEtatVide(
-                  icone: Icons.wifi_off_rounded,
-                  titre: tr.listeIndisponible,
-                  texte: tr.verifiezVotreConnexion,
-                  action: TablPetitBouton(
-                    libelle: tr.reessayer,
-                    onPresse: () {
-                      setState(() => _erreur = false);
-                      _charger();
-                    },
-                  ),
-                ),
-                (null, _) => const Center(
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: TablChargementLune(),
-                  ),
-                ),
-                (final liste?, _) when liste.isEmpty => TablEtatVide(
-                  icone: Icons.block_rounded,
-                  titre: tr.aucunCompteBloque,
-                  texte: tr.unCompteBloqueNeVoit,
-                ),
-                (final liste?, _) => ListView(
-                  padding: EdgeInsets.fromLTRB(
-                    TablTokens.margeEcran,
-                    TablTokens.espaceM,
-                    TablTokens.margeEcran,
-                    MediaQuery.paddingOf(context).bottom + TablTokens.espaceXl,
-                  ),
-                  children: [
-                    TablListeGroupee(
-                      lignes: [
-                        for (final profil in liste)
-                          TablLignePersonne(
-                            pseudo: profil.pseudo,
-                            photoUrl: profil.photoUrl,
-                            onPresse: () => _ouvrirProfil(profil),
-                            actions: [
-                              TablPetitBouton(
-                                libelle: tr.debloquer,
-                                onPresse: _enCours.contains(profil.id)
-                                    ? null
-                                    : () => _debloquer(profil),
-                              ),
-                            ],
-                          ),
-                      ],
+              Expanded(
+                child: switch ((bloques, _erreur)) {
+                  (_, true) => TablEtatVide(
+                    icone: Icons.wifi_off_rounded,
+                    titre: tr.listeIndisponible,
+                    texte: tr.verifiezVotreConnexion,
+                    action: TablPetitBouton(
+                      libelle: tr.reessayer,
+                      onPresse: () {
+                        setState(() => _erreur = false);
+                        _charger();
+                      },
                     ),
-                  ],
-                ),
-              },
-            ),
-          ],
+                  ),
+                  (null, _) => const Center(
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: TablChargementLune(),
+                    ),
+                  ),
+                  (final liste?, _) when liste.isEmpty => TablEtatVide(
+                    icone: Icons.block_rounded,
+                    titre: tr.aucunCompteBloque,
+                    texte: tr.unCompteBloqueNeVoit,
+                  ),
+                  (final liste?, _) => ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      TablTokens.margeEcran,
+                      TablTokens.espaceM,
+                      TablTokens.margeEcran,
+                      MediaQuery.paddingOf(context).bottom +
+                          TablTokens.espaceXl,
+                    ),
+                    children: [
+                      TablListeGroupee(
+                        lignes: [
+                          for (final profil in liste)
+                            TablLignePersonne(
+                              pseudo: profil.pseudo,
+                              photoUrl: profil.photoUrl,
+                              onPresse: () => _ouvrirProfil(profil),
+                              actions: [
+                                TablPetitBouton(
+                                  libelle: tr.debloquer,
+                                  onPresse: _enCours.contains(profil.id)
+                                      ? null
+                                      : () => _debloquer(profil),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

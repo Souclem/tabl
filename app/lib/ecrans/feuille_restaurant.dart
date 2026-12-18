@@ -945,285 +945,294 @@ class _FicheRestaurantState extends State<FicheRestaurant>
 
     return Scaffold(
       backgroundColor: c.fond,
-      body: Stack(
-        // Toute la page, même courte : la barre reste en bas.
-        fit: StackFit.expand,
-        children: [
-          // Une colonne, pas une liste : la fiche est courte, et ce qui est
-          // déjà arrivé ne doit pas rejouer son entrée au retour.
-          SingleChildScrollView(
-            padding: EdgeInsets.only(
-              top: marges.top + 64,
-              bottom: marges.bottom + 120,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: bande,
-                  child: TablMenuFiche(
-                    nom: widget.nom,
-                    genre: lieu.genre,
-                    decouverte: _ligneDecouverte(),
-                    badgeGauche: _badge(_badges.gauche, angle: -8),
-                    badgeDroite: _badge(_badges.droite, angle: 6),
-                    panneau: AnimatedSize(
-                      duration: const Duration(milliseconds: 450),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment.topCenter,
-                      child: _panneau(r),
-                    ),
-                    suite: [
-                      if (prix != null || labels.isNotEmpty)
-                        TablApparition(
-                          key: const ValueKey('infos'),
-                          deplie: true,
-                          child: TablPrixEtInfosFiche(
-                            prix: prix,
-                            detailPrix: prix == null
-                                ? null
-                                : tranchesPrix[prix - 1].libelle,
-                            infos: labels,
-                            onVoir: labels.isEmpty
-                                ? null
-                                : () => _voirInfos(
-                                    labels,
-                                    peutDonnerAvis: peutDonnerSonAvis(
-                                      maDerniere: r.maDerniere,
-                                      reponse: _maReponse,
-                                      formulaireFini: _formulaireFini,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      if (r.connaissent.isNotEmpty)
-                        TablApparition(
-                          key: const ValueKey('proches'),
-                          deplie: true,
-                          retard: const Duration(milliseconds: 120),
-                          child: TablProchesFiche(
-                            nombre: proches.nombre,
-                            texte: proches.texte,
-                            libelleDemander: proches.demander,
-                            habitues: proches.habitues,
-                            nombreHabitues: etendu ? 0 : r.yRetournent.length,
-                            visages: [
-                              for (final p in r.connaissent)
-                                BullePersonne(
-                                  pseudo: p.pseudo,
-                                  photoUrl: p.photoUrl,
-                                  onPresse: () =>
-                                      ouvrirProfilDe(p.id, p.pseudo),
-                                ),
-                            ],
-                            onVoir: () => _voirProches(r.connaissent),
-                            onDemander: demander,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (lieu.adresse.isNotEmpty)
+      body: TablColonne(
+        child: Stack(
+          // Toute la page, même courte : la barre reste en bas.
+          fit: StackFit.expand,
+          children: [
+            // Une colonne, pas une liste : la fiche est courte, et ce qui est
+            // déjà arrivé ne doit pas rejouer son entrée au retour.
+            SingleChildScrollView(
+              padding: EdgeInsets.only(
+                top: marges.top + 64,
+                bottom: marges.bottom + 120,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Padding(
-                    padding: bande.copyWith(top: 12),
-                    child: TablAdresseFiche(
-                      adresse: lieu.rue,
-                      ville: lieu.ville,
-                      distance: metres == null ? null : distanceLisible(metres),
-                      dureeAPied: durees?.aPied,
-                      dureeEnVoiture: durees?.enVoiture,
-                      aPied: aPied,
-                      onChoisirAPied: (choix) =>
-                          setState(() => _aPiedChoisi = choix),
-                      onItineraire: itineraire,
-                    ),
-                  ),
-                if (recents.isNotEmpty)
-                  TablApparition(
-                    key: const ValueKey('publications'),
-                    deplie: true,
-                    retard: const Duration(milliseconds: 220),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: espaceSection),
-                        Padding(
-                          padding: bande,
-                          child: TablTitreSectionFiche(
-                            titre: tr.publications,
-                            compte:
-                                '${_toutesLesVisites?.length ?? recents.length}',
+                    padding: bande,
+                    child: TablMenuFiche(
+                      nom: widget.nom,
+                      genre: lieu.genre,
+                      decouverte: _ligneDecouverte(),
+                      badgeGauche: _badge(_badges.gauche, angle: -8),
+                      badgeDroite: _badge(_badges.droite, angle: 6),
+                      panneau: AnimatedSize(
+                        duration: const Duration(milliseconds: 450),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: _panneau(r),
+                      ),
+                      suite: [
+                        if (prix != null || labels.isNotEmpty)
+                          TablApparition(
+                            key: const ValueKey('infos'),
+                            deplie: true,
+                            child: TablPrixEtInfosFiche(
+                              prix: prix,
+                              detailPrix: prix == null
+                                  ? null
+                                  : tranchesPrix[prix - 1].libelle,
+                              infos: labels,
+                              onVoir: labels.isEmpty
+                                  ? null
+                                  : () => _voirInfos(
+                                      labels,
+                                      peutDonnerAvis: peutDonnerSonAvis(
+                                        maDerniere: r.maDerniere,
+                                        reponse: _maReponse,
+                                        formulaireFini: _formulaireFini,
+                                      ),
+                                    ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        TablPublicationsFiche(
-                          publications: [
-                            for (final m in recents)
-                              (
-                                photoUrl: m.photoPetite,
-                                note: noteLisibleMoment(m),
-                                pseudo: pseudoFiche(m),
-                                photoAuteur: m.auteurPhotoUrl,
-                                quand: moisLisibleSouvenir(m.dateVisite),
-                              ),
-                          ],
-                          onOuvrir: (i) => _ouvrirMoment(recents[i], recents),
-                          onOuvrirAuteur: (i) => ouvrirProfil(recents[i]),
-                        ),
+                        if (r.connaissent.isNotEmpty)
+                          TablApparition(
+                            key: const ValueKey('proches'),
+                            deplie: true,
+                            retard: const Duration(milliseconds: 120),
+                            child: TablProchesFiche(
+                              nombre: proches.nombre,
+                              texte: proches.texte,
+                              libelleDemander: proches.demander,
+                              habitues: proches.habitues,
+                              nombreHabitues: etendu ? 0 : r.yRetournent.length,
+                              visages: [
+                                for (final p in r.connaissent)
+                                  BullePersonne(
+                                    pseudo: p.pseudo,
+                                    photoUrl: p.photoUrl,
+                                    onPresse: () =>
+                                        ouvrirProfilDe(p.id, p.pseudo),
+                                  ),
+                              ],
+                              onVoir: () => _voirProches(r.connaissent),
+                              onDemander: demander,
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                if (classement != null)
-                  TablApparition(
-                    key: const ValueKey('classement'),
-                    deplie: true,
-                    retard: const Duration(milliseconds: 320),
-                    child: Padding(
-                      padding: bande.copyWith(top: espaceSection),
+                  if (lieu.adresse.isNotEmpty)
+                    Padding(
+                      padding: bande.copyWith(top: 12),
+                      child: TablAdresseFiche(
+                        adresse: lieu.rue,
+                        ville: lieu.ville,
+                        distance: metres == null
+                            ? null
+                            : distanceLisible(metres),
+                        dureeAPied: durees?.aPied,
+                        dureeEnVoiture: durees?.enVoiture,
+                        aPied: aPied,
+                        onChoisirAPied: (choix) =>
+                            setState(() => _aPiedChoisi = choix),
+                        onItineraire: itineraire,
+                      ),
+                    ),
+                  if (recents.isNotEmpty)
+                    TablApparition(
+                      key: const ValueKey('publications'),
+                      deplie: true,
+                      retard: const Duration(milliseconds: 220),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          TablTitreSectionFiche(titre: tr.classement),
+                          const SizedBox(height: espaceSection),
+                          Padding(
+                            padding: bande,
+                            child: TablTitreSectionFiche(
+                              titre: tr.publications,
+                              compte:
+                                  '${_toutesLesVisites?.length ?? recents.length}',
+                            ),
+                          ),
                           const SizedBox(height: 12),
-                          TablClassementFiche(
-                            roi: classement.roi,
-                            rangs: classement.rangs,
-                            maPlace: classement.maPlace,
-                            onPresse: abonnementService == null
-                                ? null
-                                : (rang) => switch (rang.id) {
-                                    final id? => ouvrirProfilDe(
-                                      id,
-                                      rang.pseudo,
-                                    ),
-                                    null => ouvrirMonProfil?.call(),
-                                  },
-                            onPresseRoi: switch ((
-                              classement.idRoi,
-                              classement.roi,
-                            )) {
-                              (final id?, final roi?) => () => ouvrirProfilDe(
-                                id,
-                                roi.pseudo,
-                              ),
-                              (null, _?) => ouvrirMonProfil,
-                              _ => null,
-                            },
+                          TablPublicationsFiche(
+                            publications: [
+                              for (final m in recents)
+                                (
+                                  photoUrl: m.photoPetite,
+                                  note: noteLisibleMoment(m),
+                                  pseudo: pseudoFiche(m),
+                                  photoAuteur: m.auteurPhotoUrl,
+                                  quand: moisLisibleSouvenir(m.dateVisite),
+                                ),
+                            ],
+                            onOuvrir: (i) => _ouvrirMoment(recents[i], recents),
+                            onOuvrirAuteur: (i) => ouvrirProfil(recents[i]),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                if (_reponseLue &&
-                    !_formulaireFini &&
-                    demanderInfos(
-                      maDerniere: r.maDerniere,
-                      reponse: _maReponse,
-                    ))
-                  Padding(
-                    padding: bande.copyWith(top: espaceSection),
-                    child: FormulaireInfos(
-                      precedente: _maReponse,
-                      onEnvoyer: (reponse) async {
-                        await _fiche!.repondre(_restaurantId!, reponse);
-                        _maReponse = reponse.enregistreeLe(DateTime.now());
-                      },
-                      onFini: _finirFormulaire,
+                  if (classement != null)
+                    TablApparition(
+                      key: const ValueKey('classement'),
+                      deplie: true,
+                      retard: const Duration(milliseconds: 320),
+                      child: Padding(
+                        padding: bande.copyWith(top: espaceSection),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TablTitreSectionFiche(titre: tr.classement),
+                            const SizedBox(height: 12),
+                            TablClassementFiche(
+                              roi: classement.roi,
+                              rangs: classement.rangs,
+                              maPlace: classement.maPlace,
+                              onPresse: abonnementService == null
+                                  ? null
+                                  : (rang) => switch (rang.id) {
+                                      final id? => ouvrirProfilDe(
+                                        id,
+                                        rang.pseudo,
+                                      ),
+                                      null => ouvrirMonProfil?.call(),
+                                    },
+                              onPresseRoi: switch ((
+                                classement.idRoi,
+                                classement.roi,
+                              )) {
+                                (final id?, final roi?) => () => ouvrirProfilDe(
+                                  id,
+                                  roi.pseudo,
+                                ),
+                                (null, _?) => ouvrirMonProfil,
+                                _ => null,
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-              ],
+                  if (_reponseLue &&
+                      !_formulaireFini &&
+                      demanderInfos(
+                        maDerniere: r.maDerniere,
+                        reponse: _maReponse,
+                      ))
+                    Padding(
+                      padding: bande.copyWith(top: espaceSection),
+                      child: FormulaireInfos(
+                        precedente: _maReponse,
+                        onEnvoyer: (reponse) async {
+                          await _fiche!.repondre(_restaurantId!, reponse);
+                          _maReponse = reponse.enregistreeLe(DateTime.now());
+                        },
+                        onFini: _finirFormulaire,
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-          // En bas, la barre, sur un fondu du papier.
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [c.fond.withValues(alpha: 0), c.fond],
-                          stops: const [0, 0.6],
+            // En bas, la barre, sur un fondu du papier.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [c.fond.withValues(alpha: 0), c.fond],
+                            stops: const [0, 0.6],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(14, 40, 14, marges.bottom + 14),
-                  child: TablBarreFiche(
-                    gardee: _estEnvie,
-                    onGarder: _basculerEnvieRestaurant,
-                    onYVa: onYVa,
-                    visages: [
-                      for (final p in _personnes.take(2))
-                        BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),
-                    ],
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      14,
+                      40,
+                      14,
+                      marges.bottom + 14,
+                    ),
+                    child: TablBarreFiche(
+                      gardee: _estEnvie,
+                      onGarder: _basculerEnvieRestaurant,
+                      onYVa: onYVa,
+                      visages: [
+                        for (final p in _personnes.take(2))
+                          BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          // En haut, un fondu du papier sous l'heure et les boutons : ce
-          // qui défile y disparaît.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: marges.top + 60,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [c.fond, c.fond.withValues(alpha: 0)],
-                    stops: const [0.6, 1],
+            // En haut, un fondu du papier sous l'heure et les boutons : ce
+            // qui défile y disparaît.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: marges.top + 60,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [c.fond, c.fond.withValues(alpha: 0)],
+                      stops: const [0.6, 1],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          // En haut, le retour et la carte, en verre.
-          Positioned(
-            top: marges.top + 8,
-            left: 14,
-            right: 14,
-            child: Row(
-              children: [
-                TablBoutonVerre(
-                  icone: Icons.arrow_back_rounded,
-                  libelle: tr.retour,
-                  onPresse: () => Navigator.of(context).pop(),
-                ),
-                const Spacer(),
-                if (_publication case final publication? when _estEnvie) ...[
-                  TablPiluleVerre(
-                    icone: Icons.play_circle_outline_rounded,
-                    libelle: libelleVoirPublication(publication.plateforme),
-                    onPresse: () => _ouvrirPublication(publication),
-                  ),
-                  const SizedBox(width: TablTokens.espaceS),
-                ],
-                if (widget.onVoirSurLaCarte != null)
+            // En haut, le retour et la carte, en verre.
+            Positioned(
+              top: marges.top + 8,
+              left: 14,
+              right: 14,
+              child: Row(
+                children: [
                   TablBoutonVerre(
-                    icone: Icons.map_outlined,
-                    libelle: tr.voirSurLaCarte,
-                    onPresse: () {
-                      Navigator.of(context).pop();
-                      widget.onVoirSurLaCarte!();
-                    },
+                    icone: Icons.arrow_back_rounded,
+                    libelle: tr.retour,
+                    onPresse: () => Navigator.of(context).pop(),
                   ),
-              ],
+                  const Spacer(),
+                  if (_publication case final publication? when _estEnvie) ...[
+                    TablPiluleVerre(
+                      icone: Icons.play_circle_outline_rounded,
+                      libelle: libelleVoirPublication(publication.plateforme),
+                      onPresse: () => _ouvrirPublication(publication),
+                    ),
+                    const SizedBox(width: TablTokens.espaceS),
+                  ],
+                  if (widget.onVoirSurLaCarte != null)
+                    TablBoutonVerre(
+                      icone: Icons.map_outlined,
+                      libelle: tr.voirSurLaCarte,
+                      onPresse: () {
+                        Navigator.of(context).pop();
+                        widget.onVoirSurLaCarte!();
+                      },
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -113,47 +113,52 @@ class _EcranTablesState extends State<EcranTables> {
     final c = TablCouleurs.of(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceL,
-                TablTokens.espaceM,
-                TablTokens.espaceL,
-                0,
-              ),
-              child: Row(
-                children: [
-                  if (!widget.estOnglet) ...[
-                    TablBoutonRetour(
-                      onPresse: () => Navigator.of(context).pop(),
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceL,
+                  TablTokens.espaceM,
+                  TablTokens.espaceL,
+                  0,
+                ),
+                child: Row(
+                  children: [
+                    if (!widget.estOnglet) ...[
+                      TablBoutonRetour(
+                        onPresse: () => Navigator.of(context).pop(),
+                      ),
+                      const SizedBox(width: TablTokens.espaceM),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(tr.vosTables, style: c.titreEcran),
+                          Text(
+                            tr.vosRestaurantsEntreVous,
+                            style: c.detail.copyWith(color: c.texteDetail),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: TablTokens.espaceM),
+                    IconButton(
+                      tooltip: tr.creerUneTable,
+                      icon: Icon(
+                        Icons.add_circle_outline,
+                        color: c.accentTexte,
+                      ),
+                      onPressed: _creerTable,
+                    ),
                   ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(tr.vosTables, style: c.titreEcran),
-                        Text(
-                          tr.vosRestaurantsEntreVous,
-                          style: c.detail.copyWith(color: c.texteDetail),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: tr.creerUneTable,
-                    icon: Icon(Icons.add_circle_outline, color: c.accentTexte),
-                    onPressed: _creerTable,
-                  ),
-                ],
+                ),
               ),
-            ),
-            Expanded(child: _corps()),
-          ],
+              Expanded(child: _corps()),
+            ],
+          ),
         ),
       ),
     );
