@@ -20,7 +20,9 @@ class LangueDuCompteSupabase implements LangueDuCompte {
         (etat) =>
             etat.session != null &&
             (etat.event == AuthChangeEvent.initialSession ||
-                etat.event == AuthChangeEvent.signedIn),
+                etat.event == AuthChangeEvent.signedIn ||
+                // Connecté par le code de « Mot de passe oublié ».
+                etat.event == AuthChangeEvent.passwordRecovery),
       )
       .map((_) {});
 

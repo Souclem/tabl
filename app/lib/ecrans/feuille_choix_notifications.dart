@@ -22,6 +22,10 @@ class _FeuilleChoixNotificationsState extends State<FeuilleChoixNotifications> {
   Set<FamilleNotification>? _coupees;
   bool _erreur = false;
 
+  /// Un enregistrement part : les autres interrupteurs attendent (deux
+  /// envois croisés pouvaient laisser la base dans l'ancien état).
+  bool _enregistrement = false;
+
   @override
   void initState() {
     super.initState();
@@ -40,16 +44,21 @@ class _FeuilleChoixNotificationsState extends State<FeuilleChoixNotifications> {
 
   Future<void> _changer(FamilleNotification famille, bool recue) async {
     final avant = _coupees;
-    if (avant == null) return;
+    if (avant == null || _enregistrement) return;
     final apres = {...avant};
     recue ? apres.remove(famille) : apres.add(famille);
-    setState(() => _coupees = apres);
+    setState(() {
+      _coupees = apres;
+      _enregistrement = true;
+    });
     try {
       await widget.choix.couper(apres);
     } catch (_) {
       if (!mounted) return;
       setState(() => _coupees = avant);
       afficherErreur(context);
+    } finally {
+      if (mounted) setState(() => _enregistrement = false);
     }
   }
 

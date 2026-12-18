@@ -12,6 +12,14 @@ cd "$(dirname "$0")/../app"
 journal=$(mktemp)
 flutter test --timeout 90s test/ecrans test/widgets \
   --dart-define=TAILLE_TEXTE=1.35 > "$journal" 2>&1
+# Les tests ont-ils tourné ? (Une erreur de compilation ne donne aucun
+# débordement : elle ne doit pas passer pour un succès.)
+if ! grep -qE "All tests passed|Some tests failed" "$journal"; then
+  echo "Les tests n'ont pas tourné :"
+  tail -20 "$journal"
+  rm -f "$journal"
+  exit 1
+fi
 debordements=$(grep -A3 "The relevant error-causing widget was" "$journal" \
   | grep -oE "lib/[a-z_/]+\.dart:[0-9]+" \
   | grep -v "widgets/carte/carte_mapbox.dart" | sort | uniq -c)

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -35,8 +36,20 @@ class SessionDansLeTrousseau extends LocalStorage {
   /// a déjà vu son trousseau.
   static const _installation = 'session_trousseau_installee';
 
+  /// Une erreur du trousseau (iOS refuse parfois de le lire, appareil
+  /// verrouillé ou signature) ne bloque jamais l'ouverture de l'app :
+  /// elle compte comme « pas de session », et l'on se reconnecte.
+  Future<T> _sansBloquer<T>(Future<T> Function() lire, T sinon) async {
+    try {
+      return await lire();
+    } catch (e) {
+      debugPrint('SessionDansLeTrousseau : $e');
+      return sinon;
+    }
+  }
+
   @override
-  Future<void> initialize() async {
+  Future<void> initialize() => _sansBloquer(() async {
     final preferences = await SharedPreferences.getInstance();
     if (!(preferences.getBool(_installation) ?? false)) {
       await _trousseau.delete(key: cle);
@@ -49,18 +62,23 @@ class SessionDansLeTrousseau extends LocalStorage {
       }
       await preferences.remove(cle);
     }
-  }
+  }, null);
 
   @override
-  Future<bool> hasAccessToken() => _trousseau.containsKey(key: cle);
+  Future<bool> hasAccessToken() =>
+      _sansBloquer(() => _trousseau.containsKey(key: cle), false);
 
   @override
-  Future<String?> accessToken() => _trousseau.read(key: cle);
+  Future<String?> accessToken() =>
+      _sansBloquer(() => _trousseau.read(key: cle), null);
 
   @override
-  Future<void> removePersistedSession() => _trousseau.delete(key: cle);
+  Future<void> removePersistedSession() =>
+      _sansBloquer(() => _trousseau.delete(key: cle), null);
 
   @override
-  Future<void> persistSession(String persistSessionString) =>
-      _trousseau.write(key: cle, value: persistSessionString);
+  Future<void> persistSession(String persistSessionString) => _sansBloquer(
+    () => _trousseau.write(key: cle, value: persistSessionString),
+    null,
+  );
 }

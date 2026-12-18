@@ -48,4 +48,67 @@ void main() {
       expect(await rouverte.hasAccessToken(), isFalse);
     },
   );
+
+  test("un trousseau en erreur n'empêche pas l'app de s'ouvrir : pas de "
+      'session', () async {
+    SharedPreferences.setMockInitialValues({cle: '{"jeton":"a"}'});
+    final session = SessionDansLeTrousseau(
+      cle: cle,
+      trousseau: _TrousseauEnPanne(),
+    );
+    await session.initialize();
+    expect(await session.hasAccessToken(), isFalse);
+    expect(await session.accessToken(), isNull);
+    await session.persistSession('{"jeton":"b"}');
+    await session.removePersistedSession();
+  });
+}
+
+class _TrousseauEnPanne extends FlutterSecureStorage {
+  Never _panne() => throw Exception('errSecInteractionNotAllowed');
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => _panne();
+
+  @override
+  Future<bool> containsKey({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => _panne();
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => _panne();
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => _panne();
 }

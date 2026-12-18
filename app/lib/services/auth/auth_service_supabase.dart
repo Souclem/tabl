@@ -175,14 +175,23 @@ class AuthServiceSupabase implements AuthService {
     required String code,
     required String nouveauMotDePasse,
   }) async {
-    final User? compte;
+    User? compte;
     try {
-      final reponse = await _client.auth.verifyOTP(
-        email: email,
-        token: code,
-        type: OtpType.recovery,
-      );
-      compte = reponse.user;
+      // Le code ne sert qu'une fois : déjà accepté (le nouveau mot de
+      // passe avait été refusé, trop simple ou identique à l'ancien), la
+      // session qu'il a ouverte suffit pour réessayer.
+      final dejaVerifie = _client.auth.currentUser;
+      if (dejaVerifie != null &&
+          dejaVerifie.email?.toLowerCase() == email.toLowerCase()) {
+        compte = dejaVerifie;
+      } else {
+        final reponse = await _client.auth.verifyOTP(
+          email: email,
+          token: code,
+          type: OtpType.recovery,
+        );
+        compte = reponse.user;
+      }
       if (compte == null) throw ErreurAuth(tr.codeFauxOuExpire);
       await _client.auth.updateUser(
         UserAttributes(password: nouveauMotDePasse),

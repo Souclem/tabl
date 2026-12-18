@@ -114,6 +114,10 @@ async function envoyer(
     const { data, error } = await admin.storage
       .from("retours")
       .createSignedUrl(chemin, 600);
+    // Une capture effacée entre-temps (son auteur a supprimé son compte :
+    // supprimer-compte vide son dossier) : le message part sans elle,
+    // plutôt que de revenir en file à chaque appel.
+    if (error && /not.?found/i.test(error.message)) continue;
     if (error) throw error;
     captures.push({ nom: `Capture ${i + 1}`, url: data.signedUrl });
   }

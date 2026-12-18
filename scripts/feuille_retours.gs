@@ -31,6 +31,11 @@
  *
  * Relancer `installer` plus tard est sans risque : les messages et les
  * prénoms de l'équipe sont gardés, seule la mise en forme est refaite.
+ *
+ * Après la mise à jour des alertes (2026-12-18) : choisir `essayerAlerte`,
+ * Exécuter, et accepter la nouvelle autorisation (envoyer des e-mails) ;
+ * un e-mail d'essai part vers ALERTES. Sans cette autorisation, les
+ * alertes ne partent pas (l'erreur n'est que dans les journaux).
  */
 
 const ONGLET = 'Messages';
@@ -322,6 +327,16 @@ function alerter_(classeur, donnees) {
   } catch (erreur) {
     console.error('alerte non envoyée : ' + erreur);
   }
+}
+
+/** Un e-mail d'essai vers ALERTES, et l'autorisation demandée au passage. */
+function essayerAlerte() {
+  const classeur = SpreadsheetApp.openById(
+      PropertiesService.getScriptProperties().getProperty('CLASSEUR'));
+  alerter_(classeur, {
+    auteur: 'essai',
+    message: 'Essai des alertes de signalement : tout est en place.',
+  });
 }
 
 /**
