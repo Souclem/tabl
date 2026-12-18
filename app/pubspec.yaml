@@ -38,6 +38,7 @@ dependencies:
   # (services/client_avec_delai.dart) : déjà dans l'app par supabase.
   http: ^1.6.0
   flutter_image_compress: ^2.5.1
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

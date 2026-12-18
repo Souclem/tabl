@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import com.google.android.play.core.review.ReviewManagerFactory
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -22,6 +23,22 @@ class MainActivity : FlutterActivity() {
                 if (appel.method == "prendre") {
                     resultat.success(enAttente.toList())
                     enAttente.clear()
+                } else {
+                    resultat.notImplemented()
+                }
+            }
+        // La fenêtre de Google Play qui propose de noter Tabl
+        // (`DemandeDeNote`) : Google décide seul s'il la montre.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tabl/note")
+            .setMethodCallHandler { appel, resultat ->
+                if (appel.method == "demander") {
+                    val note = ReviewManagerFactory.create(this)
+                    note.requestReviewFlow().addOnCompleteListener { demande ->
+                        if (demande.isSuccessful) {
+                            note.launchReviewFlow(this, demande.result)
+                        }
+                    }
+                    resultat.success(null)
                 } else {
                     resultat.notImplemented()
                 }

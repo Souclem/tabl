@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'auth/session_trousseau.dart';
 import 'client_avec_delai.dart';
 import 'memoire_reseau.dart';
 import 'notifications/notifications_systeme.dart';
@@ -30,6 +31,13 @@ class TablBackend {
     await Supabase.initialize(
       url: url,
       publishableKey: clePubliable,
+      // La session dans le trousseau du téléphone, pas dans les
+      // préférences (`SessionDansLeTrousseau`).
+      authOptions: FlutterAuthClientOptions(
+        localStorage: SessionDansLeTrousseau(
+          cle: 'sb-${Uri.parse(url).host.split('.').first}-auth-token',
+        ),
+      ),
       // Une requête sans réponse échoue au lieu d'attendre sans fin.
       httpClient: ClientAvecDelai(etat: reseau),
     );

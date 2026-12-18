@@ -13,6 +13,7 @@ import 'carte/carte_service_supabase.dart';
 import 'carte/recherche_endroit.dart';
 import 'instants/instant_service.dart';
 import 'instants/instant_service_supabase.dart';
+import 'aide/demande_de_note.dart';
 import 'notifications/choix_notifications.dart';
 import 'notifications/notification_service.dart';
 import 'notifications/notification_service_supabase.dart';
@@ -66,6 +67,9 @@ abstract interface class ServicesTabl {
 
   /// Les notifications coupées dans les Réglages (au compte).
   ChoixNotifications get choixNotifications;
+
+  /// Proposer de noter l'app, après quelques moments publiés.
+  DemandeDeNote get demandeDeNote;
   ListeService get listes;
 
   FicheRestaurantService get ficheRestaurant;
@@ -193,6 +197,8 @@ class ServicesSupabase implements ServicesTabl {
       ia: IdentificationIASupabase(_client),
     ),
   );
+  @override
+  late final DemandeDeNote demandeDeNote = DemandeDeNote.duTelephone();
   @override
   late final ChoixNotifications choixNotifications = ChoixNotificationsSupabase(
     _client,

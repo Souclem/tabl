@@ -1582,6 +1582,36 @@ Réglages → « Aide et contact » : type + texte + 3 captures → table `retou
 `scripts/feuille_retours.gs`). Le suivi (statut, priorité…) vit dans la
 feuille, pas en base.
 
+## Proposer de noter l'app (2026-12-18)
+
+La fenêtre d'Apple et de Google (accord du propriétaire, 2026-12-17) :
+seulement après un moment publié, à partir du troisième, et jamais plus
+d'une fois tous les quatre mois (`DemandeDeNote`, compté sur le
+téléphone). Le système décide seul s'il la montre (Apple : trois fois
+par an au plus, jamais dans TestFlight). Sans paquet : le paquet
+`in_app_review` applique encore `kotlin-android`, que Kotlin intégré à
+AGP 9 refuse ; le canal `tabl/note` appelle StoreKit (AppDelegate.swift)
+et la bibliothèque de Google Play (MainActivity.kt,
+`com.google.android.play:review`).
+
+## La session dans le trousseau (2026-12-18)
+
+Les jetons de connexion vivent dans le trousseau d'iOS et le Keystore
+d'Android (`flutter_secure_storage`, accordé le 2026-12-17 ;
+`SessionDansLeTrousseau`, posée par `TablBackend.demarrer`), plus dans
+les préférences ordinaires : seulement sur ce téléphone, jamais dans une
+sauvegarde. La session d'une version d'avant y passe à la première
+ouverture : personne n'est déconnecté par la mise à jour. Le trousseau
+d'iOS survit à la suppression de l'app : une installation neuve oublie
+la session qu'il gardait.
+
+## Tests sur GitHub (2026-12-18)
+
+`.github/workflows/tests.yml` (accord du propriétaire) : à chaque push,
+l'analyse et les tests Flutter, et chaque `scripts/tester_*_pglite.mjs`
+(la base rejouée sur PGlite, jamais la vraie). Aucun secret. Pas encore
+vu tourner : au premier push, regarder l'onglet Actions de GitHub.
+
 ## Copie de ses données (RGPD, 2026-12-18)
 
 Pour l'instant sur demande, par e-mail (la politique de confidentialité

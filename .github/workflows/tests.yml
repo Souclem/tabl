@@ -1,0 +1,60 @@
+# Les tests de Tabl à chaque push et à chaque pull request (accord du
+# propriétaire, 2026-12-17) : l'app (analyse et tests Flutter) et la base
+# (RLS, droits, limites, rejoués sur PGlite, sans jamais toucher la vraie
+# base : docs/regles.md, « Tester toute policy sur PGlite »).
+# Aucun secret n'est nécessaire : rien ne part vers Supabase.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App (analyse et tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+      - name: Dépendances
+        working-directory: app
+        run: flutter pub get
+      - name: Analyse (tout le dépôt)
+        run: flutter analyze
+      - name: Tests
+        working-directory: app
+        run: flutter test --timeout 90s -r failures-only
+
+  base:
+    name: Base (PGlite)
+    runs-on: ubuntu-latest
+    # tester_visibilite_pglite.mjs à lui seul prend plus de dix minutes.
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PGlite
+        run: npm install --prefix /tmp/tabl-pglite @electric-sql/pglite@0.6.3
+      - name: Chaque scripts/tester_*_pglite.mjs
+        run: |
+          echec=0
+          for t in scripts/tester_*_pglite.mjs; do
+            echo "::group::$t"
+            node "$t" || echec=1
+            echo "::endgroup::"
+          done
+          exit $echec

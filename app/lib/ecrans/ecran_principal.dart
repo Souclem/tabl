@@ -419,13 +419,10 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     for (final r in resultats) {
       envois.acquitter(r);
     }
-    afficherMessage(
-      context,
-      switch (dernier.issue) {
-        IssueReprise.publiee => tr.momentPublieEnVotreAbsence,
-        IssueReprise.interrompue => tr.publicationInterrompueBrouillonGarde,
-      },
-    );
+    afficherMessage(context, switch (dernier.issue) {
+      IssueReprise.publiee => tr.momentPublieEnVotreAbsence,
+      IssueReprise.interrompue => tr.publicationInterrompueBrouillonGarde,
+    });
   }
 
   void _ouvrirMonProfil() => _selectionnerOnglet(TablOnglet.profil);
@@ -463,6 +460,11 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     }
     final message = suite.message;
     if (message != null) afficherMessage(context, message);
+    // Un moment publié : peut-être le moment de proposer de noter l'app
+    // (la fenêtre du système vient par-dessus le Fil).
+    if (suite.montrerLeFil) {
+      unawaited(_services.demandeDeNote.apresUnePublication());
+    }
   }
 
   Future<ResultatCloche?> _ouvrirParcours(

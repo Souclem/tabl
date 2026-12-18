@@ -66,3 +66,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // La fenêtre de Google Play qui propose de noter l'app (canal
+    // `tabl/note`, MainActivity) ; la bibliothèque même du paquet
+    // in_app_review, qui applique encore kotlin-android (refusé par AGP 9).
+    implementation("com.google.android.play:review:2.0.2")
+}

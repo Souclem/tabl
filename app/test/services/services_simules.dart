@@ -822,6 +822,7 @@ class ServicesSimules implements ServicesTabl {
     this.instants = const InstantServiceSimule(),
     this.notifications = const NotificationServiceSimule(),
     ChoixNotifications? choixNotifications,
+    DemandeDeNote? demandeDeNote,
     this.listes = const ListeServiceSimule(),
     this.ficheRestaurant = const FicheRestaurantServiceSimule(),
     this.partage = const PartageServiceSimule(),
@@ -837,6 +838,7 @@ class ServicesSimules implements ServicesTabl {
     EtatReseau? reseau,
   }) : reseau = reseau ?? EtatReseau(),
        choixNotifications = choixNotifications ?? ChoixNotificationsSimule(),
+       demandeDeNote = demandeDeNote ?? DemandeDeNote.eteinte(),
        auth = auth ?? _AuthNonFourni(),
        premiersPas = premiersPas ?? PremiersPas.eteint(),
        tables = tables ?? _TablesNonFournies(),
@@ -867,6 +869,8 @@ class ServicesSimules implements ServicesTabl {
   final NotificationService notifications;
   @override
   final ChoixNotifications choixNotifications;
+  @override
+  final DemandeDeNote demandeDeNote;
   @override
   final ListeService listes;
   @override
