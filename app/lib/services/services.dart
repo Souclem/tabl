@@ -45,6 +45,7 @@ export 'instants/instant_service_supabase.dart';
 export 'instants/instants_config.dart';
 export 'instants/signal_instants.dart';
 export 'instants/type_media_instant.dart';
+export 'notifications/choix_notifications.dart';
 export 'notifications/notification.dart';
 export 'notifications/notification_service.dart';
 export 'notifications/notification_service_supabase.dart';

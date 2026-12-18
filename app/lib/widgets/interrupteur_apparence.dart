@@ -77,6 +77,52 @@ class TablInterrupteurPrive extends StatelessWidget {
   }
 }
 
+/// Oui ⇄ non, du même geste que les autres, sans dessin dans la pastille :
+/// la piste prend la teinte de l'accent quand c'est oui (une famille de
+/// notifications reçue, par exemple).
+class TablInterrupteur extends StatelessWidget {
+  const TablInterrupteur({
+    super.key,
+    required this.valeur,
+    required this.libelle,
+    required this.onChange,
+  });
+
+  final bool valeur;
+
+  /// Ce que VoiceOver lit avant « activé » ou « désactivé ».
+  final String libelle;
+  final ValueChanged<bool> onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final teintes = _Teintes.de(TablCouleurs.of(context));
+    return _Interrupteur(
+      valeur: valeur,
+      onChange: (v, _) => onChange(v),
+      devance: true,
+      libelle: libelle,
+      oui: tr.active,
+      non: tr.desactive,
+      peintre: (v) => _PeintreSimple(v, teintes),
+    );
+  }
+}
+
+class _PeintreSimple extends CustomPainter {
+  _PeintreSimple(this.v, this.t);
+
+  final double v;
+  final _Teintes t;
+
+  @override
+  void paint(Canvas canvas, Size taille) =>
+      _dessinerPiste(canvas, taille, t, place: v, teinte: v);
+
+  @override
+  bool shouldRepaint(_PeintreSimple ancien) => ancien.v != v || ancien.t != t;
+}
+
 /// Les couleurs d'un interrupteur, celles de la charte : la piste comme
 /// une pastille au repos, la pastille qui glisse comme une puce choisie.
 @immutable

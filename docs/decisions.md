@@ -1582,6 +1582,18 @@ Réglages → « Aide et contact » : type + texte + 3 captures → table `retou
 `scripts/feuille_retours.gs`). Le suivi (statut, priorité…) vit dans la
 feuille, pas en base.
 
+## Réglages › Notifications (2026-12-18)
+
+Cinq familles, chacune reçue ou coupée par un interrupteur : Abonnés
+(nouvel abonné, demande de suivi, demande acceptée), J'aime (moments et
+commentaires), Commentaires (et réponses), Avis (demandés, reçus),
+Sorties (« On y va ? »). Le choix suit le compte, sur tous ses
+téléphones (`preferences.notifications_coupees`) ; la fonction
+`notifier` n'envoie pas une famille coupée. Ce qui arrive dans la cloche
+de l'app ne change pas : seules les notifications du téléphone sont
+coupées. Attend : `20261218030000_notifications_choisies.sql` à pousser
+et `notifier` à déployer.
+
 ## iPad (2026-12-18)
 
 Le propriétaire veut une version iPad (plutôt que réserver l'app à

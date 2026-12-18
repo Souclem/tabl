@@ -3562,7 +3562,43 @@ class TraductionsIt extends Traductions {
   }
 
   @override
+  String get notifAbonnes => 'Follower';
+
+  @override
+  String get notifAbonnesDetail =>
+      'Nuovo follower, richiesta, richiesta accettata';
+
+  @override
+  String get notifAvis => 'Pareri';
+
+  @override
+  String get notifAvisDetail =>
+      'Quando qualcuno ti chiede un parere, e le risposte ai tuoi';
+
+  @override
+  String get notifCommentaires => 'Commenti';
+
+  @override
+  String get notifCommentairesDetail => 'Sui tuoi momenti, e le risposte';
+
+  @override
   String get notifications => 'Notifiche';
+
+  @override
+  String get notificationsChoixDetail =>
+      'Cosa ti invia Tabl su questo telefono e sugli altri';
+
+  @override
+  String get notifJaime => 'Mi piace';
+
+  @override
+  String get notifJaimeDetail => 'Sui tuoi momenti e commenti';
+
+  @override
+  String get notifSorties => 'Uscite';
+
+  @override
+  String get notifSortiesDetail => 'Inviti «Ci andiamo?»';
 
   @override
   String get notreHistoire => 'La nostra storia';

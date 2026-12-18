@@ -598,6 +598,21 @@ class AuthServiceSimule implements AuthService {
   Stream<void> get sessionPerdue => const Stream.empty();
 }
 
+/// Les notifications coupées, gardées en mémoire : aucune au départ.
+class ChoixNotificationsSimule implements ChoixNotifications {
+  ChoixNotificationsSimule([Set<FamilleNotification>? coupees])
+    : _coupees = {...?coupees};
+
+  Set<FamilleNotification> _coupees;
+
+  @override
+  Future<Set<FamilleNotification>> coupees() async => {..._coupees};
+
+  @override
+  Future<void> couper(Set<FamilleNotification> familles) async =>
+      _coupees = {...familles};
+}
+
 /// La carte : aucun lieu, aucune photo, et l'envie ne fait rien.
 class CarteServiceSimule implements CarteService {
   const CarteServiceSimule();
@@ -806,6 +821,7 @@ class ServicesSimules implements ServicesTabl {
     AvisService? avis,
     this.instants = const InstantServiceSimule(),
     this.notifications = const NotificationServiceSimule(),
+    ChoixNotifications? choixNotifications,
     this.listes = const ListeServiceSimule(),
     this.ficheRestaurant = const FicheRestaurantServiceSimule(),
     this.partage = const PartageServiceSimule(),
@@ -820,6 +836,7 @@ class ServicesSimules implements ServicesTabl {
     PremiersPas? premiersPas,
     EtatReseau? reseau,
   }) : reseau = reseau ?? EtatReseau(),
+       choixNotifications = choixNotifications ?? ChoixNotificationsSimule(),
        auth = auth ?? _AuthNonFourni(),
        premiersPas = premiersPas ?? PremiersPas.eteint(),
        tables = tables ?? _TablesNonFournies(),
@@ -848,6 +865,8 @@ class ServicesSimules implements ServicesTabl {
   final InstantService instants;
   @override
   final NotificationService notifications;
+  @override
+  final ChoixNotifications choixNotifications;
   @override
   final ListeService listes;
   @override

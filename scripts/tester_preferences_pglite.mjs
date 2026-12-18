@@ -1,7 +1,8 @@
-// Test PGlite des réglages d'un compte (migration
-// 20261211000000_preferences.sql) : chacun lit et écrit les siens, en un
-// seul geste (`upsert` de PostgREST), jamais ceux d'un autre ; ils partent
-// avec le compte.
+// Test PGlite des réglages d'un compte (migrations
+// 20261211000000_preferences.sql et 20261218030000_notifications_choisies.sql) :
+// chacun lit et écrit les siens, en un seul geste (`upsert` de PostgREST),
+// jamais ceux d'un autre ; ils partent avec le compte. La fonction
+// `notifier` (service_role) lit les notifications coupées.
 //
 //   npm install --prefix /tmp/tabl-pglite @electric-sql/pglite
 //   node scripts/tester_preferences_pglite.mjs
@@ -52,6 +53,42 @@ await test('sans compte, rien ; personne n’efface ; pas de langue trop longue'
   refuse(await en('anon', null, `select * from public.preferences`), '42501');
   refuse(await lu(MOI, `delete from public.preferences`), '42501');
   refuse(await choisir(MOI, MOI, 'une-langue-inventee'), '23514');
+});
+
+// Ce que PostgREST envoie pour `upsert({profil_id, notifications_coupees})`.
+const couper = (qui, familles) =>
+  lu(qui, `insert into public.preferences (profil_id, notifications_coupees) values ($1, $2)
+    on conflict (profil_id) do update set profil_id = excluded.profil_id,
+      notifications_coupees = excluded.notifications_coupees`, [qui, familles]);
+
+await test('je coupe des notifications ; ma langue reste', async () => {
+  reussit(await choisir(MOI, MOI, 'de'));
+  reussit(await couper(MOI, ['jaime', 'sorties']));
+  const r = await db.query(
+    `select langue, notifications_coupees from public.preferences where profil_id = $1`, [MOI]);
+  assert.deepEqual(r.rows, [{ langue: 'de', notifications_coupees: ['jaime', 'sorties'] }]);
+  reussit(await choisir(MOI, MOI, 'fr'));
+  const apres = await db.query(
+    `select notifications_coupees from public.preferences where profil_id = $1`, [MOI]);
+  assert.deepEqual(apres.rows, [{ notifications_coupees: ['jaime', 'sorties'] }]);
+});
+
+await test('une famille inconnue est refusée ; vide par défaut', async () => {
+  refuse(await couper(MOI, ['tout']), '23514');
+  await db.query(`insert into auth.users (id, email) values ($1, 'neuf@test.fr')`, [id(4)]);
+  await db.query(`insert into public.profils (id, pseudo) values ($1, 'neuf') on conflict do nothing`, [id(4)]);
+  reussit(await choisir(id(4), id(4), 'en'));
+  const r = await db.query(`select notifications_coupees from public.preferences where profil_id = $1`, [id(4)]);
+  assert.deepEqual(r.rows, [{ notifications_coupees: [] }]);
+});
+
+await test('la fonction notifier (service_role) lit le choix, sans pouvoir l’écrire', async () => {
+  const r = await en('service_role', null,
+    `select notifications_coupees from public.preferences where profil_id = $1`, [MOI]);
+  reussit(r);
+  assert.deepEqual(r.rows, [{ notifications_coupees: ['jaime', 'sorties'] }]);
+  refuse(await en('service_role', null,
+    `update public.preferences set notifications_coupees = '{}' where profil_id = $1`, [MOI]), '42501');
 });
 
 await test('elles partent avec le compte', async () => {

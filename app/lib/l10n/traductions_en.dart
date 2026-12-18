@@ -3566,7 +3566,43 @@ class TraductionsEn extends Traductions {
   }
 
   @override
+  String get notifAbonnes => 'Followers';
+
+  @override
+  String get notifAbonnesDetail =>
+      'New follower, follow request, request accepted';
+
+  @override
+  String get notifAvis => 'Opinions';
+
+  @override
+  String get notifAvisDetail =>
+      'When someone asks your opinion, and answers to yours';
+
+  @override
+  String get notifCommentaires => 'Comments';
+
+  @override
+  String get notifCommentairesDetail => 'On your moments, and replies';
+
+  @override
   String get notifications => 'Notifications';
+
+  @override
+  String get notificationsChoixDetail =>
+      'What Tabl sends you on this phone and your others';
+
+  @override
+  String get notifJaime => 'Likes';
+
+  @override
+  String get notifJaimeDetail => 'On your moments and comments';
+
+  @override
+  String get notifSorties => 'Outings';
+
+  @override
+  String get notifSortiesDetail => '“Shall we go?” invitations';
 
   @override
   String get notreHistoire => 'Our story';

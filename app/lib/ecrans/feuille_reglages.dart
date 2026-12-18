@@ -24,6 +24,7 @@ class FeuilleReglages extends StatelessWidget {
     required this.onSupprimerCompte,
     this.onConditions,
     this.onConfidentialite,
+    this.onNotifications,
   });
 
   /// `null` : pas encore lu (la ligne attend).
@@ -39,6 +40,9 @@ class FeuilleReglages extends StatelessWidget {
   /// Les textes légaux en ligne ; `null` tant qu'ils ne sont pas publiés.
   final VoidCallback? onConditions;
   final VoidCallback? onConfidentialite;
+
+  /// Réglages › Notifications : les familles reçues ou coupées.
+  final VoidCallback? onNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +90,13 @@ class FeuilleReglages extends StatelessWidget {
                     _InterrupteurProfilPrive(
                       prive: prive,
                       onChange: onProfilPrive,
+                    ),
+                  if (onNotifications case final ouvrir?)
+                    TablLigneFeuille(
+                      icone: Icons.notifications_none_rounded,
+                      libelle: tr.notifications,
+                      fin: chevron(),
+                      onPresse: ouvrir,
                     ),
                   TablLigneFeuille(
                     icone: Icons.block_rounded,

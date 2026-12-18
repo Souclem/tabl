@@ -13,6 +13,7 @@ import 'carte/carte_service_supabase.dart';
 import 'carte/recherche_endroit.dart';
 import 'instants/instant_service.dart';
 import 'instants/instant_service_supabase.dart';
+import 'notifications/choix_notifications.dart';
 import 'notifications/notification_service.dart';
 import 'notifications/notification_service_supabase.dart';
 import 'notifications/notifications_systeme.dart';
@@ -62,6 +63,9 @@ abstract interface class ServicesTabl {
   AvisService get avis;
   InstantService get instants;
   NotificationService get notifications;
+
+  /// Les notifications coupées dans les Réglages (au compte).
+  ChoixNotifications get choixNotifications;
   ListeService get listes;
 
   FicheRestaurantService get ficheRestaurant;
@@ -188,6 +192,10 @@ class ServicesSupabase implements ServicesTabl {
       endroits: rechercheEndroit,
       ia: IdentificationIASupabase(_client),
     ),
+  );
+  @override
+  late final ChoixNotifications choixNotifications = ChoixNotificationsSupabase(
+    _client,
   );
   @override
   late final NotificationsSysteme? notificationsSysteme =

@@ -1748,7 +1748,18 @@
       "year": {}
     }
   },
+  "notifAbonnes": "Abonnés",
+  "notifAbonnesDetail": "Nouvel abonné, demande de suivi, demande acceptée",
+  "notifAvis": "Avis",
+  "notifAvisDetail": "Quand on vous demande votre avis, et les réponses aux vôtres",
+  "notifCommentaires": "Commentaires",
+  "notifCommentairesDetail": "Sur vos moments, et les réponses",
   "notifications": "Notifications",
+  "notificationsChoixDetail": "Ce que Tabl vous envoie sur ce téléphone et les autres",
+  "notifJaime": "J'aime",
+  "notifJaimeDetail": "Sur vos moments et vos commentaires",
+  "notifSorties": "Sorties",
+  "notifSortiesDetail": "« On y va ? » qu'on vous propose",
   "notreHistoire": "Notre histoire",
   "nouveauMotDePasse": "Nouveau mot de passe",
   "nouvelleListe": "Nouvelle liste",

@@ -13,6 +13,7 @@ import 'ecran_abonnes.dart';
 import 'ecran_choix_souvenir.dart';
 import 'ecran_comptes_bloques.dart';
 import 'ecran_import_souvenirs.dart';
+import 'feuille_choix_notifications.dart';
 import 'feuille_reglages.dart';
 import 'premiers_pas.dart';
 import 'sans_reseau.dart';
@@ -445,6 +446,17 @@ class _EcranProfilState extends State<EcranProfil>
     if (choix != null && mounted) choix();
   }
 
+  void _ouvrirChoixNotifications() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      clipBehavior: Clip.antiAlias,
+      builder: (_) => FeuilleChoixNotifications(
+        choix: FournisseurServices.of(context).choixNotifications,
+      ),
+    );
+  }
+
   void _ouvrirReglages() {
     showModalBottomSheet<void>(
       context: context,
@@ -481,6 +493,7 @@ class _EcranProfilState extends State<EcranProfil>
               ),
             ),
             onAide: () => fermerPuis(_ouvrirAide),
+            onNotifications: () => fermerPuis(_ouvrirChoixNotifications),
             // Chaque écran se réexplique à sa prochaine ouverture ; celui-ci
             // tout de suite.
             onRevoirExplications: () => fermerPuis(

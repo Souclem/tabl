@@ -305,6 +305,9 @@ Deno.serve(async (requete) => {
     echecs++;
   };
   for (const envoi of envois) {
+    // Une famille que le destinataire a coupée (Réglages › Notifications)
+    // ne part pas. Sa lecture qui échoue n'empêche pas l'envoi.
+    if (await coupee(admin, envoi)) continue;
     // Réservée avant l'envoi : deux appels simultanés n'envoient jamais
     // la même deux fois.
     const { error: deja } = await admin
@@ -336,6 +339,38 @@ Deno.serve(async (requete) => {
     { status: echecs > 0 ? 500 : 200 },
   );
 });
+
+/**
+ * La famille de chaque type, telle que l'app la coupe
+ * (`FamilleNotification`, `preferences.notifications_coupees`).
+ */
+const FAMILLES: Record<string, string> = {
+  nouvel_abonne: "abonnes",
+  demande_suivi: "abonnes",
+  suivi_accepte: "abonnes",
+  reaction: "jaime",
+  reaction_commentaire: "jaime",
+  commentaire: "commentaires",
+  reponse: "commentaires",
+  demande_avis: "avis",
+  avis_recu: "avis",
+  proposition: "sorties",
+};
+
+async function coupee(admin: SupabaseClient, envoi: Envoi): Promise<boolean> {
+  const famille = FAMILLES[envoi.type];
+  if (!famille) return false;
+  const { data, error } = await admin
+    .from("preferences")
+    .select("notifications_coupees")
+    .eq("profil_id", envoi.destinataire)
+    .maybeSingle();
+  if (error) {
+    console.error(`notifier préférences ${envoi.cle} :`, message(error));
+    return false;
+  }
+  return (data?.notifications_coupees ?? []).includes(famille);
+}
 
 /**
  * L'action, relue en base : faite par [moi], récente, et ce qu'il faut

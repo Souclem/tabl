@@ -6253,11 +6253,77 @@ abstract class Traductions {
   /// **'Note {year}'**
   String noteYear(Object year);
 
+  /// No description provided for @notifAbonnes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnés'**
+  String get notifAbonnes;
+
+  /// No description provided for @notifAbonnesDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvel abonné, demande de suivi, demande acceptée'**
+  String get notifAbonnesDetail;
+
+  /// No description provided for @notifAvis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avis'**
+  String get notifAvis;
+
+  /// No description provided for @notifAvisDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand on vous demande votre avis, et les réponses aux vôtres'**
+  String get notifAvisDetail;
+
+  /// No description provided for @notifCommentaires.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commentaires'**
+  String get notifCommentaires;
+
+  /// No description provided for @notifCommentairesDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur vos moments, et les réponses'**
+  String get notifCommentairesDetail;
+
   /// No description provided for @notifications.
   ///
   /// In fr, this message translates to:
   /// **'Notifications'**
   String get notifications;
+
+  /// No description provided for @notificationsChoixDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que Tabl vous envoie sur ce téléphone et les autres'**
+  String get notificationsChoixDetail;
+
+  /// No description provided for @notifJaime.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'aime'**
+  String get notifJaime;
+
+  /// No description provided for @notifJaimeDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur vos moments et vos commentaires'**
+  String get notifJaimeDetail;
+
+  /// No description provided for @notifSorties.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sorties'**
+  String get notifSorties;
+
+  /// No description provided for @notifSortiesDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'« On y va ? » qu\'on vous propose'**
+  String get notifSortiesDetail;
 
   /// No description provided for @notreHistoire.
   ///

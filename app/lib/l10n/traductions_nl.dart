@@ -3569,7 +3569,43 @@ class TraductionsNl extends Traductions {
   }
 
   @override
+  String get notifAbonnes => 'Volgers';
+
+  @override
+  String get notifAbonnesDetail =>
+      'Nieuwe volger, volgverzoek, verzoek geaccepteerd';
+
+  @override
+  String get notifAvis => 'Meningen';
+
+  @override
+  String get notifAvisDetail =>
+      'Als iemand je mening vraagt, en antwoorden op die van jou';
+
+  @override
+  String get notifCommentaires => 'Reacties';
+
+  @override
+  String get notifCommentairesDetail => 'Op je momenten, en antwoorden';
+
+  @override
   String get notifications => 'Meldingen';
+
+  @override
+  String get notificationsChoixDetail =>
+      'Wat Tabl je stuurt op deze telefoon en je andere';
+
+  @override
+  String get notifJaime => 'Likes';
+
+  @override
+  String get notifJaimeDetail => 'Op je momenten en reacties';
+
+  @override
+  String get notifSorties => 'Uitjes';
+
+  @override
+  String get notifSortiesDetail => '„Gaan we?”-uitnodigingen';
 
   @override
   String get notreHistoire => 'Ons verhaal';
