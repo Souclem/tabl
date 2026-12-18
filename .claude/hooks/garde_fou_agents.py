@@ -823,7 +823,7 @@ MSG_OPAQUE = ("Commande impossible à analyser avec certitude (%s). Écris la co
 
 BRANCHES_PROTEGEES = ("main", "master", "mac-mini")
 SCRIPTS_DE_PROD = ("constellation_demo", "donnees_demo", "importer_annuaire", "nettoyer_photos", "photos_demo",
-                   "miniatures_photos", "moderer", "supabase_cli")
+                   "miniatures_photos", "moderer", "exporter_donnees", "supabase_cli")
 RE_SCRIPT_PROD = re.compile(r"(?<![a-z0-9_])(" + "|".join(SCRIPTS_DE_PROD) + r")(?![a-z0-9_])")
 # Serveurs de prod : API et base d'un projet (*.supabase.co…), pooler, API de gestion. La doc (supabase.com) reste lisible.
 RE_HOTE_SUPABASE = re.compile(r"(^|\.)supabase\.(co|in|net|io|red)$|(^|\.)pooler\.supabase\.com$"
@@ -866,7 +866,7 @@ CODE_INTERDIT: List[Tuple[Optional[str], "re.Pattern[str]", str]] = [
                             r"seed|init|bootstrap|unlink|start|stop)"),
      "Le code lance la CLI Supabase (prod). " + A_POUSSER),
     ("scripts_prod", re.compile(r"constellation_demo|donnees_demo|importer_annuaire|nettoyer_photos|photos_demo|"
-                                r"miniatures_photos|moderer\.py|supabase_cli"),
+                                r"miniatures_photos|moderer\.py|exporter_donnees|supabase_cli"),
      "Ce code appelle un script qui écrit dans la vraie base Supabase. " + A_POUSSER),
     ("api_supabase", re.compile(r"supabase\.(co|in|net|io|red)(?![a-z0-9])|pooler\.supabase\.com|api\.supabase\.com"),
      "Pas d'appel direct aux serveurs Supabase (prod) depuis un agent. " + A_POUSSER),

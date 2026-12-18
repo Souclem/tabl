@@ -1582,6 +1582,18 @@ Réglages → « Aide et contact » : type + texte + 3 captures → table `retou
 `scripts/feuille_retours.gs`). Le suivi (statut, priorité…) vit dans la
 feuille, pas en base.
 
+## Copie de ses données (RGPD, 2026-12-18)
+
+Pour l'instant sur demande, par e-mail (la politique de confidentialité
+le dit) : `scripts/exporter_donnees.py <pseudo>` (geste du propriétaire)
+rassemble tout ce qui en base désigne le compte (trouvé par les clés
+étrangères : une nouvelle table y entre d'elle-même) et ses fichiers, dans
+`scripts/.exports/` (non commité), à envoyer puis effacer. Pas ce qui
+dirait le choix d'un autre (qui l'a bloquée, écartée, ou mise dans
+l'audience d'un moment). Pas encore essayé sur un vrai compte : à faire
+par le propriétaire sur le sien. Plus tard, si les demandes viennent : un
+bouton dans les Réglages (un partage de fichier, natif, sans paquet).
+
 ## Réglages › Notifications (2026-12-18)
 
 Cinq familles, chacune reçue ou coupée par un interrupteur : Abonnés

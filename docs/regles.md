@@ -38,7 +38,8 @@ prépare, puis on signale ce qu'il faut lancer :
 - Scripts qui écrivent dans la vraie base : `scripts/constellation_demo.py`,
   `donnees_demo.py`, `donnees_demo_google.py`, `photos_demo.py`,
   `importer_annuaire.py`, `nettoyer_photos.*`, `miniatures_photos.py`,
-  `moderer.py`
+  `moderer.py` ; et `exporter_donnees.py`, qui ne fait que lire mais
+  rassemble les données personnelles de quelqu'un
   (tous passent par `supabase_cli.py`).
 - Push sur `main`.
 - Relever `version_app.build_minimal` : ça bloque toutes les versions
