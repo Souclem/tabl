@@ -6534,6 +6534,9 @@ class TraductionsNl extends Traductions {
   String get voirSesAdresses => 'Adressen bekijken';
 
   @override
+  String get voirLaPhotoEnGrand => 'Foto groot bekijken';
+
+  @override
   String get voirSurLaCarte => 'Op de kaart bekijken';
 
   @override

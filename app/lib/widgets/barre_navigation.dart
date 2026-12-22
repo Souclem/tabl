@@ -866,17 +866,24 @@ class _PeintreIcone extends CustomPainter {
           )
           ..drawLine(const Offset(4, 10), const Offset(20, 10), trait);
       case TablOnglet.carte:
-        // Une boussole, son aiguille pleine.
-        final aiguille = Path()
-          ..moveTo(15.5, 8.5)
-          ..relativeLineTo(-2, 5)
-          ..relativeLineTo(-5, 2)
-          ..relativeLineTo(2, -5)
-          ..close();
+        // Une carte pliée en trois (la boussole d'avant ne disait pas
+        // « carte » : retour d'un testeur, 2026-12-20).
         canvas
-          ..drawCircle(const Offset(12, 12), 8.5, trait)
-          ..drawPath(aiguille, Paint()..color = couleur)
-          ..drawPath(aiguille, trait);
+          ..drawPath(
+            Path()
+              ..moveTo(3.5, 6.5)
+              ..lineTo(9, 4.5)
+              ..lineTo(15, 6.5)
+              ..lineTo(20.5, 4.5)
+              ..lineTo(20.5, 17.5)
+              ..lineTo(15, 19.5)
+              ..lineTo(9, 17.5)
+              ..lineTo(3.5, 19.5)
+              ..close(),
+            trait,
+          )
+          ..drawLine(const Offset(9, 4.5), const Offset(9, 17.5), trait)
+          ..drawLine(const Offset(15, 6.5), const Offset(15, 19.5), trait);
       case TablOnglet.tables:
         canvas
           ..drawCircle(const Offset(9, 9), 3.2, trait)

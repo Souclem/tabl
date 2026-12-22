@@ -146,6 +146,11 @@ class PaletteFond {
   final bool mersEnCapitales;
   final double opaciteMers;
 
+  /// Les noms de villes du fond, à peine lisibles : les villes où il y a
+  /// des tables ont leur nom, bien lisible, sur leurs bulles (retour d'un
+  /// testeur, 2026-12-20).
+  static const opaciteVilles = 0.45;
+
   /// Les noms sous les bulles en petites capitales espacées (Encre).
   final bool bullesEnCapitales;
 

@@ -11416,6 +11416,12 @@ abstract class Traductions {
   /// **'Voir ses adresses'**
   String get voirSesAdresses;
 
+  /// No description provided for @voirLaPhotoEnGrand.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir la photo en grand'**
+  String get voirLaPhotoEnGrand;
+
   /// No description provided for @voirSurLaCarte.
   ///
   /// In fr, this message translates to:

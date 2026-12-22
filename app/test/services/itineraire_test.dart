@@ -52,6 +52,33 @@ void main() {
       expect(lien?.queryParameters['destination'], 'Bibo, Rue Saint-Gilles 1');
     });
 
+    test('sans coordonnées : la ville aussi, si l\'adresse ne la dit pas', () {
+      String? vers({String? adresse}) => lienItineraire(
+        nom: 'L’Anima',
+        adresse: adresse,
+        ville: 'Embourg',
+      )?.queryParameters['destination'];
+      expect(vers(), 'L’Anima, Embourg');
+      expect(
+        vers(adresse: 'Voie de l’Air Pur 1'),
+        'L’Anima, Voie de l’Air Pur 1, Embourg',
+      );
+      expect(
+        vers(adresse: 'Voie de l’Air Pur 1, 4053 Embourg'),
+        'L’Anima, Voie de l’Air Pur 1, 4053 Embourg',
+      );
+      // Avec des coordonnées, seulement elles.
+      expect(
+        lienItineraire(
+          latitude: 50.59,
+          longitude: 5.6,
+          nom: 'L’Anima',
+          ville: 'Embourg',
+        )?.queryParameters['destination'],
+        '50.59,5.6',
+      );
+    });
+
     test('une seule coordonnée ou des coordonnées absurdes : le nom', () {
       expect(
         lienItineraire(

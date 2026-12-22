@@ -4,7 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/textes.dart';
 
 /// Le lien qui ouvre l'application de plans vers un restaurant : avec ses
-/// coordonnées quand on les a, sinon avec son nom et son adresse. `null`
+/// coordonnées quand on les a, sinon avec son nom, son adresse et sa
+/// [ville] (seul, « L'Anima » menait à un autre Anima : retour d'un
+/// testeur, 2026-12-20). `null`
 /// quand on ne sait rien pour y aller (le bouton Itinéraire est alors
 /// masqué). [pourApple] : Plans (iPhone) ; sinon Google Maps. [aPied] :
 /// le trajet à pied, sinon en voiture.
@@ -13,11 +15,12 @@ Uri? lienItineraire({
   double? longitude,
   String? nom,
   String? adresse,
+  String? ville,
   bool pourApple = false,
   bool aPied = false,
 }) {
   final destination =
-      _coordonnees(latitude, longitude) ?? _nomEtAdresse(nom, adresse);
+      _coordonnees(latitude, longitude) ?? _nomEtAdresse(nom, adresse, ville);
   if (destination == null) return null;
   return pourApple
       ? Uri.https('maps.apple.com', '/', {
@@ -38,12 +41,14 @@ Uri? lienItineraireIci({
   double? longitude,
   String? nom,
   String? adresse,
+  String? ville,
   bool aPied = false,
 }) => lienItineraire(
   latitude: latitude,
   longitude: longitude,
   nom: nom,
   adresse: adresse,
+  ville: ville,
   aPied: aPied,
   pourApple:
       defaultTargetPlatform == TargetPlatform.iOS ||
@@ -90,12 +95,17 @@ String? _coordonnees(double? latitude, double? longitude) {
   return '$latitude,$longitude';
 }
 
-String? _nomEtAdresse(String? nom, String? adresse) {
+String? _nomEtAdresse(String? nom, String? adresse, String? ville) {
   final morceaux = [
     for (final m in [nom, adresse])
       if (m != null && m.trim().isNotEmpty) m.trim(),
   ];
-  return morceaux.isEmpty ? null : morceaux.join(', ');
+  if (morceaux.isEmpty) return null;
+  // La ville, si l'adresse ne la dit pas déjà.
+  final v = ville?.trim() ?? '';
+  final dejaDite = adresse?.toLowerCase().contains(v.toLowerCase()) ?? false;
+  if (v.isNotEmpty && !dejaDite) morceaux.add(v);
+  return morceaux.join(', ');
 }
 
 /// Ouvre [lien] dans l'application de plans ; `false` si le téléphone ne

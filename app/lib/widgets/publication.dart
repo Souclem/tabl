@@ -19,6 +19,7 @@ import 'instants/signal_instants_post.dart';
 import 'souvenirs/verre_camera.dart';
 import 'icone_animee.dart';
 import 'image_reseau.dart';
+import 'visionneuse_zoom.dart';
 import 'zoom_photo.dart';
 
 import '../l10n/textes.dart';
@@ -343,11 +344,30 @@ class _PhotoState extends State<_Photo> {
   /// Le détail des notes est ouvert sous le ressenti.
   bool _detailOuvert = false;
 
-  /// Une photo, qu'on agrandit à deux doigts ; en attendant qu'elle
-  /// arrive, le papier et son reflet, aux couleurs de l'écran ([jour]).
-  Widget _image(String url, TablCouleurs jour) => TablZoomPhoto(
-    arrondi: TablPublication.arrondiPhoto,
-    child: TablImageReseau(url, attente: TablAttentePhoto(couleurs: jour)),
+  /// Une photo, qu'on agrandit à deux doigts ; touchée, elle s'ouvre en
+  /// grand, sur fond noir, avec les autres photos du moment (retour d'un
+  /// testeur, 2026-12-20). En attendant qu'elle arrive, le papier et son
+  /// reflet, aux couleurs de l'écran ([jour]).
+  Widget _image(List<String> photos, int index, TablCouleurs jour) => Semantics(
+    button: true,
+    label: tr.voirLaPhotoEnGrand,
+    child: GestureDetector(
+      // Toute la photo, même pas encore arrivée.
+      behavior: HitTestBehavior.opaque,
+      onTap: () => TablVisionneuseZoom.ouvrir(
+        context,
+        nombre: photos.length,
+        depart: index,
+        photo: (_, i) => TablImageReseau(photos[i], fit: BoxFit.contain),
+      ),
+      child: TablZoomPhoto(
+        arrondi: TablPublication.arrondiPhoto,
+        child: TablImageReseau(
+          photos[index],
+          attente: TablAttentePhoto(couleurs: jour),
+        ),
+      ),
+    ),
   );
 
   @override
@@ -413,10 +433,13 @@ class _PhotoState extends State<_Photo> {
                 if (photos.length > 1)
                   PageView(
                     onPageChanged: (page) => setState(() => _page = page),
-                    children: [for (final url in photos) _image(url, jour)],
+                    children: [
+                      for (final (i, _) in photos.indexed)
+                        _image(photos, i, jour),
+                    ],
                   )
                 else if (photos.isNotEmpty)
-                  _image(photos.first, jour),
+                  _image(photos, 0, jour),
                 // Le voile ne fait que se voir : touchable, il retiendrait
                 // le doigt et les photos ne défileraient plus.
                 const Positioned.fill(child: IgnorePointer(child: _Voile())),

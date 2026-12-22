@@ -3181,6 +3181,7 @@
   "voirMesVilles": "Voir mes villes",
   "voirMoins": "Voir moins",
   "voirSesAdresses": "Voir ses adresses",
+  "voirLaPhotoEnGrand": "Voir la photo en grand",
   "voirSurLaCarte": "Voir sur la carte",
   "voirSurLibelle": "Voir sur {libelle}",
   "@voirSurLibelle": {

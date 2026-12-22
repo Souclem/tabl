@@ -910,6 +910,7 @@ class _FicheRestaurantState extends State<FicheRestaurant>
       longitude: widget.longitude,
       nom: widget.nom,
       adresse: lieu.adresse,
+      ville: lieu.ville,
       aPied: aPied,
     );
     final recents = parDateDecroissante(moments);

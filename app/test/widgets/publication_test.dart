@@ -137,6 +137,53 @@ void main() {
     expect(options, 1);
   });
 
+  testWidgets('une photo touchée s\'ouvre en grand, sur celle qu\'on '
+      'regardait, avec les autres du moment', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              TablPublication(
+                contexte: ContextePublication.feed,
+                auteurPseudo: 'martin',
+                dateLisible: '20 août',
+                photoUrl: 'https://exemple.com/1.jpg',
+                autresPhotosUrls: const ['https://exemple.com/2.jpg'],
+                restaurantNom: 'Le Comptoir',
+                ville: 'Paris',
+                choixReactions: _choix,
+                onReagir: (_) {},
+                onCommenter: () {},
+                onOuvrirLieu: () {},
+                onEnregistrer: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1200);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    // La photo est plus haute que l'écran du test : on la touche en haut,
+    // sous la pilule de l'auteur.
+    expect(find.bySemanticsLabel('Voir la photo en grand'), findsWidgets);
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(PageView)) + const Offset(200, 260),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final visionneuse = tester.widget<TablVisionneuseZoom>(
+      find.byType(TablVisionneuseZoom),
+    );
+    expect(visionneuse.nombre, 2);
+    expect(visionneuse.depart, 1);
+  });
+
   testWidgets('Les photos d\'un moment défilent du doigt, dans le Feed', (
     tester,
   ) async {
@@ -434,62 +481,63 @@ void main() {
     );
   });
 
-  testWidgets('les personnes taguées : leurs têtes en bas à gauche de la photo, '
-      'trois puis « +2 »', (
-    tester,
-  ) async {
-    var ouvertes = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: TablPublication(
-              contexte: ContextePublication.feed,
-              auteurPseudo: 'martin',
-              dateLisible: 'nov. 2026',
-              photoUrl: null,
-              restaurantNom: 'Le Comptoir',
-              ville: 'Paris',
-              choixReactions: _choix,
-              presents: [
-                for (final n in ['Léa', 'Hugo', 'Sarah', 'Tom', 'Inès'])
-                  BullePersonne(pseudo: n),
-              ],
-              libellePresents: 'avec Léa, Hugo et 3 autres',
-              onVoirPresents: () => ouvertes++,
-              onReagir: (_) {},
-              onCommenter: () {},
-              onOuvrirLieu: () {},
-              onEnregistrer: () {},
+  testWidgets(
+    'les personnes taguées : leurs têtes en bas à gauche de la photo, '
+    'trois puis « +2 »',
+    (tester) async {
+      var ouvertes = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TablPublication(
+                contexte: ContextePublication.feed,
+                auteurPseudo: 'martin',
+                dateLisible: 'nov. 2026',
+                photoUrl: null,
+                restaurantNom: 'Le Comptoir',
+                ville: 'Paris',
+                choixReactions: _choix,
+                presents: [
+                  for (final n in ['Léa', 'Hugo', 'Sarah', 'Tom', 'Inès'])
+                    BullePersonne(pseudo: n),
+                ],
+                libellePresents: 'avec Léa, Hugo et 3 autres',
+                onVoirPresents: () => ouvertes++,
+                onReagir: (_) {},
+                onCommenter: () {},
+                onOuvrirLieu: () {},
+                onEnregistrer: () {},
+              ),
             ),
           ),
         ),
-      ),
-    );
-    // Pas de phrase : trois têtes, puis « +2 ».
-    expect(find.text('avec Léa, Hugo et 3 autres'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byType(TablBullesPersonnes),
-        matching: find.byType(TablAvatar),
-      ),
-      findsNWidgets(3),
-    );
-    expect(find.text('+2'), findsOneWidget);
-    final groupe = find.bySemanticsLabel('avec Léa, Hugo et 3 autres');
-    expect(groupe, findsOneWidget);
-    // En bas à gauche de la photo, juste au-dessus de l'étiquette.
-    final publication = tester.getRect(find.byType(TablPublication));
-    final nom = tester.getRect(find.text('LE COMPTOIR'));
-    final tetes = tester.getRect(groupe);
-    expect(tetes.left, lessThan(publication.left + 40));
-    expect(tetes.bottom, lessThan(nom.top));
-    expect(tetes.bottom, greaterThan(nom.top - 100));
-    await tester.ensureVisible(find.text('+2'));
-    await tester.pump();
-    await tester.tap(find.text('+2'));
-    expect(ouvertes, 1);
-  });
+      );
+      // Pas de phrase : trois têtes, puis « +2 ».
+      expect(find.text('avec Léa, Hugo et 3 autres'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(TablBullesPersonnes),
+          matching: find.byType(TablAvatar),
+        ),
+        findsNWidgets(3),
+      );
+      expect(find.text('+2'), findsOneWidget);
+      final groupe = find.bySemanticsLabel('avec Léa, Hugo et 3 autres');
+      expect(groupe, findsOneWidget);
+      // En bas à gauche de la photo, juste au-dessus de l'étiquette.
+      final publication = tester.getRect(find.byType(TablPublication));
+      final nom = tester.getRect(find.text('LE COMPTOIR'));
+      final tetes = tester.getRect(groupe);
+      expect(tetes.left, lessThan(publication.left + 40));
+      expect(tetes.bottom, lessThan(nom.top));
+      expect(tetes.bottom, greaterThan(nom.top - 100));
+      await tester.ensureVisible(find.text('+2'));
+      await tester.pump();
+      await tester.tap(find.text('+2'));
+      expect(ouvertes, 1);
+    },
+  );
 
   testWidgets('les réactions et les commentaires sur la même ligne ; sans '
       'rien, le sourire et la bulle seuls', (tester) async {

@@ -6527,6 +6527,9 @@ class TraductionsEn extends Traductions {
   String get voirSesAdresses => 'See their places';
 
   @override
+  String get voirLaPhotoEnGrand => 'View photo full size';
+
+  @override
   String get voirSurLaCarte => 'See on the map';
 
   @override

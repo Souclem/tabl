@@ -376,23 +376,20 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
           rgbaMapbox(p.nomsCapitales),
           rgbaMapbox(p.nomsVilles),
         ],
+        'text-opacity': PaletteFond.opaciteVilles,
         'text-halo-color': halo,
         'text-halo-width': 1.5,
         'text-halo-blur': 0.5,
       },
     },
     {
-      'id': 'fond-noms-pays',
+      'id': coucheNomsPays,
       'type': 'symbol',
       'source': 'composite',
       'source-layer': 'place_label',
       'minzoom': 1.6,
       'maxzoom': 7.4,
-      'filter': [
-        '==',
-        ['get', 'class'],
-        'country',
-      ],
+      'filter': filtreNomsPays(const []),
       'layout': {
         'text-field': nom,
         'text-font': policePays,
@@ -462,6 +459,25 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
 /// La source des contours des pays (`country_boundaries`, avec leur code
 /// ISO).
 const sourcePays = 'tabl-pays';
+
+/// Le nom des pays : seulement ceux où il y a des tables, entourés par la
+/// carte des tables, qui lui donne leurs codes ISO (retour d'un testeur,
+/// 2026-12-20 : tous les pays nommés noyaient les siens).
+const coucheNomsPays = 'fond-noms-pays';
+
+List<Object> filtreNomsPays(List<String> codes) => [
+  'all',
+  [
+    '==',
+    ['get', 'class'],
+    'country',
+  ],
+  [
+    'in',
+    ['get', 'iso_3166_1'],
+    ['literal', codes],
+  ],
+];
 
 /// Une frontière disputée est dessinée plusieurs fois par Mapbox, une par
 /// point de vue : `worldview` vaut alors la liste de ceux qui partagent ce

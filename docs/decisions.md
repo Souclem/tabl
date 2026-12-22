@@ -691,7 +691,10 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   partout où une photo est montrée en grand (le Fil, un moment ouvert,
   la recette, les instants) : elle se lève au-dessus de l'écran, suit
   les doigts sur un fond qui s'assombrit, et revient à sa place quand
-  on les lève. Un doigt seul fait défiler ou glisser le carrousel. Les
+  on les lève. Un doigt seul fait défiler ou glisser le carrousel ;
+  **touchée, une photo du Fil s'ouvre en grand** (2026-12-22, retour
+  d'un testeur), sur fond noir, avec les autres photos du moment, comme
+  celles d'une recette (`TablVisionneuseZoom`). Les
   vignettes (la grille du profil) s'ouvrent d'un toucher, puis
   s'agrandissent. La photo de profil, en haut d'un profil, s'ouvre en
   grand d'un toucher.
@@ -1227,7 +1230,8 @@ Claude), dans la charte — sauf la couverture.
     d'or pour les habitués (deux visites), la liste de qui y est allé, et
     « Demander leur avis ».
   - **L'adresse**, sous le menu, et l'Itinéraire (application de plans, via
-    `url_launcher` ; coordonnées si on les a, sinon nom + adresse).
+    `url_launcher` ; coordonnées si on les a, sinon nom + adresse + ville :
+    seul, « L'Anima » menait à un autre Anima, 2026-12-22).
   - **Peu de monde** (le lancement de l'app, 2026-12-02) : ce qui n'apprend
     rien n'est pas montré. Pas de « Dernières visites » à une seule visite,
     pas de « Voir les 1 », pas de note vide, pas de place quand on est seul
@@ -1436,6 +1440,12 @@ Claude), dans la charte — sauf la couverture.
   frontière est disputée (la Grèce, la Turquie, le Maroc, le Japon…), une
   par point de vue ; on garde celui de « US », cherché dans la liste
   (`unSeulPointDeVue`). La Grèce n'était pas entourée (2026-12-17).
+- **Des noms seulement là où il y a des tables** (2026-12-22, retours d'un
+  testeur) : un pays n'est nommé que s'il est entouré (`filtreNomsPays`,
+  posé avec son contour) ; les noms de villes du fond sont à peine
+  lisibles (`PaletteFond.opaciteVilles`), celles où il y a des tables
+  ayant le leur sur leurs bulles. L'onglet a pour icône une carte pliée,
+  plus une boussole.
 - **La carte se lit en une fois, et vite** (2026-12-17) : toutes les
   adresses du mode en une seule demande (83 Ko pour 734 adresses), rien de
   plus quand on déplace la carte ou qu'on dézoome. Lire zone par zone

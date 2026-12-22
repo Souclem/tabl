@@ -443,8 +443,8 @@ class CalquesTables {
     montrer(config.calque.value);
   }
 
-  /// Les lumières, les liens et les pays ont changé (de nouvelles tables,
-  /// une autre vue).
+  /// Les lumières, les liens et les pays (leur contour, leur nom) ont
+  /// changé (de nouvelles tables, une autre vue).
   Future<void> donnees(CarteTables config, {bool force = false}) async {
     final avant = _config;
     _config = config;
@@ -462,6 +462,11 @@ class CalquesTables {
           _coucheContour,
           'filter',
           _filtrePays(config.pays),
+        );
+        await _carte.setStyleLayerProperty(
+          coucheNomsPays,
+          'filter',
+          filtreNomsPays(config.pays),
         );
       }
     } catch (e) {

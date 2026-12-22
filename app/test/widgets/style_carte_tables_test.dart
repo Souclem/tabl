@@ -30,6 +30,24 @@ void main() {
     }
   });
 
+  test('les pays ne sont nommés que là où il y a des tables, et les '
+      'villes du fond à peine', () {
+    final json =
+        jsonDecode(
+              styleCarteTables(StyleCarte.values.first.palette(sombre: false)),
+            )
+            as Map<String, dynamic>;
+    Map couche(String id) =>
+        (json['layers'] as List).cast<Map>().firstWhere((c) => c['id'] == id);
+    // Au départ, aucun : la carte des tables donne les siens.
+    expect(couche(coucheNomsPays)['filter'], filtreNomsPays(const []));
+    expect(jsonEncode(filtreNomsPays(['BE', 'GR'])), contains('"BE","GR"'));
+    expect(
+      (couche('fond-noms-villes')['paint'] as Map)['text-opacity'],
+      lessThan(0.6),
+    );
+  });
+
   test('une couleur pour Mapbox : une chaîne rgba, jamais un entier', () {
     expect(rgbaMapbox(const Color(0xFF102030)), 'rgba(16, 32, 48, 1.000)');
     expect(rgbaMapbox(const Color(0x80FFFFFF)), 'rgba(255, 255, 255, 0.502)');
