@@ -124,9 +124,9 @@ String styleCarteTables(PaletteFond fond, {String langue = 'fr'}) {
   // Autour de la Terre ronde, le noir de l'espace.
   style['fog'] = {
     'range': [2, 12],
-    'color': _rgba(NuitDuCiel.eau),
-    'high-color': _rgba(NuitDuCiel.espaceHaut),
-    'space-color': _rgba(NuitDuCiel.espaceMilieu),
+    'color': rgbaMapbox(NuitDuCiel.eau),
+    'high-color': rgbaMapbox(NuitDuCiel.espaceHaut),
+    'space-color': rgbaMapbox(NuitDuCiel.espaceMilieu),
     'horizon-blend': 0.01,
     'star-intensity': 0,
   };
@@ -198,7 +198,7 @@ List<Map<String, Object>> _couchesDeLoin(ReperesTables r, PaletteFond fond) {
     'source': _sourceLumieres,
     'maxzoom': 5.4,
     'paint': {
-      'circle-color': _rgba(couleur),
+      'circle-color': rgbaMapbox(couleur),
       'circle-radius': rayon,
       'circle-blur': 1,
       'circle-opacity': eteinte(force),
@@ -235,7 +235,7 @@ List<Map<String, Object>> _couchesDeLoin(ReperesTables r, PaletteFond fond) {
       'filter': _filtrePays(const []),
       'layout': {'line-join': 'round', 'line-cap': 'round'},
       'paint': {
-        'line-color': _rgba(Color.alphaBlend(r.contourPays, fond.terre)),
+        'line-color': rgbaMapbox(Color.alphaBlend(r.contourPays, fond.terre)),
         'line-width': 1.3,
         'line-opacity': _zoom({0: 1, 6.6: 1, 7.4: 0}),
       },
@@ -315,7 +315,7 @@ List<Map<String, Object>> _couchesNuit() {
     couche: dans,
     filtre: filtre,
     peinture: {
-      'line-color': _rgba(couleur),
+      'line-color': rgbaMapbox(couleur),
       'line-width': largeur,
       'line-blur': flou,
     },
@@ -325,7 +325,7 @@ List<Map<String, Object>> _couchesNuit() {
     couche(
       _nuitTerre,
       'background',
-      peinture: {'background-color': _rgba(NuitDuCiel.terre)},
+      peinture: {'background-color': rgbaMapbox(NuitDuCiel.terre)},
     ),
     couche(
       _nuitPays,
@@ -333,14 +333,14 @@ List<Map<String, Object>> _couchesNuit() {
       source: sourcePays,
       couche: 'country_boundaries',
       filtre: _filtrePays(const []),
-      peinture: {'fill-color': _rgba(NuitDuCiel.paysAllume)},
+      peinture: {'fill-color': rgbaMapbox(NuitDuCiel.paysAllume)},
     ),
     couche(
       'tables-nuit-eau',
       'fill',
       source: 'composite',
       couche: 'water',
-      peinture: {'fill-color': _rgba(NuitDuCiel.eau)},
+      peinture: {'fill-color': rgbaMapbox(NuitDuCiel.eau)},
     ),
     trait(
       'tables-nuit-cote-lueur',
@@ -475,12 +475,6 @@ List<Object> _filtrePays(List<String> codes) => [
   unSeulPointDeVue,
 ];
 
-String _rgba(Color c) {
-  int canal(double v) => (v * 255).round();
-  return 'rgba(${canal(c.r)}, ${canal(c.g)}, ${canal(c.b)}, '
-      '${c.a.toStringAsFixed(3)})';
-}
-
 /// Pose les repères de la carte des tables sur une carte dont le style
 /// est [styleCarteTables] : dessine les images qui manquent, puis remplace
 /// les points. Un seul envoi à la fois ; le plus récent attend son tour.
@@ -562,11 +556,11 @@ class CalquesTables {
         ['linear'],
         ['zoom'],
         nuit.pleine,
-        _rgba(NuitDuCiel.terre),
+        rgbaMapbox(NuitDuCiel.terre),
         nuit.pleine + (nuit.finie - nuit.pleine) * 0.45,
-        _rgba(NuitDuCiel.soir),
+        rgbaMapbox(NuitDuCiel.soir),
         nuit.finie,
-        _rgba(NuitDuCiel.couchant),
+        rgbaMapbox(NuitDuCiel.couchant),
       ]);
     }
     await _carte.setProjection(

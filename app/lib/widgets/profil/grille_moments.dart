@@ -265,12 +265,6 @@ class _Photo extends StatelessWidget {
   }
 }
 
-/// Le vol d'une photo entre sa tuile et le moment agrandi : en ligne
-/// droite, comme la galerie de l'iPhone (l'arc par défaut de Material
-/// fait un détour).
-RectTween volEnLigneDroite(Rect? debut, Rect? fin) =>
-    RectTween(begin: debut, end: fin);
-
 /// La même photo, pour le moment agrandi (voir [TablAlbumMoments]).
 class TablPhotoMoment extends StatelessWidget {
   const TablPhotoMoment({super.key, required this.url});

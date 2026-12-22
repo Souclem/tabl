@@ -272,10 +272,10 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
       repas.photos = [...repas.photos]..removeAt(index);
       switch (choix) {
         case 'precedent':
-          precedent!.photos = _parHeure([...precedent.photos, photo]);
+          precedent!.photos = photosParHeure([...precedent.photos, photo]);
           touches.add(precedent);
         case 'suivant':
-          suivant!.photos = _parHeure([...suivant.photos, photo]);
+          suivant!.photos = photosParHeure([...suivant.photos, photo]);
           touches.add(suivant);
         case 'apart':
           final nouveau = _Repas([photo]);
@@ -300,15 +300,6 @@ class _EcranImportSouvenirsState extends State<EcranImportSouvenirs>
       leading: Icon(icone, color: c.texte),
       title: Text(libelle, style: c.corps),
       onTap: () => Navigator.of(contexte).pop(valeur),
-    );
-  }
-
-  static List<PhotoChoisie> _parHeure(List<PhotoChoisie> photos) {
-    final sansDate = DateTime(9999);
-    return photos..sort(
-      (a, b) => (a.metadonnees.prisLe ?? sansDate).compareTo(
-        b.metadonnees.prisLe ?? sansDate,
-      ),
     );
   }
 

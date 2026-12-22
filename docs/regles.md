@@ -509,6 +509,12 @@ interdite aussi.
   abandonnait chaque requête avant de l'envoyer, après dix secondes
   d'essais. Pour essayer : `flutter run --dart-define=TABL_SANS_RESEAU=true`
   (en debug seulement).
+- **Aucun lien n'ouvre de session** : `Supabase.initialize` a
+  `detectSessionInUri: false` (`services/tabl_backend.dart`). Sinon un lien
+  `tabl://…` portant des jetons connectait l'app au compte de celui qui
+  l'avait fabriqué, et ce qu'on publiait arrivait chez lui (audit du
+  2026-12-18). Une connexion par lien, un jour, se vérifie dans l'app,
+  jamais par ce réglage.
 - **Une session qui prend fin ailleurs ramène à l'accueil** (révoquée,
   expirée, compte supprimé sur un autre téléphone) : `AuthService
   .sessionPerdue`, écouté par `EcranPrincipal`, au lieu d'écrans dont

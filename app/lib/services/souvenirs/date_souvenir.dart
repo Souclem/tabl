@@ -61,3 +61,10 @@ DateSouvenir dateSouvenirDepuisBase(DateTime date, {required bool jourConnu}) =>
       mois: date.month,
       jour: jourConnu ? date.day : null,
     );
+
+/// Un jour tel que la base l'attend dans une colonne `date` :
+/// « 2026-03-07 », sans heure ni fuseau.
+String jourPourLaBase(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';

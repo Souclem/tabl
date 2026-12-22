@@ -26,6 +26,19 @@ const _como = (lat: 50.64735, lng: 5.58045);
 const _bruxelles = (lat: 50.8467, lng: 4.3525);
 
 void main() {
+  test('les photos d\'un repas par heure de prise, sans date à la fin', () {
+    final photos = photosParHeure([
+      _photo(null),
+      _photo(DateTime(2023, 11, 3, 21, 30)),
+      _photo(DateTime(2023, 11, 3, 20, 41)),
+    ]);
+
+    expect(
+      [for (final p in photos) p.metadonnees.prisLe],
+      [DateTime(2023, 11, 3, 20, 41), DateTime(2023, 11, 3, 21, 30), null],
+    );
+  });
+
   test('un repas : photos proches dans le temps et au même endroit', () {
     final r = rangerEnRepas([
       _photo(DateTime(2023, 11, 3, 20, 58), lat: _como.lat, lng: _como.lng),

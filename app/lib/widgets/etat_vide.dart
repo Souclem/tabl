@@ -66,3 +66,24 @@ class TablEtatVide extends StatelessWidget {
     );
   }
 }
+
+/// Une phrase discrète, centrée, à la place d'une liste qui n'a rien à
+/// montrer (« Aucun moment à afficher ») ou qui n'a pas pu se charger.
+class TablMessageDiscret extends StatelessWidget {
+  const TablMessageDiscret({super.key, required this.texte});
+
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(TablTokens.espaceXl),
+      child: Text(
+        texte,
+        textAlign: TextAlign.center,
+        style: c.corps.copyWith(color: c.texteDetail),
+      ),
+    );
+  }
+}

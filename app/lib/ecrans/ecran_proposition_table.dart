@@ -182,9 +182,10 @@ class _EcranPropositionTableState extends State<EcranPropositionTable> {
       initialTime: const TimeOfDay(hour: 20, minute: 30),
     );
     if (heure == null) return;
-    final formatee =
-        '${heure.hour.toString().padLeft(2, '0')}:${heure.minute.toString().padLeft(2, '0')}';
-    await widget.tableService.ajouterHeure(widget.propositionId, formatee);
+    await widget.tableService.ajouterHeure(
+      widget.propositionId,
+      heurePourLaBase(heure.hour, heure.minute),
+    );
     await _charger();
   }
 

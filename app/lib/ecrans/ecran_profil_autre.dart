@@ -360,7 +360,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                   )
                 else if (_erreur || profil == null)
                   SliverToBoxAdapter(
-                    child: _Message(texte: messageErreurGenerique),
+                    child: TablMessageDiscret(texte: messageErreurGenerique),
                   )
                 else if (profil.bloque)
                   const SliverToBoxAdapter(child: _CompteBloque())
@@ -374,7 +374,7 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
                             padding: EdgeInsets.all(TablTokens.espaceXl),
                             child: Center(child: TablChargementLune()),
                           )
-                        : _Message(texte: messageErreurGenerique),
+                        : TablMessageDiscret(texte: messageErreurGenerique),
                   )
                 else ...[
                   if (duo != null)
@@ -525,25 +525,6 @@ class _CompteBloque extends StatelessWidget {
         icone: Icons.block_rounded,
         titre: tr.compteBloque,
         texte: tr.sesMomentsEtSesCommentaires,
-      ),
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const _Message({required this.texte});
-
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(TablTokens.espaceXl),
-      child: Text(
-        texte,
-        textAlign: TextAlign.center,
-        style: c.corps.copyWith(color: c.texteDetail),
       ),
     );
   }

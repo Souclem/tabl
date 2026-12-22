@@ -78,10 +78,6 @@ String ilYA(DateTime date, DateTime maintenant) {
   return ans == 1 ? tr.ilYAUnAn : tr.ilYAAnsAns(ans);
 }
 
-/// « Vous y êtes allé une fois », « Vous y êtes allé 3 fois ».
-String foisOuVousEtesAlle(int fois) =>
-    fois <= 1 ? tr.vousYEtesAlleUne : tr.vousYEtesAlleFois(fois);
-
 /// À côté des visages : « 12 proches » ; du réseau étendu, des comptes qui
 /// ne se montrent pas forcément : « 3 personnes ». Aucun proche : ce qui
 /// vaut à l'adresse d'être là.

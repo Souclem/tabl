@@ -111,7 +111,7 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
       'filter': filtreRoutes(r),
       'layout': {'line-join': 'round', 'line-cap': 'round'},
       'paint': {
-        'line-color': _rgba(
+        'line-color': rgbaMapbox(
           lueur
               ? p.lueur!
               : dessous
@@ -134,12 +134,12 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
     };
   }
 
-  final halo = _rgba(p.terre);
+  final halo = rgbaMapbox(p.terre);
   final couches = <Map<String, Object>>[
     {
       'id': 'fond-terre',
       'type': 'background',
-      'paint': {'background-color': _rgba(p.terre)},
+      'paint': {'background-color': rgbaMapbox(p.terre)},
     },
     // Les villes vues de loin, puis les quartiers habités.
     {
@@ -155,7 +155,7 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
         false,
       ],
       'paint': {
-        'fill-color': _rgba(p.ville),
+        'fill-color': rgbaMapbox(p.ville),
         'fill-opacity': zoom({6.6: 0, 7.4: 1}),
       },
     },
@@ -164,7 +164,7 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
       'type': 'fill',
       'source': 'composite',
       'source-layer': 'water',
-      'paint': {'fill-color': _rgba(p.eau)},
+      'paint': {'fill-color': rgbaMapbox(p.eau)},
     },
     if (p.hachures != null)
       {
@@ -188,7 +188,7 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
       ],
       'layout': {'line-join': 'round', 'line-cap': 'round'},
       'paint': {
-        'line-color': _rgba(p.riviere),
+        'line-color': rgbaMapbox(p.riviere),
         'line-width': zoom({5.4: 0.8, 6.2: 0.8, 15.8: 7}),
         'line-opacity': zoom({5.4: 0, 6.2: 1}),
       },
@@ -212,7 +212,7 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
         'true',
       ],
       'paint': {
-        'fill-color': _rgba(Color.lerp(p.ville, p.frontiere, 0.22)!),
+        'fill-color': rgbaMapbox(Color.lerp(p.ville, p.frontiere, 0.22)!),
         'fill-opacity': zoom({14: 0, 15: 0.8}),
       },
     },
@@ -246,7 +246,7 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
       ],
       'layout': {'line-join': 'round'},
       'paint': {
-        'line-color': _rgba(p.frontiere),
+        'line-color': rgbaMapbox(p.frontiere),
         'line-width': [
           'step',
           ['zoom'],
@@ -286,7 +286,7 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
         'text-padding': 4,
       },
       'paint': {
-        'text-color': _rgba(p.nomsQuartiers),
+        'text-color': rgbaMapbox(p.nomsQuartiers),
         'text-opacity': 0.8,
         'text-halo-color': halo,
         'text-halo-width': 1.2,
@@ -312,7 +312,7 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
         'text-padding': 3,
       },
       'paint': {
-        'text-color': _rgba(p.nomsQuartiers),
+        'text-color': rgbaMapbox(p.nomsQuartiers),
         'text-halo-color': halo,
         'text-halo-width': 1.5,
         'text-halo-blur': 0.5,
@@ -373,8 +373,8 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
             'to-boolean',
             ['get', 'capital'],
           ],
-          _rgba(p.nomsCapitales),
-          _rgba(p.nomsVilles),
+          rgbaMapbox(p.nomsCapitales),
+          rgbaMapbox(p.nomsVilles),
         ],
         'text-halo-color': halo,
         'text-halo-width': 1.5,
@@ -403,7 +403,7 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
         'symbol-sort-key': ['get', 'symbolrank'],
       },
       'paint': {
-        'text-color': _rgba(p.nomsPays),
+        'text-color': rgbaMapbox(p.nomsPays),
         'text-opacity': zoom({1.6: 0, 2.1: 1, 6.6: 1, 7.4: 0}),
         'text-halo-color': halo,
         'text-halo-width': 1,
@@ -432,7 +432,7 @@ String styleFondCarte(PaletteFond p, {String langue = 'fr'}) {
         'text-max-width': 8,
       },
       'paint': {
-        'text-color': _rgba(p.nomsMers),
+        'text-color': rgbaMapbox(p.nomsMers),
         'text-opacity': zoom({0: p.opaciteMers, 2.4: p.opaciteMers, 3.2: 0}),
       },
     },
@@ -516,8 +516,9 @@ class _Routes {
   final bool autoroute;
 }
 
-/// Une couleur pour un style Mapbox : une chaîne `rgba(…)`.
-String _rgba(Color c) {
+/// Une couleur pour un style ou une expression Mapbox : une chaîne
+/// `rgba(…)`, jamais l'entier ARGB des propriétés simples.
+String rgbaMapbox(Color c) {
   int canal(double v) => (v * 255).round();
   return 'rgba(${canal(c.r)}, ${canal(c.g)}, ${canal(c.b)}, '
       '${c.a.toStringAsFixed(3)})';

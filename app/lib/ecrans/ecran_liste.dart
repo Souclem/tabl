@@ -806,13 +806,8 @@ class _EcranListeState extends State<EcranListe> {
             if (restaurants.length > 1) _rangement(restaurants),
             if (restaurants.isEmpty)
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(TablTokens.espaceXl),
-                  child: Text(
-                    tr.aucunRestaurantDansCetteListe,
-                    textAlign: TextAlign.center,
-                    style: c.corps.copyWith(color: c.texteDetail),
-                  ),
+                child: TablMessageDiscret(
+                  texte: tr.aucunRestaurantDansCetteListe,
                 ),
               )
             else ...[

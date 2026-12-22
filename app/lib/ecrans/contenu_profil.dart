@@ -402,11 +402,11 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
           )
         else
           SliverToBoxAdapter(
-            child: _MessageDiscret(texte: tr.aucunMomentAAfficher),
+            child: TablMessageDiscret(texte: tr.aucunMomentAAfficher),
           )
       else if (souvenirs.isEmpty)
         SliverToBoxAdapter(
-          child: _MessageDiscret(texte: tr.aucunMomentAAfficher),
+          child: TablMessageDiscret(texte: tr.aucunMomentAAfficher),
         ),
       if (souvenirs.isNotEmpty) _album(souvenirs),
     ];
@@ -430,7 +430,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     if (tags.isEmpty) {
       return [
         SliverToBoxAdapter(
-          child: _MessageDiscret(
+          child: TablMessageDiscret(
             texte: switch (prenomProfil) {
               null => tr.quandQuelquUnVousTague,
               final prenom => tr.personneNAEncoreTague(prenom),
@@ -595,7 +595,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
     if (tous.isEmpty) {
       return [
         SliverToBoxAdapter(
-          child: _MessageDiscret(texte: tr.aucunRestaurantPourLInstant),
+          child: TablMessageDiscret(texte: tr.aucunRestaurantPourLInstant),
         ),
       ];
     }
@@ -642,7 +642,7 @@ mixin ContenuProfil<T extends StatefulWidget> on ActionsPublications<T> {
       ),
       if (affiches.isEmpty)
         SliverToBoxAdapter(
-          child: _MessageDiscret(texte: tr.aucunRestaurantNeCorrespond),
+          child: TablMessageDiscret(texte: tr.aucunRestaurantNeCorrespond),
         )
       else
         SliverList.builder(
@@ -784,25 +784,6 @@ class _FiltreADeux extends StatelessWidget {
           deleteButtonTooltipMessage: tr.revoirTousLesMoments,
           onPressed: onRetirer,
         ),
-      ),
-    );
-  }
-}
-
-class _MessageDiscret extends StatelessWidget {
-  const _MessageDiscret({required this.texte});
-
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(TablTokens.espaceXl),
-      child: Text(
-        texte,
-        textAlign: TextAlign.center,
-        style: c.corps.copyWith(color: c.texteDetail),
       ),
     );
   }

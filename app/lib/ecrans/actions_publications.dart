@@ -695,10 +695,3 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
     texte: souvenir.recetteTexte,
   );
 }
-
-/// Les têtes de ceux qui ont aimé [souvenir], à côté de « a aimé », sur
-/// un moment agrandi.
-List<BullePersonne> bullesQuiOntAime(SouvenirFeed souvenir) => [
-  for (final p in visagesQuiOntAime(souvenir))
-    BullePersonne(pseudo: p.pseudo, photoUrl: p.photoUrl),
-];

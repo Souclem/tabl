@@ -31,9 +31,14 @@ class TablBackend {
     await Supabase.initialize(
       url: url,
       publishableKey: clePubliable,
-      // La session dans le trousseau du téléphone, pas dans les
-      // préférences (`SessionDansLeTrousseau`).
+      // Aucun lien n'ouvre de session : la connexion se fait dans l'app
+      // (mot de passe, code reçu par e-mail, Apple, Google). Sans ça, un
+      // lien `tabl://…` portant des jetons connectait l'app au compte de
+      // celui qui l'avait fabriqué (audit du 2026-12-18).
       authOptions: FlutterAuthClientOptions(
+        detectSessionInUri: false,
+        // La session dans le trousseau du téléphone, pas dans les
+        // préférences (`SessionDansLeTrousseau`).
         localStorage: SessionDansLeTrousseau(
           cle: 'sb-${Uri.parse(url).host.split('.').first}-auth-token',
         ),

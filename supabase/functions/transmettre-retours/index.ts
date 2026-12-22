@@ -35,7 +35,7 @@ type Retour = {
   profils: { pseudo: string } | null;
 };
 
-Deno.serve(async () => {
+Deno.serve(async (requete) => {
   const adresse = Deno.env.get("FEUILLE_RETOURS_URL");
   const jeton = Deno.env.get("FEUILLE_RETOURS_JETON");
   if (!adresse || !jeton) {
@@ -45,6 +45,12 @@ Deno.serve(async () => {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
+
+  // Seul un compte connecté la déclenche, comme les autres fonctions :
+  // sans ça, n'importe qui pouvait l'appeler en boucle.
+  const jwt = (requete.headers.get("Authorization") ?? "").replace(/^Bearer /i, "");
+  const { data: { user } } = await admin.auth.getUser(jwt);
+  if (!user) return Response.json({ erreur: "non connecté" }, { status: 401 });
 
   const { data: enAttente, error } = await admin
     .from("retours")

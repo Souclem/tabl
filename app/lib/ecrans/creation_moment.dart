@@ -17,9 +17,6 @@ import '../l10n/textes.dart';
 /// Choisit au plus `restant` photos dans la photothèque.
 typedef ChoisirPhotos = Future<List<Uint8List>> Function(int restant);
 
-/// Prend une photo avec l'appareil ; `null` : annulé.
-typedef PrendrePhoto = Future<Uint8List?> Function();
-
 /// Le sélecteur de photos du téléphone. Les photos sont réduites, mais
 /// gardent leur date et leur position (c'est d'elles que part le
 /// souvenir).

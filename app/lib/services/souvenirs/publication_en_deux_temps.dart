@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../restaurants/lieu_restaurant.dart';
 import '../stockage/photos_legeres.dart';
+import 'date_souvenir.dart';
 import 'precompletion_souvenir.dart';
 import 'presentation_finalisation.dart';
 import 'publication_service.dart';
@@ -170,7 +171,7 @@ class PublicationEnDeuxTemps implements PublicationService {
       'legende': demande.legende,
       'emotion': demande.emotion.emoji,
       'moment': momentDuJour(demande.priseLe),
-      'date_visite': _dateIso(demande.priseLe),
+      'date_visite': jourPourLaBase(demande.priseLe),
       'notes': notesPourBase(
         demande.etoiles,
         categories: categoriesEtoilesPour(demande.lieu),
@@ -229,8 +230,3 @@ class PublicationEnDeuxTemps implements PublicationService {
     if (fichiers.isNotEmpty) await _depot.supprimerFichiers(fichiers);
   }
 }
-
-String _dateIso(DateTime date) =>
-    '${date.year.toString().padLeft(4, '0')}-'
-    '${date.month.toString().padLeft(2, '0')}-'
-    '${date.day.toString().padLeft(2, '0')}';

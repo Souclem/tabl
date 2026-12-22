@@ -98,7 +98,7 @@ class SouvenirServiceSupabase implements SouvenirService {
         'legende': souvenir.legende,
         'emotion': souvenir.emotion?.emoji,
         'moment': souvenir.moment,
-        'date_visite': _formaterDate(souvenir.date.date),
+        'date_visite': jourPourLaBase(souvenir.date.date),
         'jour_connu': souvenir.date.jour != null,
         'est_souvenir': true,
       },
@@ -315,7 +315,7 @@ class SouvenirServiceSupabase implements SouvenirService {
           'restaurant_id': restaurantId,
           if (photos != null) 'photo_url': photos.first,
           if (quand != null) ...{
-            'date_visite': _formaterDate(quand.date.date),
+            'date_visite': jourPourLaBase(quand.date.date),
             'jour_connu': quand.date.jour != null,
             'moment': quand.moment,
           },
@@ -1227,12 +1227,5 @@ class SouvenirServiceSupabase implements SouvenirService {
         ),
     ]);
     return chemin;
-  }
-
-  String _formaterDate(DateTime date) {
-    final annee = date.year.toString().padLeft(4, '0');
-    final mois = date.month.toString().padLeft(2, '0');
-    final jour = date.day.toString().padLeft(2, '0');
-    return '$annee-$mois-$jour';
   }
 }

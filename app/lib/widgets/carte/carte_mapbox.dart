@@ -15,6 +15,7 @@ import 'calques_tables.dart';
 import 'globe_libre.dart';
 import 'projection_ciel.dart';
 import 'reperes_tables.dart';
+import 'style_fond_carte.dart';
 
 /// Permet au parent de déplacer la carte (recentrer sur ma position,
 /// zoomer sur un lieu de la liste...) sans en connaître les détails.
@@ -242,13 +243,6 @@ class ControleurCarte {
 /// Le style de carte propre à Tabl (« nuit dorée »), publié dans Mapbox
 /// Studio. Sa source est versionnée dans `design/style_carte_tabl.json` :
 /// une modification faite dans Studio doit y être recopiée.
-/// Une couleur dans une expression Mapbox : le style attend une chaîne
-/// (« rgba(…) »), pas l'entier ARGB des propriétés simples.
-String _rgba(Color c) {
-  int canal(double v) => (v * 255).round();
-  return 'rgba(${canal(c.r)}, ${canal(c.g)}, ${canal(c.b)}, ${c.a.toStringAsFixed(3)})';
-}
-
 const styleCarteTabl = 'mapbox://styles/clemlon/cmvfdwxja009q01pl6rox6613';
 
 /// La carte Mapbox de Tabl : globe 3D au dézoom, notre style sans les
@@ -831,14 +825,14 @@ class _TablCarteMapboxState extends State<TablCarteMapbox>
     'match',
     ['get', 'teinte'],
     'tresBienNote',
-    _rgba(_palette.tuileTresBienNote),
+    rgbaMapbox(_palette.tuileTresBienNote),
     'vous',
-    _rgba(_palette.tuileVous),
+    rgbaMapbox(_palette.tuileVous),
     'etendu',
-    _rgba(_palette.tuileEtendu),
+    rgbaMapbox(_palette.tuileEtendu),
     'choix',
-    _rgba(_palette.pointChoix),
-    _rgba(_palette.tuileCercle),
+    rgbaMapbox(_palette.pointChoix),
+    rgbaMapbox(_palette.tuileCercle),
   ];
 
   /// Le style « Standard », de jour et sans ses commerces.
@@ -1036,8 +1030,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox>
         circleColorExpression: [
           'case',
           _groupeAChoisir,
-          _rgba(_palette.groupeChoix),
-          _rgba(_palette.groupe),
+          rgbaMapbox(_palette.groupeChoix),
+          rgbaMapbox(_palette.groupe),
         ],
         circleRadiusExpression: [
           'step',
@@ -1053,8 +1047,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox>
         circleStrokeColorExpression: [
           'case',
           _groupeAChoisir,
-          _rgba(_palette.groupeChoixContour),
-          _rgba(_palette.groupeContour),
+          rgbaMapbox(_palette.groupeChoixContour),
+          rgbaMapbox(_palette.groupeContour),
         ],
         circleStrokeWidthExpression: ['case', _groupeAChoisir, 2.0, 1.2],
       ),
@@ -1086,8 +1080,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox>
         textColorExpression: [
           'case',
           _groupeAChoisir,
-          _rgba(_palette.groupeChoixTexte),
-          _rgba(_palette.groupeTexte),
+          rgbaMapbox(_palette.groupeChoixTexte),
+          rgbaMapbox(_palette.groupeTexte),
         ],
         textAllowOverlap: true,
         textIgnorePlacement: true,
@@ -1179,8 +1173,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox>
             _choisiExpression,
             ['!', _estAChoisir],
           ],
-          _rgba(_palette.accent),
-          _rgba(_palette.contourPoint),
+          rgbaMapbox(_palette.accent),
+          rgbaMapbox(_palette.contourPoint),
         ],
         circleStrokeWidthExpression: [
           'case',
@@ -1209,12 +1203,12 @@ class _TablCarteMapboxState extends State<TablCarteMapbox>
           'match',
           ['get', 'teinte'],
           'tresBienNote',
-          _rgba(_palette.texteSurTuile('tresBienNote')),
+          rgbaMapbox(_palette.texteSurTuile('tresBienNote')),
           'vous',
-          _rgba(_palette.texteSurTuile('vous')),
+          rgbaMapbox(_palette.texteSurTuile('vous')),
           'etendu',
-          _rgba(_palette.texteSurTuile('etendu')),
-          _rgba(_palette.texteSurTuile('cercle')),
+          rgbaMapbox(_palette.texteSurTuile('etendu')),
+          rgbaMapbox(_palette.texteSurTuile('cercle')),
         ],
         textAnchor: TextAnchor.BOTTOM,
         textOffset: [0, -1.35],
@@ -1244,8 +1238,8 @@ class _TablCarteMapboxState extends State<TablCarteMapbox>
         textColorExpression: [
           'case',
           _choisiExpression,
-          _rgba(_palette.texteNomChoisi),
-          _rgba(_palette.texteNom),
+          rgbaMapbox(_palette.texteNomChoisi),
+          rgbaMapbox(_palette.texteNom),
         ],
         textAnchor: TextAnchor.BOTTOM,
         // Celui qu'on a touché a un point plus gros : sa pastille monte

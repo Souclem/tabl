@@ -386,17 +386,7 @@ class ListeServiceSupabase implements ListeService {
           jaime: l['jaime'] as int? ?? 0,
           ressentis: textes(l['ressentis']),
           proches: l['proches'] as int? ?? 0,
-          visages: [
-            for (final (i, pseudo) in textes(l['visages_pseudos']).indexed)
-              (
-                pseudo: pseudo,
-                photoUrl: urlPhotoProfil(
-                  _client,
-                  textes(l['visages_photos']).elementAtOrNull(i),
-                  miniature: true,
-                ),
-              ),
-          ],
+          visages: visagesDeLigne(_client, l),
           idsVisages: textes(l['visages_ids']),
           ressentisProches: textes(l['ressentis_proches']),
           datesRessentisProches: [

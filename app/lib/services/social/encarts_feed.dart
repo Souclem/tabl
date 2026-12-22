@@ -53,9 +53,6 @@ enum GenreEncart {
   astuce,
 }
 
-/// Une personne dont parle un encart, montrée avec sa photo.
-typedef PersonneEncart = ({String pseudo, String? photoUrl});
-
 class EncartFeed {
   const EncartFeed({
     required this.id,

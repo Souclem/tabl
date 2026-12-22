@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:ui';
 
+import 'package:app/widgets/carte/style_fond_carte.dart';
 import 'package:app/widgets/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,5 +28,10 @@ void main() {
         }
       }
     }
+  });
+
+  test('une couleur pour Mapbox : une chaîne rgba, jamais un entier', () {
+    expect(rgbaMapbox(const Color(0xFF102030)), 'rgba(16, 32, 48, 1.000)');
+    expect(rgbaMapbox(const Color(0x80FFFFFF)), 'rgba(255, 255, 255, 0.502)');
   });
 }

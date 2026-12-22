@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../restaurants/lieu_restaurant.dart';
 import '../restaurants/annuaire_restaurants.dart';
+import '../souvenirs/date_souvenir.dart';
 import '../souvenirs/emotion.dart';
 import '../stockage/liens_signes.dart';
 import 'candidat_date_proposition.dart';
@@ -19,7 +20,6 @@ import 'resume_table.dart';
 import 'statut_membre_table.dart';
 import 'table_service.dart';
 
-import '../../l10n/textes.dart';
 import '../stockage/photos_legeres.dart';
 
 /// Tables adossées à Supabase (voir la migration
@@ -189,7 +189,7 @@ class TableServiceSupabase implements TableService {
         nom: table['nom'] as String,
         emoji: table['emoji'] as String?,
         nombreMembres: 0,
-        etatTexte: tr.invitationEnAttente,
+        etatTexte: etatDInvitation(),
         actionRequise: true,
       );
     }).toList();
@@ -498,7 +498,7 @@ class TableServiceSupabase implements TableService {
         ville: ville.trim(),
         proposePar: '',
         parMoi: true,
-        etatTexte: tr.propose,
+        etatTexte: etatDePropositionFaite(),
         active: true,
         nombreGo: 0,
         monInteret: null,
@@ -773,7 +773,7 @@ class TableServiceSupabase implements TableService {
         .from('dates_candidates_proposition')
         .select('id, date_locale')
         .eq('proposition_id', propositionId);
-    final joursVoulus = datesLocales.map(_dateSeule).toSet();
+    final joursVoulus = datesLocales.map(jourPourLaBase).toSet();
     final idParJourExistant = <String, String>{
       for (final l in existantes) l['date_locale'] as String: l['id'] as String,
     };
@@ -979,11 +979,6 @@ class TableServiceSupabase implements TableService {
         .single();
     return ligne['pseudo'] as String;
   }
-
-  String _dateSeule(DateTime date) =>
-      '${date.year.toString().padLeft(4, '0')}-'
-      '${date.month.toString().padLeft(2, '0')}-'
-      '${date.day.toString().padLeft(2, '0')}';
 
   /// Chemins de photo des expériences les plus récentes de la Table,
   /// pour la mosaïque — pas la liste complète (règle 84).

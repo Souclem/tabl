@@ -41,6 +41,12 @@ String etatDeProposition(String etat, {bool? monInteret}) => switch (etat) {
   _ => tr.choisissezVosDates,
 };
 
+/// Sous le nom d'une Table où l'on m'invite, tant que je n'ai pas répondu.
+String etatDInvitation() => tr.invitationEnAttente;
+
+/// Une proposition que je viens de faire : personne n'a encore répondu.
+String etatDePropositionFaite() => tr.propose;
+
 /// Une proposition encore en jeu : ni annulée, ni déclinée, ni passée.
 bool propositionEnJeu(String etat) =>
     const {'active', 'polling', 'date_selection', 'confirmed'}.contains(etat);
@@ -75,6 +81,11 @@ String dateDeSortie(DateTime date) => tr.dateCourteJourSemaine(
 /// La date d'un repas dans « Notre histoire » : « 12 mars 2026 ».
 String dateDeRepasDeTable(DateTime date) =>
     tr.dateJourMoisAnnee(date.day, moisCourt(date.month), date.year);
+
+/// L'heure choisie pour une sortie, telle qu'on la garde en base :
+/// « 20:05 », « 08:30 ».
+String heurePourLaBase(int heure, int minute) =>
+    '${heure.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 
 /// L'heure d'une sortie, gardée en base sous la forme « 20:05 » :
 /// « 20h05 » en français.

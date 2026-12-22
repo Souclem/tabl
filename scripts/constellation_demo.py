@@ -37,7 +37,8 @@ from supabase_cli import executer, lignes, tableau, texte  # noqa: E402
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 JEU = os.path.join(ICI, "donnees", "constellation_monde.json")
-EMAIL_MARTIN = "lonneuxclement6@gmail.com"
+# Le compte qui reçoit la démo : jamais écrit ici (dépôt public).
+EMAIL_MARTIN = os.environ.get("TABL_EMAIL_DEMO", "")
 REPERE = "2001-02-03 00:00:00+00"
 AUJOURDHUI = date(2026, 11, 3)
 EMOTIONS = ["😍", "🤩", "🙂", "😐"]

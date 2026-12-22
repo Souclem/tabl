@@ -1,14 +1,9 @@
-import 'personne_presente.dart';
 import 'presentation_souvenir.dart';
 import 'souvenir_feed.dart';
 
 import '../../l10n/textes.dart';
 import '../carte/noms_villes.dart';
 import 'date_souvenir.dart';
-
-/// "Toi" pour le compte courant, son pseudo sinon.
-String nomPersonne(PersonnePresente personne) =>
-    personne.estMoi ? tr.toi : personne.pseudo;
 
 /// Sous le nom du restaurant d'un moment agrandi : "Liège · 16 octobre
 /// 2026 · Dîner".

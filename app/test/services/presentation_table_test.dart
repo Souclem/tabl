@@ -43,6 +43,20 @@ void main() {
     expect(propositionEnJeu('expired'), isFalse);
   });
 
+  test(
+    'une invitation sans réponse, une proposition que je viens de faire',
+    () {
+      expect(etatDInvitation(), 'Invitation en attente');
+      expect(etatDePropositionFaite(), 'Proposé');
+    },
+  );
+
+  test('l\'heure d\'une sortie pour la base : deux chiffres chacun', () {
+    expect(heurePourLaBase(20, 5), '20:05');
+    expect(heurePourLaBase(8, 30), '08:30');
+    expect(heurePourLaBase(0, 0), '00:00');
+  });
+
   test('qui connaît l\'adresse', () {
     expect(connaisseursDeLAdresse(['lea']), 'lea connaît cette adresse');
     expect(

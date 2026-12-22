@@ -150,10 +150,6 @@ String? legendeAffichee(String? legende) {
   return tr.entreGuillemets(texte);
 }
 
-/// "Aucun moment", "1 moment", "12 moments" — en-tête d'un profil.
-String libelleNombreMoments(int nombre) =>
-    nombre == 0 ? tr.aucunMoment : tr.nbMoments(nombre);
-
 /// Reprend l'algorithme `proofText` du prototype : jamais un chiffre brut
 /// mis en avant, toujours une phrase ("a aimé"/"ont aimé"/"avez aimé"/
 /// "Personne n'a encore aimé").

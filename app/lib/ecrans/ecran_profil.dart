@@ -693,7 +693,7 @@ class _EcranProfilState extends State<EcranProfil>
                     )
                   else if (mesSouvenirs == null)
                     SliverToBoxAdapter(
-                      child: _MessageListe(texte: messageErreurGenerique),
+                      child: TablMessageDiscret(texte: messageErreurGenerique),
                     )
                   else
                     ...slivresOnglets(mesSouvenirs),
@@ -854,25 +854,6 @@ class _ConfirmationSuppressionCompteState
           style: StyleAction.refus,
         ),
       ],
-    );
-  }
-}
-
-class _MessageListe extends StatelessWidget {
-  const _MessageListe({required this.texte});
-
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(TablTokens.espaceXl),
-      child: Text(
-        texte,
-        textAlign: TextAlign.center,
-        style: c.corps.copyWith(color: c.texteDetail),
-      ),
     );
   }
 }

@@ -119,9 +119,6 @@ class LieuCarte {
   /// Seul le réseau étendu y est allé.
   bool get duReseauEtendu => etendus > 0 && amis == 0;
 
-  /// Mon cercle y revient : au moins un proche y est allé deux fois.
-  bool get leCercleRevient => amisQuiReviennent > 0;
-
   /// L'ami mis en avant, et le nombre d'autres amis qui y sont allés.
   /// `null` si aucun ami n'y est allé.
   ({String pseudo, int autres})? get amiEnAvant {

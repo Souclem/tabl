@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../restaurants/envies_restaurants.dart';
 import '../social/photo_profil.dart';
+import '../souvenirs/date_souvenir.dart';
 import '../stockage/liens_signes.dart';
 import '../restaurants/lieu_restaurant.dart';
 import '../restaurants/annuaire_restaurants.dart';
@@ -52,7 +53,7 @@ class CarteServiceSupabase implements CarteService {
         'p_la_ou_on_revient': filtres.laOuOnRevient,
         'p_moment': filtres.moment,
         'p_limite': limite,
-        'p_depuis': depuis == null ? null : _date(depuis),
+        'p_depuis': depuis == null ? null : jourPourLaBase(depuis),
         'p_mode': mode.valeur,
       },
     );
@@ -110,17 +111,7 @@ class CarteServiceSupabase implements CarteService {
         for (final d in l['ressentis_dates'] as List? ?? const []) date(d),
       ],
       cheminPhoto: l['photo'] as String?,
-      visages: [
-        for (final (i, pseudo) in textes(l['visages_pseudos']).indexed)
-          (
-            pseudo: pseudo,
-            photoUrl: urlPhotoProfil(
-              _client,
-              textes(l['visages_photos']).elementAtOrNull(i),
-              miniature: true,
-            ),
-          ),
-      ],
+      visages: visagesDeLigne(_client, l),
       idsVisages: textes(l['visages_ids']),
       mesVisites: l['mes_visites'] as int? ?? 0,
       maPremiereVisite: date(l['ma_premiere_visite']),
@@ -132,11 +123,6 @@ class CarteServiceSupabase implements CarteService {
   @override
   Future<Map<String, String>> photos(Iterable<String> chemins) =>
       liensSignes(_client, 'souvenirs', chemins.toSet());
-
-  static String _date(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
 
   @override
   Future<LieuCarte?> lieuDuRestaurant(String restaurantId) async {

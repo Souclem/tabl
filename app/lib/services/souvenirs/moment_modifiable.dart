@@ -97,11 +97,6 @@ class PhotoAjoutee extends PhotoModifiable {
   final Uint8List octets;
 }
 
-/// Les mêmes photos, dans le même ordre : une photo ajoutée est toujours
-/// un changement.
-bool memesPhotos(List<PhotoModifiable>? a, List<PhotoModifiable>? b) =>
-    listEquals(a, b);
-
 /// La même date et le même moment de la journée.
 bool memeQuand(
   ({DateSouvenir date, String? moment})? a,

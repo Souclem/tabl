@@ -39,6 +39,17 @@ class RangementImport {
   final int inexploitables;
 }
 
+/// Les photos d'un repas dans l'ordre où elles ont été prises ; celles
+/// sans date à la fin. Trie la liste donnée, et la rend.
+List<PhotoChoisie> photosParHeure(List<PhotoChoisie> photos) {
+  final sansDate = DateTime(9999);
+  return photos..sort(
+    (a, b) => (a.metadonnees.prisLe ?? sansDate).compareTo(
+      b.metadonnees.prisLe ?? sansDate,
+    ),
+  );
+}
+
 /// Range des photos en repas, sans rien regarder d'autre que leur date
 /// et leur position. Triées par heure, une photo rejoint le repas en
 /// cours si elle suit la précédente de moins de [ecartMaxDansUnRepas]

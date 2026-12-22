@@ -1,4 +1,5 @@
-// Test PGlite des limites d'écriture (migration 20261125000000_limites_ecriture.sql) :
+// Test PGlite des limites d'écriture (migrations 20261125000000_limites_ecriture.sql
+// et 20261218000000_limites_completes.sql) :
 // au-delà d'un nombre de lignes récentes, l'insertion est refusée ; un
 // envoi groupé ne passe pas dessous ; une date inventée est refusée ;
 // le temps rend la main ; les autres comptes ne sont pas touchés.
@@ -232,6 +233,267 @@ await test('photos de profil : JPEG de 2 Mo au plus', async () => {
 
 await test('sans compte, la fonction de comptage est fermée', async () => {
   refuse(await en('anon', null, `select public.ecriture_permise('commentaires')`), '42501');
+});
+
+// ------------------------------------------------------------
+//  Migration 20261218000000_limites_completes.sql
+// ------------------------------------------------------------
+// Des comptes neufs : ceux du haut ont déjà beaucoup écrit.
+const LEA = id(11);
+const TOM = id(12);
+const invites = Array.from({ length: 205 }, (_, i) => id(2000 + i));
+for (const [uid, pseudo] of [
+  [LEA, 'lea'],
+  [TOM, 'tom'],
+  ...invites.map((c, i) => [c, `invite${i}`]),
+]) {
+  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [uid, `${pseudo}@test.fr`]);
+  await db.query(`insert into public.profils (id, pseudo) values ($1, $2) on conflict do nothing`, [uid, pseudo]);
+}
+const compter = async (sql, params = []) => (await db.query(sql, params)).rows[0].n;
+
+console.log('\nListes (100 par jour)');
+
+const creerListe = `insert into public.listes (auteur_id, nom) values ($1, $2)`;
+
+await test('100 listes passent, la 101ᵉ est refusée', async () => {
+  await nFois(100, LEA, creerListe, (i) => [LEA, `Liste ${i}`]);
+  refuse(await lu(LEA, creerListe, [LEA, 'De trop']), '42501');
+  reussit(await lu(TOM, creerListe, [TOM, 'La mienne']));
+});
+
+await test('5 000 listes en une requête : refusé, rien ne reste', async () => {
+  refuse(
+    await lu(
+      TOM,
+      `insert into public.listes (auteur_id, nom)
+       select $1, 'Liste ' || n from generate_series(1, 5000) n`,
+      [TOM],
+    ),
+    '42501',
+  );
+  assert.equal(await compter(`select count(*)::int as n from public.listes where auteur_id = $1`, [TOM]), 1);
+});
+
+await test('le lendemain, ça repasse ; une date inventée est refusée', async () => {
+  await vieillir('listes', 'auteur_id', LEA, '25 hours');
+  reussit(await lu(LEA, creerListe, [LEA, 'Demain']));
+  refuse(
+    await lu(
+      LEA,
+      `insert into public.listes (auteur_id, nom, cree_le) values ($1, 'Hier', now() - interval '2 days')`,
+      [LEA],
+    ),
+    '42501',
+  );
+});
+
+console.log('\nTables (50 par jour) et invitations (200 par jour)');
+
+const creerTable = `insert into public.tables (nom, cree_par) values ($1, $2)`;
+const sInscrire = `insert into public.membres_table (table_id, profil_id, statut, est_admin)
+                   values ($1, $2, 'active', true)`;
+const inviter = `insert into public.membres_table (table_id, profil_id, statut, est_admin)
+                 values ($1, $2, 'en_attente', false)`;
+/** Une Table de [uid], créée comme l'app : la Table, puis son créateur. */
+async function tableDe(uid, nom) {
+  reussit(await lu(uid, creerTable, [nom, uid]));
+  const { rows } = await db.query(`select id from public.tables where cree_par = $1 and nom = $2`, [uid, nom]);
+  reussit(await lu(uid, sInscrire, [rows[0].id, uid]));
+  return rows[0].id;
+}
+
+await test('50 Tables passent, la 51ᵉ est refusée', async () => {
+  await nFois(50, TOM, creerTable, (i) => [`Table ${i}`, TOM]);
+  refuse(await lu(TOM, creerTable, ['De trop', TOM]), '42501');
+  await vieillir('tables', 'cree_par', TOM, '25 hours');
+  reussit(await lu(TOM, creerTable, ['Demain', TOM]));
+  refuse(
+    await lu(TOM, `insert into public.tables (nom, cree_par, cree_le) values ('Hier', $1, now() - interval '2 days')`, [TOM]),
+    '42501',
+  );
+});
+
+const tableLea = await tableDe(LEA, 'Les copains');
+const tableLea2 = await tableDe(LEA, 'La famille');
+
+await test('200 invitations passent (deux Tables réunies), la 201ᵉ est refusée', async () => {
+  // Un envoi groupé, comme à la création d'une Table.
+  reussit(
+    await lu(
+      LEA,
+      `insert into public.membres_table (table_id, profil_id, statut, est_admin)
+       select $1, p, 'en_attente', false from unnest($2::uuid[]) p`,
+      [tableLea, invites.slice(0, 150)],
+    ),
+  );
+  await nFois(50, LEA, inviter, (i) => [tableLea2, invites[150 + i]]);
+  refuse(await lu(LEA, inviter, [tableLea2, invites[200]]), '42501');
+  refuse(await lu(LEA, inviter, [tableLea, invites[200]]), '42501');
+});
+
+await test('au plafond, créer une Table et s’y inscrire reste possible', async () => {
+  const autre = await tableDe(LEA, 'Une de plus');
+  refuse(await lu(LEA, inviter, [autre, invites[201]]), '42501');
+});
+
+await test('quitter ses Tables ne remet pas le compte à zéro', async () => {
+  reussit(await lu(LEA, `update public.membres_table set statut = 'parti' where profil_id = $1 and table_id = $2`, [LEA, tableLea]));
+  const neuve = await tableDe(LEA, 'Encore une');
+  refuse(await lu(LEA, inviter, [neuve, invites[202]]), '42501');
+});
+
+await test('un autre compte invite, et le lendemain ça repasse', async () => {
+  const tableMoi = await tableDe(MOI, 'Chez moi');
+  reussit(await lu(MOI, inviter, [tableMoi, invites[0]]));
+  await db.query(
+    `update public.membres_table set rejoint_le = rejoint_le - interval '25 hours' where table_id in ($1, $2)`,
+    [tableLea, tableLea2],
+  );
+  reussit(await lu(LEA, inviter, [tableLea2, invites[203]]));
+  refuse(
+    await lu(
+      LEA,
+      `insert into public.membres_table (table_id, profil_id, statut, est_admin, rejoint_le)
+       values ($1, $2, 'en_attente', false, now() - interval '2 days')`,
+      [tableLea2, invites[204]],
+    ),
+    '42501',
+  );
+});
+
+console.log('\nRestaurants proposés à une Table (100 par jour), discussion (60 par 10 minutes)');
+
+// Annulées : une seule proposition active par restaurant et par Table.
+const proposer = `insert into public.table_propositions (table_id, restaurant_id, cree_par, etat)
+                  values ($1, $2, $3, 'cancelled')`;
+
+await test('100 propositions passent, la 101ᵉ est refusée', async () => {
+  await nFois(100, LEA, proposer, () => [tableLea2, RESTO, LEA]);
+  refuse(await lu(LEA, proposer, [tableLea2, RESTO, LEA]), '42501');
+  await vieillir('table_propositions', 'cree_par', LEA, '25 hours');
+  reussit(await lu(LEA, proposer, [tableLea2, RESTO, LEA]));
+});
+
+await test('60 messages passent, le 61ᵉ est refusé', async () => {
+  const { rows } = await db.query(
+    `insert into public.table_propositions (table_id, restaurant_id, cree_par) values ($1, $2, $3) returning id`,
+    [tableLea2, RESTO, LEA],
+  );
+  const ecrire = `insert into public.messages_organisation (proposition_id, auteur_id, contenu) values ($1, $2, 'On y va ?')`;
+  await nFois(60, LEA, ecrire, () => [rows[0].id, LEA]);
+  refuse(await lu(LEA, ecrire, [rows[0].id, LEA]), '42501');
+  await vieillir('messages_organisation', 'auteur_id', LEA, '11 minutes');
+  reussit(await lu(LEA, ecrire, [rows[0].id, LEA]));
+  refuse(
+    await lu(
+      LEA,
+      `insert into public.messages_organisation (proposition_id, auteur_id, contenu, cree_le)
+       values ($1, $2, 'Hier', now() - interval '1 hour')`,
+      [rows[0].id, LEA],
+    ),
+    '42501',
+  );
+});
+
+console.log('\nInstants (60 par heure), empreintes (60 par moment)');
+
+const [momentLea, autreMomentLea] = await moments(LEA, 2);
+
+await test('60 Instants passent, le 61ᵉ est refusé', async () => {
+  const poster = `insert into public.instants (parent_experience_id, owner_user_id, media_type, media_url, expire_socialement_le)
+                  values ($1, $2, 'photo', $3, now() + interval '1 day')`;
+  await nFois(60, LEA, poster, (i) => [momentLea, LEA, `${LEA}/${i}.jpg`]);
+  refuse(await lu(LEA, poster, [momentLea, LEA, `${LEA}/trop.jpg`]), '42501');
+  await vieillir('instants', 'owner_user_id', LEA, '61 minutes');
+  reussit(await lu(LEA, poster, [momentLea, LEA, `${LEA}/apres.jpg`]));
+});
+
+await test('60 empreintes par moment, pas une de plus, même en un envoi', async () => {
+  const garder = (moment, de, a) =>
+    lu(
+      LEA,
+      `insert into public.souvenirs_empreintes (souvenir_id, empreinte)
+       select $1, 'empreinte-' || n from generate_series(${de}, ${a}) n`,
+      [moment],
+    );
+  // Comme l'app : les 10 photos d'un moment d'un coup.
+  reussit(await garder(momentLea, 1, 10));
+  reussit(await garder(momentLea, 11, 60));
+  refuse(await garder(momentLea, 61, 61), '42501');
+  refuse(await garder(autreMomentLea, 1, 5000), '42501');
+  assert.equal(
+    await compter(`select count(*)::int as n from public.souvenirs_empreintes where souvenir_id = $1`, [autreMomentLea]),
+    0,
+  );
+  reussit(await garder(autreMomentLea, 1, 10));
+});
+
+console.log('\nTéléphones (20 nouveaux par jour)');
+
+await test('20 téléphones gardés, le 21ᵉ ignoré sans erreur', async () => {
+  const enregistrer = `select public.enregistrer_appareil($1, 'ios', $2)`;
+  const jeton = (n) => `jeton-de-telephone-${String(n).padStart(4, '0')}`;
+  const mesAppareils = () => compter(`select count(*)::int as n from public.appareils where profil_id = $1`, [LEA]);
+  await nFois(20, LEA, enregistrer, (i) => [jeton(i), 'fr']);
+  assert.equal(await mesAppareils(), 20);
+  reussit(await lu(LEA, enregistrer, [jeton(20), 'fr']));
+  assert.equal(await mesAppareils(), 20, 'le 21ᵉ n’est pas gardé');
+  // Un téléphone déjà connu se met toujours à jour, et change de main.
+  reussit(await lu(LEA, enregistrer, [jeton(0), 'nl']));
+  assert.equal(await compter(`select langue as n from public.appareils where jeton = $1`, [jeton(0)]), 'nl');
+  reussit(await lu(TOM, enregistrer, [jeton(1), 'fr']));
+  assert.equal(await compter(`select profil_id as n from public.appareils where jeton = $1`, [jeton(1)]), TOM);
+  // Une app d'avant la traduction : deux valeurs.
+  reussit(await lu(TOM, `select public.enregistrer_appareil($1, 'ios')`, [jeton(30)]));
+  await db.query(`update public.appareils set cree_le = cree_le - interval '25 hours' where profil_id = $1`, [LEA]);
+  reussit(await lu(LEA, enregistrer, [jeton(20), 'fr']));
+  assert.equal(await mesAppareils(), 20, '19 d’hier, 1 d’aujourd’hui');
+});
+
+console.log('\nOctets déposés (500 Mo par jour), taille d’un fichier');
+
+// Le vrai stockage écrit la taille de chaque fichier reçu dans
+// `metadata` ; le faux n'a pas cette colonne.
+await db.query(`alter table storage.objects add column metadata jsonb`);
+const Mo = 1024 * 1024;
+const dejaDepose = (uid, n, octets, age = '0 minutes') =>
+  db.query(
+    `insert into storage.objects (bucket_id, name, metadata, created_at)
+     values ('instants', $1, jsonb_build_object('size', $2::bigint), now() - interval '${age}')`,
+    [`${uid}/video-${n}.mp4`, octets],
+  );
+
+await test('sous 500 Mo le dépôt passe, à 500 Mo il est refusé', async () => {
+  for (let n = 0; n < 24; n++) await dejaDepose(LEA, n, 20 * Mo); // 480 Mo
+  reussit(await deposer(LEA, 'a'));
+  await dejaDepose(LEA, 24, 20 * Mo); // 500 Mo
+  refuse(await deposer(LEA, 'b'), '42501');
+  reussit(await deposer(TOM, 'a'));
+});
+
+await test('les octets d’hier ne comptent plus ; un fichier sans taille compte pour zéro', async () => {
+  await db.query(
+    `update storage.objects set created_at = created_at - interval '25 hours' where name like $1`,
+    [`${LEA}/video-%`],
+  );
+  reussit(await deposer(LEA, 'c'));
+  reussit(await deposer(LEA, 'd'));
+});
+
+await test('chaque bucket garde sa taille de fichier', async () => {
+  const { rows } = await db.query(`select id, file_size_limit::int as taille from storage.buckets order by id`);
+  const tailles = Object.fromEntries(rows.map((b) => [b.id, b.taille]));
+  assert.equal(tailles.souvenirs, 10 * Mo);
+  assert.equal(tailles.instants, 20 * Mo);
+  assert.equal(tailles.retours, 5 * Mo);
+  assert.equal(tailles.couvertures, 5 * Mo);
+  assert.equal(tailles.avatars, 2 * Mo);
+});
+
+await test('sans compte, les fonctions de comptage sont fermées', async () => {
+  refuse(await en('anon', null, `select public.place_pour_une_empreinte($1)`, [momentLea]), '42501');
+  refuse(await en('anon', null, `select public.enregistrer_appareil('jeton-de-telephone-anon', 'ios')`), '42501');
 });
 
 bilan();
