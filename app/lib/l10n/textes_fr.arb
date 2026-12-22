@@ -541,6 +541,7 @@
   "choisirDAutresPhotos": "Choisir d'autres photos",
   "choisirDesPhotos": "Choisir des photos",
   "choisirSurLaCarte": "Choisir sur la carte",
+  "choisirUnEmoji": "Choisir un émoji",
   "choisisDAbordDeQuoi": "Choisis d’abord de quoi il s’agit, puis raconte-nous.",
   "choisissezAuMoinsUnePersonne": "Choisissez au moins une personne",
   "choisissezLesPhotosDeVos": "Choisissez les photos de vos restos : Tabl les range en repas.",
@@ -2564,6 +2565,12 @@
       "adresses": {},
       "restaurant": {},
       "mois": {}
+    }
+  },
+  "resumeDuoSansLieu": "{moments} ensemble.",
+  "@resumeDuoSansLieu": {
+    "placeholders": {
+      "moments": {}
     }
   },
   "retablir": "Rétablir",

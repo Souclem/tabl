@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/etiquette.dart';
@@ -141,6 +142,11 @@ class _TablReactionsPublicationState extends State<TablReactionsPublication> {
         excludeSemantics: true,
         onTap: () => _choisir(mien ?? widget.parDefaut),
         onLongPress: _ouvrirLeChoix,
+        // VoiceOver ne propose pas toujours l'appui long : le choix a son
+        // action à lui.
+        customSemanticsActions: {
+          CustomSemanticsAction(label: tr.choisirUnEmoji): _ouvrirLeChoix,
+        },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _choisir(mien ?? widget.parDefaut),

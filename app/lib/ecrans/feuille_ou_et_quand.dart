@@ -339,6 +339,11 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
       _maison = !_maison;
       _surCarte = false;
       _ajoutRestaurant = false;
+      // Avant de publier, la feuille reste ouverte : un lieu de l'autre
+      // côté, qu'on ne voit plus, ne part pas avec le moment.
+      if (widget.onPublier != null && _choix?.personnel != _maison) {
+        _choix = null;
+      }
       FocusScope.of(context).unfocus();
     });
     // Côté maison, toujours à mi-hauteur.

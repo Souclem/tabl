@@ -297,6 +297,9 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
         _recette.text = m.recette?.texte ?? '';
         _recetteEnModification.addAll(photosRecette);
       });
+      // Publié sans restaurant : les restaurants proches attendent dans
+      // sa feuille (« Où était-ce ? », 2026-12-22), sans être choisis.
+      if (m.lieu == null) _chercherLieu();
     } catch (e) {
       debugPrint('EcranFinalisation: moment à modifier : $e');
       if (!mounted) return;
@@ -962,12 +965,14 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
   /// Le lieu, la date et le mot, en haut à gauche, sous la flèche de retour.
   Widget _entete() {
     final choisi = lieu;
+    // Le moment à modifier, le temps qu'il se charge (rien s'il a été
+    // publié sans restaurant : « Où étiez-vous ? »).
+    final enAttente = _modification && _initial == null
+        ? _ecran.aModifier!.restaurantNom
+        : '';
     return TablEnteteFinalisation(
       // « Chez vous », « Chez Emma », « Bibo ».
-      lieu:
-          choisi?.libelle ??
-          // Le moment à modifier, le temps qu'il se charge.
-          (_modification ? _ecran.aModifier!.restaurantNom : null),
+      lieu: choisi?.libelle ?? (enAttente.isEmpty ? null : enAttente),
       lieuPrive: choisi?.personnel ?? false,
       hotePseudo: choisi?.hotePseudo,
       hotePhotoUrl: choisi?.hotePhotoUrl,

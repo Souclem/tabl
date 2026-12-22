@@ -125,8 +125,11 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
   /// les émojis réagissent tout de suite, sans attendre le réseau — on ne
   /// fait pas patienter pour un geste aussi léger. Rend `false` si le
   /// réseau a refusé : la liste est alors revenue à l'état d'avant, et la
-  /// page d'un moment agrandi doit en faire autant.
+  /// page d'un moment agrandi doit en faire autant. Un second toucher
+  /// pendant que le premier est en route ne relance rien (un toucher
+  /// aime ou retire : deux d'affilée partaient dans le désordre).
   Future<bool> reagir(SouvenirFeed souvenir, String emoji) async {
+    if (!_reactionsEnRoute.add(souvenir.id)) return false;
     final voulu = reactionApres(souvenir.maReaction, emoji);
     remplacer(souvenir.avecReaction(voulu));
     try {
@@ -144,8 +147,13 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
         afficherErreur(context);
       }
       return false;
+    } finally {
+      _reactionsEnRoute.remove(souvenir.id);
     }
   }
+
+  /// Les moments dont la réaction est en route vers la base.
+  final _reactionsEnRoute = <String>{};
 
   /// Le cœur d'un commentaire montré sous une publication : mon j'aime,
   /// posé ou retiré sur place. Optimiste, comme la réaction.

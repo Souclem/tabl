@@ -70,7 +70,10 @@ class SouvenirFeed {
 
   /// Vide : publié sans restaurant (2026-12-22), sur aucune carte.
   final String restaurantNom;
-  bool get sansLieu => restaurantNom.isEmpty;
+
+  /// Publié sans restaurant : ni identifiant, ni nom (un restaurant
+  /// illisible garde son identifiant).
+  bool get sansLieu => restaurantId == null && restaurantNom.isEmpty;
   final String ville;
 
   /// `'matin'`, `'midi'` ou `'soir'`, tel qu'enregistré en base.

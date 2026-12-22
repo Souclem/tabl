@@ -1284,6 +1284,9 @@ class TraductionsDe extends Traductions {
   String get choisirSurLaCarte => 'Auf der Karte wählen';
 
   @override
+  String get choisirUnEmoji => 'Emoji auswählen';
+
+  @override
   String get choisisDAbordDeQuoi =>
       'Wähle zuerst, worum es geht, und erzähl uns dann davon.';
 
@@ -5291,6 +5294,11 @@ class TraductionsDe extends Traductions {
     Object mois,
   ) {
     return '$moments zusammen, an $adresses. Der letzte: $restaurant, im $mois.';
+  }
+
+  @override
+  String resumeDuoSansLieu(Object moments) {
+    return '$moments zusammen.';
   }
 
   @override

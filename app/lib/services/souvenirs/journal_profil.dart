@@ -113,14 +113,22 @@ DuoProfils? duoAvec({
   if (parId.isEmpty) return null;
   final ensemble = parDateDecroissante(parId.values);
   final premier = ensemble.last.dateVisite;
-  final dernier = ensemble.first;
-  final adresses = {for (final s in ensemble) cleRestaurant(s)}.length;
+  // Un moment publié sans restaurant compte parmi les moments, jamais
+  // parmi les adresses (2026-12-22).
+  final avecLieu = [
+    for (final s in ensemble)
+      if (s.restaurantNom.isNotEmpty) s,
+  ];
+  final adresses = {for (final s in avecLieu) cleRestaurant(s)}.length;
+  final dernier = avecLieu.firstOrNull;
   return DuoProfils(
     depuis: tr.aTableEnsembleDepuisValeur(
       nomDuMois(premier.month),
       premier.year,
     ),
-    resume: dernier.jourConnu
+    resume: dernier == null
+        ? tr.resumeDuoSansLieu(tr.nbMoments(ensemble.length))
+        : dernier.jourConnu
         ? tr.resumeDuoJour(
             tr.nbMoments(ensemble.length),
             tr.nbAdresses(adresses),

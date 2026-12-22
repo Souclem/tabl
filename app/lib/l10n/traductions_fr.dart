@@ -1288,6 +1288,9 @@ class TraductionsFr extends Traductions {
   String get choisirSurLaCarte => 'Choisir sur la carte';
 
   @override
+  String get choisirUnEmoji => 'Choisir un émoji';
+
+  @override
   String get choisisDAbordDeQuoi =>
       'Choisis d’abord de quoi il s’agit, puis raconte-nous.';
 
@@ -5290,6 +5293,11 @@ class TraductionsFr extends Traductions {
     Object mois,
   ) {
     return '$moments ensemble, dans $adresses. Le dernier : $restaurant, en $mois.';
+  }
+
+  @override
+  String resumeDuoSansLieu(Object moments) {
+    return '$moments ensemble.';
   }
 
   @override

@@ -123,6 +123,32 @@ void main() {
       );
     });
 
+    test('un moment publié sans restaurant compte parmi les moments, '
+        'jamais parmi les adresses', () {
+      final duo = duoAvec(
+        sesMoments: [
+          _moment('1', DateTime(2026, 10, 16), restaurant: '', ville: ''),
+          _moment('2', DateTime(2026, 10, 2), presents: [_moi]),
+        ],
+        mesMomentsAvecLui: [
+          _moment('3', DateTime(2026, 11, 1), restaurant: '', ville: ''),
+        ],
+      )!;
+      expect(
+        duo.resume,
+        '2 moments ensemble, dans 1 adresse. Le dernier : Bibo, le 2 '
+        'octobre.',
+      );
+
+      final sansAdresse = duoAvec(
+        sesMoments: const [],
+        mesMomentsAvecLui: [
+          _moment('3', DateTime(2026, 11, 1), restaurant: '', ville: ''),
+        ],
+      )!;
+      expect(sansAdresse.resume, '1 moment ensemble.');
+    });
+
     test('rien de partagé : pas de carte', () {
       expect(
         duoAvec(

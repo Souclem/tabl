@@ -2472,6 +2472,12 @@ abstract class Traductions {
   /// **'Choisir sur la carte'**
   String get choisirSurLaCarte;
 
+  /// No description provided for @choisirUnEmoji.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un émoji'**
+  String get choisirUnEmoji;
+
   /// No description provided for @choisisDAbordDeQuoi.
   ///
   /// In fr, this message translates to:
@@ -9297,6 +9303,12 @@ abstract class Traductions {
     Object restaurant,
     Object mois,
   );
+
+  /// No description provided for @resumeDuoSansLieu.
+  ///
+  /// In fr, this message translates to:
+  /// **'{moments} ensemble.'**
+  String resumeDuoSansLieu(Object moments);
 
   /// No description provided for @retablir.
   ///

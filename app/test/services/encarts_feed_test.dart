@@ -91,6 +91,38 @@ void main() {
       expect(podium.marches.last.detail, '1 personne');
     });
 
+    test('top du mois : un moment publié sans restaurant ne compte pas', () {
+      SouvenirFeed sansLieu(String id, String auteur) => SouvenirFeed(
+        id: id,
+        photoUrl: null,
+        legende: null,
+        restaurantNom: '',
+        ville: '',
+        moment: 'soir',
+        dateVisite: _maintenant.subtract(const Duration(days: 1)),
+        auteurPseudo: auteur,
+        auteurId: 'id-$auteur',
+        nombreReactions: 0,
+        nombreCommentaires: 0,
+      );
+      final encart = topDuMois(
+        _donnees([
+          sansLieu('a', 'Léa'),
+          sansLieu('b', 'Tom'),
+          sansLieu('c', 'Hugo'),
+          _moment('1', auteur: 'Léa', resto: 'Kumo'),
+          _moment('2', auteur: 'Tom', resto: 'Kumo'),
+          _moment('3', auteur: 'Hugo', resto: 'Bibo'),
+          _moment('4', auteur: 'Inès', resto: 'Forno'),
+        ]),
+      )!;
+      final podium = encart.forme! as EncartPodium;
+      expect(
+        [for (final m in podium.marches) m.souvenir.restaurantNom],
+        ['Kumo', 'Bibo', 'Forno'],
+      );
+    });
+
     test('top du mois : rien sans trois restaurants, ni sans un premier à '
         'deux personnes', () {
       expect(

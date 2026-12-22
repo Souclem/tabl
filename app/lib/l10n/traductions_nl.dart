@@ -1281,6 +1281,9 @@ class TraductionsNl extends Traductions {
   String get choisirSurLaCarte => 'Op de kaart kiezen';
 
   @override
+  String get choisirUnEmoji => 'Kies een emoji';
+
+  @override
   String get choisisDAbordDeQuoi =>
       'Kies eerst waar het over gaat en vertel het ons dan.';
 
@@ -5286,6 +5289,11 @@ class TraductionsNl extends Traductions {
     Object mois,
   ) {
     return '$moments samen, op $adresses. Het laatste: $restaurant, in $mois.';
+  }
+
+  @override
+  String resumeDuoSansLieu(Object moments) {
+    return '$moments samen.';
   }
 
   @override

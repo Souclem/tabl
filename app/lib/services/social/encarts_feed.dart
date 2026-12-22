@@ -526,10 +526,14 @@ EncartFeed? decouvertesDeLaSemaine(DonneesEncarts d) {
 }
 
 /// Un repas d'une personne suivie, dans un restaurant (jamais un lieu
-/// personnel ni un souvenir), pris dans les [periode] passées (`null` :
-/// n'importe quand).
+/// personnel, un moment publié sans restaurant ni un souvenir), pris
+/// dans les [periode] passées (`null` : n'importe quand).
 bool _compte(SouvenirFeed s, DateTime maintenant, Duration? periode) {
-  if (s.estAMoi || s.lieuPersonnel || s.estSouvenir || s.auteurId == null) {
+  if (s.estAMoi ||
+      s.lieuPersonnel ||
+      s.restaurantNom.isEmpty ||
+      s.estSouvenir ||
+      s.auteurId == null) {
     return false;
   }
   if (periode == null) return true;
