@@ -1084,6 +1084,9 @@ class TraductionsFr extends Traductions {
   String get ceQuiRessort => 'Ce qui ressort';
 
   @override
+  String get noter => 'Noter';
+
+  @override
   String get ceRestaurant => 'ce restaurant';
 
   @override

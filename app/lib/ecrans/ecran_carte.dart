@@ -10,6 +10,7 @@ import 'package:app/widgets/widgets.dart';
 
 import '../config_mapbox.dart';
 import '../navigation/fournisseur_services.dart';
+import '../navigation/vers_la_carte.dart';
 
 import 'ecran_abonnes.dart';
 import 'feuille_filtres_explorer.dart';
@@ -39,6 +40,34 @@ import '../l10n/textes.dart';
 /// ailleurs replie la liste.
 ///
 /// Suit la charte, et s'ouvre sur la vue où l'on était.
+/// Une carte demandée d'un autre écran (une liste, un profil, une Table, la
+/// ville d'une publication) : l'onglet Carte ([VersLaCarte]) ; sans
+/// onglets (un écran testé seul), l'Explorer en page par-dessus.
+void ouvrirLaCarte(BuildContext context, DemandeCarte demande) {
+  if (FournisseurServices.versLaCarteDe(context)?.ouvrir(context, demande) ??
+      false) {
+    return;
+  }
+  final services = FournisseurServices.of(context);
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EcranCarte(
+        carteService: services.carte,
+        positionService: services.position,
+        tableService: services.tables,
+        abonnementService: services.abonnements,
+        souvenirService: services.souvenirs,
+        avisService: services.avis,
+        filtresInitiaux: demande.filtres,
+        personneFiltree: demande.personneFiltree,
+        restaurantAMontrer: demande.restaurantAMontrer,
+        cadrage: demande.cadrage,
+        estOnglet: false,
+      ),
+    ),
+  );
+}
+
 class EcranCarte extends StatefulWidget {
   const EcranCarte({
     super.key,
@@ -55,6 +84,7 @@ class EcranCarte extends StatefulWidget {
     this.onImmersion,
     this.onDeplacement,
     this.demandesMaCarte = 0,
+    this.demande,
     this.personneFiltree,
     this.restaurantAMontrer,
     this.cadrage,
@@ -107,6 +137,11 @@ class EcranCarte extends StatefulWidget {
   /// Augmente à chaque « Ma carte » touché ailleurs (la couverture du
   /// profil, le Fil) : l'Explorer passe à la vue Moi, vue du monde.
   final int demandesMaCarte;
+
+  /// Dans l'onglet, une carte demandée ailleurs ([VersLaCarte]) : ses
+  /// filtres, son restaurant ou son cadrage. Chaque nouvelle demande (un
+  /// autre objet) s'applique une fois.
+  final DemandeCarte? demande;
 
   /// Ouvert depuis le profil de quelqu'un ([filtresInitiaux] sur lui) :
   /// de quoi nommer le filtre, même si je ne le suis pas.
@@ -266,8 +301,12 @@ class _EcranCarteState extends State<EcranCarte>
   List<ResumeTable> _tables = const [];
   late List<ProfilPublic> _personnes = _avecPersonneFiltree(const []);
 
+  /// De quoi nommer le filtre sur quelqu'un (voir [EcranCarte.personneFiltree]).
+  late ProfilPublic? _personneFiltree =
+      widget.personneFiltree ?? widget.demande?.personneFiltree;
+
   List<ProfilPublic> _avecPersonneFiltree(List<ProfilPublic> personnes) {
-    final p = widget.personneFiltree;
+    final p = _personneFiltree;
     if (p == null || personnes.any((x) => x.id == p.id)) return personnes;
     return [...personnes, p];
   }
@@ -281,7 +320,10 @@ class _EcranCarteState extends State<EcranCarte>
     _chargerPersonnes();
     final restaurant = widget.restaurantAMontrer;
     final cadrage = widget.cadrage;
-    _localiser(recentrer: restaurant == null && cadrage == null);
+    _localiser(
+      recentrer:
+          restaurant == null && cadrage == null && widget.demande == null,
+    );
     if (restaurant != null) _montrerRestaurant(restaurant);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _mesurerEnTete();
@@ -316,6 +358,10 @@ class _EcranCarteState extends State<EcranCarte>
       try {
         final prefs = await SharedPreferences.getInstance();
         final nom = prefs.getString(_cleMode);
+        if (widget.demande case final demande?) {
+          if (mounted) _appliquerDemande(demande);
+          return;
+        }
         if (widget.demandesMaCarte > 0) {
           if (mounted) _ouvrirMaCarte();
           return;
@@ -343,6 +389,27 @@ class _EcranCarteState extends State<EcranCarte>
   void didUpdateWidget(EcranCarte ancien) {
     super.didUpdateWidget(ancien);
     if (widget.demandesMaCarte != ancien.demandesMaCarte) _ouvrirMaCarte();
+    final demande = widget.demande;
+    if (demande != null && !identical(demande, ancien.demande)) {
+      _appliquerDemande(demande);
+    }
+  }
+
+  /// Une carte demandée ailleurs, dans l'onglet : les abonnements avec
+  /// ses filtres, puis son restaurant ou son cadrage (comme l'Explorer
+  /// ouvert par-dessus un écran, mais avec la barre).
+  Future<void> _appliquerDemande(DemandeCarte demande) async {
+    if (demande.personneFiltree case final p?) {
+      _personneFiltree = p;
+      setState(() => _personnes = _avecPersonneFiltree(_personnes));
+    }
+    final chargement = _explo.ouvrirAvec(demande.filtres);
+    if (demande.restaurantAMontrer case final restaurant?) {
+      await _montrerRestaurant(restaurant);
+    } else if (demande.cadrage case final cadrage?) {
+      await _allerVers(cadrage);
+    }
+    _direSiEchec(chargement);
   }
 
   Future<void> _choisirMode(ModeExplorer mode) async {
@@ -678,9 +745,7 @@ class _EcranCarteState extends State<EcranCarte>
           // Sur un iPad, la carte reste d'un bord à l'autre ; la liste et
           // la barre du haut gardent la largeur d'une colonne.
           Positioned.fill(
-            child: TablColonne(
-              child: _explo.debuts ? _debuts() : _liste(),
-            ),
+            child: TablColonne(child: _explo.debuts ? _debuts() : _liste()),
           ),
           Positioned(
             left: 0,

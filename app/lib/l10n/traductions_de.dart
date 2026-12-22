@@ -1081,6 +1081,9 @@ class TraductionsDe extends Traductions {
   String get ceQuiRessort => 'Was auffällt';
 
   @override
+  String get noter => 'Bewerten';
+
+  @override
   String get ceRestaurant => 'dieses Restaurant';
 
   @override

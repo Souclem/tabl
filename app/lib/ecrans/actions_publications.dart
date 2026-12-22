@@ -246,23 +246,8 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
 
   /// La ville d'une publication : son restaurant sur la carte de
   /// l'Explorer, en page par-dessus l'écran (le retour y ramène).
-  void voirSurLaCarte(String restaurantId) {
-    final services = FournisseurServices.of(context);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EcranCarte(
-          carteService: services.carte,
-          positionService: services.position,
-          tableService: services.tables,
-          abonnementService: services.abonnements,
-          souvenirService: services.souvenirs,
-          avisService: services.avis,
-          estOnglet: false,
-          restaurantAMontrer: restaurantId,
-        ),
-      ),
-    );
-  }
+  void voirSurLaCarte(String restaurantId) =>
+      ouvrirLaCarte(context, DemandeCarte(restaurantAMontrer: restaurantId));
 
   /// Le profil de l'auteur d'une publication.
   Future<void> ouvrirProfil(SouvenirFeed souvenir) async {

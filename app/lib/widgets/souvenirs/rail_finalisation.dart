@@ -13,7 +13,7 @@ typedef ActionRail = ({
 });
 
 /// Le rail à droite de la photo à la finalisation (« Ajouter un mot »,
-/// « Ce qui ressort », « Avec qui », et « La recette » chez soi ou chez
+/// « Noter », « Avec qui », et « La recette » chez soi ou chez
 /// quelqu'un) : son nom, puis son icône, sans fond derrière (rien ne cache
 /// la photo, une ombre suffit à les lire), un point d'accent quand il est
 /// renseigné. Toute la ligne est le bouton.

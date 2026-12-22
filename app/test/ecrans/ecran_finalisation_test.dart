@@ -1030,13 +1030,13 @@ void main() {
     });
   });
 
-  testWidgets('« Ce qui ressort » : un plat écrit puis noté, cinq au plus', (
+  testWidgets('« Noter » : un plat écrit puis noté, cinq au plus', (
     tester,
   ) async {
     final brouillons = _FauxBrouillons(_brouillon(lieu: _comptoir));
     await _ouvrir(tester, brouillons: brouillons);
 
-    await tester.tap(find.text('Ce qui ressort').first);
+    await tester.tap(find.text('Noter').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Risotto');
     await tester.pump();
@@ -1059,7 +1059,7 @@ void main() {
     });
 
     // Trois de plus : le champ laisse place à la limite.
-    await tester.tap(find.text('Ce qui ressort').first);
+    await tester.tap(find.text('Noter').first);
     await tester.pumpAndSettle();
     for (final nom in ['Pain', 'Vin', 'Café']) {
       await tester.enterText(find.byType(TextField), nom);
@@ -1071,12 +1071,12 @@ void main() {
   });
 
   testWidgets(
-    '« Ce qui ressort » : étoiles facultatives, écrites au brouillon',
+    '« Noter » : étoiles facultatives, écrites au brouillon',
     (tester) async {
       final brouillons = _FauxBrouillons(_brouillon(lieu: _comptoir));
       await _ouvrir(tester, brouillons: brouillons);
 
-      await tester.tap(find.text('Ce qui ressort').first);
+      await tester.tap(find.text('Noter').first);
       await tester.pumpAndSettle();
       expect(find.text('La cuisine'), findsOneWidget);
       expect(find.text('Qualité-prix'), findsOneWidget);
@@ -1140,7 +1140,7 @@ void main() {
       expect(find.text('Enregistrer'), findsOneWidget);
       expect(find.text('Publier'), findsNothing);
       expect(find.text('Hier · dîner'), findsOneWidget);
-      expect(find.bySemanticsLabel('Ce qui ressort'), findsOneWidget);
+      expect(find.bySemanticsLabel('Noter'), findsOneWidget);
       expect(find.byTooltip('Retour'), findsOneWidget);
       expect(_principal(tester).grise, isFalse);
     });

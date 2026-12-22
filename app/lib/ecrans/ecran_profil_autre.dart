@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
-import '../navigation/fournisseur_services.dart';
 import 'actions_publications.dart';
 import 'contenu_profil.dart';
 import 'ecran_carte.dart';
@@ -83,29 +82,18 @@ class _EcranProfilAutreState extends State<EcranProfilAutre>
 
   /// L'Explorer, filtré sur cette personne : les restaurants où elle est
   /// allée (ceux de ses moments que je peux voir).
-  void _voirSaCarte(ProfilVisite profil) {
-    final services = FournisseurServices.of(context);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EcranCarte(
-          carteService: services.carte,
-          positionService: services.position,
-          tableService: services.tables,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-          avisService: services.avis,
-          filtresInitiaux: FiltresCarte(personnesIds: {profil.id}),
-          personneFiltree: ProfilPublic(
-            id: profil.id,
-            pseudo: profil.pseudo,
-            photoUrl: profil.photoUrl,
-            statut: profil.statut,
-          ),
-          estOnglet: false,
-        ),
+  void _voirSaCarte(ProfilVisite profil) => ouvrirLaCarte(
+    context,
+    DemandeCarte(
+      filtres: FiltresCarte(personnesIds: {profil.id}),
+      personneFiltree: ProfilPublic(
+        id: profil.id,
+        pseudo: profil.pseudo,
+        photoUrl: profil.photoUrl,
+        statut: profil.statut,
       ),
-    );
-  }
+    ),
+  );
 
   @override
   ListeService? get listeServiceFourni => widget.listeService;

@@ -426,6 +426,19 @@ class Explorateur extends ChangeNotifier {
     return charger();
   }
 
+  /// Une carte demandée d'un autre écran (une liste, une personne, une
+  /// Table) : les abonnements, avec ces filtres. Même retour que
+  /// [charger].
+  Future<bool> ouvrirAvec(FiltresCarte filtres) {
+    if (_mode != ModeExplorer.cercle) {
+      _mode = ModeExplorer.cercle;
+      _lieux = const [];
+      // Pas encore lus : ni « débuts », ni « rien ici » en attendant.
+      _chargeUneFois = false;
+    }
+    return appliquerFiltres(filtres);
+  }
+
   /// D'autres filtres : ce qui était ouvert se ferme, les lieux se
   /// rechargent. Même retour que [charger].
   Future<bool> appliquerFiltres(FiltresCarte filtres) {

@@ -8,10 +8,12 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_accueil.dart';
+import 'package:app/ecrans/ecran_carte.dart';
 import 'package:app/ecrans/ecran_feed.dart';
 import 'package:app/ecrans/ecran_principal.dart';
 import 'package:app/ecrans/ecran_profil.dart';
 import 'package:app/navigation/fournisseur_services.dart';
+import 'package:app/navigation/vers_la_carte.dart';
 import '../services/services_simules.dart';
 
 /// Le Fil : ce que le serveur rend change quand [publie] passe à vrai, et
@@ -271,6 +273,69 @@ void main() {
       expect(find.text(entree.value), findsOneWidget);
     });
   }
+
+  testWidgets('« Voir sur la carte » d\'une page ouverte par-dessus : elle '
+      'se referme et l\'onglet Carte montre ce qui est demandé', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final navigateur = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      FournisseurServices(
+        services: ServicesSimules(souvenirs: souvenirs),
+        versLaCarte: VersLaCarte(),
+        child: MaterialApp(
+          navigatorKey: navigateur,
+          home: const EcranPrincipal(
+            utilisateur: Utilisateur(
+              id: 'moi',
+              email: 'moi@exemple.com',
+              pseudo: 'moi',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Une liste, ouverte par-dessus les onglets.
+    const demande = DemandeCarte(
+      filtres: FiltresCarte(
+        liste: (nom: 'Dimanche en famille', restaurantsIds: ['bibo']),
+      ),
+    );
+    navigateur.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => ouvrirLaCarte(context, demande),
+            child: const Text('Voir sur la carte'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Voir sur la carte'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // La carte Mapbox, une vue native, n'existe pas ici.
+    tester.takeException();
+
+    expect(find.text('Voir sur la carte'), findsNothing);
+    final carte = tester.widget<EcranCarte>(find.byType(EcranCarte));
+    expect(carte.estOnglet, isTrue);
+    expect(identical(carte.demande, demande), isTrue);
+    expect(
+      tester
+          .widget<TablOngletsGlissants>(find.byType(TablOngletsGlissants))
+          .index,
+      TablOnglet.carte.index,
+    );
+  });
 
   testWidgets('la session prend fin ailleurs : retour à l\'accueil', (
     tester,

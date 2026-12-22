@@ -761,6 +761,22 @@ void main() {
     expect(find.byType(FicheRestaurant), findsNothing);
   });
 
+  testWidgets('la fiche posée sur l\'Explorer se ferme en glissant vers la '
+      'droite, de n\'importe où', (tester) async {
+    await _ouvrir(tester, [
+      _lieu('Bibo'),
+    ], souvenirService: SouvenirServiceSimule());
+    await _leverListe(tester);
+    await tester.tap(find.bySemanticsLabel('Ouvrir la fiche'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FicheRestaurant), findsOneWidget);
+
+    await tester.dragFrom(const Offset(120, 400), const Offset(700, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(FicheRestaurant), findsNothing);
+    expect(find.byType(EcranCarte), findsOneWidget);
+  });
+
   testWidgets('la Constellation retenue d\'avant s\'ouvre sur la vue Moi, '
       'où elle est passée', (tester) async {
     SharedPreferences.setMockInitialValues({'explorer_mode': 'maCarte'});

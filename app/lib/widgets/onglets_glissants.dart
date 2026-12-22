@@ -21,6 +21,7 @@ class TablOngletsGlissants extends StatefulWidget {
     required this.pages,
     required this.onGlisse,
     this.onApproche,
+    this.sansGlissement = const {},
   });
 
   final int index;
@@ -33,6 +34,11 @@ class TablOngletsGlissants extends StatefulWidget {
   /// La page [int] commence à se montrer, au bord : l'écran peut la
   /// construire si elle ne l'est pas encore.
   final ValueChanged<int>? onApproche;
+
+  /// Les pages qui gardent tous leurs gestes, bords compris : on n'en
+  /// sort pas en glissant (une carte, qu'on pince et déplace jusqu'au
+  /// bord).
+  final Set<int> sansGlissement;
 
   /// La largeur du bord d'où l'on peut faire glisser.
   static const double bord = 24;
@@ -196,8 +202,10 @@ class _TablOngletsGlissantsState extends State<TablOngletsGlissants>
                   child: page,
                 ),
               ),
-            _bord(gauche: true),
-            _bord(gauche: false),
+            if (!widget.sansGlissement.contains(_affichee)) ...[
+              _bord(gauche: true),
+              _bord(gauche: false),
+            ],
           ],
         );
       },

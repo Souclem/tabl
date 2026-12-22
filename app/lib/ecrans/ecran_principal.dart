@@ -6,6 +6,7 @@ import 'package:app/widgets/widgets.dart';
 
 import '../navigation/fournisseur_services.dart';
 import '../navigation/mon_profil.dart';
+import '../navigation/vers_la_carte.dart';
 import 'ecran_accueil.dart';
 import 'ecran_carte.dart';
 import 'ecran_feed.dart';
@@ -165,6 +166,9 @@ class _EcranPrincipalState extends State<EcranPrincipal>
     // Ma tête touchée n'importe où : mon onglet Profil.
     _monProfil = FournisseurServices.monProfilDe(context)
       ?..brancher(id: widget.utilisateur.id, ouvrirOnglet: _ouvrirMonProfil);
+    // Une carte demandée n'importe où : l'onglet Carte.
+    _versLaCarte = FournisseurServices.versLaCarteDe(context)
+      ?..brancher(_ouvrirLaCarte);
     // Repartie d'un changement de langue : on rouvre sur le profil.
     if (_monProfil?.aRouvrir() ?? false) {
       _onglet = TablOnglet.profil;
@@ -306,6 +310,7 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   void dispose() {
     _envois?.aMontrer.removeListener(_montrerEnvois);
     _monProfil?.debrancher(_ouvrirMonProfil);
+    _versLaCarte?.debrancher(_ouvrirLaCarte);
     WidgetsBinding.instance.removeObserver(this);
     _arret?.cancel();
     _retourBarre?.cancel();
@@ -393,6 +398,18 @@ class _EcranPrincipalState extends State<EcranPrincipal>
   /// Constellation.
   void _ouvrirMaCarte() {
     _demandesMaCarte++;
+    _selectionnerOnglet(TablOnglet.carte);
+  }
+
+  VersLaCarte? _versLaCarte;
+
+  /// Voir [EcranCarte.demande].
+  DemandeCarte? _demandeCarte;
+
+  /// « Voir sur la carte », d'une liste, d'un profil, d'une Table, d'une
+  /// publication (les pages par-dessus sont déjà refermées).
+  void _ouvrirLaCarte(DemandeCarte demande) {
+    _demandeCarte = demande;
     _selectionnerOnglet(TablOnglet.carte);
   }
 
@@ -532,6 +549,7 @@ class _EcranPrincipalState extends State<EcranPrincipal>
           souvenirService: services.souvenirs,
           avisService: services.avis,
           demandesMaCarte: _demandesMaCarte,
+          demande: _demandeCarte,
           onImmersion: (immersion) {
             if (immersion != _immersion) {
               _deplierBarre();
@@ -569,9 +587,12 @@ class _EcranPrincipalState extends State<EcranPrincipal>
             onNotification: _defilement,
             // Hors de son onglet, un écran s'arrête (TickerMode) : ses
             // animations, et ses premiers pas. Depuis le bord de l'écran,
-            // on glisse jusqu'à l'onglet d'à côté.
+            // on glisse jusqu'à l'onglet d'à côté — sauf depuis la carte :
+            // un doigt qui la pince près du bord la quittait (retour d'un
+            // testeur, 2026-12-20).
             child: TablOngletsGlissants(
               index: _onglet.index,
+              sansGlissement: {TablOnglet.carte.index},
               onGlisse: (i) => _selectionnerOnglet(TablOnglet.values[i]),
               onApproche: _approcherOnglet,
               pages: [

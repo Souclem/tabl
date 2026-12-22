@@ -1079,6 +1079,9 @@ class TraductionsPt extends Traductions {
   String get ceQuiRessort => 'O que se destaca';
 
   @override
+  String get noter => 'Avaliar';
+
+  @override
   String get ceRestaurant => 'este restaurante';
 
   @override

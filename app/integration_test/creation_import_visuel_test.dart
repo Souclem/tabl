@@ -285,7 +285,7 @@ void main() {
     await tester.tapAt(const Offset(200, 60));
     await _attendre(tester, tours: 20);
 
-    await tester.tap(find.text('Ce qui ressort'));
+    await tester.tap(find.text('Noter'));
     await _attendre(tester, tours: 20);
     await tester.tap(find.byKey(const ValueKey('etoile-ambiance-4')));
     await _attendre(tester, tours: 10);

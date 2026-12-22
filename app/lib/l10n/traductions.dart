@@ -2112,6 +2112,12 @@ abstract class Traductions {
   /// **'Ce qui ressort'**
   String get ceQuiRessort;
 
+  /// No description provided for @noter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter'**
+  String get noter;
+
   /// No description provided for @ceRestaurant.
   ///
   /// In fr, this message translates to:

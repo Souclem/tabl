@@ -48,10 +48,12 @@ Future<void> ouvrirFeuilleRestaurant(
     onVoirSurLaCarte: onVoirSurLaCarte,
     momentAOuvrir: momentAOuvrir,
   );
+  // Glisser vers la droite, de n'importe où, la referme (comme une
+  // publication ouverte).
   return Navigator.of(context).push(
     surLaCarte
         ? ouvrirSurLaCarte<void>(fiche)
-        : MaterialPageRoute<void>(builder: (_) => fiche),
+        : ouvrirEnGlissant<void>((_) => fiche),
   );
 }
 

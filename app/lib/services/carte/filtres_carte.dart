@@ -1,4 +1,6 @@
 import '../../l10n/textes.dart';
+import '../social/profil_public.dart';
+import 'lieu_carte.dart';
 
 /// Les familles de cuisine proposées dans le filtre "Cuisine" : les
 /// catégories Foursquare sont trop nombreuses (des centaines) pour être
@@ -267,4 +269,29 @@ class FiltresCarte {
       reseauEtendu: reseauEtendu ?? this.reseauEtendu,
     );
   }
+}
+
+/// Une carte demandée d'ailleurs (la ville d'une publication, une liste, le
+/// profil de quelqu'un, une Table) : l'onglet Carte s'ouvre avec ces
+/// [filtres], sur ce restaurant ou ce cadrage. Une nouvelle demande est un
+/// nouvel objet : l'onglet applique chacune une fois.
+class DemandeCarte {
+  const DemandeCarte({
+    this.filtres = FiltresCarte.aucun,
+    this.personneFiltree,
+    this.restaurantAMontrer,
+    this.cadrage,
+  });
+
+  final FiltresCarte filtres;
+
+  /// Filtrée sur quelqu'un : de quoi nommer le filtre, même si je ne le
+  /// suis pas.
+  final ProfilPublic? personneFiltree;
+
+  /// La carte s'ouvre sur ce restaurant, son étiquette en avant.
+  final String? restaurantAMontrer;
+
+  /// La carte s'ouvre cadrée sur cette zone (les restaurants d'une liste).
+  final ZoneCarte? cadrage;
 }

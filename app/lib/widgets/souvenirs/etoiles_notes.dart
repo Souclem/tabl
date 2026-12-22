@@ -9,7 +9,7 @@ import '../../l10n/textes.dart';
 /// Une catégorie notée : `note` de 0 (pas de note) à 5.
 typedef LigneEtoiles = ({String cle, String libelle, int note});
 
-/// « Ce qui ressort » : une ligne d'étoiles par catégorie, toutes
+/// « Noter » : une ligne d’étoiles par catégorie, toutes
 /// facultatives, le nom en italique. On touche une étoile ou on glisse sur
 /// la rangée ; la croix efface la note. Puis les [lignesEcrites] (un plat
 /// qu'on a écrit et qu'on note), que la croix retire, et le champ pour en

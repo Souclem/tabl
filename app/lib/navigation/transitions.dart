@@ -29,31 +29,12 @@ Route<T> ouvrirFormulaire<T>(Widget page) {
 
 /// Une page posée par-dessus l'Explorer sans le cacher (`opaque: false`) :
 /// sa carte Mapbox n'est pas recréée au retour et reçoit encore les
-/// déplacements qu'on lui demande. Fondu + légère montée.
-Route<T> ouvrirSurLaCarte<T>(Widget page) {
-  return PageRouteBuilder<T>(
-    opaque: false,
-    transitionDuration: const Duration(milliseconds: 320),
-    reverseTransitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (context, animation, secondaryAnimation) => page,
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final courbe = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-      );
-      return FadeTransition(
-        opacity: courbe,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.04),
-            end: Offset.zero,
-          ).animate(courbe),
-          child: child,
-        ),
-      );
-    },
-  );
-}
+/// déplacements qu'on lui demande. Elle arrive et repart comme
+/// [ouvrirEnGlissant] : glisser vers la droite, de n'importe où, ramène
+/// la carte (retour d'un testeur, 2026-12-20 : le fondu d'avant n'avait
+/// aucun geste).
+Route<T> ouvrirSurLaCarte<T>(Widget page) =>
+    _RouteGlissante<T>((_) => page, transparente: true);
 
 /// Bouton retour défensif : dépile s'il y a quelque chose en dessous,
 /// sinon exécute [secours].
@@ -98,9 +79,15 @@ Route<T> ouvrirEnGlissant<T>(WidgetBuilder constructeur) =>
 
 class _RouteGlissante<T> extends PageRoute<T>
     with CupertinoRouteTransitionMixin<T> {
-  _RouteGlissante(this.constructeur);
+  _RouteGlissante(this.constructeur, {this.transparente = false});
 
   final WidgetBuilder constructeur;
+
+  /// Ce qui est dessous reste dessiné (voir [ouvrirSurLaCarte]).
+  final bool transparente;
+
+  @override
+  bool get opaque => !transparente;
 
   @override
   Widget buildContent(BuildContext context) => constructeur(context);

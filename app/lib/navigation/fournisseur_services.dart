@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:app/services/services.dart';
 
 import 'mon_profil.dart';
+import 'vers_la_carte.dart';
 
 /// Pose les services de l'app ([ServicesTabl]) au-dessus de tous les
 /// écrans : `TablApp` avec ceux de Supabase, un test avec des simulés.
@@ -11,6 +12,7 @@ class FournisseurServices extends InheritedWidget {
     required this.services,
     required super.child,
     this.monProfil,
+    this.versLaCarte,
   });
 
   final ServicesTabl services;
@@ -21,6 +23,13 @@ class FournisseurServices extends InheritedWidget {
 
   static MonProfil? monProfilDe(BuildContext context) =>
       context.getInheritedWidgetOfExactType<FournisseurServices>()?.monProfil;
+
+  /// Une carte demandée n'importe où : l'onglet Carte ; `null` : rien à
+  /// ouvrir (un test d'écran seul).
+  final VersLaCarte? versLaCarte;
+
+  static VersLaCarte? versLaCarteDe(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<FournisseurServices>()?.versLaCarte;
 
   /// Les services de l'app. Ils ne changent jamais : la lecture ne
   /// s'abonne à rien, elle est permise dès `initState`.

@@ -5,10 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// Quatre pages, comme la barre : la page posée change avec [onGlisse],
 /// comme dans l'écran principal.
 class _Banc extends StatefulWidget {
-  const _Banc({this.depart = 1, required this.touchees});
+  const _Banc({
+    this.depart = 1,
+    required this.touchees,
+    this.sansGlissement = const {},
+  });
 
   final int depart;
   final List<String> touchees;
+  final Set<int> sansGlissement;
 
   @override
   State<_Banc> createState() => _BancState();
@@ -27,6 +32,7 @@ class _BancState extends State<_Banc> {
     home: TablOngletsGlissants(
       index: index,
       onApproche: approches.add,
+      sansGlissement: widget.sansGlissement,
       onGlisse: (i) => setState(() {
         glissees.add(i);
         index = i;
@@ -111,6 +117,29 @@ void main() {
     await _glisser(tester, Offset(ecran.width - 4, ecran.height / 2), -400);
     expect(_banc(tester).glissees, [0, 1, 2]);
     expect(find.text('Explorer 0'), findsOneWidget);
+  });
+
+  testWidgets('une page sans glissement (la carte) garde ses bords : le '
+      'doigt qui y glisse ne la quitte pas, la barre si', (tester) async {
+    final touchees = <String>[];
+    await tester.pumpWidget(
+      _Banc(depart: 2, touchees: touchees, sansGlissement: const {2}),
+    );
+    final ecran = tester.getSize(find.byType(TablOngletsGlissants));
+
+    await _glisser(tester, Offset(4, ecran.height / 2), 400);
+    await _glisser(tester, Offset(ecran.width - 4, ecran.height / 2), -400);
+    expect(_banc(tester).glissees, isEmpty);
+    expect(find.text('Explorer 0'), findsOneWidget);
+    // Le bord est à elle : un toucher y arrive.
+    await tester.tap(find.text('bouton Explorer'));
+    expect(touchees, ['Explorer']);
+
+    // Choisie dans la barre, une autre page a ses bords.
+    _banc(tester).choisir(1);
+    await tester.pumpAndSettle();
+    await _glisser(tester, Offset(4, ecran.height / 2), 400);
+    expect(_banc(tester).glissees, [0]);
   });
 
   testWidgets('pendant le glissement, la page suit le doigt et la voisine '

@@ -12,7 +12,7 @@ import 'verre_camera.dart';
 
 import '../../l10n/textes.dart';
 
-// Les feuilles de la finalisation (« Où et quand », « Ce qui ressort »,
+// Les feuilles de la finalisation (« Où et quand », « Noter »,
 // « Avec qui »…), dans le style du prototype « Création V5 » : verre sombre
 // posé sur la photo, titre court, rubriques en petites capitales, lignes à
 // cocher, et le bouton en bas à droite. Toujours sombres, comme la caméra.

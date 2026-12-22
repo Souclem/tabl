@@ -23,7 +23,7 @@ class IconeMot extends StatelessWidget {
   }
 }
 
-/// Deux étincelles : « Ce qui ressort ».
+/// Deux étincelles : « Noter ».
 class IconeEtincelle extends StatelessWidget {
   const IconeEtincelle({super.key, this.taille = 18, this.couleur});
 

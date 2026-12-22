@@ -1079,6 +1079,9 @@ class TraductionsEn extends Traductions {
   String get ceQuiRessort => 'Highlights';
 
   @override
+  String get noter => 'Rate';
+
+  @override
   String get ceRestaurant => 'this restaurant';
 
   @override

@@ -660,7 +660,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
           }
 
           return TablCadreFeuilleCreation(
-            titre: tr.ceQuiRessort,
+            titre: tr.noter,
             note: tr.facultatifMinuscule,
             libelleAction: _etoiles.isEmpty ? tr.passer : tr.valider,
             onAction: () => Navigator.of(contexteFeuille).pop(),
@@ -983,7 +983,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       onPresse: _ajouterUnMot,
     ),
     (
-      libelle: tr.ceQuiRessort,
+      libelle: tr.noter,
       icone: const IconeEtincelle(taille: 25),
       renseigne: _etoiles.isNotEmpty,
       onPresse: _ceQuiRessort,

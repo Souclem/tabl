@@ -104,21 +104,10 @@ class _EcranTableState extends State<EcranTable> {
   CarteService get _carteService =>
       widget.carteService ?? FournisseurServices.of(context).carte;
 
-  void _voirSurLaCarte() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EcranCarte(
-          carteService: _carteService,
-          positionService: FournisseurServices.of(context).position,
-          tableService: widget.tableService,
-          abonnementService: widget.abonnementService,
-          souvenirService: widget.souvenirService,
-          filtresInitiaux: FiltresCarte(tableId: widget.tableId),
-          estOnglet: false,
-        ),
-      ),
-    );
-  }
+  void _voirSurLaCarte() => ouvrirLaCarte(
+    context,
+    DemandeCarte(filtres: FiltresCarte(tableId: widget.tableId)),
+  );
 
   Future<void> _proposer() async {
     final saisie = await ouvrirDialogue<({String nom, String ville})>(

@@ -374,29 +374,18 @@ class _EcranListeState extends State<EcranListe> {
   /// L'Explorer, sur les restaurants de la liste : leurs pastilles, leurs
   /// tuiles, ce que mes proches en disent ; la carte cadrée sur eux, et la
   /// liste en pastille, qu'on retire pour revenir à toute la carte.
-  void _voirSurLaCarte() {
-    final services = FournisseurServices.of(context);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EcranCarte(
-          carteService: services.carte,
-          positionService: services.position,
-          tableService: services.tables,
-          abonnementService: services.abonnements,
-          souvenirService: services.souvenirs,
-          avisService: services.avis,
-          filtresInitiaux: FiltresCarte(
-            liste: (
-              nom: _liste?.nom ?? widget.titre!,
-              restaurantsIds: [for (final r in _restaurants) r.restaurantId],
-            ),
-          ),
-          cadrage: zoneDesLieux(lieuxDeListe(_restaurants)),
-          estOnglet: false,
+  void _voirSurLaCarte() => ouvrirLaCarte(
+    context,
+    DemandeCarte(
+      filtres: FiltresCarte(
+        liste: (
+          nom: _liste?.nom ?? widget.titre!,
+          restaurantsIds: [for (final r in _restaurants) r.restaurantId],
         ),
       ),
-    );
-  }
+      cadrage: zoneDesLieux(lieuxDeListe(_restaurants)),
+    ),
+  );
 
   Future<void> _changerPhotos() async {
     if (_liste == null) return _changerPhotosRegle();

@@ -15,6 +15,7 @@ import 'ecrans/ecran_principal.dart';
 import 'navigation/fournisseur_services.dart';
 import 'navigation/langue_de_l_app.dart';
 import 'navigation/mon_profil.dart';
+import 'navigation/vers_la_carte.dart';
 
 import 'l10n/textes.dart';
 
@@ -88,6 +89,7 @@ Future<void> main() async {
       apparence: apparence,
       langue: langue,
       monProfil: MonProfil(),
+      versLaCarte: VersLaCarte(),
     ),
   );
 }
@@ -100,10 +102,14 @@ class TablApp extends StatelessWidget {
     this.langue,
     this.accueil,
     this.monProfil,
+    this.versLaCarte,
   });
 
   /// Ma tête touchée n'importe où : mon onglet Profil ([MonProfil]).
   final MonProfil? monProfil;
+
+  /// Une carte demandée n'importe où : l'onglet Carte ([VersLaCarte]).
+  final VersLaCarte? versLaCarte;
 
   /// Les services de l'app, posés au-dessus de tous les écrans
   /// ([FournisseurServices]).
@@ -165,6 +171,7 @@ class TablApp extends StatelessWidget {
     return FournisseurServices(
       services: services,
       monProfil: monProfil,
+      versLaCarte: versLaCarte,
       // Changer de langue : un voile et « Bon appétit » dans la nouvelle,
       // le temps que l'app reparte dessous.
       child: TablVoileLangue(

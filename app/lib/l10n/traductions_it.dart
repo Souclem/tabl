@@ -1080,6 +1080,9 @@ class TraductionsIt extends Traductions {
   String get ceQuiRessort => 'In evidenza';
 
   @override
+  String get noter => 'Valuta';
+
+  @override
   String get ceRestaurant => 'questo ristorante';
 
   @override

@@ -233,8 +233,10 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   mot ; **la date à droite, sous « Qui peut voir »** (2026-12-07, sur la
   ligne du lieu, qui se réduit pour elle). **Elle ne se change qu'en la
   touchant** (2026-12-07) : la feuille « Quand était-ce ? », le jour et
-  le repas, jamais l'heure exacte ; plus dans « Où et quand ». Le rail à droite (Ajouter un mot, Ce qui ressort, Avec qui, La
-  recette chez soi). Les emojis en petit au-dessus du déclencheur, sans
+  le repas, jamais l'heure exacte ; plus dans « Où et quand ». Le rail à droite (Ajouter un mot, Noter, Avec qui, La
+  recette chez soi). « Noter » s'appelait « Ce qui ressort », pas
+  compris par les testeurs (2026-12-22) ; la fiche du restaurant garde
+  « Ce qui ressort » pour ce que chacun a noté. Les emojis en petit au-dessus du déclencheur, sans
   « Comment c'était ? » : ils grossissent sous le doigt comme le Dock d'un
   Mac et disent leur nom, relâcher choisit. La rangée du déclencheur : la
   pile qui ouvre l'éventail à gauche (dès la première photo), le
@@ -433,11 +435,11 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   natif `tabl/notifications` (`AppDelegate.swift`) — iPhone seulement,
   comme les notifications push.
 - **À la maison, d'autres étoiles (2026-11-24)** : chez soi ou chez
-  quelqu'un, « Ce qui ressort » propose **La cuisine, Présentation,
+  quelqu'un, « Noter » propose **La cuisine, Présentation,
   Ambiance** (ni service, ni lieu, ni qualité-prix) ; au restaurant (et
   « ailleurs »), les cinq habituelles. Seules celles du lieu choisi sont
   envoyées (`categoriesEtoilesPour`).
-- **Plats notés** (« Ce qui ressort ») : en plus des cinq catégories, on
+- **Plats notés** (« Noter ») : en plus des cinq catégories, on
   écrit le nom d'un plat (ou d'un vin…) et on le note, **cinq au plus** par
   moment, 40 caractères chacun. Un plat écrit sans toucher « Ajouter » est
   gardé à la fermeture. En base : `souvenirs.notes` →
@@ -459,7 +461,7 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   sous la flèche de retour : le lieu (voir « Où l'on a mangé »), le moment du
   repas, puis le mot en italique — rien quand il n'y a pas de mot, le rail le propose
   (sa barre dit « Décrivez votre expérience… », 2026-12-07). Les
-  feuilles « Où et quand », « Ce qui ressort » (« facultatif »), « Avec
+  feuilles « Où et quand », « Noter » (« facultatif »), « Avec
   qui » sont en verre sombre : titre court, rubriques en petites capitales,
   lignes à case ronde, bouton en bas à droite (« OK » ; « Passer » ou
   « Valider » pour les étoiles). Verre du prototype : flou 20, couleurs
@@ -836,8 +838,9 @@ Claude), dans la charte — sauf la couverture.
   Le menu du « ⋯ » s'ouvre **juste sous le bouton**, depuis son coin,
   jamais en feuille au bas de l'écran.
 - **« Sa carte » sur le profil de quelqu'un (2026-11-17)**, au même endroit,
-  quand ses moments me sont ouverts : l'Explorer s'ouvre par-dessus (retour
-  vers son profil), filtré sur cette personne (puce à son nom). Même si je
+  quand ses moments me sont ouverts : l'onglet Carte s'ouvre (depuis le
+  2026-12-22 ; avant, l'Explorer par-dessus, voir « Une carte demandée
+  ailleurs »), filtré sur cette personne (puce à son nom). Même si je
   ne la suis pas, si son profil est public : `lieux_carte` prend ses
   moments, toujours passés par `peut_voir_souvenir`.
 - **En défilant (2026-11-17)**, la photo de profil et le prénom ne sont
@@ -954,6 +957,14 @@ Claude), dans la charte — sauf la couverture.
   Au passage : aucune liste n'avait jamais pu être créée (la base
   refusait à son auteur de relire la liste qu'il venait d'écrire) ;
   corrigé dans la même migration (20261212020000_listes_par_regle).
+- **Une carte demandée ailleurs mène à l'onglet Carte** (2026-12-22,
+  retour d'un testeur : une seconde carte s'ouvrait par-dessus, sans
+  onglets, qu'il fallait tout refermer). « Voir sur la carte » d'une
+  liste ou d'une Table, « Sa carte », la ville d'une publication : les
+  pages ouvertes se referment, l'onglet Carte s'ouvre sur les abonnements
+  avec le filtre demandé, cadré ou sur le restaurant (`ouvrirLaCarte`,
+  `VersLaCarte`, `DemandeCarte`). La fiche d'un restaurant se referme en
+  glissant vers la droite, de n'importe où, d'où qu'on l'ouvre.
 - **« Voir sur la carte » d'une liste ouvre l'Explorer** (2026-12-12,
   avant : une carte à part, des points sans nom) : la liste y est un
   filtre, une pastille à son nom qu'on retire pour revenir à toute la
@@ -1974,7 +1985,9 @@ d'encre, son icône suivie de son nom ; les autres, l'icône seule.
   d'avant ou d'après (le « + » sauté) ; la page suit le doigt et se pose
   avec un ressort, ou revient si on n'est pas allé assez loin. Un
   toucher près du bord reste un toucher. L'Explorer (sa carte) ne se
-  construit qu'une fois posé.
+  construit qu'une fois posé. **On ne quitte pas la carte en glissant**
+  (2026-12-22) : ses bords sont à elle, un doigt qui la pinçait près du
+  bord menait à l'onglet voisin ; on en sort par la barre.
 
 ## Le haut du Fil (2026-11-30, maquette « Fil 14 »)
 

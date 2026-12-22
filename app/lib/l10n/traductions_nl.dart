@@ -1080,6 +1080,9 @@ class TraductionsNl extends Traductions {
   String get ceQuiRessort => 'Wat opvalt';
 
   @override
+  String get noter => 'Beoordelen';
+
+  @override
   String get ceRestaurant => 'dit restaurant';
 
   @override
