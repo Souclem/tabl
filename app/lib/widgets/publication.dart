@@ -604,10 +604,10 @@ class _PhotoState extends State<_Photo> {
   }
 }
 
-/// L'étiquette blanche sous la photo : le nom, centré, et le signet en
-/// haut à droite ; la ville et son épingle ; sous un filet, le mot de
-/// l'auteur avec, à son bout, le cœur et la bulle ; puis les derniers
-/// commentaires, sans têtes.
+/// L'étiquette sous la photo, d'un beige clair un peu transparent : le
+/// nom, centré, et le signet en haut à droite ; la ville et son épingle ;
+/// sous un filet, le cœur et la bulle, puis le mot de l'auteur sur la
+/// même ligne ; puis les derniers commentaires, sans têtes.
 class _Etiquette extends StatelessWidget {
   const _Etiquette({required this.publication});
 
@@ -619,10 +619,13 @@ class _Etiquette extends StatelessWidget {
     final c = TablCouleurs.of(context);
     final legende = p.legende;
     final onEnregistrer = p._afficheEnregistrer ? p.onEnregistrer : null;
-    // Le cœur et la bulle, au bout du mot de l'auteur (maquette F,
-    // 2026-12-22) ; sans mot, seuls à droite sur leur ligne.
+    // Le cœur et la bulle devant le mot de l'auteur, sur sa première
+    // ligne (maquette I, 2026-12-22) ; sans mot, seuls à gauche.
     final gestes = Transform.translate(
-      offset: const Offset(TablEtiquette.debordGestes, 0),
+      offset: Offset(
+        -TablEtiquette.debordGestes,
+        legende == null ? 0 : -TablEtiquette.remonteGestes,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -644,7 +647,7 @@ class _Etiquette extends StatelessWidget {
     );
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: c.plein,
+        color: TablEtiquette.fond(c),
         borderRadius: BorderRadius.circular(TablEtiquette.rayon),
         boxShadow: TablEtiquette.ombre(c),
       ),
@@ -701,18 +704,22 @@ class _Etiquette extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      gestes,
                       if (legende != null)
                         Expanded(
-                          child: _Mot(
-                            pseudo: p.auteurPseudo,
-                            texte: legende,
-                            onTapPseudo: p.onTapAuteur,
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              top: TablEtiquette.descenteMot,
+                            ),
+                            child: _Mot(
+                              pseudo: p.auteurPseudo,
+                              texte: legende,
+                              onTapPseudo: p.onTapAuteur,
+                            ),
                           ),
-                        )
-                      else
-                        const Spacer(),
-                      gestes,
+                        ),
                     ],
                   ),
                   for (final commentaire in p.commentaires)

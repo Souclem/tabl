@@ -21,6 +21,18 @@ abstract final class TablEtiquette {
 
   /// Elle se détache à peine du fond : une ombre fine, puis une ombre
   /// large et douce.
+  /// Son fond : un beige clair un peu transparent, qui laisse passer le
+  /// halo de la photo (essai du 2026-12-22 ; avant, le blanc plein,
+  /// `c.plein`). Fait du papier, de son trait et d'une pointe de braise.
+  static Color fond(TablCouleurs c) {
+    if (c.estSombre) return c.plein.withValues(alpha: 0.85);
+    final beige = Color.alphaBlend(
+      c.accent.withValues(alpha: 0.05),
+      Color.alphaBlend(c.trait.withValues(alpha: 0.3), c.fond),
+    );
+    return beige.withValues(alpha: 0.8);
+  }
+
   static List<BoxShadow> ombre(TablCouleurs c) => [
     BoxShadow(
       color: c.matiere.ombre.withValues(alpha: c.estSombre ? 0.2 : 0.04),
@@ -82,14 +94,19 @@ abstract final class TablEtiquette {
   static const hauteurOuEtaitCe = 32.0;
   static const epaisseurPointilles = 1.2;
 
-  // --- Les gestes, au bout du mot (maquette F, 2026-12-22) -------------
+  // --- Les gestes, devant le mot (maquette I, 2026-12-22) --------------
 
   /// La hauteur d'un geste (le cœur, la bulle) : ce qu'on touche.
   static const hauteurCapsule = 40.0;
 
-  /// Les gestes débordent un peu à droite du texte, comme le cœur d'un
-  /// commentaire.
+  /// Les gestes débordent un peu à gauche du texte : le cœur s'aligne
+  /// sur le bord des commentaires.
   static const debordGestes = 8.0;
+
+  /// Les gestes remontent et le mot descend, pour que la première ligne
+  /// du mot passe au milieu des gestes.
+  static const remonteGestes = 6.0;
+  static const descenteMot = 4.0;
 
   /// Le fond gris d'une capsule (les reflets qui attendent).
   static Color capsule(TablCouleurs c) =>

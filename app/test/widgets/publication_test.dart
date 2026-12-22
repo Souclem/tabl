@@ -553,8 +553,8 @@ void main() {
     },
   );
 
-  testWidgets('le cœur et la bulle au bout du mot (maquette F) ; sans mot, '
-      'seuls à droite ; sans rien, sans nombres', (tester) async {
+  testWidgets('le cœur et la bulle devant le mot (maquette I) ; sans mot, '
+      'seuls à gauche ; sans rien, sans nombres', (tester) async {
     var commentaires = 0;
     Widget publication({String? jaime, String? commentes, String? mot}) =>
         MaterialApp(
@@ -589,14 +589,14 @@ void main() {
     await tester.ensureVisible(find.text('6'));
     await tester.tap(find.text('6'));
     expect(commentaires, 1);
-    // Le cœur puis la bulle, sur une ligne, seuls à droite.
+    // Le cœur puis la bulle, sur une ligne, seuls à gauche.
     var douze = tester.getCenter(find.text('12'));
     var six = tester.getCenter(find.text('6'));
     expect(douze.dy, moreOrLessEquals(six.dy, epsilon: 2));
     expect(douze.dx, lessThan(six.dx));
-    expect(douze.dx, greaterThan(tester.getCenter(find.byType(Scaffold)).dx));
+    expect(six.dx, lessThan(tester.getCenter(find.byType(Scaffold)).dx));
 
-    // Avec un mot : au bout de sa ligne, rien de plus haut.
+    // Avec un mot : devant sa première ligne, sous le restaurant.
     await tester.pumpWidget(
       publication(jaime: '12', commentes: '6', mot: 'Une belle soirée.'),
     );
@@ -605,7 +605,8 @@ void main() {
     six = tester.getCenter(find.text('6'));
     expect(douze.dy, moreOrLessEquals(tester.getCenter(mot).dy, epsilon: 4));
     expect(douze.dx, lessThan(six.dx));
-    expect(tester.getTopLeft(mot).dx, lessThan(douze.dx));
+    expect(six.dx, lessThan(tester.getTopLeft(mot).dx));
+    expect(tester.getCenter(find.text('LE COMPTOIR')).dy, lessThan(douze.dy));
 
     await tester.pumpWidget(publication());
     expect(find.text('12'), findsNothing);

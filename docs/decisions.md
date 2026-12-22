@@ -640,11 +640,13 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   profil) ; dessous **la ville seule**, avec son épingle, qui ouvre
   **le restaurant sur la carte de l'Explorer**, en page, son étiquette
   en avant (2026-12-07 ; plus l'itinéraire, plus la cuisine ; rien hors
-  restaurant). Sous un trait fin, **le mot de l'auteur, et à son bout
-  le cœur et la bulle, chacun avec son nombre** (maquette F du bouton
-  j'aime, 2026-12-22 : environ 40 points de moins par publication ;
-  sans mot, ils sont seuls à droite sur leur ligne ; voir « Réagir avec
-  un émoji »). **Ceux qui étaient là sont
+  restaurant). Sous un trait fin, **le cœur et la bulle, chacun avec son
+  nombre, puis le mot de l'auteur sur la même ligne** (maquette I du
+  bouton j'aime, 2026-12-22 : la hauteur de F, environ 40 points de
+  moins par publication ; sans mot, ils sont seuls à gauche ; voir
+  « Réagir avec un émoji »). **L'étiquette est d'un beige clair un peu
+  transparent** qui laisse passer le halo de la photo (essai du
+  2026-12-22, `TablEtiquette.fond` ; avant, le blanc plein). **Ceux qui étaient là sont
   sur la photo, en bas à gauche** (2026-12-07) : leurs petites têtes qui
   se chevauchent (trois, puis « +N ») ; les toucher ouvre « Qui était
   là ». Puis **le mot, comme un
@@ -672,16 +674,15 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   2026-11-24 ; la fiche d'un restaurant garde « 4 ★ » sur ses cartes.)
 - **Réagir avec un émoji (2026-11-30)** : le j'aime d'un moment devient
   **un émoji parmi six, 😋 😍 🔥 🤤 👏 😂** (`emojisReaction`), un par
-  personne. **Le cœur au bout du mot (maquette F, choisie le
-  2026-12-22 ; remplace la capsule grise du 2026-12-07, qu'un testeur ne
-  reconnaissait pas comme un j'aime)** : un cœur au trait, puis **le
+  personne. **Le cœur devant le mot (maquette I, choisie le
+  2026-12-22 après F, le cœur au bout du mot ; remplace la capsule grise
+  du 2026-12-07, qu'un testeur ne reconnaissait pas comme un j'aime)** : un cœur au trait, puis **le
   nombre de toutes les réactions**, la mienne comprise
   (`compteReactions`). **Un toucher aime : 😍 d'office**
   (`emojiReactionParDefaut`), mon émoji prend la place du cœur et le
   nombre passe en braise ; **l'appui long ouvre le choix des six**
   au-dessus ; un autre émoji remplace le mien, retoucher le mien le
-  retire. Le prix, accepté : le mot perd un peu de largeur, et le cœur
-  de la publication voisine ceux des commentaires. Pas encore
+  retire. Le prix, accepté : le mot perd la largeur des gestes. Pas encore
   de liste de qui a réagi. Les j'aime
   d'avant, et ceux des versions installées, sont des 😍. L'auteur n'est
   prévenu que de la première réaction, jamais d'un émoji changé. En base :
