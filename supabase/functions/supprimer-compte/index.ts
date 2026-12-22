@@ -12,10 +12,13 @@
 //  - les lieux personnels, qui ne peuvent pas rester sans auteur : les
 //    souvenirs qui y ont eu lieu les retiennent, donc les souvenirs
 //    d'abord, puis les lieux ;
-//  - les photos et vidéos (souvenirs, instants, photo de profil),
-//    rangées dans un dossier à son id, que la base ne connaît pas.
+//  - les photos et vidéos (souvenirs et leurs miniatures, instants,
+//    photo de profil, couvertures de listes, captures d'écran envoyées
+//    à « Aide et contact »), rangées dans un dossier à son id, que la
+//    base ne connaît pas.
 // Les messages d'« Aide et contact » restent, sans auteur
-// (`retours.auteur_id … on delete set null`).
+// (`retours.auteur_id … on delete set null`) ; leurs captures non : on y
+// voit le compte et ce qu'il regardait (droit à l'effacement).
 //
 // Chaque étape peut être rejouée : si l'une échoue, l'app le dit, et un
 // nouvel essai reprend là où la suppression s'était arrêtée.
@@ -23,7 +26,7 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
 
 /** Les buckets où chacun range ses fichiers dans un dossier à son id. */
-const BUCKETS = ["souvenirs", "instants", "avatars"];
+const BUCKETS = ["souvenirs", "instants", "avatars", "couvertures", "retours"];
 
 /** Le plus que le stockage liste ou supprime en une fois. */
 const PAR_LOT = 1000;
@@ -42,7 +45,8 @@ Deno.serve(async (requete) => {
   } catch (e) {
     const texte = e instanceof Error ? e.message : JSON.stringify(e);
     console.error(`supprimer-compte ${user.id} :`, texte);
-    return Response.json({ erreur: texte }, { status: 500 });
+    // Le détail reste dans les journaux : rien d'interne ne sort.
+    return Response.json({ erreur: "suppression impossible" }, { status: 500 });
   }
   return Response.json({ supprime: true });
 });

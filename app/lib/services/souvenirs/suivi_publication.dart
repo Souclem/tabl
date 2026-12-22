@@ -107,7 +107,7 @@ class SuiviPublication extends ChangeNotifier {
   double _affiche = 0;
   double _cible = 0;
 
-  /// La longueur du trait doré, de 0 à 1.
+  /// La longueur du trait d'accent, de 0 à 1.
   double get progression => _affiche / 100;
 
   /// Le pourcentage affiché : jamais 100 avant la confirmation du serveur.
@@ -518,7 +518,7 @@ bool estErreurReseau(Object erreur) {
     return false;
   }
   // Le client HTTP du SDK enveloppe l'erreur système dans une
-  // `ClientException` (paquet `http`, pas une dépendance directe) ; un
+  // `ClientException` (paquet `http`) ; un
   // SDK qui la recopie dans son message n'en change pas le sens.
   final texte = erreur.toString();
   return erreur.runtimeType.toString() == 'ClientException' ||

@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import 'ecran_carte.dart';
 import 'ecran_gerer_table.dart';
 import 'ecran_proposition_table.dart';
+
+import '../l10n/textes.dart';
 
 /// L'écran d'une Table (megaprompt Bloc 3) : 3 onglets fixes, dans cet
 /// ordre — Notre histoire / On y va ? / À découvrir. Ouverture manuelle
@@ -29,10 +32,9 @@ class EcranTable extends StatefulWidget {
   /// Pour la page des restaurants depuis "Voir sur la carte".
   final SouvenirService? souvenirService;
 
-  /// `null` par défaut : construit à la demande à partir de
-  /// `TablBackend.client` (même principe que `EcranPrincipal.carteService`)
-  /// — seulement utilisé pour "Voir sur la carte" et "Garder" en
-  /// "À découvrir", jamais au premier affichage.
+  /// `null` par défaut : celui des services de l'app
+  /// ([FournisseurServices]) — seulement utilisé pour "Voir sur la carte"
+  /// et "Garder" en "À découvrir", jamais au premier affichage.
   final CarteService? carteService;
   final int tabInitial;
 
@@ -41,7 +43,11 @@ class EcranTable extends StatefulWidget {
 }
 
 class _EcranTableState extends State<EcranTable> {
-  static const _libellesTabs = ['Notre histoire', 'On y va ?', 'À découvrir'];
+  static List<String> get _libellesTabs => [
+    tr.notreHistoire,
+    tr.onYVa,
+    tr.aDecouvrir,
+  ];
 
   late int _tab = widget.tabInitial;
 
@@ -96,14 +102,14 @@ class _EcranTableState extends State<EcranTable> {
   }
 
   CarteService get _carteService =>
-      widget.carteService ?? CarteServiceSupabase(TablBackend.client);
+      widget.carteService ?? FournisseurServices.of(context).carte;
 
   void _voirSurLaCarte() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EcranCarte(
           carteService: _carteService,
-          positionService: PositionServiceGeolocator(),
+          positionService: FournisseurServices.of(context).position,
           tableService: widget.tableService,
           abonnementService: widget.abonnementService,
           souvenirService: widget.souvenirService,
@@ -115,8 +121,8 @@ class _EcranTableState extends State<EcranTable> {
   }
 
   Future<void> _proposer() async {
-    final saisie = await showDialog<({String nom, String ville})>(
-      context: context,
+    final saisie = await ouvrirDialogue<({String nom, String ville})>(
+      context,
       builder: (_) => const _DialogueProposerRestaurant(),
     );
     if (saisie == null) return;
@@ -129,7 +135,7 @@ class _EcranTableState extends State<EcranTable> {
     if (resultat.dejaExistante) {
       afficherMessage(
         context,
-        '${resultat.proposition.restaurantNom} est déjà proposé dans cette Table.',
+        tr.restaurantNomEstDejaPropose(resultat.proposition.restaurantNom),
       );
     }
     await _charger();
@@ -186,39 +192,38 @@ class _EcranTableState extends State<EcranTable> {
     if (_chargement) {
       return Scaffold(
         backgroundColor: c.fond,
-        body: Center(child: CircularProgressIndicator(color: c.primaire)),
+        body: TablColonne(child: Center(child: TablChargementLune())),
       );
     }
     final table = _table;
     if (_erreur || table == null) {
       return Scaffold(
         backgroundColor: c.fond,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _boutonRetourSeul(),
-              Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Message sobre, pas de crash, pas de fuite de nom/membres
-                      // (règle 89) — couvre aussi bien "supprimée" que "hors
-                      // ligne"/"non autorisé".
-                      Text(
-                        'Cette Table n\'est plus disponible.',
-                        style: c.corps,
-                      ),
-                      const SizedBox(height: TablTokens.espaceM),
-                      OutlinedButton(
-                        onPressed: _charger,
-                        child: const Text('Réessayer'),
-                      ),
-                    ],
+        body: TablColonne(
+          child: SafeArea(
+            child: Column(
+              children: [
+                _boutonRetourSeul(),
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Message sobre, pas de crash, pas de fuite de nom/membres
+                        // (règle 89) — couvre aussi bien "supprimée" que "hors
+                        // ligne"/"non autorisé".
+                        Text(tr.cetteTableNEstPlus, style: c.corps),
+                        const SizedBox(height: TablTokens.espaceM),
+                        OutlinedButton(
+                          onPressed: _charger,
+                          child: Text(tr.reessayer),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -226,38 +231,42 @@ class _EcranTableState extends State<EcranTable> {
 
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceM,
-                TablTokens.espaceS,
-                TablTokens.espaceM,
-                0,
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceM,
+                  TablTokens.espaceS,
+                  TablTokens.espaceM,
+                  0,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TablBoutonRetour(
+                      onPresse: () => Navigator.of(context).pop(),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.settings_outlined, color: c.texteDetail),
+                      tooltip: tr.gererLaTable,
+                      onPressed: _gererLaTable,
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
-                  IconButton(
-                    icon: Icon(Icons.settings_outlined, color: c.texteDoux),
-                    tooltip: 'Gérer la Table',
-                    onPressed: _gererLaTable,
-                  ),
-                ],
+              _entete(table),
+              TablTabsTable(
+                options: _libellesTabs,
+                selectionne: _tab,
+                onSelection: (i) => setState(() => _tab = i),
               ),
-            ),
-            _entete(table),
-            TablTabsTable(
-              options: _libellesTabs,
-              selectionne: _tab,
-              onSelection: (i) => setState(() => _tab = i),
-            ),
-            Divider(color: c.bordure, height: 1),
-            Expanded(child: _contenuTab(table)),
-          ],
+              Divider(color: c.bordFin, height: 1),
+              Expanded(child: _contenuTab(table)),
+            ],
+          ),
         ),
       ),
     );
@@ -308,14 +317,16 @@ class _EcranTableState extends State<EcranTable> {
                   table.emoji == null
                       ? table.nom
                       : '${table.nom} ${table.emoji}',
-                  style: c.titre,
+                  style: c.titreEcran,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
                   table.nombreMembresActifs == 1
-                      ? '1 personne'
-                      : '${table.nombreMembresActifs} personnes',
-                  style: c.legende.copyWith(color: c.texteDoux),
+                      ? tr.n1Personne
+                      : tr.nombreMembresActifsPersonnes(
+                          table.nombreMembresActifs,
+                        ),
+                  style: c.detail.copyWith(color: c.texteDetail),
                 ),
                 TextButton(
                   onPressed: _voirSurLaCarte,
@@ -323,7 +334,7 @@ class _EcranTableState extends State<EcranTable> {
                     padding: EdgeInsets.zero,
                     alignment: Alignment.centerLeft,
                   ),
-                  child: const Text('Voir sur la carte'),
+                  child: Text(tr.voirSurLaCarte),
                 ),
               ],
             ),
@@ -345,8 +356,8 @@ class _EcranTableState extends State<EcranTable> {
     final c = TablCouleurs.of(context);
     if (_experiences.isEmpty) {
       return _etatVide(
-        'Votre histoire commence ici.',
-        'Les restaurants partagés dans cette Table apparaîtront ici.',
+        tr.votreHistoireCommenceIci,
+        tr.lesRestaurantsPartagesDansCette,
       );
     }
     return ListView(
@@ -354,26 +365,26 @@ class _EcranTableState extends State<EcranTable> {
       children: [
         if (_laOuOnRevient.isNotEmpty) ...[
           const SizedBox(height: TablTokens.espaceM),
-          Text('Là où l\'on revient', style: c.sousTitre),
+          Text(tr.laOuLOnRevient, style: c.titreFeuille),
           for (final r in _laOuOnRevient)
             Padding(
               padding: const EdgeInsets.symmetric(
                 vertical: TablTokens.espaceXs,
               ),
               child: Text(
-                '${r.restaurantNom} · ${r.nombreFois} fois ensemble',
+                tr.restaurantNomNombreFoisFois(r.restaurantNom, r.nombreFois),
                 style: c.corps,
               ),
             ),
           const SizedBox(height: TablTokens.espaceM),
         ],
-        Text('Nos moments', style: c.sousTitre),
+        Text(tr.nosMoments, style: c.titreFeuille),
         for (final e in _experiences)
           TablLigneExperienceHistoire(
             photoUrl: e.photoUrl,
             restaurantNom: e.restaurantNom,
-            ville: e.ville,
-            dateLisible: _dateLisible(e.dateVisite),
+            ville: nomVilleLisible(e.ville),
+            dateLisible: dateDeRepasDeTable(e.dateVisite),
             auteurPseudo: e.auteurPseudo,
             emoji: e.emotion?.emoji,
           ),
@@ -396,13 +407,13 @@ class _EcranTableState extends State<EcranTable> {
             alignment: Alignment.centerRight,
             child: TextButton(
               onPressed: _proposer,
-              child: const Text('Proposer un restaurant'),
+              child: Text(tr.proposerUnRestaurant),
             ),
           ),
         ),
         Expanded(
           child: _propositions.isEmpty
-              ? _etatVide('Une adresse en tête ?', 'Proposez-la à la Table.')
+              ? _etatVide(tr.uneAdresseEnTete, tr.proposezLaALaTable)
               : ListView(
                   padding: const EdgeInsets.symmetric(
                     horizontal: TablTokens.espaceL,
@@ -411,7 +422,7 @@ class _EcranTableState extends State<EcranTable> {
                     for (final p in _propositions)
                       TablLigneProposition(
                         restaurantNom: p.restaurantNom,
-                        ville: p.ville,
+                        ville: nomVilleLisible(p.ville),
                         proposePar: p.proposePar,
                         etatTexte: p.etatTexte,
                         active: p.active,
@@ -432,23 +443,20 @@ class _EcranTableState extends State<EcranTable> {
   Widget _aDecouvrir() {
     final c = TablCouleurs.of(context);
     if (_decouvertes.isEmpty) {
-      return _etatVide(
-        'Rien de nouveau pour le moment.',
-        'Les adresses connues par les membres apparaîtront ici.',
-      );
+      return _etatVide(tr.rienDeNouveauPourLe, tr.lesAdressesConnuesParLes);
     }
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceL),
       itemCount: _decouvertes.length,
-      separatorBuilder: (_, _) => Divider(color: c.bordure, height: 1),
+      separatorBuilder: (_, _) => Divider(color: c.bordFin, height: 1),
       itemBuilder: (context, index) {
         final d = _decouvertes[index];
         return TablLigneDecouverte(
           restaurantNom: d.restaurantNom,
           sousTitreLieu: d.quartier == null
-              ? d.ville
-              : '${d.quartier} · ${d.ville}',
-          connaisseursTexte: _texteConnaisseurs(d.pseudosConnaisseurs),
+              ? nomVilleLisible(d.ville)
+              : '${d.quartier} · ${nomVilleLisible(d.ville)}',
+          connaisseursTexte: connaisseursDeLAdresse(d.pseudosConnaisseurs),
           emotions: d.emotionsRepresentatives,
           dejaGarde: d.dejaGardeParMoi,
           onBasculerGarder: (garder) => _basculerGarder(d.restaurantId, garder),
@@ -470,39 +478,13 @@ class _EcranTableState extends State<EcranTable> {
             const SizedBox(height: TablTokens.espaceXs),
             Text(
               sousTitre,
-              style: c.legende.copyWith(color: c.texteDoux),
+              style: c.detail.copyWith(color: c.texteDetail),
               textAlign: TextAlign.center,
             ),
           ],
         ),
       ),
     );
-  }
-
-  String _texteConnaisseurs(List<String> pseudos) {
-    if (pseudos.length == 1) return '${pseudos[0]} connaît cette adresse';
-    if (pseudos.length == 2) {
-      return '${pseudos[0]} et ${pseudos[1]} connaissent cette adresse';
-    }
-    return '${pseudos[0]}, ${pseudos[1]} et ${pseudos.length - 2} autres connaissent cette adresse';
-  }
-
-  String _dateLisible(DateTime date) {
-    const mois = [
-      'janv.',
-      'févr.',
-      'mars',
-      'avr.',
-      'mai',
-      'juin',
-      'juil.',
-      'août',
-      'sept.',
-      'oct.',
-      'nov.',
-      'déc.',
-    ];
-    return '${date.day} ${mois[date.month - 1]} ${date.year}';
   }
 }
 
@@ -531,22 +513,22 @@ class _DialogueProposerRestaurantState
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return AlertDialog(
-      backgroundColor: c.surface,
-      title: Text('Proposer un restaurant', style: c.sousTitre),
-      content: Column(
+    return TablDialogue(
+      titre: tr.proposerUnRestaurant,
+      contenu: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TablChampTexte(
-            libelle: 'Restaurant',
+            libelle: tr.restaurant,
+            longueurMax: longueurMaxNomLieu,
             controleur: _nom,
             indication: 'Bibo',
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: TablTokens.espaceS),
           TablChampTexte(
-            libelle: 'Ville',
+            libelle: tr.ville,
+            longueurMax: longueurMaxVille,
             controleur: _ville,
             indication: 'Marbella',
             onChanged: (_) => setState(() {}),
@@ -554,21 +536,19 @@ class _DialogueProposerRestaurantState
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          onPressed: _peutValider
+        (
+          libelle: tr.proposerPropose,
+          onPresse: _peutValider
               ? () => Navigator.of(
                   context,
                 ).pop((nom: _nom.text.trim(), ville: _ville.text.trim()))
               : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: c.primaire,
-            foregroundColor: c.texteSurPrimaire,
-          ),
-          child: const Text('Proposer'),
+          style: StyleAction.principale,
+        ),
+        (
+          libelle: tr.annulerCancel,
+          onPresse: () => Navigator.of(context).pop(),
+          style: StyleAction.refus,
         ),
       ],
     );

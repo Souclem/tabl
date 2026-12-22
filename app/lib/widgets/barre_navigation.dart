@@ -1,274 +1,599 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
+import '../theme/barre.dart';
 import '../theme/tokens.dart';
+import 'bulle_loupe.dart';
+import 'guide.dart';
+
+import '../l10n/textes.dart';
 
 /// Les onglets de la barre de navigation principale.
 enum TablOnglet { feed, tables, carte, profil }
 
-/// Barre de navigation flottante, reprise du prototype : une pilule de
-/// verre dépoli posée au-dessus du contenu. Cinq places égales : Feed,
-/// Tables, publier (au centre, dans un anneau doré), Explorer, Profil.
+/// La barre de navigation : une capsule de verre qui flotte au-dessus du
+/// contenu, exactement comme dans sa maquette ([TablStyleBarre]). Dans
+/// l'ordre : le Fil, les Tables, publier (« + »), l'Explorer, le Profil.
+/// L'onglet choisi est dans une pilule d'encre, son icône suivie de son nom ;
+/// les autres, l'icône seule.
 ///
-/// L'onglet actif a son icône remplie d'or, un halo doux derrière elle
-/// et un petit trait lumineux dessous ; halo et trait glissent d'un
-/// onglet à l'autre. Les autres restent en simple contour clair.
-/// [compacte] : la barre se tasse un peu pendant qu'on fait défiler
-/// vers le bas, et reprend sa taille dès qu'on s'arrête.
+/// Le doigt posé sur un onglet (ou qui glisse le long de la barre) fait
+/// apparaître une bulle de verre, comme sur l'iPhone : elle suit le doigt
+/// d'un onglet à l'autre en grossissant ce qu'elle survole ; lâchée, elle
+/// choisit l'onglet dessous.
+///
+/// Le « + » ne bouge jamais : il est au milieu exact de l'écran. La pilule
+/// ne fait de la place que dans sa moitié, d'un côté ou de l'autre.
+///
+/// [tassement] : de 0 (pleine) à 1 (resserrée autour du « + », sans le nom
+/// de l'onglet) ; elle y va d'elle-même, sauf quand elle [suitLeDoigt].
 ///
 /// Composant pur : reçoit l'onglet actif et des callbacks, ne décide rien.
-class TablBarreNavigation extends StatelessWidget {
+class TablBarreNavigation extends StatefulWidget {
   const TablBarreNavigation({
     super.key,
     required this.ongletActif,
     required this.onSelection,
     required this.onPublier,
-    this.compacte = false,
+    this.tassement = 0,
+    this.suitLeDoigt = false,
     this.pastilleTables = false,
+    this.brouillonATerminer = false,
   });
 
   final TablOnglet ongletActif;
   final ValueChanged<TablOnglet> onSelection;
   final VoidCallback onPublier;
-  final bool compacte;
+  final double tassement;
+  final bool suitLeDoigt;
 
-  /// Petit point doré sur les Tables : du nouveau y attend.
+  /// Petit point d'accent sur les Tables : du nouveau y attend.
   final bool pastilleTables;
 
-  static const _hauteur = 70.0;
-  static const _hauteurCompacte = 62.0;
-  static const _largeurMax = 352.0;
+  /// Petit point sur le « + » : un moment commencé attend d'être
+  /// terminé.
+  final bool brouillonATerminer;
 
-  /// Distance au bas de l'écran : juste au-dessus du trait de l'iPhone.
-  static double _marge(BuildContext context) {
-    final securite = MediaQuery.paddingOf(context).bottom;
-    return securite > 0 ? securite - 6 : TablTokens.espaceM;
-  }
+  /// Distance au bas de l'écran : juste au-dessus du trait de l'iPhone,
+  /// et jamais moins que sans lui. Le clavier qui monte fait fondre la
+  /// zone de sécurité point par point jusqu'à 0 : sans ce plancher, la
+  /// distance passait sous zéro en chemin (écran d'erreur).
+  static double margeBas(BuildContext context) =>
+      math.max(MediaQuery.paddingOf(context).bottom - 8, TablTokens.espaceM);
 
   /// Hauteur qu'occupe la barre en bas de l'écran (marge et zone de
   /// sécurité du téléphone comprises) — pour qu'un écran place ses
   /// éléments du bas juste au-dessus.
   static double hauteurOccupee(BuildContext context) =>
-      _hauteur + _marge(context);
+      TablStyleBarre.hauteur + margeBas(context);
 
-  static const _duree = Duration(milliseconds: 380);
-  static const _courbe = Cubic(0.32, 1.05, 0.3, 1);
+  @override
+  State<TablBarreNavigation> createState() => _TablBarreNavigationState();
+}
+
+/// Les onglets, dans l'ordre de la barre : deux de chaque côté du « + ».
+const _ordre = [
+  TablOnglet.feed,
+  TablOnglet.tables,
+  TablOnglet.carte,
+  TablOnglet.profil,
+];
+
+String _nom(TablOnglet onglet) => switch (onglet) {
+  TablOnglet.feed => tr.fil,
+  TablOnglet.tables => tr.tables,
+  TablOnglet.carte => tr.explorer,
+  TablOnglet.profil => tr.profil,
+};
+
+/// Où est chaque onglet, et la pilule, dans la capsule.
+class _Places {
+  const _Places(this.onglets, this.piluleX, this.piluleLargeur);
+
+  /// Les places pour [actif] dans une capsule de [largeur] × [hauteur],
+  /// tassée de [q]. Le « + » garde la sienne, au milieu ; l'onglet choisi
+  /// prend sur son voisin, dans sa moitié.
+  factory _Places.pour(
+    TablOnglet actif,
+    double largeur,
+    double hauteur,
+    double q,
+  ) {
+    final milieu = hauteur + TablStyleBarre.placePublier;
+    final moitie = (largeur - 2 * TablStyleBarre.bord - milieu) / 2;
+    final large = math.min(
+      lerpDouble(TablStyleBarre.pilulePleine, TablStyleBarre.piluleTassee, q)!,
+      moitie - TablStyleBarre.voisin,
+    );
+    final onglets = <({double x, double largeur, double actif})>[];
+    var piluleX = 0.0;
+    for (final cote in [0, 1]) {
+      final deux = _ordre.sublist(2 * cote, 2 * cote + 2);
+      var x = TablStyleBarre.bord + cote * (moitie + milieu);
+      for (final o in deux) {
+        final l = !deux.contains(actif)
+            ? moitie / 2
+            : o == actif
+            ? large
+            : moitie - large;
+        if (o == actif) piluleX = x;
+        onglets.add((x: x, largeur: l, actif: o == actif ? 1 : 0));
+        x += l;
+      }
+    }
+    return _Places(onglets, piluleX, large);
+  }
+
+  static _Places entre(_Places a, _Places b, double t) => _Places(
+    [
+      for (final (i, o) in a.onglets.indexed)
+        (
+          x: lerpDouble(o.x, b.onglets[i].x, t)!,
+          largeur: lerpDouble(o.largeur, b.onglets[i].largeur, t)!,
+          actif: lerpDouble(o.actif, b.onglets[i].actif, t)!,
+        ),
+    ],
+    lerpDouble(a.piluleX, b.piluleX, t)!,
+    lerpDouble(a.piluleLargeur, b.piluleLargeur, t)!,
+  );
+
+  final List<({double x, double largeur, double actif})> onglets;
+  final double piluleX;
+  final double piluleLargeur;
+}
+
+class _TablBarreNavigationState extends State<TablBarreNavigation>
+    with TickerProviderStateMixin {
+  late final _tassement = AnimationController(
+    vsync: this,
+    value: widget.tassement,
+  );
+
+  /// Quand elle suit le doigt : là où le doigt l'amène, rejoint à une
+  /// vitesse bornée ([TablStyleBarre.dureeTassementMin]).
+  late double _tassementVise = widget.tassement;
+  late final Ticker _poursuite = createTicker(_poursuivre);
+  Duration _imagePrecedente = Duration.zero;
+
+  void _poursuivre(Duration ecoule) {
+    final secondes = (ecoule - _imagePrecedente).inMicroseconds / 1e6;
+    _imagePrecedente = ecoule;
+    final pasMax =
+        secondes / (TablStyleBarre.dureeTassementMin.inMicroseconds / 1e6);
+    final ecart = _tassementVise - _tassement.value;
+    if (ecart.abs() <= pasMax) {
+      _tassement.value = _tassementVise;
+      _poursuite.stop();
+    } else {
+      _tassement.value += pasMax * ecart.sign;
+    }
+  }
+
+  /// D'un onglet à l'autre.
+  late final _passage = AnimationController(
+    vsync: this,
+    duration: TablStyleBarre.duree,
+    value: 1,
+  );
+
+  /// D'où part la pilule, et où elle en est (prises à chaque image).
+  _Places? _depart;
+  _Places? _vues;
+
+  /// La capsule, à la dernière image : sa largeur, sa hauteur, son
+  /// tassement.
+  ({double largeur, double hauteur, double q}) _capsuleVue = (
+    largeur: TablStyleBarre.largeur,
+    hauteur: TablStyleBarre.hauteur,
+    q: 0,
+  );
+
+  /// La bulle : 0, absente ; 1, sous le doigt.
+  /// Vrai le temps que l'onglet lâché par la bulle soit pris.
+  bool _choisiParLaBulle = false;
+
+  late final _bulle = AnimationController(
+    vsync: this,
+    duration: TablStyleBarre.dureeBulle,
+  );
+
+  /// Le doigt est posé ; où il est dans la capsule ; d'où vient la bulle
+  /// (la pilule) et où elle s'en va une fois lâchée (l'onglet choisi).
+  bool _tient = false;
+  double _doigt = 0;
+  double _ancre = 0;
+  TablOnglet? _survole;
+
+  bool get _sansMouvement => MediaQuery.disableAnimationsOf(context);
+
+  @override
+  void didUpdateWidget(TablBarreNavigation ancien) {
+    super.didUpdateWidget(ancien);
+    if (widget.tassement != ancien.tassement ||
+        widget.suitLeDoigt != ancien.suitLeDoigt) {
+      if (_sansMouvement) {
+        _poursuite.stop();
+        _tassement.value = widget.tassement;
+      } else if (widget.suitLeDoigt) {
+        _tassementVise = widget.tassement;
+        _tassement.stop();
+        if (!_poursuite.isActive) {
+          _imagePrecedente = Duration.zero;
+          _poursuite.start();
+        }
+      } else {
+        _poursuite.stop();
+        _tassement.animateTo(
+          widget.tassement,
+          duration: TablStyleBarre.duree,
+          curve: TablStyleBarre.courbe,
+        );
+      }
+    }
+    if (widget.ongletActif != ancien.ongletActif) {
+      _depart = _vues;
+      // Choisi par la bulle : la pilule renaît là où elle a été lâchée,
+      // sans glisser depuis l'ancien onglet.
+      if (_sansMouvement || _choisiParLaBulle) {
+        _passage.value = 1;
+      } else {
+        _passage.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _poursuite.dispose();
+    _tassement.dispose();
+    _passage.dispose();
+    _bulle.dispose();
+    super.dispose();
+  }
+
+  /// L'onglet sous [x] ; entre deux (sur le « + »), le plus proche.
+  TablOnglet _ongletSous(double x, _Places places) {
+    var proche = 0;
+    var ecart = double.infinity;
+    for (final (i, o) in places.onglets.indexed) {
+      if (x >= o.x && x < o.x + o.largeur) return _ordre[i];
+      final d = (x - (o.x + o.largeur / 2)).abs();
+      if (d < ecart) {
+        ecart = d;
+        proche = i;
+      }
+    }
+    return _ordre[proche];
+  }
+
+  /// Le « + » garde ses gestes : la bulle ne part pas de lui.
+  bool _horsDuPlus(Offset local) {
+    final disque = _capsuleVue.hauteur - TablStyleBarre.retraitPublier;
+    return (local.dx - _capsuleVue.largeur / 2).abs() > disque / 2;
+  }
+
+  void _poser(Offset local) {
+    final places = _vues;
+    if (places == null) return;
+    _tient = true;
+    _ancre = places.piluleX + places.piluleLargeur / 2;
+    _doigt = local.dx;
+    _survole = _ongletSous(_doigt, places);
+    HapticFeedback.selectionClick();
+    if (_sansMouvement) {
+      _bulle.value = 1;
+    } else {
+      _bulle.forward();
+    }
+  }
+
+  void _glisser(Offset local) {
+    final places = _vues;
+    if (!_tient || places == null) return;
+    setState(() => _doigt = local.dx.clamp(0.0, _capsuleVue.largeur));
+    final sous = _ongletSous(_doigt, places);
+    if (sous != _survole) {
+      _survole = sous;
+      HapticFeedback.selectionClick();
+    }
+  }
+
+  void _lacher() {
+    if (!_tient) return;
+    _tient = false;
+    final choisi = _survole ?? widget.ongletActif;
+    _choisiParLaBulle = true;
+    // La bulle finit là où la pilule va se poser.
+    final v = _capsuleVue;
+    final cible = _Places.pour(choisi, v.largeur, v.hauteur, v.q);
+    _ancre = cible.piluleX + cible.piluleLargeur / 2;
+    _survole = null;
+    widget.onSelection(choisi);
+    // L'onglet est pris à l'image suivante (ou pas du tout).
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _choisiParLaBulle = false,
+    );
+    _rentrerBulle();
+  }
+
+  void _annuler() {
+    if (!_tient) return;
+    _tient = false;
+    _survole = null;
+    _rentrerBulle();
+  }
+
+  void _rentrerBulle() {
+    if (_sansMouvement) {
+      _bulle.value = 0;
+    } else {
+      _bulle.reverse();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final v = _VerreBarre.de(context);
-    final hauteur = compacte ? _hauteurCompacte : _hauteur;
-    final rayon = compacte ? 28.0 : 32.0;
-    return Padding(
-      padding: EdgeInsets.only(bottom: _marge(context)),
-      child: Center(
-        heightFactor: 1,
-        child: LayoutBuilder(
-          builder: (context, contraintes) {
-            final largeur = (contraintes.maxWidth - 2 * TablTokens.espaceM)
-                .clamp(0.0, _largeurMax);
-            final largeurCase = (largeur - 16) / 5;
-            final rang = switch (ongletActif) {
-              TablOnglet.feed => 0,
-              TablOnglet.tables => 1,
-              TablOnglet.carte => 3,
-              TablOnglet.profil => 4,
-            };
-            final centreActif = 8 + largeurCase * rang + largeurCase / 2;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              curve: const Cubic(0.2, 0.8, 0.2, 1),
-              width: largeur,
-              height: hauteur,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(rayon),
-                boxShadow: [
-                  BoxShadow(
-                    color: v.ombreLarge,
-                    blurRadius: 54,
-                    offset: const Offset(0, 22),
-                  ),
-                  BoxShadow(
-                    color: v.ombreProche,
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(rayon),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(rayon),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [v.verreHaut, v.verreBas],
-                      ),
-                      border: Border.all(color: v.contour),
-                    ),
-                    child: Stack(
-                      children: [
-                        // Un reflet en haut, comme sur du verre.
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: 1,
-                          child: FractionallySizedBox(
-                            widthFactor: 0.84,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    v.reflet.withAlpha(0),
-                                    v.reflet,
-                                    v.reflet.withAlpha(0),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: RadialGradient(
-                                center: const Alignment(0, -1.4),
-                                radius: 1.1,
-                                colors: [v.lueur, v.lueur.withAlpha(0)],
-                                stops: const [0, 0.62],
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Le halo de l'onglet actif.
-                        AnimatedPositioned(
-                          duration: _duree,
-                          curve: _courbe,
-                          left: centreActif - 26,
-                          top: hauteur / 2 - 26,
-                          width: 52,
-                          height: 52,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  colors: [
-                                    v.accent.withAlpha(v.alphaHalo),
-                                    v.accent.withAlpha(0x14),
-                                    v.accent.withAlpha(0),
-                                  ],
-                                  stops: const [0, 0.46, 0.72],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Et son petit trait lumineux.
-                        AnimatedPositioned(
-                          duration: _duree,
-                          curve: _courbe,
-                          left: centreActif - 8,
-                          bottom: 12,
-                          width: 16,
-                          height: 2,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: const BorderRadius.all(
-                                  Radius.circular(2),
-                                ),
-                                gradient: LinearGradient(
-                                  colors: [
-                                    v.accent.withAlpha(0x33),
-                                    v.accent,
-                                    v.accent.withAlpha(0x33),
-                                  ],
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: v.accent.withAlpha(0x73),
-                                    blurRadius: 8,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Row(
-                            children: [
-                              _onglet(TablOnglet.feed, 'Feed', _Icone.feed),
-                              _onglet(
-                                TablOnglet.tables,
-                                'Tables',
-                                _Icone.tables,
-                                pastille: pastilleTables,
-                              ),
-                              Expanded(
-                                child: _BoutonPublier(onPresse: onPublier),
-                              ),
-                              _onglet(
-                                TablOnglet.carte,
-                                'Explorer',
-                                _Icone.explorer,
-                              ),
-                              _onglet(
-                                TablOnglet.profil,
-                                'Profil',
-                                _Icone.profil,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+    final marge = TablBarreNavigation.margeBas(context);
+    final ecran = MediaQuery.sizeOf(context).width;
+    return AnimatedBuilder(
+      animation: Listenable.merge([_tassement, _passage, _bulle]),
+      builder: (context, _) {
+        final q = _tassement.value;
+        final hauteur = lerpDouble(
+          TablStyleBarre.hauteur,
+          TablStyleBarre.hauteurTassee,
+          q,
+        )!;
+        final largeur = math.min(
+          lerpDouble(TablStyleBarre.largeur, TablStyleBarre.largeurTassee, q)!,
+          ecran - 2 * TablTokens.espaceM,
+        );
+        final cible = _Places.pour(widget.ongletActif, largeur, hauteur, q);
+        final depart = _depart;
+        final places = depart == null || _passage.isCompleted
+            ? cible
+            : _Places.entre(
+                depart,
+                cible,
+                TablStyleBarre.courbe.transform(_passage.value),
+              );
+        _vues = places;
+        _capsuleVue = (largeur: largeur, hauteur: hauteur, q: q);
+        return Padding(
+          padding: EdgeInsets.only(bottom: marge - TablStyleBarre.descente * q),
+          child: Center(
+            heightFactor: 1,
+            child: TablCible(
+              id: 'barre',
+              rayon: TablTokens.arrondiBouton,
+              marge: 5,
+              child: RawGestureDetector(
+                gestures: _gestesBulle(),
+                child: SizedBox(
+                  width: largeur,
+                  height: hauteur,
+                  child: _capsule(context, places, largeur, hauteur, q),
                 ),
               ),
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _onglet(
-    TablOnglet onglet,
-    String libelle,
-    _Icone icone, {
-    bool pastille = false,
-  }) {
-    return Expanded(
-      child: _Onglet(
-        libelle: libelle,
-        icone: icone,
-        actif: onglet == ongletActif,
-        pastille: pastille,
-        onPresse: () => onSelection(onglet),
+  /// Le doigt qui reste posé, ou qui glisse le long de la barre : la
+  /// bulle. Un toucher reste un toucher (l'onglet le prend).
+  Map<Type, GestureRecognizerFactory> _gestesBulle() => {
+    _AppuiBulle: GestureRecognizerFactoryWithHandlers<_AppuiBulle>(
+      () => _AppuiBulle(permis: _horsDuPlus),
+      (r) => r
+        ..onLongPressStart = ((d) => _poser(d.localPosition))
+        ..onLongPressMoveUpdate = ((d) => _glisser(d.localPosition))
+        ..onLongPressEnd = ((_) => _lacher())
+        ..onLongPressCancel = _annuler,
+    ),
+    _GlisseBulle: GestureRecognizerFactoryWithHandlers<_GlisseBulle>(
+      () => _GlisseBulle(permis: _horsDuPlus),
+      (r) => r
+        ..onStart = ((d) => _poser(d.localPosition))
+        ..onUpdate = ((d) => _glisser(d.localPosition))
+        ..onEnd = ((_) => _lacher())
+        ..onCancel = _annuler,
+    ),
+  };
+
+  /// La bulle de verre, sous le doigt : elle grossit ce qu'elle survole.
+  Widget _bulleSousLeDoigt(
+    TablStyleBarre style,
+    double largeur,
+    double hauteur,
+  ) {
+    final b = _bulle.value;
+    final x = lerpDouble(_ancre, _doigt, Curves.easeOut.transform(b))!;
+    const l = TablStyleBarre.largeurBulle;
+    return Positioned(
+      left: (x - l / 2).clamp(
+        -TablStyleBarre.debordBulle,
+        largeur - l + TablStyleBarre.debordBulle,
       ),
+      top: -TablStyleBarre.debordBulle,
+      width: l,
+      height: hauteur + 2 * TablStyleBarre.debordBulle,
+      child: TablBulleLoupe(apparition: b, matiere: style.bulle),
     );
   }
+
+  Widget _capsule(
+    BuildContext context,
+    _Places places,
+    double largeur,
+    double hauteur,
+    double q,
+  ) {
+    final style = TablStyleBarre.of(context);
+    final disque = hauteur - TablStyleBarre.retraitPublier;
+    // Une seule bulle (2026-12-07) : tant que celle de verre est sous le
+    // doigt, la pilule s'efface, et l'onglet choisi avec elle ; lâchée,
+    // elle revient sous l'onglet choisi.
+    final pilule = 1 - _bulle.value.clamp(0.0, 1.0);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: PeintreMatiereBarre(style.capsule, dedans: false),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(hauteur / 2),
+              // Un fond plein (le jour) : rien à flouter derrière.
+              child: style.capsule.fond.a < 1
+                  ? BackdropFilter(
+                      filter: TablStyleBarre.verre,
+                      child: CustomPaint(
+                        painter: PeintreMatiereBarre(
+                          style.capsule,
+                          dehors: false,
+                        ),
+                      ),
+                    )
+                  : CustomPaint(
+                      painter: PeintreMatiereBarre(
+                        style.capsule,
+                        dehors: false,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: places.piluleX,
+          top: TablStyleBarre.bord,
+          width: places.piluleLargeur,
+          height: hauteur - 2 * TablStyleBarre.bord,
+          child: Opacity(
+            opacity: pilule,
+            child: CustomPaint(painter: PeintreMatiereBarre(style.pilule)),
+          ),
+        ),
+        for (final (i, onglet) in _ordre.indexed)
+          Positioned(
+            left: places.onglets[i].x,
+            top: 0,
+            width: places.onglets[i].largeur,
+            height: hauteur,
+            child: _cible(
+              onglet,
+              _Onglet(
+                onglet: onglet,
+                choisi: onglet == widget.ongletActif,
+                actif: places.onglets[i].actif * pilule,
+                tassement: q,
+                // La pilule, une fois en place : le nom y tient-il ?
+                place: math.min(
+                  TablStyleBarre.pilulePleine,
+                  (largeur -
+                              2 * TablStyleBarre.bord -
+                              hauteur -
+                              TablStyleBarre.placePublier) /
+                          2 -
+                      TablStyleBarre.voisin,
+                ),
+                style: style,
+                pastille: onglet == TablOnglet.tables && widget.pastilleTables,
+                onPresse: () => widget.onSelection(onglet),
+              ),
+            ),
+          ),
+        Positioned(
+          left: (largeur - disque) / 2,
+          top: TablStyleBarre.retraitPublier / 2,
+          width: disque,
+          height: disque,
+          child: TablCible(
+            id: 'publier-barre',
+            rayon: TablTokens.arrondiBouton,
+            marge: 2,
+            child: _BoutonPublier(
+              style: style,
+              onPresse: widget.onPublier,
+              pastille: widget.brouillonATerminer,
+            ),
+          ),
+        ),
+        if (_bulle.value > 0) _bulleSousLeDoigt(style, largeur, hauteur),
+      ],
+    );
+  }
+
+  /// Les premiers pas montrent l'Explorer et le Profil.
+  static Widget _cible(TablOnglet onglet, Widget enfant) => switch (onglet) {
+    TablOnglet.carte => TablCible(
+      id: 'onglet-explorer',
+      rayon: TablTokens.arrondiBouton,
+      marge: -TablStyleBarre.bord,
+      child: enfant,
+    ),
+    TablOnglet.profil => TablCible(
+      id: 'onglet-profil',
+      rayon: TablTokens.arrondiBouton,
+      marge: -TablStyleBarre.bord,
+      child: enfant,
+    ),
+    _ => enfant,
+  };
 }
 
+/// Le doigt resté posé sur la barre, hors du « + ».
+class _AppuiBulle extends LongPressGestureRecognizer {
+  _AppuiBulle({required this.permis})
+    : super(duration: TablStyleBarre.delaiBulle);
+
+  final bool Function(Offset local) permis;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      permis(event.localPosition) && super.isPointerAllowed(event);
+}
+
+/// Le doigt qui glisse le long de la barre, parti d'ailleurs que du « + ».
+class _GlisseBulle extends HorizontalDragGestureRecognizer {
+  _GlisseBulle({required this.permis});
+
+  final bool Function(Offset local) permis;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      permis(event.localPosition) && super.isPointerAllowed(event);
+}
+
+/// Un onglet : l'icône seule, ou, choisi, l'icône et son nom.
 class _Onglet extends StatefulWidget {
   const _Onglet({
-    required this.libelle,
-    required this.icone,
+    required this.onglet,
+    required this.choisi,
     required this.actif,
+    required this.tassement,
+    required this.place,
+    required this.style,
     required this.pastille,
     required this.onPresse,
   });
 
-  final String libelle;
-  final _Icone icone;
-  final bool actif;
+  final TablOnglet onglet;
+  final bool choisi;
+
+  /// De 0 à 1, pendant que la pilule arrive.
+  final double actif;
+  final double tassement;
+
+  /// La largeur de la pilule autour de lui.
+  final double place;
+  final TablStyleBarre style;
   final bool pastille;
   final VoidCallback onPresse;
 
@@ -281,11 +606,40 @@ class _OngletState extends State<_Onglet> {
 
   @override
   Widget build(BuildContext context) {
-    final v = _VerreBarre.de(context);
+    final nom = _nom(widget.onglet);
+    final echelle = MediaQuery.textScalerOf(
+      context,
+    ).clamp(maxScaleFactor: 1.15);
+    final mesure = TextPainter(
+      text: TextSpan(text: nom, style: TablStyleBarre.nom),
+      textDirection: TextDirection.ltr,
+      textScaler: echelle,
+      maxLines: 1,
+    )..layout();
+    final largeurNom = mesure.width.ceilToDouble();
+    mesure.dispose();
+    // Un nom un peu long (« Entdecken ») se resserre pour tenir ; au-delà,
+    // l'icône seule.
+    final libre =
+        widget.place - TablStyleBarre.icone - TablStyleBarre.ecartNom - 8;
+    final reduction = largeurNom <= libre
+        ? 1.0
+        : ((libre - 6) / largeurNom).clamp(0.0, 1.0);
+    final tient = reduction >= TablStyleBarre.reductionMaxNom;
+    // Tassée, le nom s'efface avant d'être à l'étroit.
+    final montre = tient
+        ? widget.actif * (1 - widget.tassement * 1.6).clamp(0.0, 1.0)
+        : 0.0;
+    final couleur = Color.lerp(
+      widget.style.inactif,
+      widget.style.nomActif,
+      widget.actif,
+    )!;
     return Semantics(
       button: true,
-      selected: widget.actif,
-      label: widget.libelle,
+      selected: widget.choisi,
+      label: nom,
+      onTap: widget.onPresse,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -294,47 +648,61 @@ class _OngletState extends State<_Onglet> {
         onTapUp: (_) => setState(() => _enfonce = false),
         onTap: widget.onPresse,
         child: AnimatedScale(
-          scale: _enfonce ? 0.9 : 1,
-          duration: const Duration(milliseconds: 120),
-          child: Center(
-            child: AnimatedSlide(
-              offset: Offset(0, widget.actif ? -1 / 26 : 0),
-              duration: const Duration(milliseconds: 220),
-              curve: const Cubic(0.34, 1.1, 0.32, 1),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(end: widget.actif ? 1 : 0),
-                    duration: const Duration(milliseconds: 220),
-                    builder: (_, t, _) => CustomPaint(
-                      size: const Size.square(26),
-                      painter: _PeintreIcone(widget.icone, t, v),
+          scale: _enfonce ? TablStyleBarre.appuiOnglet : 1,
+          duration: _enfonce ? TablStyleBarre.dureeAppui : TablStyleBarre.duree,
+          curve: _enfonce ? Curves.easeOut : TablStyleBarre.courbe,
+          child: OverflowBox(
+            minWidth: 0,
+            maxWidth: double.infinity,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    CustomPaint(
+                      size: const Size.square(TablStyleBarre.icone),
+                      painter: _PeintreIcone(
+                        widget.onglet,
+                        couleur,
+                        lerpDouble(
+                          TablStyleBarre.trait,
+                          TablStyleBarre.traitActif,
+                          widget.actif,
+                        )!,
+                      ),
                     ),
-                  ),
-                  if (widget.pastille)
-                    Positioned(
-                      top: -1,
-                      right: -3,
+                    if (widget.pastille)
+                      const Positioned(top: -1, right: -3, child: _Point()),
+                  ],
+                ),
+                SizedBox(width: TablStyleBarre.ecartNom * montre),
+                if (montre > 0)
+                  ClipRect(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: montre,
                       child: SizedBox(
-                        width: 6,
-                        height: 6,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: v.accent,
-                            boxShadow: [
-                              BoxShadow(
-                                color: v.accent.withAlpha(0xCC),
-                                blurRadius: 7,
+                        width: largeurNom * reduction,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            nom,
+                            maxLines: 1,
+                            softWrap: false,
+                            textScaler: echelle,
+                            style: TablStyleBarre.nom.copyWith(
+                              color: couleur.withValues(
+                                alpha: couleur.a * montre,
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -343,12 +711,43 @@ class _OngletState extends State<_Onglet> {
   }
 }
 
-/// Le « + » de publication : un anneau doré, qui s'illumine un instant
-/// sous le doigt.
-class _BoutonPublier extends StatefulWidget {
-  const _BoutonPublier({required this.onPresse});
+/// Le petit point : quelque chose attend derrière.
+class _Point extends StatelessWidget {
+  const _Point({this.encre = false});
 
+  /// En encre plutôt qu'en accent : sur le « + », qui l'a déjà.
+  final bool encre;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return SizedBox(
+      width: 8,
+      height: 8,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: encre ? c.texte : c.accent,
+          border: Border.all(color: c.plein, width: 1),
+        ),
+      ),
+    );
+  }
+}
+
+/// Le « + » de publication : un disque d'accent. À l'appui, il s'enfonce à
+/// peine et une auréole se dessine autour, tant que le doigt est
+/// posé ; puis elle s'efface lentement.
+class _BoutonPublier extends StatefulWidget {
+  const _BoutonPublier({
+    required this.style,
+    required this.onPresse,
+    this.pastille = false,
+  });
+
+  final TablStyleBarre style;
   final VoidCallback onPresse;
+  final bool pastille;
 
   @override
   State<_BoutonPublier> createState() => _BoutonPublierState();
@@ -359,10 +758,15 @@ class _BoutonPublierState extends State<_BoutonPublier> {
 
   @override
   Widget build(BuildContext context) {
-    final v = _VerreBarre.de(context);
+    final dureeAureole = _enfonce
+        ? TablStyleBarre.dureeAureole
+        : TablStyleBarre.dureeRetourAureole;
     return Semantics(
       button: true,
-      label: 'Publier un moment',
+      label: widget.pastille
+          ? tr.publierUnMomentUnBrouillon
+          : tr.publierUnMoment,
+      onTap: widget.onPresse,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -370,40 +774,60 @@ class _BoutonPublierState extends State<_BoutonPublier> {
         onTapCancel: () => setState(() => _enfonce = false),
         onTapUp: (_) => setState(() => _enfonce = false),
         onTap: widget.onPresse,
-        child: Center(
-          child: AnimatedScale(
-            scale: _enfonce ? 0.96 : 1,
-            duration: const Duration(milliseconds: 120),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOut,
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: v.accent.withValues(alpha: _enfonce ? 0.14 : 0.05),
-                border: Border.all(
-                  color: v.accent.withValues(alpha: 0.5),
-                  width: 1.2,
-                ),
-                boxShadow: _enfonce
-                    ? [
-                        BoxShadow(
-                          color: v.accent.withValues(alpha: 0.35),
-                          blurRadius: 16,
-                        ),
-                      ]
-                    : null,
-              ),
-              // Centré : sans lui, le dessin prendrait toute la place de
-              // l'anneau.
-              child: Center(
+        child: AnimatedScale(
+          scale: _enfonce ? TablStyleBarre.appuiPublier : 1,
+          duration: _enfonce
+              ? TablStyleBarre.dureeAppui
+              : TablStyleBarre.dureeRetourPublier,
+          curve: _enfonce ? Curves.easeOut : TablStyleBarre.courbe,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
                 child: CustomPaint(
-                  size: const Size.square(23),
-                  painter: _PeintrePlus(v.plus),
+                  painter: PeintreMatiereBarre(widget.style.publier),
                 ),
               ),
-            ),
+              Positioned(
+                left: -TablStyleBarre.debordAureole,
+                top: -TablStyleBarre.debordAureole,
+                right: -TablStyleBarre.debordAureole,
+                bottom: -TablStyleBarre.debordAureole,
+                child: AnimatedScale(
+                  scale: _enfonce ? 1 : TablStyleBarre.echelleAureole,
+                  duration: dureeAureole,
+                  curve: TablStyleBarre.courbe,
+                  child: AnimatedOpacity(
+                    opacity: _enfonce ? 1 : 0,
+                    duration: _enfonce
+                        ? const Duration(milliseconds: 200)
+                        : dureeAureole,
+                    curve: Curves.ease,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: widget.style.aureole),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              CustomPaint(
+                size: const Size.square(TablStyleBarre.iconePlus),
+                painter: _PeintrePlus(widget.style.plus),
+              ),
+              Positioned(
+                top: 3,
+                right: 3,
+                child: AnimatedScale(
+                  scale: widget.pastille ? 1 : 0,
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutBack,
+                  child: const _Point(encre: true),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -411,143 +835,79 @@ class _BoutonPublierState extends State<_BoutonPublier> {
   }
 }
 
-enum _Icone { feed, tables, explorer, profil }
-
-/// Les icônes de la barre, dessinées comme dans le prototype (grille de
-/// 24, trait arrondi). [actif] de 0 à 1 : du contour clair à l'icône
-/// pleine, dorée.
+/// Les icônes de la barre, au trait (grille de 24, trait arrondi).
 class _PeintreIcone extends CustomPainter {
-  const _PeintreIcone(this.icone, this.actif, this.verre);
+  const _PeintreIcone(this.onglet, this.couleur, this.epaisseur);
 
-  final _Icone icone;
-  final double actif;
-  final _VerreBarre verre;
+  final TablOnglet onglet;
+  final Color couleur;
+  final double epaisseur;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final inactif = verre.iconeInactive;
     canvas.scale(size.width / 24);
     final trait = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.7 - 0.2 * actif
+      ..strokeWidth = epaisseur
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round
-      ..color = Color.lerp(inactif, verre.accent, actif)!;
-    final plein = Paint()
-      ..style = PaintingStyle.fill
-      ..color = verre.iconePleine.withValues(alpha: 0.9 * actif);
+      ..color = couleur;
 
-    void dessiner(Path chemin, {bool remplir = true}) {
-      if (remplir && actif > 0) canvas.drawPath(chemin, plein);
-      canvas.drawPath(chemin, trait);
-    }
-
-    switch (icone) {
-      case _Icone.feed:
-        dessiner(
-          Path()
-            ..moveTo(3.9, 10.9)
-            ..lineTo(12, 4.2)
-            ..lineTo(20.1, 10.9)
-            ..lineTo(20.1, 18.5)
-            ..arcToPoint(
-              const Offset(18.5, 20.1),
-              radius: const Radius.circular(1.6),
-            )
-            ..lineTo(14.9, 20.1)
-            ..lineTo(14.9, 14.7)
-            ..arcToPoint(
-              const Offset(13.6, 13.4),
-              radius: const Radius.circular(1.3),
-              clockwise: false,
-            )
-            ..lineTo(10.4, 13.4)
-            ..arcToPoint(
-              const Offset(9.1, 14.7),
-              radius: const Radius.circular(1.3),
-              clockwise: false,
-            )
-            ..lineTo(9.1, 20.1)
-            ..lineTo(5.5, 20.1)
-            ..arcToPoint(
-              const Offset(3.9, 18.5),
-              radius: const Radius.circular(1.6),
-            )
-            ..close(),
-        );
-      case _Icone.tables:
-        dessiner(
-          Path()..addOval(
-            Rect.fromCircle(center: const Offset(9.3, 8.5), radius: 3),
-          ),
-        );
-        dessiner(
-          Path()
-            ..moveTo(3.7, 18.8)
-            ..cubicTo(4.3, 15.4, 6.5, 13.5, 9.3, 13.5)
-            ..cubicTo(12.1, 13.5, 14.3, 15.4, 14.9, 18.8)
-            ..close(),
-        );
-        dessiner(
-          Path()..addOval(
-            Rect.fromCircle(center: const Offset(17.2, 9.6), radius: 2.15),
-          ),
-        );
-        dessiner(
-          Path()
-            ..moveTo(15.6, 14.2)
-            ..cubicTo(18, 14.4, 19.6, 16.1, 20.2, 18.8),
-          remplir: false,
-        );
-      case _Icone.explorer:
-        dessiner(
-          Path()
-            ..moveTo(12, 20.4)
-            ..cubicTo(8.4, 16.1, 6.4, 12.9, 6.4, 10.5)
-            ..arcToPoint(
-              const Offset(17.6, 10.5),
-              radius: const Radius.circular(5.6),
-            )
-            ..cubicTo(17.6, 12.9, 15.6, 16.1, 12, 20.4)
-            ..close(),
-        );
-        // Le cœur de l'épingle : un trou sombre quand elle est pleine.
-        final coeur = Path()
-          ..addOval(
-            Rect.fromCircle(center: const Offset(12, 10.2), radius: 2.05),
+    switch (onglet) {
+      case TablOnglet.feed:
+        // Une carte : un cadre arrondi, son en-tête marqué d'un trait.
+        canvas
+          ..drawRRect(
+            RRect.fromRectAndRadius(
+              const Rect.fromLTRB(4, 4, 20, 20),
+              const Radius.circular(4),
+            ),
+            trait,
+          )
+          ..drawLine(const Offset(4, 10), const Offset(20, 10), trait);
+      case TablOnglet.carte:
+        // Une boussole, son aiguille pleine.
+        final aiguille = Path()
+          ..moveTo(15.5, 8.5)
+          ..relativeLineTo(-2, 5)
+          ..relativeLineTo(-5, 2)
+          ..relativeLineTo(2, -5)
+          ..close();
+        canvas
+          ..drawCircle(const Offset(12, 12), 8.5, trait)
+          ..drawPath(aiguille, Paint()..color = couleur)
+          ..drawPath(aiguille, trait);
+      case TablOnglet.tables:
+        canvas
+          ..drawCircle(const Offset(9, 9), 3.2, trait)
+          ..drawCircle(const Offset(16.5, 10), 2.6, trait)
+          ..drawPath(
+            Path()
+              ..moveTo(3.5, 19)
+              ..relativeCubicTo(0.8, -3, 3, -4.5, 5.5, -4.5)
+              ..relativeCubicTo(2.5, 0, 4.7, 1.5, 5.5, 4.5)
+              ..moveTo(15, 15)
+              ..relativeCubicTo(2.6, 0, 4.4, 1.2, 5.2, 3.8),
+            trait,
           );
-        if (actif > 0) {
-          canvas.drawPath(
-            coeur,
-            Paint()..color = verre.coeurEpingle.withValues(alpha: actif),
+      case TablOnglet.profil:
+        canvas
+          ..drawCircle(const Offset(12, 9), 3.6, trait)
+          ..drawPath(
+            Path()
+              ..moveTo(5, 20)
+              ..relativeCubicTo(1, -3.6, 3.8, -5.4, 7, -5.4)
+              ..relativeCubicTo(3.2, 0, 6, 1.8, 7, 5.4),
+            trait,
           );
-        }
-        canvas.drawPath(
-          coeur,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5
-            ..color = inactif.withValues(alpha: 0.62 * (1 - actif)),
-        );
-      case _Icone.profil:
-        dessiner(
-          Path()..addOval(
-            Rect.fromCircle(center: const Offset(12, 8.1), radius: 3.5),
-          ),
-        );
-        dessiner(
-          Path()
-            ..moveTo(4.9, 19.8)
-            ..cubicTo(5.8, 15.5, 8.5, 13.4, 12, 13.4)
-            ..cubicTo(15.5, 13.4, 18.2, 15.5, 19.1, 19.8)
-            ..close(),
-        );
     }
   }
 
   @override
   bool shouldRepaint(_PeintreIcone ancien) =>
-      ancien.icone != icone || ancien.actif != actif || ancien.verre != verre;
+      ancien.onglet != onglet ||
+      ancien.couleur != couleur ||
+      ancien.epaisseur != epaisseur;
 }
 
 class _PeintrePlus extends CustomPainter {
@@ -557,100 +917,17 @@ class _PeintrePlus extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 18);
+    canvas.scale(size.width / 24);
     final trait = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
+      ..strokeWidth = TablStyleBarre.traitPlus
       ..strokeCap = StrokeCap.round
       ..color = couleur;
-    canvas.drawLine(const Offset(9, 3), const Offset(9, 15), trait);
-    canvas.drawLine(const Offset(3, 9), const Offset(15, 9), trait);
+    canvas
+      ..drawLine(const Offset(12, 5), const Offset(12, 19), trait)
+      ..drawLine(const Offset(5, 12), const Offset(19, 12), trait);
   }
 
   @override
   bool shouldRepaint(_PeintrePlus ancien) => ancien.couleur != couleur;
-}
-
-/// Les couleurs du verre de la barre. Le sombre est le rendu d'origine
-/// (verre fumé, or) ; le clair — verre d'ivoire, braise, encre — est une
-/// proposition de design, à valider.
-@immutable
-class _VerreBarre {
-  const _VerreBarre({
-    required this.accent,
-    required this.alphaHalo,
-    required this.verreHaut,
-    required this.verreBas,
-    required this.contour,
-    required this.ombreLarge,
-    required this.ombreProche,
-    required this.reflet,
-    required this.lueur,
-    required this.iconeInactive,
-    required this.iconePleine,
-    required this.coeurEpingle,
-    required this.plus,
-  });
-
-  factory _VerreBarre.de(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    if (Theme.of(context).brightness == Brightness.dark) {
-      return _VerreBarre(
-        accent: c.primaire,
-        alphaHalo: 0x38,
-        verreHaut: const Color(0x801A1A1D),
-        verreBas: const Color(0xB808090C),
-        contour: c.texte.withValues(alpha: 0.07),
-        ombreLarge: const Color(0x75000000),
-        ombreProche: const Color(0x4D000000),
-        reflet: const Color(0x80FFFFFF),
-        lueur: const Color(0x12FFFFFF),
-        iconeInactive: c.texte.withAlpha(0x9E),
-        iconePleine: c.primaire.withAlpha(0xE6),
-        coeurEpingle: const Color(0xFF12141A),
-        plus: const Color(0xE6E2C48A),
-      );
-    }
-    return _VerreBarre(
-      accent: c.primaire,
-      alphaHalo: 0x2E,
-      verreHaut: c.surface.withAlpha(0xD9),
-      verreBas: c.surfaceBasse.withAlpha(0xE6),
-      contour: c.texte.withValues(alpha: 0.1),
-      ombreLarge: c.texte.withAlpha(0x2E),
-      ombreProche: c.texte.withAlpha(0x1A),
-      reflet: const Color(0xCCFFFFFF),
-      lueur: const Color(0x40FFFFFF),
-      iconeInactive: c.texte.withAlpha(0xA3),
-      iconePleine: c.primaire.withAlpha(0xE6),
-      coeurEpingle: c.surface,
-      plus: c.primaireFoncee,
-    );
-  }
-
-  final Color accent;
-  final int alphaHalo;
-  final Color verreHaut;
-  final Color verreBas;
-  final Color contour;
-  final Color ombreLarge;
-  final Color ombreProche;
-  final Color reflet;
-  final Color lueur;
-  final Color iconeInactive;
-  final Color iconePleine;
-  final Color coeurEpingle;
-  final Color plus;
-
-  @override
-  bool operator ==(Object autre) =>
-      autre is _VerreBarre &&
-      autre.accent == accent &&
-      autre.iconeInactive == iconeInactive &&
-      autre.iconePleine == iconePleine &&
-      autre.coeurEpingle == coeurEpingle;
-
-  @override
-  int get hashCode =>
-      Object.hash(accent, iconeInactive, iconePleine, coeurEpingle);
 }

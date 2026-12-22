@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import 'couverture_table.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une row de "Vos Tables" (megaprompt Bloc 3, règles 6-9, 74) : visuel
 /// compact, nom, nombre de membres, UNE seule information utile — jamais
 /// un empilement de compteurs sur la même ligne.
@@ -30,10 +32,10 @@ class TablLigneTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     final sousTitre = nombreMembres == 1
-        ? '1 personne'
-        : '$nombreMembres personnes';
+        ? tr.n1Personne
+        : tr.nombreMembresActifsPersonnes(nombreMembres);
     return Semantics(
-      label: '$nom, Table de $nombreMembres personnes, $etatTexte.',
+      label: tr.nomTableDeNombreMembres(nom, nombreMembres, etatTexte),
       button: true,
       child: InkWell(
         onTap: onTap,
@@ -56,19 +58,19 @@ class TablLigneTable extends StatelessWidget {
                   children: [
                     Text(
                       emoji == null ? nom : '$nom $emoji',
-                      style: c.sousTitre,
+                      style: c.titreFeuille,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       sousTitre,
-                      style: c.legende.copyWith(color: c.texteDoux),
+                      style: c.detail.copyWith(color: c.texteDetail),
                     ),
                     Text(
                       etatTexte,
-                      style: c.legende.copyWith(
-                        color: actionRequise ? c.primaire : c.texteDoux,
+                      style: c.detail.copyWith(
+                        color: actionRequise ? c.accentTexte : c.texteDetail,
                         fontWeight: actionRequise
                             ? FontWeight.w700
                             : FontWeight.w400,

@@ -5,6 +5,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// La cloche : l'écran qui publie un brouillon et qui le suit, de
 /// « À table » à la confirmation du serveur. Se ferme sur un
 /// [ResultatCloche] : à l'écran qui l'a ouverte d'en tirer la suite (retour
@@ -92,22 +94,20 @@ class _EcranClocheState extends State<EcranCloche>
 
   String? _note() {
     if (_suivi.annulationTropTard) {
-      return 'Ce moment était déjà publié : il n\'a pas pu rester en brouillon.';
+      return tr.ceMomentEtaitDejaPublie;
     }
     if (_suivi.dejaPublie) {
-      return 'Ce moment était déjà publié : vos dernières modifications n\'ont pas été appliquées.';
+      return tr.ceMomentEtaitDejaPublieVos;
     }
     return switch (_suivi.phase) {
-      PhaseCloche.envoi || PhaseCloche.validation =>
-        _suivi.reseauLent ? 'Le réseau est lent…' : null,
-      PhaseCloche.horsLigne =>
-        'Pas de réseau. Votre moment est gardé sur ce téléphone ; rien n\'a été envoyé.',
-      PhaseCloche.echec =>
-        'La publication n\'a pas abouti. Rien n\'a été diffusé ; votre moment est gardé.',
+      PhaseCloche.envoi ||
+      PhaseCloche.validation => _suivi.reseauLent ? tr.leReseauEstLent : null,
+      PhaseCloche.horsLigne => tr.pasDeReseauVotreMoment,
+      PhaseCloche.echec => tr.laPublicationNAPas,
       PhaseCloche.publie => switch (_suivi.tablesEnEchec.length) {
         0 => null,
-        1 => 'Publié, mais l\'ajout à l\'une de vos Tables n\'a pas abouti.',
-        final n => 'Publié, mais l\'ajout à $n de vos Tables n\'a pas abouti.',
+        1 => tr.publieMaisLAjoutA,
+        final n => tr.publieMaisLAjoutAN(n),
       },
     };
   }
@@ -118,16 +118,16 @@ class _EcranClocheState extends State<EcranCloche>
         libre ? () => unawaited(action()) : null;
     return switch (geste) {
       GesteCloche.garderEnBrouillon => ActionCloche(
-        libelle: 'Garder en brouillon',
+        libelle: tr.garderEnBrouillon,
         onPresse: surAppui(_suivi.garderEnBrouillon),
       ),
       GesteCloche.reessayer => ActionCloche(
-        libelle: 'Réessayer',
+        libelle: tr.reessayer,
         principale: true,
         onPresse: surAppui(_suivi.reessayer),
       ),
       GesteCloche.envoyerDesQuePossible => ActionCloche(
-        libelle: 'Envoyer dès que possible',
+        libelle: tr.envoyerDesQuePossible,
         principale: true,
         onPresse: surAppui(_suivi.envoyerDesQuePossible),
       ),
@@ -140,16 +140,18 @@ class _EcranClocheState extends State<EcranCloche>
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: TablTokens.fond,
-        body: ListenableBuilder(
-          listenable: _suivi,
-          builder: (context, _) => TablClochePublication(
-            progression: _suivi.progression,
-            pourcentage: '${_suivi.pourcentage}',
-            mot: 'À table',
-            estompe: _suivi.enAttenteDuChoix,
-            note: _note(),
-            actions: [for (final g in _suivi.gestes) _action(g)],
+        backgroundColor: TablCouleurs.of(context).fond,
+        body: TablColonne(
+          child: ListenableBuilder(
+            listenable: _suivi,
+            builder: (context, _) => TablClochePublication(
+              progression: _suivi.progression,
+              pourcentage: '${_suivi.pourcentage}',
+              mot: tr.aTable,
+              estompe: _suivi.enAttenteDuChoix,
+              note: _note(),
+              actions: [for (final g in _suivi.gestes) _action(g)],
+            ),
           ),
         ),
       ),

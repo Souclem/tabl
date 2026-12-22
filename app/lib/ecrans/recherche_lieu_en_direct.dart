@@ -58,8 +58,10 @@ mixin RechercheLieuEnDirect<T extends StatefulWidget> on State<T> {
 
   void rechercherAvecAttente(String texte) {
     _attenteRecherche?.cancel();
+    // Assez pour ne pas chercher à chaque lettre : chaque recherche dans
+    // l'annuaire (Google) se paie.
     _attenteRecherche = Timer(
-      const Duration(milliseconds: 250),
+      const Duration(milliseconds: 350),
       () => _rechercher(texte),
     );
   }
@@ -84,7 +86,7 @@ mixin RechercheLieuEnDirect<T extends StatefulWidget> on State<T> {
     } catch (e) {
       debugPrint('RechercheLieuEnDirect: $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => rechercheEnCours = false);
     }

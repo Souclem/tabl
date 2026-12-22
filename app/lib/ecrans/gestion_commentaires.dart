@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import 'moderation.dart';
+
+import '../l10n/textes.dart';
+
 /// Ce que partagent la feuille des commentaires (Feed, profils) et le
 /// moment agrandi : les commentaires d'un moment rangés en fils, en
 /// écrire un ou répondre, en aimer, retirer les siens. Chaque geste se
@@ -27,6 +31,10 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
 
   /// Le commentaire auquel on répond ; `null` : on commente le moment.
   Commentaire? enReponseA;
+
+  /// Le sien qu'on réécrit (son texte est dans le champ) ; `null` : on en
+  /// écrit un nouveau.
+  Commentaire? enModification;
   bool envoiCommentaire = false;
 
   /// Les fils dont les réponses sont dépliées.
@@ -56,13 +64,18 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
       if (!mounted) return;
       // Sans ça, la liste resterait sur son chargement pour toujours.
       setState(() => commentaires ??= const []);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
   /// « Répondre » : la réponse ira dans le fil de [c]. Répondre à une
   /// réponse, c'est répondre au même fil en nommant son auteur.
   void repondreA(Commentaire c) {
+    // Répondre met de côté le commentaire qu'on réécrivait.
+    if (enModification != null) {
+      enModification = null;
+      saisieCommentaire.clear();
+    }
     setState(() {
       enReponseA = c;
       filsOuverts.add(c.filId);
@@ -81,9 +94,57 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
 
   void annulerReponse() => setState(() => enReponseA = null);
 
+  /// « Modifier » sous l'un des siens : son texte revient dans le champ ;
+  /// l'envoyer le remplace.
+  void modifierCommentaire(Commentaire c) {
+    setState(() {
+      enModification = c;
+      enReponseA = null;
+    });
+    saisieCommentaire.value = TextEditingValue(
+      text: c.texte,
+      selection: TextSelection.collapsed(offset: c.texte.length),
+    );
+    focusCommentaire.requestFocus();
+  }
+
+  void annulerModification() {
+    setState(() => enModification = null);
+    saisieCommentaire.clear();
+  }
+
+  /// Le nouveau texte se voit tout de suite ; l'ancien revient si le
+  /// réseau échoue (et reste dans le champ).
+  Future<void> _enregistrerModification(Commentaire c, String texte) async {
+    if (texte == c.texte) {
+      annulerModification();
+      return;
+    }
+    final avant = commentaires;
+    _modifier((l) => apresModificationCommentaire(l, c.id, texte));
+    setState(() => enModification = null);
+    saisieCommentaire.clear();
+    try {
+      await souvenirService.modifierCommentaire(c.id, texte);
+    } catch (e) {
+      debugPrint('Commentaires: modification : $e');
+      if (!mounted) return;
+      setState(() {
+        commentaires = avant;
+        enModification = c;
+      });
+      saisieCommentaire.text = texte;
+      afficherErreur(context);
+    }
+  }
+
   Future<void> envoyerCommentaire() async {
     final texte = saisieCommentaire.text.trim();
     if (texte.isEmpty || envoiCommentaire) return;
+    if (enModification case final c?) {
+      await _enregistrerModification(c, texte);
+      return;
+    }
     final fil = enReponseA?.filId;
     setState(() => envoiCommentaire = true);
     try {
@@ -93,7 +154,7 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
       if (!mounted) return;
       // Le texte reste dans le champ : rien n'est perdu.
       setState(() => envoiCommentaire = false);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       return;
     }
     if (!mounted) return;
@@ -116,7 +177,7 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
       debugPrint('Commentaires: j\'aime : $e');
       if (!mounted) return;
       _modifier((l) => apresJaimeCommentaire(l, c.id, aimer: !aimer));
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -136,6 +197,10 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
       if (enReponseA?.filId == c.id || enReponseA?.id == c.id) {
         enReponseA = null;
       }
+      if (enModification?.id == c.id) {
+        enModification = null;
+        saisieCommentaire.clear();
+      }
     });
     commentairesCharges(commentaires!);
     try {
@@ -145,31 +210,19 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
       if (!mounted) return;
       setState(() => commentaires = avant);
       commentairesCharges(avant);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
   Future<bool> _confirmerSuppression() async {
-    final c = TablCouleurs.of(context);
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.surface,
-        title: const Text('Supprimer ce commentaire ?'),
-        content: const Text('Ses réponses partiront avec lui.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(true),
-            child: Text('Supprimer', style: TextStyle(color: c.erreur)),
-          ),
-        ],
-      ),
+    final confirme = await demanderConfirmation(
+      context,
+      titre: tr.supprimerCeCommentaire,
+      texte: tr.sesReponsesPartirontAvecLui,
+      action: tr.supprimer,
+      destructive: true,
     );
-    return confirme ?? false;
+    return confirme;
   }
 
   void _modifier(List<Commentaire> Function(List<Commentaire>) changement) {
@@ -190,7 +243,12 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
     final ouvrirProfil = ouvrirProfilAuteur;
     CommentaireAffiche affiche(Commentaire c) {
       final auteurId = c.auteurId;
+      final mention = mentionEnTete(c.texte, liste);
       return CommentaireAffiche(
+        mention: mention?.mention,
+        onTapMention: mention == null || ouvrirProfil == null
+            ? null
+            : () => ouvrirProfil(mention.id, mention.pseudo),
         pseudo: c.auteurPseudo,
         photoUrl: c.auteurPhotoUrl,
         texte: c.texte,
@@ -200,7 +258,18 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
         onAimer: () => basculerJaimeCommentaire(c),
         onRepondre: () => repondreA(c),
         onSupprimer: c.estLeMien ? () => supprimerCommentaire(c) : null,
-        onTapAuteur: c.estLeMien || auteurId == null || ouvrirProfil == null
+        onModifier: c.estLeMien ? () => modifierCommentaire(c) : null,
+        onSignaler: c.estLeMien
+            ? null
+            : () => signalerContenu(
+                context,
+                objet: ObjetSignale.commentaire,
+                id: c.id,
+                pseudo: c.auteurPseudo,
+                extrait: c.texte,
+              ),
+        // Le mien aussi : mon onglet Profil (ouvrirProfilDe le sait).
+        onTapAuteur: auteurId == null || ouvrirProfil == null
             ? null
             : () => ouvrirProfil(auteurId, c.auteurPseudo),
       );
@@ -231,5 +300,7 @@ mixin GestionCommentaires<T extends StatefulWidget> on State<T> {
     enCours: envoiCommentaire,
     enReponseA: enReponseA?.auteurPseudo,
     onAnnulerReponse: annulerReponse,
+    enModification: enModification != null,
+    onAnnulerModification: annulerModification,
   );
 }

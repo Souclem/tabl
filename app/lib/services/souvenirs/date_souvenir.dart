@@ -1,3 +1,4 @@
+import '../../l10n/textes.dart';
 import 'presentation_souvenir.dart';
 
 /// Le jour d'un souvenir ajouté après coup : le mois et l'année
@@ -25,7 +26,9 @@ class DateSouvenir {
         );
 
   /// "12 mars 2023", ou "mars 2023" sans le jour.
-  String get libelle => [?jour, nomDuMois(mois), annee].join(' ');
+  String get libelle => jour == null
+      ? tr.dateMoisAnnee(nomDuMois(mois), annee)
+      : tr.dateJourMoisAnnee(jour!, nomDuMois(mois), annee);
 
   /// Le même mois ou la même année, avec un jour gardé seulement s'il
   /// existe encore (31 → février : plus de jour).
@@ -49,3 +52,19 @@ int joursDansLeMois(int annee, int mois) => DateTime(annee, mois + 1, 0).day;
 List<int> anneesSouvenir(DateTime maintenant) => [
   for (var a = maintenant.year; a >= maintenant.year - 60; a--) a,
 ];
+
+/// La date d'un moment lue en base (`date_visite`, `jour_connu`) : sans le
+/// jour quand il n'était pas retenu.
+DateSouvenir dateSouvenirDepuisBase(DateTime date, {required bool jourConnu}) =>
+    DateSouvenir(
+      annee: date.year,
+      mois: date.month,
+      jour: jourConnu ? date.day : null,
+    );
+
+/// Un jour tel que la base l'attend dans une colonne `date` :
+/// « 2026-03-07 », sans heure ni fuseau.
+String jourPourLaBase(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';

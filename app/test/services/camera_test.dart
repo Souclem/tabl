@@ -26,6 +26,22 @@ void main() {
     await camera.fermer();
   });
 
+  test('un écran qui en remplace un autre : la caméra reste ouverte', () async {
+    final camera = FausseCamera();
+    await camera.demarrer();
+    // Le nouvel écran démarre avant que l'ancien ne ferme.
+    await camera.demarrer();
+    await camera.fermer();
+
+    expect(camera.etat.value, EtatCamera.prete);
+    expect(camera.fermetures, 0);
+    expect(camera.ouvertures, 1);
+
+    await camera.fermer();
+    expect(camera.etat.value, EtatCamera.eteinte);
+    expect(camera.fermetures, 1);
+  });
+
   test('fermer libère la caméra', () async {
     final camera = FausseCamera();
     await camera.demarrer();
@@ -81,6 +97,119 @@ void main() {
 
     expect(camera.flashsAppliques.last, ModeFlash.active);
     await camera.fermer();
+  });
+
+  group('objectifs', () {
+    const tous = {
+      ObjectifCamera.principal,
+      ObjectifCamera.grandAngle,
+      ObjectifCamera.selfie,
+    };
+
+    test('choisir un objectif rouvre la caméra dessus', () async {
+      final camera = FausseCamera(objectifsDisponibles: tous);
+      await camera.demarrer();
+
+      await camera.choisirObjectif(ObjectifCamera.grandAngle);
+
+      expect(camera.objectif, ObjectifCamera.grandAngle);
+      expect(camera.objectifsOuverts, [
+        ObjectifCamera.principal,
+        ObjectifCamera.grandAngle,
+      ]);
+      expect(camera.etat.value, EtatCamera.prete);
+      expect(camera.ouverte, isTrue);
+      await camera.fermer();
+    });
+
+    test('un objectif absent du téléphone est ignoré', () async {
+      final camera = FausseCamera(
+        objectifsDisponibles: const {ObjectifCamera.principal},
+      );
+      await camera.demarrer();
+
+      await camera.choisirObjectif(ObjectifCamera.selfie);
+
+      expect(camera.objectif, ObjectifCamera.principal);
+      expect(camera.ouvertures, 1);
+      await camera.fermer();
+    });
+
+    test('un objectif qui ne s\'ouvre pas : retour au principal', () async {
+      final camera = FausseCamera(
+        objectifsDisponibles: tous,
+        objectifsEnPanne: const {ObjectifCamera.selfie},
+      );
+      await camera.demarrer();
+
+      await camera.choisirObjectif(ObjectifCamera.selfie);
+
+      expect(camera.objectif, ObjectifCamera.principal);
+      expect(camera.etat.value, EtatCamera.prete);
+      expect(camera.objectifsOuverts.last, ObjectifCamera.principal);
+      await camera.fermer();
+    });
+
+    test('gardé au retour de l\'app, oublié à la réouverture', () async {
+      final camera = FausseCamera(objectifsDisponibles: tous);
+      await camera.demarrer();
+      await camera.choisirObjectif(ObjectifCamera.selfie);
+
+      camera.surCycleDeVie(AppLifecycleState.inactive);
+      camera.surCycleDeVie(AppLifecycleState.resumed);
+      await laisserFinir();
+      await laisserFinir();
+      expect(camera.objectifsOuverts.last, ObjectifCamera.selfie);
+
+      await camera.fermer();
+      await camera.demarrer();
+      expect(camera.objectif, ObjectifCamera.principal);
+      expect(camera.objectifsOuverts.last, ObjectifCamera.principal);
+      await camera.fermer();
+    });
+
+    test(
+      'choisi avant que la caméra soit prête : pris à l\'ouverture',
+      () async {
+        final camera = FausseCamera(
+          objectifsDisponibles: tous,
+          delaiOuverture: const Duration(milliseconds: 20),
+        );
+        final demarrage = camera.demarrer();
+        await camera.choisirObjectif(ObjectifCamera.selfie);
+        await demarrage;
+
+        expect(camera.etat.value, EtatCamera.prete);
+        expect(camera.objectif, ObjectifCamera.selfie);
+        await camera.fermer();
+      },
+    );
+
+    test('le sélecteur : « 0,5 » et « 1 », jamais en selfie', () {
+      expect(objectifsDuSelecteur(tous, ObjectifCamera.principal), [
+        ObjectifCamera.grandAngle,
+        ObjectifCamera.principal,
+      ]);
+      expect(objectifsDuSelecteur(tous, ObjectifCamera.selfie), isEmpty);
+      expect(
+        objectifsDuSelecteur(const {
+          ObjectifCamera.principal,
+          ObjectifCamera.selfie,
+        }, ObjectifCamera.principal),
+        isEmpty,
+      );
+      expect(libelleObjectif(ObjectifCamera.grandAngle, choisi: false), '0,5');
+      expect(libelleObjectif(ObjectifCamera.principal, choisi: true), '1×');
+    });
+
+    test('retourner : vers le selfie, puis vers le principal', () {
+      expect(
+        objectifRetourne(ObjectifCamera.grandAngle),
+        ObjectifCamera.selfie,
+      );
+      expect(objectifRetourne(ObjectifCamera.selfie), ObjectifCamera.principal);
+      expect(ObjectifCamera.selfie.aUnFlash, isFalse);
+    });
   });
 
   group('cycle de vie', () {

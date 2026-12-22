@@ -52,7 +52,8 @@ await db.exec(`
   );
   create table storage.objects (
     id uuid primary key default gen_random_uuid(),
-    bucket_id text, name text, owner uuid default auth.uid()
+    bucket_id text, name text,
+    created_at timestamptz not null default now(), owner uuid default auth.uid()
   );
   alter table storage.objects enable row level security;
   grant select, insert, update, delete on storage.objects to authenticated;
@@ -333,7 +334,8 @@ console.log('\nAprès le commit, la visibilité suit « Qui peut voir ? » (audi
 const apres = [
   [NOMME, true, 'personne nommée'],
   [MEMBRE, true, 'membre actif de la Table associée'],
-  [ABONNE, false, 'abonné non nommé'],
+  // Identifié dans le moment : il le voit toujours (règle du 2026-12-07).
+  [ABONNE, true, 'abonné identifié, non nommé dans l’audience'],
   [ETRANGER, false, 'étranger'],
   [EXCLU, false, 'autre abonné non nommé'],
 ];
@@ -453,13 +455,19 @@ await test('aucune policy des tables du flux ne relit sa propre table', async ()
   const fautives = rows.filter((p) => new RegExp(`\\b(from|join)\\s+(public\\.)?${p.tablename}\\b`, 'i').test(p.expr));
   assert.deepEqual(fautives, []);
 });
-await test('droits de table de souvenirs : insert, update (toute la table), delete — pas de grant par colonne à ajouter pour `statut`', async () => {
+// Depuis 20261125060000_dates_de_creation.sql, `souvenirs` a des droits
+// par colonne : l'app doit toujours pouvoir écrire `statut`.
+await test('droits de souvenirs : insert, delete, et `statut` modifiable', async () => {
   const { rows } = await db.query(
     `select privilege_type from information_schema.role_table_grants
      where table_schema = 'public' and table_name = 'souvenirs' and grantee = 'authenticated'
      order by privilege_type`,
   );
-  assert.deepEqual(rows.map((r) => r.privilege_type), ['DELETE', 'INSERT', 'SELECT', 'UPDATE']);
+  assert.deepEqual(rows.map((r) => r.privilege_type), ['DELETE', 'INSERT', 'SELECT']);
+  const col = await db.query(
+    `select has_column_privilege('authenticated', 'public.souvenirs', 'statut', 'UPDATE') as ok`,
+  );
+  assert.equal(col.rows[0].ok, true);
 });
 
 console.log(`\n${nbTests} tests passés${process.exitCode ? ' — AVEC ÉCHECS' : ''}.`);

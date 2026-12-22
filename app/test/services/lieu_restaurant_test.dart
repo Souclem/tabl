@@ -37,6 +37,20 @@ void main() {
     );
   });
 
+  test('trouvé dans un annuaire en direct : ni manuel, ni confondu', () {
+    const google = LieuRestaurant(
+      nom: 'Bibo',
+      ville: 'Liège',
+      latitude: 50.64,
+      longitude: 5.57,
+      annuaire: (source: 'google', id: 'ChIJ1'),
+    );
+    expect(google.estManuel, isFalse);
+    expect(google.cle, 'google:ChIJ1');
+    // La distance change, la référence reste.
+    expect(google.aDistanceDe(50.65, 5.57).annuaire, google.annuaire);
+  });
+
   test('normaliserPourRecherche : minuscules et sans accents', () {
     expect(
       normaliserPourRecherche('  ¡Toma! Cuisine Immersive '),

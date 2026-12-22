@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// "À table maintenant · 4" — CTA compact, jamais une row de Stories
 /// (megaprompt Bloc 2, règle 12). N'apparaît que lorsqu'il apporte une
 /// vraie valeur (2+ expériences actives) : c'est à l'écran appelant de
@@ -27,7 +29,7 @@ class TablRaccourciATableMaintenant extends StatelessWidget {
         TablTokens.espaceS,
       ),
       child: Material(
-        color: c.texte.withValues(alpha: 0.03),
+        color: c.bordFin,
         borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
         child: InkWell(
           onTap: onPresse,
@@ -39,17 +41,16 @@ class TablRaccourciATableMaintenant extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
-              border: Border.all(color: c.texte.withValues(alpha: 0.1)),
+              border: Border.all(color: c.bord),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.restaurant_rounded, size: 15, color: c.primaire),
+                Icon(Icons.restaurant_rounded, size: 15, color: c.accentTexte),
                 const SizedBox(width: 7),
                 Text(
-                  'À table maintenant · $nombre',
-                  style: TextStyle(
-                    fontSize: 12.5,
+                  tr.aTableMaintenantNombre(nombre),
+                  style: c.petit.copyWith(
                     fontWeight: FontWeight.w600,
                     color: c.texte,
                   ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 import 'avatar.dart';
+import 'image_reseau.dart';
 
 /// Une publication en version compacte : la photo du plat en petit à
 /// gauche, et à droite un titre, la date, l'émotion et le début de la
@@ -64,14 +65,12 @@ class TablLigneAvis extends StatelessWidget {
                 width: cotePhoto,
                 height: cotePhoto,
                 child: photoUrl == null
-                    ? ColoredBox(color: c.surface)
-                    : Image.network(
+                    ? ColoredBox(color: c.plein)
+                    : TablImageReseau(
                         photoUrl!,
-                        fit: BoxFit.cover,
-                        // Petite vignette : inutile de décoder la photo en
-                        // pleine résolution.
-                        cacheWidth: (cotePhoto * 3).round(),
-                        errorBuilder: (_, _, _) => ColoredBox(color: c.surface),
+                        width: cotePhoto,
+                        height: cotePhoto,
+                        erreur: ColoredBox(color: c.plein),
                       ),
               ),
             ),
@@ -83,6 +82,7 @@ class TablLigneAvis extends StatelessWidget {
                   Row(
                     children: [
                       if (avatarPseudo != null) ...[
+                        // Profil : la ligne compacte d'une publication, qui se déplie.
                         TablAvatar(
                           pseudo: avatarPseudo!,
                           photoUrl: avatarPhotoUrl,
@@ -94,9 +94,9 @@ class TablLigneAvis extends StatelessWidget {
                         child: Text(
                           titre,
                           overflow: TextOverflow.ellipsis,
-                          style: c.corps.copyWith(
-                            fontSize: 13,
+                          style: c.detail.copyWith(
                             fontWeight: FontWeight.w600,
+                            color: c.texte,
                           ),
                         ),
                       ),
@@ -106,7 +106,7 @@ class TablLigneAvis extends StatelessWidget {
                       ],
                       Text(
                         dateLisible,
-                        style: c.legende.copyWith(fontSize: 11),
+                        style: c.petit.copyWith(color: c.texteDetail),
                       ),
                     ],
                   ),
@@ -116,7 +116,7 @@ class TablLigneAvis extends StatelessWidget {
                       legende!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: c.corps.copyWith(fontSize: 14),
+                      style: c.corps,
                     ),
                   ],
                   if (resumeReactions != null) ...[
@@ -125,7 +125,7 @@ class TablLigneAvis extends StatelessWidget {
                       resumeReactions!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: c.legende.copyWith(fontSize: 11),
+                      style: c.petit.copyWith(color: c.texteDetail),
                     ),
                   ],
                 ],

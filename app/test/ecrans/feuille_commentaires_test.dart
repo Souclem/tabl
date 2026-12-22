@@ -4,25 +4,27 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/feuille_commentaires.dart';
+import 'package:app/navigation/fournisseur_services.dart';
+import '../services/services_simules.dart';
 
 /// Faux [SouvenirService] à état contrôlable : écrire, supprimer ou
 /// aimer un commentaire change vraiment ce que [commentaires] renvoie,
 /// comme le ferait le vrai service.
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   _FauxSouvenirService({
     List<Commentaire> commentaires = const [],
     this.erreurChargement = false,
     this.erreurEnvoi = false,
     this.erreurJaime = false,
+    this.erreurModification = false,
   }) : _commentaires = List.of(commentaires);
 
   List<Commentaire> _commentaires;
   final bool erreurChargement;
   final bool erreurEnvoi;
   final bool erreurJaime;
+  final bool erreurModification;
+  final List<({String id, String texte})> modifications = [];
 
   final List<({String texte, String? parentId})> envois = [];
   final List<({String id, bool aimer})> jaimes = [];
@@ -65,6 +67,12 @@ class _FauxSouvenirService implements SouvenirService {
   }
 
   @override
+  Future<void> modifierCommentaire(String commentaireId, String texte) async {
+    if (erreurModification) throw Exception('erreur réseau');
+    modifications.add((id: commentaireId, texte: texte));
+  }
+
+  @override
   Future<void> supprimerCommentaire(String commentaireId) async {
     suppressions.add(commentaireId);
     _commentaires = [
@@ -72,9 +80,6 @@ class _FauxSouvenirService implements SouvenirService {
         if (c.id != commentaireId && c.parentId != commentaireId) c,
     ];
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Commentaire _commentaire(
@@ -104,31 +109,36 @@ final _souvenir = SouvenirFeed(
   dateVisite: DateTime(2026, 8, 20),
   auteurPseudo: 'martin',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
 );
 
 /// Ouvre la feuille par-dessus un écran, comme le Feed.
 Future<List<int>> _ouvrir(
   WidgetTester tester,
-  _FauxSouvenirService service,
-) async {
+  _FauxSouvenirService service, {
+  RetourService? retour,
+  void Function(String profilId, String pseudo)? onOuvrirProfil,
+}) async {
   tester.view.physicalSize = const Size(800, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final nombres = <int>[];
   await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => ouvrirFeuilleCommentaires(
-              context,
-              souvenirService: service,
-              souvenir: _souvenir,
-              onNombre: nombres.add,
+    FournisseurServices(
+      services: ServicesSimules(retour: retour),
+      child: MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => ouvrirFeuilleCommentaires(
+                context,
+                souvenirService: service,
+                souvenir: _souvenir,
+                onCommentaires: (c) => nombres.add(c.length),
+                onOuvrirProfil: onOuvrirProfil,
+              ),
+              child: const Text('Ouvrir'),
             ),
-            child: const Text('Ouvrir'),
           ),
         ),
       ),
@@ -140,6 +150,8 @@ Future<List<int>> _ouvrir(
 }
 
 Future<void> _envoyer(WidgetTester tester) async {
+  // La flèche s'allume une fois le texte affiché.
+  await tester.pump();
   await tester.tap(find.byTooltip('Publier le commentaire'));
   await tester.pumpAndSettle();
 }
@@ -148,6 +160,35 @@ String _champ(WidgetTester tester) =>
     tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
 void main() {
+  testWidgets('une tête, un pseudo ou « @louise » en tête d’une réponse : '
+      'leur profil', (tester) async {
+    final ouverts = <String>[];
+    final service = _FauxSouvenirService(
+      commentaires: [
+        _commentaire('c1', pseudo: 'louise'),
+        _commentaire(
+          'r1',
+          pseudo: 'tom',
+          texte: '@louise On y retourne ?',
+          parentId: 'c1',
+          jour: 21,
+        ),
+      ],
+    );
+    await _ouvrir(
+      tester,
+      service,
+      onOuvrirProfil: (id, pseudo) => ouverts.add(id),
+    );
+    await tester.tap(find.text('Voir la réponse'));
+    await tester.pumpAndSettle();
+
+    await tester.tapOnText(find.textRange.ofSubstring('@louise'));
+    await tester.tapOnText(find.textRange.ofSubstring('tom'));
+    await tester.tap(find.byType(TablAvatar).first);
+    expect(ouverts, ['louise-id', 'tom-id', 'louise-id']);
+  });
+
   testWidgets('aucun commentaire : on invite à commencer', (tester) async {
     await _ouvrir(tester, _FauxSouvenirService());
 
@@ -172,6 +213,32 @@ void main() {
     expect(find.textContaining('camille'), findsOneWidget);
     expect(find.text('Superbe endroit !'), findsOneWidget);
     expect(find.text('Supprimer'), findsOneWidget);
+    expect(find.text('Modifier'), findsOneWidget);
+    // Signaler : ceux des autres seulement.
+    expect(find.text('Signaler'), findsOneWidget);
+  });
+
+  testWidgets('signaler le commentaire d\'un autre : le motif part à '
+      'l\'équipe', (tester) async {
+    final retour = RetourServiceSimule();
+    await _ouvrir(
+      tester,
+      _FauxSouvenirService(
+        commentaires: [_commentaire('c1', texte: 'Gagnez un iPhone')],
+      ),
+      retour: retour,
+    );
+
+    await tester.tap(find.text('Signaler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Signaler ce commentaire'), findsOneWidget);
+    await tester.tap(find.text('Spam ou arnaque'));
+    await tester.pumpAndSettle();
+
+    final envoi = retour.envoyes.single;
+    expect(envoi.type, TypeRetour.signalement);
+    expect(envoi.texte, contains('Commentaire de camille (c1)'));
+    expect(envoi.texte, contains('« Gagnez un iPhone »'));
   });
 
   testWidgets("écrire un commentaire l'ajoute et vide le champ", (
@@ -289,6 +356,55 @@ void main() {
     expect(find.text(messageErreurGenerique), findsOneWidget);
   });
 
+  testWidgets('modifier le sien : son texte revient dans le champ, le '
+      'nouveau se voit tout de suite et part', (tester) async {
+    final service = _FauxSouvenirService(
+      commentaires: [
+        _commentaire('c1', pseudo: 'moi', texte: 'Trop bon', estLeMien: true),
+      ],
+    );
+    await _ouvrir(tester, service);
+
+    await tester.tap(find.text('Modifier'));
+    await tester.pumpAndSettle();
+    expect(_champ(tester), 'Trop bon');
+    expect(find.text('Modifier votre commentaire'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Trop bon, le tiramisu');
+    await _envoyer(tester);
+
+    expect(find.text('Trop bon, le tiramisu'), findsOneWidget);
+    expect(find.text('Modifier votre commentaire'), findsNothing);
+    expect(_champ(tester), isEmpty);
+    expect(service.modifications, [(id: 'c1', texte: 'Trop bon, le tiramisu')]);
+    expect(service.envois, isEmpty);
+  });
+
+  testWidgets('une modification qui échoue revient en arrière, le texte '
+      'gardé ; la croix y renonce', (tester) async {
+    final service = _FauxSouvenirService(
+      commentaires: [
+        _commentaire('c1', pseudo: 'moi', texte: 'Trop bon', estLeMien: true),
+      ],
+      erreurModification: true,
+    );
+    await _ouvrir(tester, service);
+
+    await tester.tap(find.text('Modifier'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Bof');
+    await _envoyer(tester);
+
+    expect(find.text('Trop bon'), findsOneWidget);
+    expect(_champ(tester), 'Bof');
+    expect(find.text('Modifier votre commentaire'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Ne plus modifier'));
+    await tester.pumpAndSettle();
+    expect(_champ(tester), isEmpty);
+    expect(find.text('Modifier votre commentaire'), findsNothing);
+  });
+
   testWidgets('supprimer le sien, sans réponses : tout de suite', (
     tester,
   ) async {
@@ -321,7 +437,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ses réponses partiront avec lui.'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Supprimer'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TablDialogue),
+        matching: find.text('Supprimer'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('À moi'), findsNothing);

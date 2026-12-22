@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'profil_public.dart';
+import 'style_couverture.dart';
 import 'suggestion_ami.dart';
 
 /// Contrat du graphe social de Tabl.
@@ -16,6 +17,12 @@ abstract interface class AbonnementService {
 
   /// Le profil d'une autre personne, avec où j'en suis avec elle.
   Future<ProfilVisite> profil(String id);
+
+  /// Le dernier [profil] lu de [id] pendant cette session, par le compte
+  /// connecté : il s'affiche tout de suite pendant qu'on le relit (le
+  /// profil d'un autre montrait la lune à chaque ouverture). `null` :
+  /// jamais lu.
+  ProfilVisite? profilDejaVu(String id);
 
   /// Moments publiés, abonnés et abonnements d'un profil (relations
   /// acceptées seulement). Visibles sur tout profil, même privé, comme
@@ -68,6 +75,12 @@ abstract interface class AbonnementService {
   /// adresse publique.
   Future<String> definirPhotoProfil(Uint8List photo);
 
+  /// Le style de couverture d'un profil (le mien compris).
+  Future<StyleCouverture> styleCouverture(String profilId);
+
+  /// Change le style de ma couverture.
+  Future<void> definirStyleCouverture(StyleCouverture style);
+
   /// Rend mon profil privé ou public. Passer en public accepte toutes
   /// les demandes en attente, comme Instagram : elles n'ont plus de
   /// raison d'attendre.
@@ -81,4 +94,19 @@ abstract interface class AbonnementService {
   /// Le « ✕ » d'une suggestion : elle ne revient plus. La personne n'en
   /// sait rien, et reste trouvable par la recherche.
   Future<void> ecarterSuggestion(String profilId);
+
+  /// Bloque [profilId] : plus rien ne passe entre nous, dans les deux sens
+  /// (moments, commentaires, j'aime, suivre, taguer — la base y veille),
+  /// et nos abonnements mutuels sont retirés, comme nos tags l'un sur
+  /// l'autre (le sien sur mes moments, le mien sur les siens). Personne
+  /// n'en est prévenu.
+  Future<void> bloquer(String profilId);
+
+  /// Lève le blocage. Les abonnements et les tags retirés ne reviennent
+  /// pas.
+  Future<void> debloquer(String profilId);
+
+  /// Les comptes que j'ai bloqués, du plus récent au plus ancien : on les
+  /// débloque depuis les Réglages (leur profil n'est plus trouvable).
+  Future<List<ProfilPublic>> comptesBloques();
 }

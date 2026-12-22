@@ -40,7 +40,7 @@ const _rayonCorbeille = 34.0;
 const _rayonPlace = 70.0;
 
 /// L'éventail de la pile : les photos du moment se déploient en arc au-dessus
-/// de la pile, suivies de « Importer ». Toucher une photo l'agrandit, le ×
+/// de la pile, suivies de la photothèque. Toucher une photo l'agrandit, le ×
 /// la supprime. La glisser (tout de suite, ou après un appui long de
 /// 280 ms) la soulève : on la pose à une autre place de l'arc (les autres
 /// s'écartent pour la laisser passer), ou dans la corbeille qui apparaît en
@@ -77,7 +77,7 @@ class EventailPhotosCamera extends StatefulWidget {
   /// déclencheur : la corbeille et l'indice se posent au-dessus.
   final double bas;
 
-  /// « Importer ».
+  /// La tuile de la photothèque (« Vos photos ») : lu, pas écrit.
   final String libelleImporter;
 
   /// Lu par les lecteurs d'écran sur le ×.
@@ -615,7 +615,7 @@ class _TuilePhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return RawGestureDetector(
       behavior: HitTestBehavior.opaque,
       gestures: {
@@ -666,22 +666,11 @@ class _TuilePhoto extends StatelessWidget {
                       boxShadow: levee
                           ? [
                               BoxShadow(color: c.texte, spreadRadius: 1.5),
-                              const BoxShadow(
-                                color: Color(0x99000000),
-                                blurRadius: 44,
-                                offset: Offset(0, 20),
-                              ),
+                              ...c.ombreFlottant,
                             ]
                           : [
-                              BoxShadow(
-                                color: c.texte.withValues(alpha: 0.9),
-                                spreadRadius: 1,
-                              ),
-                              const BoxShadow(
-                                color: Color(0x66000000),
-                                blurRadius: 16,
-                                offset: Offset(0, 6),
-                              ),
+                              BoxShadow(color: c.texteDoux, spreadRadius: 1),
+                              ...c.ombreCarte,
                             ],
                     ),
                     child: MiniaturePhotoCamera(
@@ -719,7 +708,7 @@ class _CroixSupprimer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return SizedBox(
       width: 34,
       height: 34,
@@ -729,12 +718,7 @@ class _CroixSupprimer extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: c.fond.withValues(alpha: 0.82),
-            boxShadow: [
-              BoxShadow(
-                color: c.texte.withValues(alpha: 0.35),
-                spreadRadius: 1,
-              ),
-            ],
+            boxShadow: [BoxShadow(color: c.texteEteint, spreadRadius: 1)],
           ),
           child: SizedBox(
             width: 24,
@@ -755,7 +739,7 @@ class _TuileImporter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return Semantics(
       button: true,
       label: libelle,
@@ -773,16 +757,11 @@ class _TuileImporter extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    // L'icône seule : [libelle] est lu, pas écrit.
                     Icon(
                       Icons.photo_library_outlined,
-                      size: 18,
+                      size: 22,
                       color: c.texte,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      libelle,
-                      maxLines: 1,
-                      style: TablTokens.policeCreation.copyWith(fontSize: 11),
                     ),
                   ],
                 ),
@@ -812,7 +791,7 @@ class _Corbeille extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return IgnorePointer(
       child: ExcludeSemantics(
         child: AnimatedBuilder(
@@ -840,9 +819,9 @@ class _Corbeille extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: survol
-                        ? const Color(0xE07B2F1D)
+                        ? TablSurPhoto.erreurFond
                         : c.fond.withValues(alpha: 0.6),
-                    border: Border.all(color: c.texte.withValues(alpha: 0.14)),
+                    border: Border.all(color: c.bordFort),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

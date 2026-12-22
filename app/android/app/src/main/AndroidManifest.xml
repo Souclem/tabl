@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Nécessaire pour joindre Supabase. Flutter l'ajoute tout seul en
          mode debug, mais pas en release : sans cette ligne, l'app publiée
          n'aurait aucun accès réseau. -->
@@ -6,17 +7,27 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Le paquet de l'appareil photo demande le micro pour filmer avec le
+         son ; Tabl ne filme pas (enableAudio: false, camera_service_appareil.dart) :
+         retiré, pour que ni Android ni Google Play n'annoncent le micro. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
 
+    <!-- Ni sauvegarde Google ni transfert vers un autre téléphone : la
+         session de connexion n'en sort pas (voir res/xml/regles_sauvegarde.xml). -->
     <application
         android:label="Tabl"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/regles_sauvegarde">
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
+            android:screenOrientation="portrait"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
@@ -31,6 +42,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- « Partager » → Tabl depuis TikTok, Instagram… : un lien,
+                 en texte (MainActivity le garde pour Dart). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

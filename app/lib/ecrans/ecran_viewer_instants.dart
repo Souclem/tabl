@@ -6,6 +6,9 @@ import 'package:video_player/video_player.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+import 'ouvrir_profil.dart';
+
 /// Une expérience à afficher dans le viewer — métadonnées déjà connues
 /// (issues du Feed ou de la sheet "À table maintenant"), les Instants
 /// eux-mêmes sont chargés à la demande (règle 40 : pas tout précharger
@@ -16,10 +19,14 @@ class ContexteInstant {
     required this.auteurPseudo,
     required this.restaurantNom,
     required this.ville,
+    this.auteurId,
   });
 
   final String experienceId;
   final String auteurPseudo;
+
+  /// Son compte : son pseudo touché ouvre son profil.
+  final String? auteurId;
   final String restaurantNom;
   final String ville;
 }
@@ -121,6 +128,19 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
     _minuteurVu = Timer(const Duration(milliseconds: 1200), () {
       widget.instantService.marquerVu(instant.id);
     });
+
+    // La photo suivante se charge pendant qu'on regarde celle-ci : elle
+    // est là au toucher (elle arrivait sur du noir).
+    final suivant = _instants?.elementAtOrNull(_indexMedia + 1);
+    if (suivant != null && suivant.type == TypeMediaInstant.photo) {
+      unawaited(
+        TablImageReseau.precharger(
+          context,
+          suivant.mediaUrl,
+          MediaQuery.sizeOf(context),
+        ),
+      );
+    }
   }
 
   void _media(int delta) {
@@ -151,33 +171,32 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
   }
 
   Future<void> _supprimer(String instantId) async {
-    final c = TablCouleurs.of(context);
-    final confirme = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: c.surface,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(Icons.delete_outline, color: c.erreur),
-              title: Text(
-                'Supprimer cet Instant',
-                style: TextStyle(color: c.erreur),
-              ),
-              onTap: () => Navigator.of(context).pop(true),
-            ),
-            ListTile(
-              title: Text('Annuler', style: c.corps),
-              onTap: () => Navigator.of(context).pop(false),
-            ),
-          ],
+    final confirme = await TablFeuilleMenu.ouvrir<bool>(
+      context,
+      options: [
+        OptionFeuilleMenu(
+          valeur: true,
+          icone: Icons.delete_outline_rounded,
+          libelle: tr.supprimerCetInstant,
+          destructive: true,
         ),
-      ),
+        OptionFeuilleMenu(
+          valeur: false,
+          icone: Icons.close_rounded,
+          libelle: tr.annulerCancel,
+        ),
+      ],
     );
     if (confirme != true) return;
 
-    await widget.instantService.supprimer(instantId);
+    try {
+      await widget.instantService.supprimer(instantId);
+    } catch (e) {
+      // Il reste là, et on le dit (l'échec passait sans un mot).
+      debugPrint('EcranViewerInstants: supprimer : $e');
+      if (mounted) afficherErreur(context);
+      return;
+    }
     HapticFeedback.lightImpact();
     if (!mounted) return;
 
@@ -213,25 +232,26 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: switch (_mode) {
-        _Mode.chargement => Center(
-          child: CircularProgressIndicator(color: c.primaire),
-        ),
-        _Mode.indisponible => _Indisponible(
-          onFermer: () => Navigator.of(context).pop(),
-        ),
-        _Mode.ensuite => TablTransitionEnsuite(
-          auteurPseudo: widget.contextes[_indexContexte + 1].auteurPseudo,
-          restaurantNom: widget.contextes[_indexContexte + 1].restaurantNom,
-          nombreInstants: 1,
-          onContinuer: _continuerEnsuite,
-          onFermer: () => Navigator.of(context).pop(),
-        ),
-        _Mode.media => _vueMedia(),
-      },
+    // Une visionneuse : la nuit, sur fond noir.
+    return TablNuit(
+      ecranEntier: true,
+      child: Scaffold(
+        backgroundColor: TablSurPhoto.fondVisionneuse,
+        body: switch (_mode) {
+          _Mode.chargement => Center(child: TablChargementLune()),
+          _Mode.indisponible => _Indisponible(
+            onFermer: () => Navigator.of(context).pop(),
+          ),
+          _Mode.ensuite => TablTransitionEnsuite(
+            auteurPseudo: widget.contextes[_indexContexte + 1].auteurPseudo,
+            restaurantNom: widget.contextes[_indexContexte + 1].restaurantNom,
+            nombreInstants: 1,
+            onContinuer: _continuerEnsuite,
+            onFermer: () => Navigator.of(context).pop(),
+          ),
+          _Mode.media => _vueMedia(),
+        },
+      ),
     );
   }
 
@@ -247,9 +267,9 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              ColoredBox(color: TablCouleurs.sombre.surface),
+              const ColoredBox(color: TablSurPhoto.fondVisionneuse),
               if (instant.type == TypeMediaInstant.photo)
-                Image.network(instant.mediaUrl, fit: BoxFit.cover)
+                TablZoomPhoto(child: TablImageReseau(instant.mediaUrl))
               else if (_controleurVideo?.value.isInitialized ?? false)
                 FittedBox(
                   fit: BoxFit.cover,
@@ -265,7 +285,17 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
                 right: 0,
                 child: TablEnteteViewerInstant(
                   auteurPseudo: _contexte.auteurPseudo,
-                  sousLigne: '${_contexte.restaurantNom} · maintenant',
+                  onPresseAuteur: switch (_contexte.auteurId) {
+                    final id? => () => ouvrirProfilDePersonne(
+                      context,
+                      id: id,
+                      pseudo: _contexte.auteurPseudo,
+                    ),
+                    null => null,
+                  },
+                  sousLigne: tr.restaurantNomMaintenant(
+                    _contexte.restaurantNom,
+                  ),
                   position: _indexMedia + 1,
                   total: instants.length,
                   onFermer: () => Navigator.of(context).pop(),
@@ -287,12 +317,12 @@ class _EcranViewerInstantsState extends State<EcranViewerInstants> {
                   top: TablTokens.espaceXl,
                   right: TablTokens.espaceS,
                   child: Semantics(
-                    label: "Options de l'Instant",
+                    label: tr.optionsDeLInstant,
                     child: IconButton(
                       onPressed: () => _supprimer(instant.id),
                       icon: const Icon(
                         Icons.more_horiz_rounded,
-                        color: Colors.white,
+                        color: TablSurPhoto.ivoire,
                       ),
                     ),
                   ),
@@ -312,19 +342,20 @@ class _Indisponible extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            "Cette expérience n'est plus disponible.",
-            style: TextStyle(color: Colors.white70),
+          Text(
+            tr.cetteExperienceNEstPlus,
+            style: c.corps.copyWith(color: c.texteDoux),
           ),
           const SizedBox(height: TablTokens.espaceM),
           TextButton(
             onPressed: onFermer,
-            style: TextButton.styleFrom(foregroundColor: Colors.white),
-            child: const Text('Fermer'),
+            style: TextButton.styleFrom(foregroundColor: c.texte),
+            child: Text(tr.fermer),
           ),
         ],
       ),

@@ -53,35 +53,66 @@ void main() {
       expect(detail.datesCommunes.first.date, DateTime(2026, 9, 12));
     });
 
-    test('plusieurs dates à 100% : toutes retournées, triées par date (règle 16)', () {
-      final detail = _detail(
-        candidats: [
-          _candidat(date: DateTime(2026, 9, 13), disponibles: 4, eligibles: 4),
-          _candidat(date: DateTime(2026, 9, 12), disponibles: 4, eligibles: 4),
-        ],
-      );
-      expect(detail.datesCommunes.map((c) => c.date), [DateTime(2026, 9, 12), DateTime(2026, 9, 13)]);
-    });
+    test(
+      'plusieurs dates à 100% : toutes retournées, triées par date (règle 16)',
+      () {
+        final detail = _detail(
+          candidats: [
+            _candidat(
+              date: DateTime(2026, 9, 13),
+              disponibles: 4,
+              eligibles: 4,
+            ),
+            _candidat(
+              date: DateTime(2026, 9, 12),
+              disponibles: 4,
+              eligibles: 4,
+            ),
+          ],
+        );
+        expect(detail.datesCommunes.map((c) => c.date), [
+          DateTime(2026, 9, 12),
+          DateTime(2026, 9, 13),
+        ]);
+      },
+    );
 
-    test('aucune date à 100% : liste vide, meilleursCompromis triés par disponibilité (règle 17)', () {
-      final detail = _detail(
-        candidats: [
-          _candidat(date: DateTime(2026, 9, 12), disponibles: 5, eligibles: 6),
-          _candidat(date: DateTime(2026, 9, 19), disponibles: 2, eligibles: 6),
-          _candidat(date: DateTime(2026, 9, 13), disponibles: 5, eligibles: 6),
-        ],
-      );
-      expect(detail.datesCommunes, isEmpty);
-      expect(
-        detail.meilleursCompromis.map((c) => c.disponibles),
-        [5, 5, 2],
-      );
-    });
+    test(
+      'aucune date à 100% : liste vide, meilleursCompromis triés par disponibilité (règle 17)',
+      () {
+        final detail = _detail(
+          candidats: [
+            _candidat(
+              date: DateTime(2026, 9, 12),
+              disponibles: 5,
+              eligibles: 6,
+            ),
+            _candidat(
+              date: DateTime(2026, 9, 19),
+              disponibles: 2,
+              eligibles: 6,
+            ),
+            _candidat(
+              date: DateTime(2026, 9, 13),
+              disponibles: 5,
+              eligibles: 6,
+            ),
+          ],
+        );
+        expect(detail.datesCommunes, isEmpty);
+        expect(detail.meilleursCompromis.map((c) => c.disponibles), [5, 5, 2]);
+      },
+    );
 
     test('une date passée ne compte jamais comme commune (règle 33)', () {
       final detail = _detail(
         candidats: [
-          _candidat(date: DateTime(2020, 1, 1), disponibles: 4, eligibles: 4, passee: true),
+          _candidat(
+            date: DateTime(2020, 1, 1),
+            disponibles: 4,
+            eligibles: 4,
+            passee: true,
+          ),
         ],
       );
       expect(detail.datesCommunes, isEmpty);

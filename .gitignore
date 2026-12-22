@@ -69,6 +69,15 @@ instruction/
 scripts/.venv/
 scripts/.cache_photos/
 scripts/.cache_nettoyage/
+scripts/.cache_miniatures/
+scripts/.exports/
 
 # Captures du simulateur prises par les agents (vérification de fin de fonctionnalité)
 app/captures/
+
+# Brouillons des textes légaux : hors du dépôt public tant que le
+# propriétaire ne les a pas relus (docs/decisions.md, « Confidentialité »).
+docs/politique_confidentialite.md
+docs/conditions_utilisation.md
+docs/privacy_policy_en.md
+docs/terms_en.md

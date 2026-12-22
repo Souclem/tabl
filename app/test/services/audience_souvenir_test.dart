@@ -18,10 +18,11 @@ const _public = ContexteAudience(
 void main() {
   group('profil privé', () {
     test('"Tout le monde" = les abonnés', () {
-      expect(
-        _prive.libellePortee(AudienceSouvenir.toutLeMonde),
-        'Visible par 3 personnes',
-      );
+      expect(_prive.personnesVisibles(AudienceSouvenir.toutLeMonde), {
+        'emma',
+        'thomas',
+        'maman',
+      });
     });
 
     test('"Seulement…" réunit Tables et personnes, sans doublon', () {
@@ -38,55 +39,71 @@ void main() {
         mode: ModeAudience.sauf,
         personneIds: {'maman'},
       );
-      expect(_prive.libellePortee(audience), 'Visible par 2 personnes');
+      expect(_prive.personnesVisibles(audience), {'emma', 'thomas'});
     });
 
-    test('ami tagué non abonné : hors audience en "Tout le monde"', () {
+    test('identifiée sans suivre : elle voit quand même', () {
       expect(
-        _prive.taguesHorsAudience(AudienceSouvenir.toutLeMonde, {
-          'emma',
-          'sarah',
-        }),
-        {'sarah'},
+        _prive.personnesVisibles(
+          AudienceSouvenir.toutLeMonde,
+          tagues: {'sarah'},
+        ),
+        {'emma', 'thomas', 'maman', 'sarah'},
       );
     });
 
-    test('ami tagué exclu : hors audience', () {
+    test('identifiée et exclue : elle voit quand même', () {
       const audience = AudienceSouvenir(
         mode: ModeAudience.sauf,
         personneIds: {'emma'},
       );
-      expect(_prive.taguesHorsAudience(audience, {'emma'}), {'emma'});
+      expect(_prive.personnesVisibles(audience, tagues: {'emma'}), {
+        'emma',
+        'thomas',
+        'maman',
+      });
+      // Son tag retiré, l'exclusion revient.
+      expect(_prive.personnesVisibles(audience), {'thomas', 'maman'});
+    });
+
+    test('« Seulement… » sans elle : identifiée, elle voit', () {
+      const audience = AudienceSouvenir(
+        mode: ModeAudience.seulement,
+        personneIds: {'thomas'},
+      );
+      expect(_prive.personnesVisibles(audience, tagues: {'sarah'}), {
+        'thomas',
+        'sarah',
+      });
     });
   });
 
   group('profil public', () {
     test('"Tout le monde" = tous les utilisateurs, pas un nombre', () {
       expect(_public.personnesVisibles(AudienceSouvenir.toutLeMonde), isNull);
-      expect(
-        _public.libellePortee(AudienceSouvenir.toutLeMonde),
-        'Visible par tous les utilisateurs de Tabl',
-      );
     });
 
-    test('un ami tagué n\'est hors audience que s\'il est exclu', () {
+    test('« Tout le monde sauf » : toujours tous, identifiés compris', () {
       const audience = AudienceSouvenir(
         mode: ModeAudience.sauf,
         personneIds: {'emma'},
       );
-      expect(_public.taguesHorsAudience(audience, {'emma', 'sarah'}), {
-        'emma',
-      });
-      expect(
-        _public.libellePortee(audience),
-        'Visible par tous les utilisateurs de Tabl, sauf 1 personne',
-      );
+      expect(_public.personnesVisibles(audience, tagues: {'emma'}), isNull);
     });
   });
 
   test('"Seulement…" vide est invalide, les autres modes toujours valides', () {
-    expect(const AudienceSouvenir(mode: ModeAudience.seulement).estValide, isFalse);
+    expect(
+      const AudienceSouvenir(mode: ModeAudience.seulement).estValide,
+      isFalse,
+    );
     expect(const AudienceSouvenir(mode: ModeAudience.sauf).estValide, isTrue);
+  });
+
+  test('"Seulement…" vide, mais quelqu\'un d\'identifié : il le verra', () {
+    const seul = AudienceSouvenir(mode: ModeAudience.seulement);
+    expect(seul.estValideAvec({'emma'}), isTrue);
+    expect(seul.estValideAvec(const {}), isFalse);
   });
 
   test('normalisée : vide ce qui ne compte pas pour le mode', () {

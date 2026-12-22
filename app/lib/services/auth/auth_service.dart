@@ -104,8 +104,28 @@ abstract interface class AuthService {
     required String pseudo,
   });
 
+  /// Envoie à [email] un code pour choisir un nouveau mot de passe. Ne
+  /// dit jamais si l'adresse a un compte (sinon n'importe qui saurait qui
+  /// est inscrit). Lance [ErreurAuth] si l'envoi est refusé.
+  Future<void> envoyerCodeMotDePasse(String email);
+
+  /// Vérifie le [code] reçu par e-mail, remplace le mot de passe par
+  /// [nouveauMotDePasse] et ouvre la session. Lance [ErreurAuth] si le
+  /// code est faux ou expiré, ou si le mot de passe est refusé.
+  Future<Utilisateur> changerMotDePasseAvecCode({
+    required String email,
+    required String code,
+    required String nouveauMotDePasse,
+  });
+
   /// Met fin à la session en cours.
   Future<void> deconnexion();
+
+  /// La session a pris fin sans passer par [deconnexion] ni
+  /// [supprimerCompte] sur ce téléphone : révoquée, expirée, mot de passe
+  /// changé, compte supprimé ailleurs. L'app revient alors à l'accueil au
+  /// lieu de rester sur des écrans dont chaque requête échoue.
+  Stream<void> get sessionPerdue;
 
   /// Supprime définitivement le compte connecté et tout ce qui est à lui
   /// (souvenirs, photos, abonnés, abonnements…), puis ferme la session.

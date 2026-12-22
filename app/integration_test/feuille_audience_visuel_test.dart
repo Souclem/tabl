@@ -1,4 +1,5 @@
-// Vérification visuelle : titre de la feuille « Qui peut voir ce moment ? ».
+// Vérification visuelle : la feuille « Qui peut voir ? », « Seulement… »
+// choisi, les personnes à cocher comme dans « Avec qui ».
 // Services simulés : rien n'est écrit dans la vraie base.
 import 'package:app/ecrans/feuille_audience.dart';
 import 'package:app/services/services.dart';
@@ -16,16 +17,20 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: TablTheme.clair(),
-          darkTheme: TablTheme.sombre(),
+          theme: TablTheme.charte(),
+          darkTheme: TablTheme.nuit(),
           themeMode: sombre ? ThemeMode.dark : ThemeMode.light,
           home: Scaffold(
+            backgroundColor: Colors.black54,
             body: Builder(
               builder: (context) => Center(
                 child: ElevatedButton(
                   onPressed: () => ouvrirFeuilleAudience(
                     context,
-                    audienceInitiale: AudienceSouvenir.toutLeMonde,
+                    audienceInitiale: const AudienceSouvenir(
+                      mode: ModeAudience.seulement,
+                      personneIds: {'p2'},
+                    ),
                     abonnementService: _FauxAbonnements(),
                     donnees: Future.value(
                       const DonneesAudience(
@@ -34,7 +39,24 @@ void main() {
                           abonnesIds: {},
                           membresParTable: {},
                         ),
-                        relations: [],
+                        relations: [
+                          ProfilPublic(
+                            id: 'p1',
+                            pseudo: 'emma',
+                            statut: StatutAbonnement.abonne,
+                          ),
+                          ProfilPublic(
+                            id: 'p2',
+                            pseudo: 'thomas',
+                            statut: StatutAbonnement.abonne,
+                          ),
+                          ProfilPublic(
+                            id: 'p3',
+                            pseudo: 'lea.b',
+                            statut: StatutAbonnement.aucun,
+                            meSuit: true,
+                          ),
+                        ],
                         tables: [],
                       ),
                     ),
@@ -48,7 +70,7 @@ void main() {
       );
       await tester.tap(find.text('Ouvrir'));
       await tester.pumpAndSettle();
-      expect(find.text('Qui peut voir ce moment ?'), findsOneWidget);
+      expect(find.text('Qui peut voir ?'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       debugPrint('CAPTURE:feuille-audience-${sombre ? "sombre" : "claire"}');
       await tester.pump(const Duration(seconds: 2));
@@ -57,6 +79,9 @@ void main() {
 }
 
 class _FauxAbonnements implements AbonnementService {
+  @override
+  ProfilVisite? profilDejaVu(String id) => null;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }

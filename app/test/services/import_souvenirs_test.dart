@@ -26,6 +26,19 @@ const _como = (lat: 50.64735, lng: 5.58045);
 const _bruxelles = (lat: 50.8467, lng: 4.3525);
 
 void main() {
+  test('les photos d\'un repas par heure de prise, sans date à la fin', () {
+    final photos = photosParHeure([
+      _photo(null),
+      _photo(DateTime(2023, 11, 3, 21, 30)),
+      _photo(DateTime(2023, 11, 3, 20, 41)),
+    ]);
+
+    expect(
+      [for (final p in photos) p.metadonnees.prisLe],
+      [DateTime(2023, 11, 3, 20, 41), DateTime(2023, 11, 3, 21, 30), null],
+    );
+  });
+
   test('un repas : photos proches dans le temps et au même endroit', () {
     final r = rangerEnRepas([
       _photo(DateTime(2023, 11, 3, 20, 58), lat: _como.lat, lng: _como.lng),
@@ -113,5 +126,47 @@ void main() {
     expect(bilan.restaurants, 2);
     expect(bilan.periode, 'Mars 2019 — Août 2026');
     expect(bilanImport([]).periode, isNull);
+    expect(bilan.pays, 0, reason: 'les pays pas encore lus');
+  });
+
+  test('le bilan compte les pays, sans les lieux personnels ni les lieux '
+      'sans position', () {
+    const liege = LieuRestaurant(
+      nom: 'Bibo',
+      ville: 'Liège',
+      fsqPlaceId: 'b',
+      latitude: 50.64,
+      longitude: 5.57,
+    );
+    const namur = LieuRestaurant(
+      nom: 'Le Pot',
+      ville: 'Namur',
+      fsqPlaceId: 'p',
+      latitude: 50.46,
+      longitude: 4.86,
+    );
+    const milan = LieuRestaurant(
+      nom: 'Osteria',
+      ville: 'Milan',
+      fsqPlaceId: 'o',
+      latitude: 45.46,
+      longitude: 9.19,
+    );
+    const sansPosition = LieuRestaurant(
+      nom: 'Ailleurs',
+      ville: 'Liège',
+      fsqPlaceId: 'a',
+    );
+    const date = DateSouvenir(annee: 2024, mois: 5);
+    final bilan = bilanImport(
+      [
+        for (final lieu in [liege, namur, milan, sansPosition])
+          (lieu: lieu, date: date),
+      ],
+      paysDe: (latitude, _) =>
+          PaysVisite(nom: latitude > 48 ? 'Belgique' : 'Italie'),
+    );
+
+    expect(bilan.pays, 2);
   });
 }

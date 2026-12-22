@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// Créer une Table (megaprompt Bloc 3, règle 50) : nom, emoji optionnel,
 /// membres, créer — rien d'autre. Minimiser la friction : pas de
 /// catégorie, pas de thème, pas de bio obligatoire.
@@ -69,7 +71,7 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       setState(() => _enCours = false);
     }
   }
@@ -79,95 +81,92 @@ class _EcranCreerTableState extends State<EcranCreerTable> {
     final c = TablCouleurs.of(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceL,
-                TablTokens.espaceM,
-                TablTokens.espaceL,
-                0,
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceL,
+                  TablTokens.espaceM,
+                  TablTokens.espaceL,
+                  0,
+                ),
+                child: TablTitreAvecRetour(
+                  titre: tr.nouvelleTable,
+                  onRetour: () => Navigator.of(context).pop(false),
+                  ecart: TablTokens.espaceM,
+                ),
               ),
-              child: Row(
-                children: [
-                  TablBoutonRetour(
-                    onPresse: () => Navigator.of(context).pop(false),
-                  ),
-                  const SizedBox(width: TablTokens.espaceM),
-                  Text('Nouvelle Table', style: c.titre),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(TablTokens.espaceL),
-                children: [
-                  TablChampTexte(
-                    libelle: 'Nom',
-                    controleur: _nom,
-                    indication: 'Marbella, Les gars, Famille…',
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: TablTokens.espaceM),
-                  TablChampTexte(
-                    libelle: 'Emoji (optionnel)',
-                    controleur: _emoji,
-                    indication: '☀️',
-                  ),
-                  const SizedBox(height: TablTokens.espaceL),
-                  Text('Membres', style: c.sousTitre),
-                  const SizedBox(height: TablTokens.espaceS),
-                  if (_chargementAmis)
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: TablTokens.espaceM,
-                      ),
-                      child: Center(
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: c.primaire,
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(TablTokens.espaceL),
+                  children: [
+                    TablChampTexte(
+                      libelle: tr.nom,
+                      controleur: _nom,
+                      longueurMax: longueurMaxNomTable,
+                      indication: tr.marbellaLesGarsFamille,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: TablTokens.espaceM),
+                    TablChampTexte(
+                      libelle: tr.emojiOptionnel,
+                      controleur: _emoji,
+                      longueurMax: longueurMaxEmojiTable,
+                      indication: '☀️',
+                    ),
+                    const SizedBox(height: TablTokens.espaceL),
+                    Text(tr.membres, style: c.titreFeuille),
+                    const SizedBox(height: TablTokens.espaceS),
+                    if (_chargementAmis)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: TablTokens.espaceM,
+                        ),
+                        child: Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: TablChargementLune(),
                           ),
                         ),
-                      ),
-                    )
-                  else if (_amis.isEmpty)
-                    Text(
-                      'Suivez des personnes pour pouvoir les inviter.',
-                      style: c.legende.copyWith(color: c.texteDoux),
-                    )
-                  else
-                    for (final ami in _amis)
-                      CheckboxListTile(
-                        value: _membresSelectionnes.contains(ami.id),
-                        onChanged: (coche) => setState(() {
-                          if (coche ?? false) {
-                            _membresSelectionnes.add(ami.id);
-                          } else {
-                            _membresSelectionnes.remove(ami.id);
-                          }
-                        }),
-                        title: Text(ami.pseudo, style: c.corps),
-                        activeColor: c.primaire,
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                      ),
-                ],
+                      )
+                    else if (_amis.isEmpty)
+                      Text(
+                        tr.suivezDesPersonnesPourPouvoir,
+                        style: c.detail.copyWith(color: c.texteDetail),
+                      )
+                    else
+                      for (final ami in _amis)
+                        CheckboxListTile(
+                          value: _membresSelectionnes.contains(ami.id),
+                          onChanged: (coche) => setState(() {
+                            if (coche ?? false) {
+                              _membresSelectionnes.add(ami.id);
+                            } else {
+                              _membresSelectionnes.remove(ami.id);
+                            }
+                          }),
+                          title: Text(ami.pseudo, style: c.corps),
+                          activeColor: c.accent,
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                        ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(TablTokens.espaceL),
-              child: TablBouton(
-                libelle: 'Créer',
-                enCours: _enCours,
-                onPresse: _peutCreer ? _creer : null,
+              Padding(
+                padding: const EdgeInsets.all(TablTokens.espaceL),
+                child: TablBouton(
+                  libelle: tr.creer,
+                  enCours: _enCours,
+                  onPresse: _peutCreer ? _creer : null,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -8,15 +8,14 @@ import 'package:app/widgets/widgets.dart';
 
 import 'feuille_choix_restaurant.dart';
 
+import '../l10n/textes.dart';
+
 // Ce que « Ajouter un souvenir » et « Publier » partagent : les photos
 // en grand qu'on ajoute, range et retire, et le restaurant proposé
 // d'après l'endroit où l'on est — ou celui des photos.
 
 /// Choisit au plus `restant` photos dans la photothèque.
 typedef ChoisirPhotos = Future<List<Uint8List>> Function(int restant);
-
-/// Prend une photo avec l'appareil ; `null` : annulé.
-typedef PrendrePhoto = Future<Uint8List?> Function();
 
 /// Le sélecteur de photos du téléphone. Les photos sont réduites, mais
 /// gardent leur date et leur position (c'est d'elles que part le
@@ -87,7 +86,7 @@ mixin EditionPhotos<T extends StatefulWidget> on State<T> {
       });
     } catch (e) {
       debugPrint('EditionPhotos: $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     }
   }
 
@@ -159,7 +158,7 @@ mixin PropositionLieu<T extends StatefulWidget> on State<T> {
   String? get detailLieu {
     final choisi = lieu;
     if (choisi == null) {
-      return rechercheProches ? 'Recherche du restaurant…' : null;
+      return rechercheProches ? tr.rechercheDuRestaurant : null;
     }
     return detailLieuSouvenir(
       choisi,

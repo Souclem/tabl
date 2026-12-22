@@ -4,8 +4,14 @@ import 'package:integration_test/integration_test.dart';
 import 'package:app/services/services.dart';
 
 import 'package:app/ecrans/ecran_principal.dart';
+import 'package:app/navigation/fournisseur_services.dart';
+
+import '../test/services/services_simules.dart';
 
 class _FauxAbonnementService implements AbonnementService {
+  @override
+  ProfilVisite? profilDejaVu(String id) => null;
+
   @override
   Future<List<SuggestionAmi>> suggestions() async => const [];
 
@@ -59,7 +65,6 @@ SouvenirFeed _moment(String id, String restaurantNom) => SouvenirFeed(
   dateVisite: DateTime(2026, 8, 20),
   auteurPseudo: 'martin',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
   auteurId: 'martin-id',
 );
@@ -71,17 +76,21 @@ void main() {
     final souvenirs = _FauxSouvenirService();
     ResultatCloche? resultat;
     await tester.pumpWidget(
-      MaterialApp(
-        home: EcranPrincipal(
-          authService: _FauxAuthService(),
-          abonnementService: _FauxAbonnementService(),
-          souvenirService: souvenirs,
-          utilisateur: const Utilisateur(
-            id: 'moi',
-            email: 'moi@exemple.com',
-            pseudo: 'moi',
+      FournisseurServices(
+        services: ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: _FauxAbonnementService(),
+          souvenirs: souvenirs,
+        ),
+        child: MaterialApp(
+          home: EcranPrincipal(
+            utilisateur: const Utilisateur(
+              id: 'moi',
+              email: 'moi@exemple.com',
+              pseudo: 'moi',
+            ),
+            ouvrirParcours: (_, _) async => resultat,
           ),
-          ouvrirParcours: (_) async => resultat,
         ),
       ),
     );

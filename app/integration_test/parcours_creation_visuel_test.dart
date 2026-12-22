@@ -31,6 +31,9 @@ class _FauxSouvenirService implements SouvenirService {
 
 class _FauxAbonnementService implements AbonnementService {
   @override
+  ProfilVisite? profilDejaVu(String id) => null;
+
+  @override
   Future<bool> monProfilEstPrive() async => false;
   @override
   Future<Set<String>> mesAbonnesIds() async => {};
@@ -90,6 +93,33 @@ Future<void> _attendre(WidgetTester t, {int tours = 20}) async {
   }
 }
 
+/// Un bouton « Fil » qui ouvre le parcours de création.
+Widget _app(
+  FausseCamera camera,
+  _FauxEnvois envois,
+  DateTime Function() maintenant,
+) => MaterialApp(
+  home: Builder(
+    builder: (context) => Scaffold(
+      body: Center(
+        child: TextButton(
+          onPressed: () => ParcoursCreation.ouvrir(
+            context,
+            souvenirService: _FauxSouvenirService(),
+            abonnementService: _FauxAbonnementService(),
+            camera: camera,
+            envois: envois,
+            rechercheLieuService: _FausseRechercheLieu(),
+            positionService: _PositionFixe(),
+            maintenant: maintenant,
+          ),
+          child: const Text('Fil'),
+        ),
+      ),
+    ),
+  ),
+);
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -103,43 +133,66 @@ void main() {
     );
     final envois = _FauxEnvois(brouillons);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: TextButton(
-                onPressed: () => ParcoursCreation.ouvrir(
-                  context,
-                  souvenirService: _FauxSouvenirService(),
-                  abonnementService: _FauxAbonnementService(),
-                  camera: camera,
-                  envois: envois,
-                  rechercheLieuService: _FausseRechercheLieu(),
-                  positionService: _PositionFixe(),
-                  maintenant: () => maintenant,
-                ),
-                child: const Text('Fil'),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_app(camera, envois, () => maintenant));
     await tester.tap(find.text('Fil'));
     await _attendre(tester);
     await _pause(tester, 'parcours_1_camera');
 
     await tester.tap(find.byType(DeclencheurCamera));
     await _attendre(tester);
-    await tester.tap(find.text('Continuer · 1'));
-    await _attendre(tester);
-    await _pause(tester, 'parcours_2_finalisation');
+    await _pause(tester, 'parcours_2_une_photo');
 
     await tester.tap(find.text('🤩'));
     await _attendre(tester, tours: 4);
     await tester.tap(find.text('Publier'));
     await _attendre(tester, tours: 10);
     await _pause(tester, 'parcours_3_cloche');
+  });
+
+  testWidgets('les brouillons, dans la caméra', (tester) async {
+    final racine = Directory.systemTemp.createTempSync('brouillons_visuel');
+    var maintenant = DateTime.now();
+    final brouillons = BrouillonsLocaux(racine, maintenant: () => maintenant);
+    for (final nom in ['Bibo', 'Chez Paul']) {
+      await tester.runAsync(() async {
+        final b = await brouillons.ajouterPhoto(
+          octets: _png,
+          priseLe: maintenant,
+        );
+        maintenant = maintenant.add(const Duration(minutes: 1));
+        await brouillons.mettreAJour(
+          b.id,
+          (b) => b.copieAvec(
+            lieu: () => LieuRestaurant(nom: nom, ville: 'Liège'),
+          ),
+        );
+      });
+    }
+    final camera = FausseCamera(
+      octetsPhoto: _png,
+      maintenant: () => maintenant,
+    );
+
+    await tester.pumpWidget(
+      _app(camera, _FauxEnvois(brouillons), () => maintenant),
+    );
+    await tester.tap(find.text('Fil'));
+    await _attendre(tester);
+    await _pause(tester, 'brouillons_1_camera');
+
+    await tester.tap(
+      find.widgetWithText(TablBoutonPrincipalFinalisation, 'Brouillons'),
+    );
+    await _attendre(tester);
+    await _pause(tester, 'brouillons_2_feuille');
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TablListeBrouillons),
+        matching: find.text('Bibo'),
+      ),
+    );
+    await _attendre(tester);
+    await _pause(tester, 'brouillons_3_repris');
   });
 }

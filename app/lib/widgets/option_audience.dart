@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
+import '../l10n/textes.dart';
+
 /// Une option de la feuille "Qui peut voir ?" : un rond à cocher, un
 /// titre, une précision, et — seulement si elle est cochée — son
 /// contenu détaillé juste en dessous ([detail]), pour ne jamais montrer
@@ -42,7 +44,7 @@ class TablOptionAudience extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: selectionnee ? c.primaire : c.texteDoux,
+                      color: selectionnee ? c.accent : c.texteDetail,
                       width: selectionnee ? 6.5 : 1.5,
                     ),
                   ),
@@ -52,11 +54,8 @@ class TablOptionAudience extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        titre,
-                        style: c.corps.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                      if (sousTitre != null) Text(sousTitre!, style: c.legende),
+                      Text(titre, style: c.nom),
+                      if (sousTitre != null) Text(sousTitre!, style: c.detail),
                     ],
                   ),
                 ),
@@ -103,10 +102,10 @@ class TablPuceSelection extends StatelessWidget {
       label: Text(libelle),
       selected: selectionnee,
       onSelected: (_) => onBascule(),
-      backgroundColor: c.surface,
-      selectedColor: c.primaire.withValues(alpha: 0.2),
-      labelStyle: c.legende.copyWith(color: c.texte),
-      side: BorderSide(color: c.bordure),
+      backgroundColor: c.plein,
+      selectedColor: c.accent.withValues(alpha: 0.2),
+      labelStyle: c.detail.copyWith(color: c.texte),
+      side: BorderSide(color: c.bord),
     );
   }
 }
@@ -132,10 +131,10 @@ class TablLigneAudience extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return Material(
-      color: c.surface,
+      color: c.plein,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(TablTokens.arrondiM),
-        side: BorderSide(color: c.bordure),
+        side: BorderSide(color: c.bord),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -152,20 +151,20 @@ class TablLigneAudience extends StatelessWidget {
                     ? Icons.lock_outline_rounded
                     : Icons.visibility_outlined,
                 size: 18,
-                color: c.primaire,
+                color: c.accentTexte,
               ),
               const SizedBox(width: TablTokens.espaceS),
-              Text('Qui peut voir', style: c.corps),
+              Text(tr.quiPeutVoirSeul, style: c.corps),
               const SizedBox(width: TablTokens.espaceM),
               Expanded(
                 child: Text(
                   libelle,
                   textAlign: TextAlign.right,
                   overflow: TextOverflow.ellipsis,
-                  style: c.corps.copyWith(color: c.texteDoux),
+                  style: c.corps.copyWith(color: c.texteDetail),
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, size: 20, color: c.texteDoux),
+              Icon(Icons.chevron_right_rounded, size: 20, color: c.texteDetail),
             ],
           ),
         ),

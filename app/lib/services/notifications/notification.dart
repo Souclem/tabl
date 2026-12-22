@@ -1,6 +1,8 @@
 import '../avis/avis.dart';
 import '../restaurants/lieu_restaurant.dart';
-import '../souvenirs/presentation_souvenir.dart';
+import '../restaurants/proposition.dart';
+
+import '../../l10n/textes.dart';
 
 /// Ce qui m'arrive, dans l'ordre où la base le dit.
 enum TypeNotification {
@@ -32,7 +34,11 @@ enum TypeNotification {
   avisRecu('avis_recu'),
 
   /// On a publié un moment chez moi (je suis cité, jamais localisé).
-  chezVous('chez_vous');
+  chezVous('chez_vous'),
+
+  /// On me propose d'aller au restaurant (« On y va ? ») ; le texte dit
+  /// quand ([QuandProposition]).
+  proposition('proposition');
 
   const TypeNotification(this.valeur);
 
@@ -199,29 +205,53 @@ rangerNotifications(List<NotificationTabl> notifications, {DateTime? vuesLe}) {
   return (demandes: demandes, autres: autres);
 }
 
-/// Au moins une notification arrivée depuis la dernière visite : la
-/// pastille de la cloche.
+/// Au moins une notification arrivée depuis la dernière visite.
 bool aDesNouvelles(List<NotificationTabl> notifications, {DateTime? vuesLe}) =>
-    notifications.any((n) => vuesLe == null || n.creeLe.isAfter(vuesLe));
+    nombreDeNouvelles(notifications, vuesLe: vuesLe) > 0;
+
+/// Combien sont arrivées depuis la dernière visite : le nombre sur la
+/// cloche.
+int nombreDeNouvelles(
+  List<NotificationTabl> notifications, {
+  DateTime? vuesLe,
+}) => notifications
+    .where((n) => vuesLe == null || n.creeLe.isAfter(vuesLe))
+    .length;
+
+/// Au-delà, la cloche dit « 9+ ».
+const nombreMaxNouveautesComptees = 9;
+
+/// Le nombre sur la cloche : « 4 », « 9+ » ; `null` : rien de neuf.
+String? libelleNouveautes(int nombre) => nombre <= 0
+    ? null
+    : nombre > nombreMaxNouveautesComptees
+    ? '$nombreMaxNouveautesComptees+'
+    : '$nombre';
 
 /// La phrase d'une ligne, en morceaux : les noms en gras, le reste
 /// normal (« **Emma** et **Martin** ont aimé votre moment chez Bibo. »).
-List<({String texte, bool gras})> phraseNotification(LigneNotification l) {
+List<({String texte, bool gras, int? personne})> phraseNotification(
+  LigneNotification l,
+) {
   final noms = [for (final a in l.acteurs) a.pseudo];
-  final morceaux = <({String texte, bool gras})>[];
-  void gras(String t) => morceaux.add((texte: t, gras: true));
-  void normal(String t) => morceaux.add((texte: t, gras: false));
+  final morceaux = <({String texte, bool gras, int? personne})>[];
+  // [personne] : le rang du nom dans [LigneNotification.acteurs] (le
+  // toucher ouvre son profil).
+  void gras(String t, {int? personne}) =>
+      morceaux.add((texte: t, gras: true, personne: personne));
+  void normal(String t) =>
+      morceaux.add((texte: t, gras: false, personne: null));
 
   // Les noms : « Emma », « Emma et Martin », « Emma, Martin et 3 autres ».
-  gras(noms.first);
+  gras(noms.first, personne: 0);
   if (noms.length == 2) {
-    normal(' et ');
-    gras(noms[1]);
+    normal(tr.et);
+    gras(noms[1], personne: 1);
   } else if (noms.length > 2) {
     normal(', ');
-    gras(noms[1]);
+    gras(noms[1], personne: 1);
     final autres = noms.length - 2;
-    normal(' et ${pluriel(autres, 'autre')}');
+    normal(tr.etValeur(tr.nbAutres(autres)));
   }
   final plusieurs = noms.length > 1;
   // « chez Bibo », « chez vous » (mon moment chez moi), rien pour un
@@ -230,41 +260,47 @@ List<({String texte, bool gras})> phraseNotification(LigneNotification l) {
   final ou = chez == null ? '' : ' $chez';
   switch (l.type) {
     case TypeNotification.demandeSuivi:
-      normal(' souhaite vous suivre.');
+      normal(tr.souhaiteVousSuivre);
     case TypeNotification.nouvelAbonne:
-      normal(' vous suit désormais.');
+      normal(tr.vousSuitDesormais);
     case TypeNotification.suiviAccepte:
-      normal(' a accepté votre demande de suivi.');
+      normal(tr.aAccepteVotreDemandeDe);
     case TypeNotification.reaction:
       normal(
-        plusieurs ? ' ont aimé votre moment$ou.' : ' a aimé votre moment$ou.',
+        plusieurs ? tr.ontAimeVotreMomentOu(ou) : tr.aAimeVotreMomentOu(ou),
       );
     case TypeNotification.commentaire:
       final texte = l.texte?.trim();
-      normal(' a commenté votre moment$ou');
-      normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
+      normal(tr.aCommenteVotreMomentOu(ou));
+      normal(texte == null || texte.isEmpty ? '.' : tr.suiviDe(texte));
     case TypeNotification.reponseCommentaire:
       final texte = l.texte?.trim();
-      normal(' a répondu à votre commentaire');
-      normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
+      normal(tr.aReponduAVotreCommentaire);
+      normal(texte == null || texte.isEmpty ? '.' : tr.suiviDe(texte));
     case TypeNotification.reactionCommentaire:
       final texte = l.texte?.trim();
-      normal(
-        plusieurs ? ' ont aimé votre commentaire' : ' a aimé votre commentaire',
-      );
-      normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
+      normal(plusieurs ? tr.ontAimeVotreCommentaire : tr.aAimeVotreCommentaire);
+      normal(texte == null || texte.isEmpty ? '.' : tr.suiviDe(texte));
     case TypeNotification.demandeAvis:
       final texte = l.texte?.trim();
-      normal(' vous demande votre avis$ou');
-      normal(texte == null || texte.isEmpty ? '.' : ' : « $texte »');
+      normal(tr.vousDemandeVotreAvisOu(ou));
+      normal(texte == null || texte.isEmpty ? '.' : tr.suiviDe(texte));
     case TypeNotification.avisRecu:
       final reponse = l.reponse;
       final mot = l.texte?.trim();
-      normal(' a répondu$ou : ');
-      gras(reponse == null ? 'Réponse' : '${reponse.emoji} ${reponse.libelle}');
-      if (mot != null && mot.isNotEmpty) normal(' — « $mot »');
+      normal(tr.aReponduOu(ou));
+      gras(
+        reponse == null ? tr.reponse : '${reponse.emoji} ${reponse.libelle}',
+      );
+      if (mot != null && mot.isNotEmpty) {
+        normal(' — ${tr.entreGuillemets(mot)}');
+      }
     case TypeNotification.chezVous:
-      normal(' a publié un moment chez vous.');
+      normal(tr.aPublieUnMomentChez);
+    case TypeNotification.proposition:
+      final quand = QuandProposition.depuisValeur(l.texte);
+      normal(tr.vousProposeDAllerOu(ou, quand?.dansUnePhrase ?? ''));
+      normal(tr.onYVaVariante);
   }
   return morceaux;
 }

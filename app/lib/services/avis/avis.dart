@@ -2,19 +2,31 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../notifications/notifications_systeme.dart';
 
+import '../../l10n/textes.dart';
+
+/// Le message d'une demande d'avis (la base en accepte 300).
+const longueurMaxMessageAvis = 250;
+
+/// Le mot joint à une réponse (la base en accepte 200).
+const longueurMaxMotAvis = 150;
+
 /// La réponse d'un proche à « Tu me conseilles d'y aller ? », en un
 /// toucher.
 enum ReponseAvis {
-  oui('oui', '😍', 'Oui, vas-y'),
-  depend('depend', '🤔', 'Ça dépend'),
-  non('non', '😕', 'Je ne conseille pas');
+  oui('oui', '😍'),
+  depend('depend', '🤔'),
+  non('non', '😕');
 
-  const ReponseAvis(this.valeur, this.emoji, this.libelle);
+  const ReponseAvis(this.valeur, this.emoji);
+  String get libelle => switch (this) {
+    oui => tr.ouiVasY,
+    depend => tr.caDepend,
+    non => tr.jeNeConseillePas,
+  };
 
   /// La valeur de `demandes_avis.reponse`.
   final String valeur;
   final String emoji;
-  final String libelle;
 
   static ReponseAvis? depuisValeur(String? valeur) =>
       values.where((r) => r.valeur == valeur).firstOrNull;
@@ -22,8 +34,7 @@ enum ReponseAvis {
 
 /// « Tu me conseilles d'aller chez Septime ? » : la question proposée,
 /// qu'on peut changer avant d'envoyer.
-String questionAvis(String restaurant) =>
-    'Tu me conseilles d\'aller chez $restaurant ?';
+String questionAvis(String restaurant) => tr.tuMeConseillesDAller(restaurant);
 
 /// Demander un avis à des proches qui sont allés dans un restaurant, et
 /// répondre à ceux qu'on me demande. Toujours privé : rien n'est publié.

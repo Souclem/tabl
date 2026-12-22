@@ -4,6 +4,8 @@ import '../../theme/tokens.dart';
 import '../avatar.dart';
 import '../boutons.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une suggestion prête à afficher.
 class SuggestionAffichee {
   const SuggestionAffichee({
@@ -50,11 +52,11 @@ class TablCarteSuggestions extends StatelessWidget {
   const TablCarteSuggestions({
     super.key,
     required this.suggestions,
-    this.titre = 'Vous les connaissez peut-être',
+    this.titre,
   });
 
   final List<SuggestionAffichee> suggestions;
-  final String titre;
+  final String? titre;
 
   static const double _largeurVignette = 152;
   static const double _hauteurVignette = 214;
@@ -68,19 +70,27 @@ class TablCarteSuggestions extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            TablTokens.espaceL - 4,
+            TablTokens.margeEcran,
             0,
-            TablTokens.espaceL - 4,
+            TablTokens.margeEcran,
             TablTokens.espaceS + 4,
           ),
-          child: Text(titre, style: c.titreAffichage.copyWith(fontSize: 19)),
+          child: Text(
+            titre ?? tr.vousLesConnaissezPeutEtre,
+            style: c.lieuPhoto,
+          ),
         ),
         SizedBox(
-          height: _hauteurVignette,
+          // Plus haute si le texte du téléphone est plus grand (le pseudo,
+          // la raison et le bouton grandissent ; la photo, non).
+          height:
+              _hauteurVignette +
+              (MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0) - 1) *
+                  80,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(
-              horizontal: TablTokens.espaceL - 4,
+              horizontal: TablTokens.margeEcran,
             ),
             itemCount: suggestions.length,
             separatorBuilder: (_, _) => const SizedBox(width: 10),
@@ -105,10 +115,10 @@ class _Vignette extends StatelessWidget {
     final s = suggestion;
     final c = TablCouleurs.of(context);
     return Material(
-      color: c.surface,
+      color: c.plein,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(TablTokens.arrondiM),
-        side: BorderSide(color: c.bordure),
+        side: BorderSide(color: c.bord),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -119,16 +129,14 @@ class _Vignette extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 22, 12, 12),
               child: Column(
                 children: [
+                  // Profil : toute la carte ouvre son profil (onOuvrir).
                   TablAvatar(pseudo: s.pseudo, photoUrl: s.photoUrl, rayon: 34),
                   const SizedBox(height: 10),
                   Text(
                     s.pseudo,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: c.corps.copyWith(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: c.nom,
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -136,7 +144,7 @@ class _Vignette extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: c.legende.copyWith(fontSize: 12, height: 1.3),
+                    style: c.petit.copyWith(height: 1.3),
                   ),
                   const Spacer(),
                   SizedBox(
@@ -155,10 +163,14 @@ class _Vignette extends StatelessWidget {
                 top: 2,
                 right: 2,
                 child: IconButton(
-                  tooltip: 'Ne plus suggérer',
+                  tooltip: tr.nePlusSuggerer,
                   visualDensity: VisualDensity.compact,
                   onPressed: s.onEcarter,
-                  icon: Icon(Icons.close_rounded, size: 16, color: c.texteDoux),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: c.texteDetail,
+                  ),
                 ),
               ),
           ],

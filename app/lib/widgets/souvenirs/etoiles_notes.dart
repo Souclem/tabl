@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
 import 'feuille_creation.dart';
+
+import '../../l10n/textes.dart';
 
 /// Une catégorie notée : `note` de 0 (pas de note) à 5.
 typedef LigneEtoiles = ({String cle, String libelle, int note});
@@ -88,7 +91,7 @@ class TablNotesEtoiles extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6, left: 14),
             child: Text(
               erreur,
-              style: _petit(1).copyWith(color: TablCouleurs.sombre.erreur),
+              style: _petit(1).copyWith(color: TablCouleurs.nuit.erreur),
             ),
           ),
         if (note case final note?)
@@ -104,7 +107,7 @@ class TablNotesEtoiles extends StatelessWidget {
     fontSize: 12,
     fontWeight: FontWeight.w400,
     height: 1.45,
-    color: TablCouleurs.sombre.texte.withValues(alpha: opacite),
+    color: TablCouleurs.nuit.texte.withValues(alpha: opacite),
   );
 }
 
@@ -123,7 +126,7 @@ class _ChampAjout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final style = TablTokens.policeCreation.copyWith(
       fontSize: 15,
       fontWeight: FontWeight.w400,
@@ -132,33 +135,26 @@ class _ChampAjout extends StatelessWidget {
       height: 44,
       padding: const EdgeInsets.only(left: 14, right: 4),
       decoration: BoxDecoration(
-        color: c.texte.withValues(alpha: 0.08),
+        color: c.bordFin,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: c.texte.withValues(alpha: 0.18), width: 0.5),
+        border: Border.all(color: c.bordFort, width: 0.5),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.add_rounded,
-            size: 18,
-            color: c.texte.withValues(alpha: 0.7),
-          ),
+          Icon(Icons.add_rounded, size: 18, color: c.texteDetail),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
+              // Longueur : validationPlat refuse l'ajout (erreur affichée).
               controller: controleur,
               style: style,
-              cursorColor: c.primaire,
+              cursorColor: c.accent,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               onSubmitted: onAjouter,
-              decoration: InputDecoration(
-                isCollapsed: true,
-                border: InputBorder.none,
-                hintText: indication,
-                hintStyle: style.copyWith(
-                  color: c.texte.withValues(alpha: 0.5),
-                ),
+              decoration: TablTheme.champNu(
+                indication: indication,
+                styleIndication: style.copyWith(color: c.texteIndication),
               ),
             ),
           ),
@@ -168,7 +164,7 @@ class _ChampAjout extends StatelessWidget {
                 ? const SizedBox.shrink()
                 : Semantics(
                     button: true,
-                    label: 'Ajouter',
+                    label: tr.ajouter,
                     excludeSemantics: true,
                     child: GestureDetector(
                       onTap: () => onAjouter(controleur.text),
@@ -181,10 +177,10 @@ class _ChampAjout extends StatelessWidget {
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: Text(
-                          'Ajouter',
+                          tr.ajouter,
                           style: TablTokens.policeCreation.copyWith(
                             fontSize: 14,
-                            color: const Color(0xFF07111F),
+                            color: TablSurPhoto.encre,
                           ),
                         ),
                       ),
@@ -222,13 +218,11 @@ class _LigneEtoiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return Container(
       constraints: const BoxConstraints(minHeight: 50),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: c.texte.withValues(alpha: 0.07)),
-        ),
+        border: Border(bottom: BorderSide(color: c.bordFin)),
       ),
       child: Row(
         children: [
@@ -237,18 +231,18 @@ class _LigneEtoiles extends StatelessWidget {
               ligne.libelle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: c.titreAffichage.copyWith(
+              style: c.titreSerif.copyWith(
                 fontSize: 17,
                 fontStyle: FontStyle.italic,
                 fontWeight: FontWeight.w400,
-                color: c.texte.withValues(alpha: 0.9),
+                color: c.texteDoux,
               ),
             ),
           ),
           Semantics(
             slider: true,
             label: ligne.libelle,
-            value: ligne.note > 0 ? '${ligne.note} sur 5' : 'pas de note',
+            value: ligne.note > 0 ? tr.noteSur5(ligne.note) : tr.pasDeNote,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) => _noter(d.localPosition.dx),
@@ -270,9 +264,7 @@ class _LigneEtoiles extends StatelessWidget {
                             Icons.star_rounded,
                             key: ValueKey('etoile-${ligne.cle}-$k'),
                             size: 26,
-                            color: k <= ligne.note
-                                ? c.primaire
-                                : c.texte.withValues(alpha: 0.22),
+                            color: k <= ligne.note ? c.accentTexte : c.bordFort,
                           ),
                         ),
                       ),
@@ -288,13 +280,10 @@ class _LigneEtoiles extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     iconSize: 18,
                     tooltip: retirable
-                        ? 'Retirer : ${ligne.libelle}'
-                        : 'Effacer la note : ${ligne.libelle}',
+                        ? tr.retirerLibelle(ligne.libelle)
+                        : tr.effacerLaNoteLibelle(ligne.libelle),
                     onPressed: onEffacer,
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: c.texte.withValues(alpha: 0.55),
-                    ),
+                    icon: Icon(Icons.close_rounded, color: c.texteIndication),
                   )
                 : null,
           ),

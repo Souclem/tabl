@@ -1,16 +1,26 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Clair ou sombre : le thème de l'app suit ce réglage (voir `TablTheme`),
-/// sauf la Constellation, toujours de nuit.
+import '../../l10n/textes.dart';
+
+/// Clair ou sombre : le thème de l'app suit ce réglage (voir `TablTheme`) —
+/// le papier le jour, la nuit le soir. Ce qui est posé sur une photo, et la
+/// Constellation, restent de nuit dans les deux.
 enum Apparence {
-  automatique('Automatique', 'Comme votre téléphone'),
-  clair('Clair', 'Fond ivoire'),
-  sombre('Sombre', 'Fond nuit');
+  automatique,
+  clair,
+  sombre;
 
-  const Apparence(this.libelle, this.detail);
+  String get libelle => switch (this) {
+    automatique => tr.automatique,
+    clair => tr.clair,
+    sombre => tr.sombre,
+  };
 
-  final String libelle;
-  final String detail;
+  String get detail => switch (this) {
+    automatique => tr.commeVotreTelephone,
+    clair => tr.fondPapier,
+    sombre => tr.fondNuit,
+  };
 
   /// Clair pour de bon, le réglage du téléphone pris en compte.
   bool estClaire({required bool telephoneClair}) => switch (this) {

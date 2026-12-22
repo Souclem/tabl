@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'lieu_carte.dart';
 
+import '../../l10n/textes.dart';
+
 /// Un endroit où explorer : une ville, un quartier, une adresse.
 class EndroitTrouve {
   const EndroitTrouve({required this.nom, required this.zone, this.detail});
@@ -15,6 +17,22 @@ class EndroitTrouve {
 
   /// Ce qu'on cadre en y allant.
   final ZoneCarte zone;
+
+  /// Son centre, et le zoom où l'on y voit les restaurants : une ville
+  /// entière ou un grand quartier (13,5 ; la carte n'en montre pas en
+  /// deçà du zoom 13), un quartier (15), une rue ou une adresse (17).
+  ({double latitude, double longitude, double zoom}) get vue {
+    final hauteur = zone.nord - zone.sud;
+    return (
+      latitude: (zone.sud + zone.nord) / 2,
+      longitude: (zone.ouest + zone.est) / 2,
+      zoom: hauteur > 0.04
+          ? 13.5
+          : hauteur > 0.01
+          ? 15
+          : 17,
+    );
+  }
 }
 
 /// Trouver un endroit par son nom.
@@ -55,7 +73,7 @@ class RechercheEndroitMapbox implements RechercheEndroitService {
     if (q.isEmpty || _jeton.isEmpty) return const [];
     final adresse = Uri.https('api.mapbox.com', '/search/geocode/v6/forward', {
       'q': q,
-      'language': 'fr',
+      'language': tr.localeName,
       'limit': '6',
       'types': types,
       'proximity': ?(latitude != null && longitude != null

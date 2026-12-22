@@ -7,6 +7,7 @@ import 'package:app/widgets/widgets.dart';
 import 'package:app/ecrans/ecran_notifications.dart';
 import 'package:app/ecrans/ecran_repondre_avis.dart';
 import 'package:app/ecrans/feuille_restaurant.dart';
+import '../services/services_simules.dart';
 
 class _FauxAvisService implements AvisService {
   final List<({String restaurant, List<String> a, String message})> demandes =
@@ -33,10 +34,7 @@ class _FauxAvisService implements AvisService {
   }) async => reponses.add((demande: demandeId, reponse: reponse, mot: mot));
 }
 
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   _FauxSouvenirService([this.moments = const []]);
 
   final List<SouvenirFeed> moments;
@@ -44,23 +42,11 @@ class _FauxSouvenirService implements SouvenirService {
   @override
   Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId) async =>
       moments;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<void> ecarterSuggestion(String profilId) async {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
-class _FauxNotificationService implements NotificationService {
+class _FauxNotificationService
+    with NouveautesParLaListe
+    implements NotificationService {
   _FauxNotificationService(this.notifications);
 
   final List<NotificationTabl> notifications;
@@ -84,7 +70,6 @@ SouvenirFeed _moment(String id, String auteur, DateTime date) => SouvenirFeed(
   auteurPseudo: auteur,
   auteurId: 'id-$auteur',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
   emotion: Emotion.coupDeCoeur,
   restaurantId: 'r1',
@@ -106,7 +91,7 @@ void main() {
     await mockNetworkImagesFor(() async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: TablTheme.sombre(),
+          theme: TablTheme.nuit(),
           home: FicheRestaurant(
             nom: 'Septime',
             sousTitre: 'Gastronomique · Paris',
@@ -122,11 +107,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Demander'));
+      await tester.tap(find.text('Demander leur avis'));
       await tester.pumpAndSettle();
     });
 
-    expect(find.text('2 proches y sont allés'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('2 proches y sont allés'),
+      ),
+      findsOneWidget,
+    );
     // Le plus fidèle est choisi d'avance.
     expect(find.text('Envoyer à Emma'), findsOneWidget);
     expect(
@@ -162,7 +153,7 @@ void main() {
     final retours = <bool?>[];
     await tester.pumpWidget(
       MaterialApp(
-        theme: TablTheme.sombre(),
+        theme: TablTheme.nuit(),
         home: Scaffold(
           body: Builder(
             builder: (context) => ElevatedButton(
@@ -213,7 +204,7 @@ void main() {
       await mockNetworkImagesFor(() async {
         await tester.pumpWidget(
           MaterialApp(
-            theme: TablTheme.sombre(),
+            theme: TablTheme.nuit(),
             home: EcranNotifications(
               notificationService: _FauxNotificationService([
                 NotificationTabl(
@@ -226,7 +217,7 @@ void main() {
                   demandeId: 'd1',
                 ),
               ]),
-              abonnementService: _FauxAbonnementService(),
+              abonnementService: AbonnementServiceSimule(),
               souvenirService: _FauxSouvenirService(),
               avisService: _FauxAvisService(),
             ),

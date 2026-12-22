@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'icône adaptative d'Android 8 et plus : le logo « tabl. » sur le
+     papier, découpé à la forme choisie par le téléphone (cercle, carré
+     arrondi…) au lieu d'être rétréci dans une pastille blanche. Le logo
+     seul (ic_launcher_foreground.png) vient de scripts/icone_app.html,
+     sans fond, en 432 px, puis réduit pour chaque densité. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>

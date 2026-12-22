@@ -6,6 +6,9 @@ import 'lieu_carte.dart';
 /// comptent juste à tous les zooms.
 const nombreMaxLieuxCarte = 5000;
 
+/// Au plus autant d'adresses du réseau étendu, pour la zone regardée.
+const nombreMaxLieuxReseauEtendu = 150;
+
 /// Les données de la carte.
 abstract interface class CarteService {
   /// Les lieux de [mode] dans [zone] — par défaut, les restaurants où
@@ -16,6 +19,18 @@ abstract interface class CarteService {
     FiltresCarte filtres, {
     ModeExplorer mode = ModeExplorer.cercle,
     int limite = nombreMaxLieuxCarte,
+  });
+
+  /// Les restaurants du réseau étendu (les abonnements de mes
+  /// abonnements) dans [zone], de la cuisine de [categories] si elles
+  /// sont données, ceux où le plus de personnes sont allées d'abord.
+  /// Chacun dit combien y sont allés ([LieuCarte.etendus]) ; seuls les
+  /// comptes qui me laissent voir leur moment donnent leur tête, leur
+  /// note et leur photo.
+  Future<List<LieuCarte>> lieuxReseauEtendu(
+    ZoneCarte zone, {
+    List<String>? categories,
+    int limite = nombreMaxLieuxReseauEtendu,
   });
 
   /// Les adresses affichables des photos des lieux ([LieuCarte.cheminPhoto]),

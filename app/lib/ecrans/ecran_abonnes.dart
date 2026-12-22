@@ -7,6 +7,8 @@ import 'package:app/widgets/widgets.dart';
 import 'ecran_profil_autre.dart';
 import 'gestion_suggestions.dart';
 
+import '../l10n/textes.dart';
+
 /// Écran "Abonnés" : répondre aux demandes reçues, voir ses abonnés et
 /// ses abonnements (suivi asymétrique type Instagram), et trouver des
 /// personnes par pseudo — la recherche remplace les listes tant qu'elle
@@ -114,7 +116,7 @@ class _EcranAbonnesState extends State<EcranAbonnes>
       });
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _chargementDemandes = false);
     }
@@ -131,7 +133,7 @@ class _EcranAbonnesState extends State<EcranAbonnes>
     } catch (_) {
       if (!mounted) return;
       setState(() => _rechercheEnCours = false);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -192,7 +194,7 @@ class _EcranAbonnesState extends State<EcranAbonnes>
       await action();
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _idsEnCours.remove(id));
     }
@@ -215,57 +217,53 @@ class _EcranAbonnesState extends State<EcranAbonnes>
     final enRecherche = _recherche.text.trim().isNotEmpty;
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceM,
-                TablTokens.espaceS,
-                TablTokens.espaceM,
-                0,
-              ),
-              child: Row(
-                children: [
-                  TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
-                  const SizedBox(width: TablTokens.espaceS),
-                  Text(
-                    'Abonnés',
-                    style: c.titreAffichage.copyWith(fontSize: 26),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceL - 4,
-                TablTokens.espaceM,
-                TablTokens.espaceL - 4,
-                TablTokens.espaceS,
-              ),
-              child: TablBarreRecherche(
-                controleur: _recherche,
-                indication: 'Trouver des personnes',
-                onChanged: _rechercherAvecDebounce,
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.only(
-                  bottom:
-                      MediaQuery.paddingOf(context).bottom +
-                      TablTokens.espaceXl,
+      body: TablColonne(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceM,
+                  TablTokens.espaceS,
+                  TablTokens.espaceM,
+                  0,
                 ),
-                children: enRecherche
-                    ? _resultatsRecherche()
-                    : _demandesEtRelations(),
+                child: TablTitreAvecRetour(
+                  titre: tr.abonnes,
+                  onRetour: () => Navigator.of(context).pop(),
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.margeEcran,
+                  TablTokens.espaceM,
+                  TablTokens.margeEcran,
+                  TablTokens.espaceS,
+                ),
+                child: TablBarreRecherche(
+                  controleur: _recherche,
+                  indication: tr.trouverDesPersonnes,
+                  onChanged: _rechercherAvecDebounce,
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.only(
+                    bottom:
+                        MediaQuery.paddingOf(context).bottom +
+                        TablTokens.espaceXl,
+                  ),
+                  children: enRecherche
+                      ? _resultatsRecherche()
+                      : _demandesEtRelations(),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -277,60 +275,89 @@ class _EcranAbonnesState extends State<EcranAbonnes>
         if (_rechercheEnCours)
           const _Sablier()
         else
-          const _Vide(
+          TablEtatVide(
             icone: Icons.search_off_rounded,
-            texte: 'Personne de ce nom.',
-            detail: 'Vérifiez l\'orthographe du pseudo.',
+            titre: tr.personneDeCeNom,
+            texte: tr.verifiezLOrthographeDuPseudo,
           ),
       ];
     }
     return [
-      for (final profil in _resultats)
-        TablLignePersonne(
-          pseudo: profil.pseudo,
-          photoUrl: profil.photoUrl,
-          precision: _precision(profil),
-          onPresse: () => _ouvrirProfil(profil.id, profil.pseudo),
-          actions: [?_boutonSuivi(profil)],
-        ),
+      _groupe([
+        for (final profil in _resultats)
+          TablLignePersonne(
+            pseudo: profil.pseudo,
+            photoUrl: profil.photoUrl,
+            precision: _precision(profil),
+            onPresse: () => _ouvrirProfil(profil.id, profil.pseudo),
+            actions: [?_boutonSuivi(profil)],
+          ),
+      ]),
     ];
   }
 
   List<Widget> _demandesEtRelations() {
     final c = TablCouleurs.of(context);
     if (!_charge) {
-      return [if (_chargementDemandes) const _Sablier()];
+      // Pas encore lues, ou la lecture a échoué : la lune, ou de quoi
+      // réessayer (une liste vide, avant).
+      return [
+        if (_chargementDemandes)
+          const _Sablier()
+        else
+          Padding(
+            padding: const EdgeInsets.all(TablTokens.espaceXl),
+            child: Column(
+              children: [
+                Text(
+                  messageErreurGenerique,
+                  textAlign: TextAlign.center,
+                  style: c.corps.copyWith(color: c.texteDetail),
+                ),
+                const SizedBox(height: TablTokens.espaceM),
+                TablBouton(
+                  secondaire: true,
+                  libelle: tr.reessayer,
+                  onPresse: _chargerDemandes,
+                ),
+              ],
+            ),
+          ),
+      ];
     }
     final liste = _ongletAbonnes ? _abonnes : _abonnements;
     return [
       if (_demandes.isNotEmpty) ...[
         _Section(
           titre: _demandes.length == 1
-              ? 'Demande'
-              : 'Demandes · ${_demandes.length}',
+              ? tr.demande
+              : tr.demandesDemandesNombre(_demandes.length),
         ),
-        for (final demande in _demandes)
-          TablLignePersonne(
-            pseudo: demande.pseudo,
-            photoUrl: demande.photoUrl,
-            precision: 'Veut vous suivre',
-            onPresse: () => _ouvrirProfil(demande.suiveurId, demande.pseudo),
-            actions: [
-              TablPetitBouton(
-                libelle: 'Accepter',
-                plein: true,
-                onPresse: _idsEnCours.contains(demande.suiveurId)
-                    ? null
-                    : () => _accepter(demande),
-              ),
-              TablPetitBouton(
-                libelle: 'Refuser',
-                onPresse: _idsEnCours.contains(demande.suiveurId)
-                    ? null
-                    : () => _refuser(demande),
-              ),
-            ],
-          ),
+        _groupe([
+          for (final demande in _demandes)
+            TablLignePersonne(
+              pseudo: demande.pseudo,
+              photoUrl: demande.photoUrl,
+              precision: tr.veutVousSuivre,
+              actionsDessous: true,
+              onPresse: () => _ouvrirProfil(demande.suiveurId, demande.pseudo),
+              actions: [
+                TablPetitBouton(
+                  libelle: tr.accepter,
+                  plein: true,
+                  onPresse: _idsEnCours.contains(demande.suiveurId)
+                      ? null
+                      : () => _accepter(demande),
+                ),
+                TablPetitBouton(
+                  libelle: tr.refuser,
+                  onPresse: _idsEnCours.contains(demande.suiveurId)
+                      ? null
+                      : () => _refuser(demande),
+                ),
+              ],
+            ),
+        ]),
         const SizedBox(height: TablTokens.espaceM),
       ],
       if (carteSuggestions case final carte?) ...[
@@ -340,8 +367,8 @@ class _EcranAbonnesState extends State<EcranAbonnes>
       ],
       TablOngletsTexte(
         libelles: [
-          'Abonnés · ${_abonnes.length}',
-          'Abonnements · ${_abonnements.length}',
+          tr.abonnesAbonnesNombre(_abonnes.length),
+          tr.abonnementsAbonnementsNombre(_abonnements.length),
         ],
         index: _ongletAbonnes ? 0 : 1,
         onChoisir: (i) => setState(() => _ongletAbonnes = i == 0),
@@ -349,109 +376,99 @@ class _EcranAbonnesState extends State<EcranAbonnes>
       const SizedBox(height: TablTokens.espaceS),
       if (liste.isEmpty)
         _ongletAbonnes
-            ? const _Vide(
+            ? TablEtatVide(
                 icone: Icons.people_outline_rounded,
-                texte: 'Personne ne vous suit encore.',
-                detail:
-                    'Ceux qui vous suivent apparaîtront ici, avec de quoi '
-                    'les suivre en retour.',
+                titre: tr.personneNeVousSuitEncore,
+                texte: tr.ceuxQuiVousSuiventApparaitront,
               )
-            : const _Vide(
+            : TablEtatVide(
                 icone: Icons.person_search_rounded,
-                texte: 'Vous ne suivez personne.',
-                detail:
-                    'Cherchez un pseudo ci-dessus pour retrouver vos '
-                    'proches.',
+                titre: tr.vousNeSuivezPersonne,
+                texte: tr.cherchezUnPseudoCiDessus,
               )
       else if (_ongletAbonnes)
-        for (final profil in liste)
-          TablLignePersonne(
-            pseudo: profil.pseudo,
-            photoUrl: profil.photoUrl,
-            precision: _precisionAbonne(profil),
-            onPresse: () => _ouvrirProfil(profil.id, profil.pseudo),
-            actions: [
-              if (profil.statut == StatutAbonnement.aucun)
-                TablPetitBouton(
-                  libelle: 'Suivre en retour',
-                  plein: true,
-                  onPresse: _idsEnCours.contains(profil.id)
+        _groupe([
+          for (final profil in liste)
+            TablLignePersonne(
+              pseudo: profil.pseudo,
+              photoUrl: profil.photoUrl,
+              precision: _precisionAbonne(profil),
+              onPresse: () => _ouvrirProfil(profil.id, profil.pseudo),
+              actions: [
+                if (profil.statut == StatutAbonnement.aucun)
+                  TablPetitBouton(
+                    libelle: tr.suivreEnRetour,
+                    plein: true,
+                    onPresse: _idsEnCours.contains(profil.id)
+                        ? null
+                        : () => _suivre(profil),
+                  ),
+                IconButton(
+                  tooltip: tr.options,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _idsEnCours.contains(profil.id)
                       ? null
-                      : () => _suivre(profil),
+                      : () => _optionsAbonne(profil),
+                  icon: Icon(
+                    Icons.more_horiz_rounded,
+                    size: 20,
+                    color: c.texteDetail,
+                  ),
                 ),
-              IconButton(
-                tooltip: 'Options',
-                visualDensity: VisualDensity.compact,
-                onPressed: _idsEnCours.contains(profil.id)
-                    ? null
-                    : () => _optionsAbonne(profil),
-                icon: Icon(
-                  Icons.more_horiz_rounded,
-                  size: 20,
-                  color: c.texteDoux,
-                ),
-              ),
-            ],
-          )
+              ],
+            ),
+        ])
       else
-        for (final profil in liste)
-          TablLignePersonne(
-            pseudo: profil.pseudo,
-            photoUrl: profil.photoUrl,
-            precision: _precision(profil),
-            onPresse: () => _ouvrirProfil(profil.id, profil.pseudo),
-            actions: [?_boutonSuivi(profil)],
-          ),
+        _groupe([
+          for (final profil in liste)
+            TablLignePersonne(
+              pseudo: profil.pseudo,
+              photoUrl: profil.photoUrl,
+              precision: _precision(profil),
+              onPresse: () => _ouvrirProfil(profil.id, profil.pseudo),
+              actions: [?_boutonSuivi(profil)],
+            ),
+        ]),
     ];
   }
 
+  /// Des personnes groupées dans une carte pleine, à la marge de l'écran.
+  Widget _groupe(List<Widget> lignes) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: TablTokens.margeEcran),
+    child: TablListeGroupee(lignes: lignes),
+  );
+
   /// « Retirer » derrière « ⋯ » : un geste rare, qu'on ne fait pas par
   /// mégarde en parcourant la liste.
-  void _optionsAbonne(ProfilPublic profil) {
-    final c = TablCouleurs.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: c.surface,
-      showDragHandle: true,
-      builder: (contexteFeuille) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(Icons.person_remove_outlined, color: c.erreur),
-              title: Text(
-                'Retirer de mes abonnés',
-                style: TextStyle(color: c.erreur),
-              ),
-              subtitle: Text(
-                '${profil.pseudo} ne verra plus vos moments réservés à '
-                'vos abonnés. Aucune notification ne lui est envoyée.',
-                style: c.legende,
-              ),
-              onTap: () {
-                Navigator.of(contexteFeuille).pop();
-                _retirerAbonne(profil);
-              },
-            ),
-          ],
+  Future<void> _optionsAbonne(ProfilPublic profil) async {
+    final retirer = await TablFeuilleMenu.ouvrir<bool>(
+      context,
+      options: [
+        OptionFeuilleMenu(
+          valeur: true,
+          icone: Icons.person_remove_outlined,
+          libelle: tr.retirerDeMesAbonnes,
+          detail: tr.pseudoNeVerraPlusVos(profil.pseudo),
+          destructive: true,
         ),
-      ),
+      ],
     );
+    if (retirer == true && mounted) _retirerAbonne(profil);
   }
 
   /// Ce que la personne fait de son côté, en plus discret sous son nom.
   String? _precision(ProfilPublic profil) {
     if (profil.statut == StatutAbonnement.demandeRecue) {
-      return 'Veut vous suivre';
+      return tr.veutVousSuivre;
     }
-    return profil.meSuit ? 'Vous suit' : null;
+    return profil.meSuit ? tr.vousSuit : null;
   }
 
   /// Un abonné : il me suit déjà, par définition ; ce qui compte, c'est
   /// où j'en suis avec lui.
   String? _precisionAbonne(ProfilPublic profil) => switch (profil.statut) {
-    StatutAbonnement.abonne => 'Vous vous suivez',
-    StatutAbonnement.demandeEnvoyee => 'Demande envoyée',
+    StatutAbonnement.abonne => tr.vousVousSuivez,
+    StatutAbonnement.demandeEnvoyee => tr.demandeEnvoyee,
     _ => null,
   };
 
@@ -461,16 +478,16 @@ class _EcranAbonnesState extends State<EcranAbonnes>
     final enCours = _idsEnCours.contains(profil.id);
     return switch (profil.statut) {
       StatutAbonnement.aucun => TablPetitBouton(
-        libelle: profil.meSuit ? 'Suivre en retour' : 'Suivre',
+        libelle: profil.meSuit ? tr.suivreEnRetour : tr.suivre,
         plein: true,
         onPresse: enCours ? null : () => _suivre(profil),
       ),
       StatutAbonnement.demandeEnvoyee => TablPetitBouton(
-        libelle: 'Demande envoyée',
+        libelle: tr.demandeEnvoyee,
         onPresse: enCours ? null : () => _arreterDeSuivre(profil),
       ),
       StatutAbonnement.abonne => TablPetitBouton(
-        libelle: 'Abonné',
+        libelle: tr.abonne,
         onPresse: enCours ? null : () => _arreterDeSuivre(profil),
       ),
       StatutAbonnement.demandeRecue => null,
@@ -478,33 +495,22 @@ class _EcranAbonnesState extends State<EcranAbonnes>
   }
 }
 
-/// Titre de section, en petites capitales comme dans les notifications.
+/// Titre de section, comme dans les notifications.
 class _Section extends StatelessWidget {
   const _Section({required this.titre});
 
   final String titre;
 
   @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
-        TablTokens.espaceM,
-        TablTokens.espaceL - 4,
-        TablTokens.espaceXs,
-      ),
-      child: Text(
-        titre.toUpperCase(),
-        style: c.legende.copyWith(
-          fontSize: 11,
-          letterSpacing: 1.5,
-          fontWeight: FontWeight.w700,
-          color: c.texte.withValues(alpha: 0.45),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      TablTokens.margeEcran,
+      TablTokens.espaceM,
+      TablTokens.margeEcran,
+      0,
+    ),
+    child: TablTitreSection(texte: titre),
+  );
 }
 
 class _Sablier extends StatelessWidget {
@@ -512,55 +518,10 @@ class _Sablier extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Padding(
+    return const Padding(
       padding: EdgeInsets.all(TablTokens.espaceXl),
       child: Center(
-        child: SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(strokeWidth: 2, color: c.primaire),
-        ),
-      ),
-    );
-  }
-}
-
-class _Vide extends StatelessWidget {
-  const _Vide({required this.icone, required this.texte, this.detail});
-
-  final IconData icone;
-  final String texte;
-  final String? detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceXl,
-        TablTokens.espaceXl,
-        TablTokens.espaceXl,
-        0,
-      ),
-      child: Column(
-        children: [
-          Icon(icone, size: 34, color: c.texteDoux),
-          const SizedBox(height: TablTokens.espaceM),
-          Text(
-            texte,
-            textAlign: TextAlign.center,
-            style: c.titreAffichage.copyWith(fontSize: 20),
-          ),
-          if (detail != null) ...[
-            const SizedBox(height: TablTokens.espaceS),
-            Text(
-              detail!,
-              textAlign: TextAlign.center,
-              style: c.legende.copyWith(fontSize: 14),
-            ),
-          ],
-        ],
+        child: SizedBox(width: 22, height: 22, child: TablChargementLune()),
       ),
     );
   }

@@ -35,7 +35,7 @@ type Retour = {
   profils: { pseudo: string } | null;
 };
 
-Deno.serve(async () => {
+Deno.serve(async (requete) => {
   const adresse = Deno.env.get("FEUILLE_RETOURS_URL");
   const jeton = Deno.env.get("FEUILLE_RETOURS_JETON");
   if (!adresse || !jeton) {
@@ -46,22 +46,32 @@ Deno.serve(async () => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
+  // Seul un compte connecté la déclenche, comme les autres fonctions :
+  // sans ça, n'importe qui pouvait l'appeler en boucle.
+  const jwt = (requete.headers.get("Authorization") ?? "").replace(/^Bearer /i, "");
+  const { data: { user } } = await admin.auth.getUser(jwt);
+  if (!user) return Response.json({ erreur: "non connecté" }, { status: 401 });
+
   const { data: enAttente, error } = await admin
     .from("retours")
     .select("id")
     .is("transmis_le", null)
     .order("cree_le")
     .limit(PAR_APPEL);
-  if (error) return Response.json({ erreur: error.message }, { status: 500 });
+  if (error) {
+    console.error("retours en attente :", error.message);
+    return Response.json({ erreur: "lecture impossible" }, { status: 500 });
+  }
 
   let transmis = 0;
-  // Chaque échec est dit, dans les journaux et dans la réponse : un
-  // message qui ne part pas ne doit jamais passer inaperçu.
-  const erreurs: string[] = [];
+  // Chaque échec est dit dans les journaux, et compté dans la réponse :
+  // un message qui ne part pas ne doit jamais passer inaperçu, mais rien
+  // d'interne ne sort de la fonction.
+  let echecs = 0;
   const signaler = (id: string, e: unknown) => {
     const message = e instanceof Error ? e.message : JSON.stringify(e);
     console.error(`retour ${id} :`, message);
-    erreurs.push(`${id} : ${message}`);
+    echecs++;
   };
 
   for (const { id } of enAttente) {
@@ -92,8 +102,8 @@ Deno.serve(async () => {
     }
   }
   return Response.json(
-    { transmis, erreurs },
-    { status: erreurs.length > 0 ? 500 : 200 },
+    { transmis, echecs },
+    { status: echecs > 0 ? 500 : 200 },
   );
 });
 
@@ -110,6 +120,10 @@ async function envoyer(
     const { data, error } = await admin.storage
       .from("retours")
       .createSignedUrl(chemin, 600);
+    // Une capture effacée entre-temps (son auteur a supprimé son compte :
+    // supprimer-compte vide son dossier) : le message part sans elle,
+    // plutôt que de revenir en file à chaque appel.
+    if (error && /not.?found/i.test(error.message)) continue;
     if (error) throw error;
     captures.push({ nom: `Capture ${i + 1}`, url: data.signedUrl });
   }

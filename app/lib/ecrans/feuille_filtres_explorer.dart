@@ -4,50 +4,56 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// Tous les filtres de l'Explorer dans une feuille claire, une ligne par
 /// filtre (« A · Carnet », maquette de Martin) : une seule ligne ouverte
-/// à la fois, rien ne s'applique avant « Voir 12 adresses », et
-/// [compter] dit en direct combien d'adresses resteraient. Renvoie les
-/// filtres choisis, `null` si la feuille est fermée sans valider.
-Future<FiltresCarte?> ouvrirFiltresExplorer(
+/// à la fois. Chaque choix s'applique aussitôt à la carte ([onChanger],
+/// 2026-12-07 : plus de « Valider ») ; [compter] dit en direct combien
+/// d'adresses restent, et le bouton du bas ne fait que fermer.
+///
+/// Moment, période, cuisine, des proches (plusieurs à la fois), coups de
+/// cœur, là où l'on revient, réseau étendu. Ni « Une Table » ni « Mon
+/// histoire » (retirés le 2026-12-07).
+Future<void> ouvrirFiltresExplorer(
   BuildContext context, {
   required FiltresCarte filtres,
   required List<ProfilPublic> personnes,
-  required List<ResumeTable> tables,
   required Future<int> Function(FiltresCarte filtres) compter,
+  required ValueChanged<FiltresCarte> onChanger,
 }) {
-  return showModalBottomSheet<FiltresCarte>(
+  return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: TablCouleurs.of(context).surface,
+    backgroundColor: TablCouleurs.of(context).plein,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (_) => _FeuilleFiltres(
       filtres: filtres,
       personnes: personnes,
-      tables: tables,
       compter: compter,
+      onChanger: onChanger,
     ),
   );
 }
 
 /// Les lignes qui se déplient.
-enum _Ligne { moment, periode, cuisine, proche, table, histoire }
+enum _Ligne { moment, periode, cuisine, proches }
 
 class _FeuilleFiltres extends StatefulWidget {
   const _FeuilleFiltres({
     required this.filtres,
     required this.personnes,
-    required this.tables,
     required this.compter,
+    required this.onChanger,
   });
 
   final FiltresCarte filtres;
   final List<ProfilPublic> personnes;
-  final List<ResumeTable> tables;
   final Future<int> Function(FiltresCarte filtres) compter;
+  final ValueChanged<FiltresCarte> onChanger;
 
   @override
   State<_FeuilleFiltres> createState() => _FeuilleFiltresState();
@@ -58,13 +64,21 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
   _Ligne? _ouverte;
   final _recherche = TextEditingController();
 
-  /// Les adresses qui resteraient avec ces filtres ; `null` tant qu'on
-  /// ne le sait pas.
+  /// Les proches montrés en tête : ceux choisis, tels qu'à l'ouverture
+  /// de la ligne ou au dernier changement de la recherche (jamais sous le
+  /// doigt, comme « Avec qui »).
+  Set<String> _prochesEnTete = const {};
+
+  /// Les adresses qui restent avec ces filtres ; `null` tant qu'on ne le
+  /// sait pas.
   int? _compte;
   Timer? _attente;
   int _demande = 0;
 
-  static const _moments = ['midi', 'soir'];
+  /// Un choix fait il y a moins de 250 ms, pas encore appliqué.
+  bool _choixEnAttente = false;
+
+  static const _moments = ['matin', 'midi', 'soir'];
 
   @override
   void initState() {
@@ -74,6 +88,13 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
 
   @override
   void dispose() {
+    // Un choix encore en attente s'applique quand même, une fois l'arbre
+    // déverrouillé (la carte se redessine).
+    if (_choixEnAttente) {
+      final filtres = _f;
+      final appliquer = widget.onChanger;
+      scheduleMicrotask(() => appliquer(filtres));
+    }
     _attente?.cancel();
     _recherche.dispose();
     super.dispose();
@@ -81,19 +102,35 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
 
   void _changer(FiltresCarte f) {
     setState(() => _f = f);
-    _compter();
+    _choixEnAttente = true;
+    _compter(appliquer: true);
+  }
+
+  /// Fermer : un choix en attente s'applique tout de suite.
+  void _fermer() {
+    if (_choixEnAttente) {
+      _choixEnAttente = false;
+      _attente?.cancel();
+      widget.onChanger(_f);
+    }
+    Navigator.of(context).pop();
   }
 
   /// Une courte pause après chaque choix : plusieurs touchers à la suite
-  /// ne demandent qu'un compte.
-  void _compter({bool toutDeSuite = false}) {
+  /// n'appliquent et ne comptent qu'une fois.
+  void _compter({bool toutDeSuite = false, bool appliquer = false}) {
     _attente?.cancel();
     _attente = Timer(
       toutDeSuite ? Duration.zero : const Duration(milliseconds: 250),
       () async {
+        final filtres = _f;
+        if (appliquer) {
+          _choixEnAttente = false;
+          widget.onChanger(filtres);
+        }
         final numero = ++_demande;
         try {
-          final compte = await widget.compter(_f);
+          final compte = await widget.compter(filtres);
           if (mounted && numero == _demande) setState(() => _compte = compte);
         } catch (e) {
           debugPrint('Filtres : compte : $e');
@@ -105,6 +142,7 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
   void _ouvrir(_Ligne ligne) => setState(() {
     _ouverte = _ouverte == ligne ? null : ligne;
     _recherche.clear();
+    _prochesEnTete = Set.of(_f.personnesIds);
   });
 
   TablLigneCarnet _ligne(
@@ -126,11 +164,10 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
   Widget build(BuildContext context) {
     final f = _f;
     final familles = famillesCuisine.keys.toList();
-    final pseudo = widget.personnes
-        .where((p) => p.id == f.personneId)
-        .firstOrNull
-        ?.pseudo;
-    final indexTable = widget.tables.indexWhere((t) => t.id == f.tableId);
+    final pseudos = [
+      for (final p in widget.personnes)
+        if (f.personnesIds.contains(p.id)) p.pseudo,
+    ];
     final compte = _compte;
     return Padding(
       // Le champ « Chercher un proche » reste au-dessus du clavier.
@@ -144,19 +181,19 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
           child: TablFeuilleCarnet(
             compte: compte == null ? null : nombreAdresses(compte),
             libelleVoir: compte == null
-                ? 'Voir les adresses'
+                ? tr.voirLesAdresses
                 : compte == 0
-                ? 'Aucune adresse'
-                : 'Voir ${nombreAdresses(compte)}',
-            onVoir: () => Navigator.of(context).pop(_f),
-            onFermer: () => Navigator.of(context).pop(),
+                ? tr.aucuneAdresse
+                : tr.voirValeur(nombreAdresses(compte)),
+            onVoir: _fermer,
+            onFermer: _fermer,
             onToutEffacer: f.nombreActifs == 0
                 ? null
                 : () => _changer(FiltresCarte.aucun),
             lignes: [
               _ligne(
                 _Ligne.moment,
-                'Moment',
+                tr.moment,
                 valeurMoment(f.moment),
                 actif: f.moment != null,
                 contenu: () => TablTuilesCarnet(
@@ -164,9 +201,11 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
                     for (final m in _moments)
                       (
                         libelle: valeurMoment(m),
-                        icone: m == 'midi'
-                            ? Icons.wb_sunny_outlined
-                            : Icons.nightlight_outlined,
+                        icone: switch (m) {
+                          'matin' => Icons.free_breakfast_outlined,
+                          'midi' => Icons.wb_sunny_outlined,
+                          _ => Icons.nightlight_outlined,
+                        },
                       ),
                   ],
                   choisies: {
@@ -183,7 +222,7 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
               ),
               _ligne(
                 _Ligne.periode,
-                'Période',
+                tr.periode,
                 valeurPeriode(f.periode),
                 actif: f.periode != PeriodeCarte.tout,
                 contenu: () => TablSegmentsCarnet(
@@ -195,11 +234,11 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
               ),
               _ligne(
                 _Ligne.cuisine,
-                'Cuisine',
+                tr.cuisine,
                 valeurCuisine(f.familles),
                 actif: f.familles.isNotEmpty,
                 contenu: () => TablPastillesCarnet(
-                  options: familles,
+                  options: [for (final x in familles) libelleFamilleCuisine(x)],
                   choisies: {
                     for (var i = 0; i < familles.length; i++)
                       if (f.familles.contains(familles[i])) i,
@@ -215,55 +254,32 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
               ),
               if (widget.personnes.isNotEmpty)
                 _ligne(
-                  _Ligne.proche,
-                  'Un proche',
-                  valeurProche(pseudo),
-                  actif: f.personneId != null,
-                  contenu: () => _rechercheProche(f),
+                  _Ligne.proches,
+                  tr.desProches,
+                  valeurProches(pseudos),
+                  actif: f.personnesIds.isNotEmpty,
+                  contenu: () => _rechercheProches(f),
                 ),
-              if (widget.tables.isNotEmpty)
-                _ligne(
-                  _Ligne.table,
-                  'Une Table',
-                  valeurTable(
-                    indexTable < 0 ? null : widget.tables[indexTable].nom,
-                  ),
-                  actif: f.tableId != null,
-                  contenu: () => TablPastillesCarnet(
-                    options: [for (final t in widget.tables) t.nom],
-                    choisies: {if (indexTable >= 0) indexTable},
-                    onBasculer: (i) => _changer(
-                      f.copierAvec(
-                        tableId: () =>
-                            i == indexTable ? null : widget.tables[i].id,
-                      ),
-                    ),
-                  ),
-                ),
-              _ligne(
-                _Ligne.histoire,
-                'Mon histoire',
-                valeurHistoire(f.jamaisEssaye),
-                actif: f.jamaisEssaye,
-                contenu: () => TablSegmentsCarnet(
-                  options: const ['Toutes', 'Pas encore essayées'],
-                  choisi: f.jamaisEssaye ? 1 : 0,
-                  onChoisir: (i) =>
-                      _changer(f.copierAvec(jamaisEssaye: i == 1)),
-                ),
-              ),
               TablInterrupteurCarnet(
-                libelle: 'Coups de cœur',
+                libelle: tr.coupsDeCoeur,
                 actif: f.coupsDeCoeur,
                 onChanger: () =>
                     _changer(f.copierAvec(coupsDeCoeur: !f.coupsDeCoeur)),
               ),
               TablInterrupteurCarnet(
-                libelle: 'Là où on revient',
+                libelle: tr.laOuOnRevient,
                 actif: f.laOuOnRevient,
                 onChanger: () =>
                     _changer(f.copierAvec(laOuOnRevient: !f.laOuOnRevient)),
               ),
+              TablInterrupteurCarnet(
+                libelle: libelleReseauEtendu,
+                detail: detailReseauEtendu,
+                actif: f.reseauEtendu,
+                onChanger: () =>
+                    _changer(f.copierAvec(reseauEtendu: !f.reseauEtendu)),
+              ),
+              const TablLegendeCarte(),
             ],
           ),
         ),
@@ -271,45 +287,53 @@ class _FeuilleFiltresState extends State<_FeuilleFiltres> {
     );
   }
 
-  /// « Un proche » : sans rien taper, les premiers proches (celui qu'on a
-  /// choisi d'abord) ; en tapant, ceux dont le prénom commence par la
-  /// saisie d'abord.
-  Widget _rechercheProche(FiltresCarte f) {
+  /// « Des proches » : leurs photos, plusieurs à cocher ; sans rien
+  /// taper, ceux choisis d'abord, puis les premiers proches ; en tapant,
+  /// ceux dont le prénom commence par la saisie d'abord.
+  Widget _rechercheProches(FiltresCarte f) {
     final requete = _recherche.text.trim();
-    final trouves = prochesCorrespondants(widget.personnes, requete);
-    var proches = trouves.proches;
-    final choisi = widget.personnes
-        .where((p) => p.id == f.personneId)
-        .firstOrNull;
-    if (requete.isEmpty && choisi != null && !proches.contains(choisi)) {
-      proches = [choisi, ...proches.take(proches.length - 1)];
-    }
+    final trouves = prochesCorrespondants(
+      widget.personnes,
+      requete,
+      max: requete.isEmpty ? 8 : 12,
+    );
+    final enTete = [
+      if (requete.isEmpty)
+        for (final p in widget.personnes)
+          if (_prochesEnTete.contains(p.id)) p,
+    ];
+    final proches = [
+      ...enTete,
+      for (final p in trouves.proches)
+        if (!enTete.contains(p)) p,
+    ];
     final autres = trouves.autres;
     return TablRechercheProche(
       controleur: _recherche,
-      onChanged: (_) => setState(() {}),
+      // La recherche change : ceux choisis passent en tête.
+      onChanged: (_) =>
+          setState(() => _prochesEnTete = Set.of(_f.personnesIds)),
       aide: proches.isEmpty
-          ? 'Aucun proche ne s’appelle « $requete ».'
+          ? tr.aucunProcheNeSAppelle(requete)
           : autres == 0
           ? null
           : requete.isEmpty
-          ? 'Et $autres autres · tapez un prénom'
-          : 'Et $autres autres · précisez',
+          ? tr.etAutresAutresTapezUn(autres)
+          : tr.etAutresAutresPrecisez(autres),
       proches: [
         for (final p in proches)
           ProcheAffiche(
             pseudo: p.pseudo,
             photoUrl: p.photoUrl,
             lettresSoulignees: debutCorrespondant(p.pseudo, requete),
-            choisi: p.id == f.personneId,
-            onPresse: () {
-              _recherche.clear();
-              _changer(
-                f.copierAvec(
-                  personneId: () => p.id == f.personneId ? null : p.id,
-                ),
-              );
-            },
+            choisi: f.personnesIds.contains(p.id),
+            onPresse: () => _changer(
+              f.copierAvec(
+                personnesIds: f.personnesIds.contains(p.id)
+                    ? ({...f.personnesIds}..remove(p.id))
+                    : {...f.personnesIds, p.id},
+              ),
+            ),
           ),
       ],
     );
@@ -329,7 +353,7 @@ Future<Object?> ouvrirOuChercher(
   return showModalBottomSheet<Object>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: TablCouleurs.of(context).surfaceBasse,
+    backgroundColor: TablCouleurs.of(context).pleinBas,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -345,16 +369,14 @@ Future<Object?> ouvrirOuChercher(
       }) {
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
+          // Le choix en cours : une carte bordée de la couleur du texte.
           child: Material(
-            color: actuelle
-                ? c.primaire.withValues(alpha: 0.1)
-                : c.texte.withValues(alpha: 0.035),
+            color: c.pleinBas,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(TablTokens.arrondiM),
               side: BorderSide(
-                color: actuelle
-                    ? c.primaire.withValues(alpha: 0.5)
-                    : c.texte.withValues(alpha: 0.07),
+                color: actuelle ? c.texte : c.bord,
+                width: actuelle ? 1.5 : 1,
               ),
             ),
             child: ListTile(
@@ -362,27 +384,21 @@ Future<Object?> ouvrirOuChercher(
                 borderRadius: BorderRadius.circular(TablTokens.arrondiM),
               ),
               leading: Container(
-                width: 34,
-                height: 34,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: c.texte.withValues(alpha: 0.06),
+                  color: c.bordFin,
                 ),
-                child: Icon(icone, size: 17, color: c.texte),
+                child: Icon(icone, size: 18, color: c.texte),
               ),
-              title: Text(
-                titre,
-                style: c.corps.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: actuelle ? c.primaire : c.texte,
-                ),
-              ),
+              title: Text(titre, style: c.nom),
               subtitle: Text(
                 sousTitre,
-                style: c.legende.copyWith(fontSize: 12.5),
+                style: c.petit.copyWith(color: c.texteDetail),
               ),
               trailing: actuelle
-                  ? Icon(Icons.check_rounded, color: c.primaire)
+                  ? Icon(Icons.check_rounded, color: c.texte)
                   : null,
               onTap: () => Navigator.of(contexte).pop(valeur),
             ),
@@ -398,27 +414,18 @@ Future<Object?> ouvrirOuChercher(
           child: ListView(
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(
-              TablTokens.espaceL - 4,
+              TablTokens.margeFeuille,
               0,
-              TablTokens.espaceL - 4,
+              TablTokens.margeFeuille,
               TablTokens.espaceM,
             ),
             children: [
-              Text(
-                'OÙ CHERCHEZ-VOUS ?',
-                style: c.legende.copyWith(
-                  fontSize: 11,
-                  letterSpacing: 1.5,
-                  fontWeight: FontWeight.w700,
-                  color: c.primaire,
-                ),
-              ),
-              const SizedBox(height: TablTokens.espaceM),
+              TablTitreSection(texte: tr.ouCherchezVous),
               if (positionConnue)
                 ligne(
                   icone: Icons.near_me_outlined,
-                  titre: 'Autour de moi',
-                  sousTitre: 'Les adresses près de vous',
+                  titre: tr.autourDeMoi,
+                  sousTitre: tr.lesAdressesPresDeVous,
                   actuelle: false,
                   valeur: autourDeMoi,
                 ),
@@ -435,7 +442,7 @@ Future<Object?> ouvrirOuChercher(
                   padding: const EdgeInsets.symmetric(
                     vertical: TablTokens.espaceM,
                   ),
-                  child: Text('Pas encore de ville ici.', style: c.legende),
+                  child: Text(tr.pasEncoreDeVilleIci, style: c.detail),
                 ),
             ],
           ),

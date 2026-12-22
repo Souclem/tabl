@@ -59,17 +59,13 @@ class DetailProposition {
 
   final int nombreMessages;
 
-  /// Y a-t-il un sondage de dates en cours (créé, mais pas confirmé) ?
-  bool get sondageEnCours => candidats.isNotEmpty && confirmation == null;
-
   /// Règle 15-17 : les dates non passées qui conviennent à tout le
   /// monde, triées (la plus proche en premier — règle 16, "peut être
   /// présentée en premier comme suggestion").
   List<CandidatDateProposition> get datesCommunes {
-    final communes = candidats
-        .where((c) => !c.passee && c.toutLeMondeDisponible)
-        .toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final communes =
+        candidats.where((c) => !c.passee && c.toutLeMondeDisponible).toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
     return communes;
   }
 
@@ -95,7 +91,11 @@ class DetailProposition {
     if (conf.heure == null) {
       // Pas d'heure : passé à partir du lendemain (règle 49, "fin de
       // journée locale + grace period" — simplifié ici à minuit+1j).
-      final lendemain = DateTime(conf.date.year, conf.date.month, conf.date.day + 1);
+      final lendemain = DateTime(
+        conf.date.year,
+        conf.date.month,
+        conf.date.day + 1,
+      );
       return !ref.isBefore(lendemain);
     }
     final parts = conf.heure!.split(':');

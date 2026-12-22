@@ -547,6 +547,9 @@ class EnvoiPublications {
         for (final p in brouillon.photos)
           await _brouillons.fichierPhoto(id, p.id).readAsBytes(),
       ];
+      // La recette ne part qu'avec un repas fait chez soi ou chez
+      // quelqu'un, même si le brouillon l'a gardée.
+      final recette = lieu.accueilleUneRecette;
       final demande = DemandePublication(
         id: id,
         lieu: lieu,
@@ -560,6 +563,12 @@ class EnvoiPublications {
         etoiles: brouillon.etoiles,
         amisTaguesIds: brouillon.avecQuiIds,
         audience: brouillon.audience,
+        recetteTexte: recette ? brouillon.recetteTexte : null,
+        recettePhotos: [
+          if (recette)
+            for (final p in brouillon.recettePhotosIds)
+              await _brouillons.fichierPhoto(id, p).readAsBytes(),
+        ],
       );
       prepare = await _service.preparer(
         demande,

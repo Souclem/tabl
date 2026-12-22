@@ -24,8 +24,9 @@ class TablFondHeros extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [c.primaireFoncee.withValues(alpha: 0.35), c.fond, c.fond],
-          stops: const [0, 0.55, 1],
+          // Une lueur d'accent en haut, qui se fond dans le fond.
+          colors: [c.accent.withValues(alpha: 0.16), c.fond, c.fond],
+          stops: const [0, 0.6, 1],
         ),
       ),
       child: child,

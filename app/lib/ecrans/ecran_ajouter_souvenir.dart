@@ -8,6 +8,8 @@ import 'package:app/widgets/widgets.dart';
 import 'creation_moment.dart';
 import 'feuille_audience.dart';
 
+import '../l10n/textes.dart';
+
 /// Ajouter un souvenir : un repas passé, tel qu'il apparaîtra sur le
 /// profil. Les photos en grand d'abord — il en faut au moins une ;
 /// d'elles, Tabl déduit le restaurant le plus proche, le jour et le
@@ -125,25 +127,16 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
       await ajouterPhotos(await widget.choisirPhotos(placesRestantes));
     } catch (e) {
       debugPrint('EcranAjouterSouvenir: photos : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     }
   }
 
   Future<void> _choisirQuand() async {
-    final maintenant = DateTime.now();
-    final choisi =
-        await showModalBottomSheet<({DateSouvenir date, String? moment})>(
-          context: context,
-          backgroundColor: TablCouleurs.of(context).surface,
-          showDragHandle: true,
-          builder: (_) => _FeuilleQuand(
-            date:
-                _date ??
-                DateSouvenir(annee: maintenant.year, mois: maintenant.month),
-            moment: _moment,
-            maintenant: maintenant,
-          ),
-        );
+    final choisi = await ouvrirFeuilleQuand(
+      context,
+      date: _date,
+      moment: _moment,
+    );
     if (choisi == null || !mounted) return;
     setState(() {
       _date = choisi.date;
@@ -171,7 +164,7 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
     final legende = _legende.text.trim();
     final erreurLegende = ValidationSouvenir.legende(legende);
     if (erreurLegende != null) {
-      afficherMessage(context, erreurLegende);
+      afficherErreur(context, erreurLegende);
       return;
     }
 
@@ -195,15 +188,14 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
       if (tablesEnEchec.isNotEmpty) {
         afficherMessage(
           context,
-          'Ajouté, mais impossible de le partager avec '
-          '${pluriel(tablesEnEchec.length, 'Table')}.',
+          tr.ajouteMaisImpossibleDeLe(tr.nbTables(tablesEnEchec.length)),
         );
       }
       Navigator.of(context).pop(souvenir);
     } catch (e) {
       debugPrint('EcranAjouterSouvenir: $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _enCours = false);
     }
@@ -216,204 +208,250 @@ class _EcranAjouterSouvenirState extends State<EcranAjouterSouvenir>
     final date = _date;
     final heurePhotos = _heurePhotos;
 
-    return Scaffold(
-      backgroundColor: c.fond,
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                zonePhotos(
-                  context,
-                  actions: [
-                    (
-                      icone: Icons.photo_library_outlined,
-                      libelle: 'Ajouter des photos',
-                      onPresse: _ajouterPhotos,
+    // Pendant l'envoi, on reste : quitté en route, l'envoi finissait sans
+    // le dire, le repas n'était pas marqué ajouté, et l'ajouter de nouveau
+    // le doublait.
+    return PopScope(
+      canPop: !_enCours,
+      child: Scaffold(
+        backgroundColor: c.fond,
+        body: TablColonne(
+          child: Stack(
+            children: [
+              SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    zonePhotos(
+                      context,
+                      actions: [
+                        (
+                          icone: Icons.photo_library_outlined,
+                          libelle: tr.ajouterDesPhotos,
+                          onPresse: _ajouterPhotos,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TablTokens.espaceL - 4,
-                    TablTokens.espaceL,
-                    TablTokens.espaceL - 4,
-                    0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TablSurtitreSouvenir(
-                        texte: endroits.isNotEmpty || heurePhotos != null
-                            ? 'Souvenir · d\'après vos photos'
-                            : 'Souvenir',
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TablTokens.margeFeuille,
+                        TablTokens.espaceL,
+                        TablTokens.margeFeuille,
+                        0,
                       ),
-                      const SizedBox(height: 10),
-                      TablTitreLieuSouvenir(
-                        nom: lieu?.nom,
-                        detail: detailLieu,
-                        indication: 'Quel restaurant ?',
-                        action: lieu == null ? 'Choisir' : 'Changer',
-                        onPresse: changerLieu,
-                      ),
-                      const SizedBox(height: TablTokens.espaceM),
-                      TablLigneOption(
-                        icone: Icons.event_outlined,
-                        texte: date == null
-                            ? 'Quand était-ce ?'
-                            : [
-                                date.libelle,
-                                ?libelleMomentRepas(_moment ?? ''),
-                              ].join(' · '),
-                        detail: heurePhotos == null
-                            ? null
-                            : 'D\'après vos photos · '
-                                  '${heureLisible(heurePhotos)}',
-                        vide: date == null,
-                        onPresse: _choisirQuand,
-                      ),
-                      const SizedBox(height: TablTokens.espaceM),
-                      Divider(height: 1, color: c.surface),
-                      const SizedBox(height: TablTokens.espaceL - 4),
-                      Text('Comment c\'était ?', style: c.legende),
-                      const SizedBox(height: TablTokens.espaceS),
-                      TablSelecteurEmotion(
-                        emojis: [for (final e in Emotion.proposees) e.emoji],
-                        selection: _emotion?.emoji,
-                        onSelection: (emoji) => setState(() {
-                          final choisie = Emotion.depuisEmoji(emoji);
-                          _emotion = choisie == _emotion ? null : choisie;
-                        }),
-                      ),
-                      const SizedBox(height: TablTokens.espaceL - 4),
-                      TablChampLegende(
-                        controleur: _legende,
-                        indication: 'Quelques mots, si vous le souhaitez',
-                      ),
-                      const SizedBox(height: TablTokens.espaceM),
-                      Divider(height: 1, color: c.surface),
-                      const SizedBox(height: TablTokens.espaceM),
-                      FutureBuilder<DonneesAudience>(
-                        future: _futurAudience,
-                        builder: (context, snapshot) {
-                          final donnees = snapshot.data;
-                          return TablLigneAudience(
-                            libelle: libelleAudience(
-                              _audience,
-                              nomsTables: {
-                                for (final t
-                                    in donnees?.tables ?? const <ResumeTable>[])
-                                  t.id: t.nom,
-                              },
-                              pseudos: {
-                                for (final r
-                                    in donnees?.relations ??
-                                        const <ProfilPublic>[])
-                                  r.id: r.pseudo,
-                              },
-                            ),
-                            restreinte:
-                                _audience.mode != ModeAudience.toutLeMonde,
-                            onPresse: _choisirAudience,
-                          );
-                        },
-                      ),
-                      const SizedBox(height: TablTokens.espaceS),
-                      Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Icon(
-                            Icons.nightlight_round,
-                            size: 13,
-                            color: c.texteDoux,
+                          TablSurtitreSouvenir(
+                            texte: endroits.isNotEmpty || heurePhotos != null
+                                ? tr.souvenirDApresVosPhotos
+                                : tr.souvenir,
                           ),
-                          const SizedBox(width: TablTokens.espaceS),
-                          Expanded(
-                            child: Text(
-                              'Visible sur votre profil, jamais dans le Feed.',
-                              style: c.legende.copyWith(fontSize: 13),
-                            ),
+                          const SizedBox(height: 10),
+                          TablTitreLieuSouvenir(
+                            nom: lieu?.nom,
+                            detail: detailLieu,
+                            indication: tr.quelRestaurant,
+                            action: lieu == null ? tr.choisir : tr.changer,
+                            onPresse: changerLieu,
+                          ),
+                          const SizedBox(height: TablTokens.espaceM),
+                          TablLigneOption(
+                            icone: Icons.event_outlined,
+                            texte: date == null
+                                ? tr.quandEtaitCe
+                                : [
+                                    date.libelle,
+                                    ?libelleMomentRepas(_moment ?? ''),
+                                  ].join(' · '),
+                            detail: heurePhotos == null
+                                ? null
+                                : tr.dApresVosPhotosValeur(
+                                    heureLisible(heurePhotos),
+                                  ),
+                            vide: date == null,
+                            onPresse: _choisirQuand,
+                          ),
+                          const SizedBox(height: TablTokens.espaceM),
+                          Divider(height: 1, color: c.plein),
+                          const SizedBox(height: TablTokens.margeFeuille),
+                          Text(tr.commentCEtait, style: c.detail),
+                          const SizedBox(height: TablTokens.espaceS),
+                          TablSelecteurEmotion(
+                            emojis: [
+                              for (final e in Emotion.proposees) e.emoji,
+                            ],
+                            selection: _emotion?.emoji,
+                            onSelection: (emoji) => setState(() {
+                              final choisie = Emotion.depuisEmoji(emoji);
+                              _emotion = choisie == _emotion ? null : choisie;
+                            }),
+                          ),
+                          const SizedBox(height: TablTokens.margeFeuille),
+                          TablChampLegende(
+                            controleur: _legende,
+                            indication: tr.quelquesMotsSiVousLe,
+                          ),
+                          const SizedBox(height: TablTokens.espaceM),
+                          Divider(height: 1, color: c.plein),
+                          const SizedBox(height: TablTokens.espaceM),
+                          FutureBuilder<DonneesAudience>(
+                            future: _futurAudience,
+                            builder: (context, snapshot) {
+                              final donnees = snapshot.data;
+                              return TablLigneAudience(
+                                libelle: libelleAudience(
+                                  _audience,
+                                  nomsTables: {
+                                    for (final t
+                                        in donnees?.tables ??
+                                            const <ResumeTable>[])
+                                      t.id: t.nom,
+                                  },
+                                  pseudos: {
+                                    for (final r
+                                        in donnees?.relations ??
+                                            const <ProfilPublic>[])
+                                      r.id: r.pseudo,
+                                  },
+                                ),
+                                restreinte:
+                                    _audience.mode != ModeAudience.toutLeMonde,
+                                onPresse: _choisirAudience,
+                              );
+                            },
+                          ),
+                          const SizedBox(height: TablTokens.espaceS),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.nightlight_round,
+                                size: 13,
+                                color: c.texteDetail,
+                              ),
+                              const SizedBox(width: TablTokens.espaceS),
+                              Expanded(
+                                child: Text(
+                                  tr.visibleSurVotreProfilJamais,
+                                  style: c.detail,
+                                ),
+                              ),
+                            ],
+                          ),
+                          // La place du bouton, qui flotte par-dessus.
+                          SizedBox(
+                            height: 110 + MediaQuery.paddingOf(context).bottom,
                           ),
                         ],
                       ),
-                      // La place du bouton, qui flotte par-dessus.
-                      SizedBox(
-                        height: 110 + MediaQuery.paddingOf(context).bottom,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: TablTokens.espaceM,
-                  vertical: TablTokens.espaceS,
-                ),
-                child: Row(
-                  children: [
-                    TablBoutonVerre(
-                      icone: Icons.close_rounded,
-                      libelle: 'Fermer',
-                      onPresse: () => Navigator.of(context).pop(),
                     ),
-                    const Spacer(),
-                    if (photos.isNotEmpty && placesRestantes > 0)
-                      TablBoutonVerre(
-                        icone: Icons.add_photo_alternate_outlined,
-                        libelle: 'Ajouter des photos',
-                        onPresse: _ajouterPhotos,
-                      ),
                   ],
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [c.fond.withValues(alpha: 0), c.fond],
-                  stops: const [0, 0.22],
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: TablTokens.espaceM,
+                      vertical: TablTokens.espaceS,
+                    ),
+                    child: Row(
+                      children: [
+                        TablBoutonVerre(
+                          icone: Icons.close_rounded,
+                          libelle: tr.fermer,
+                          onPresse: () {
+                            if (!_enCours) Navigator.of(context).pop();
+                          },
+                        ),
+                        const Spacer(),
+                        if (photos.isNotEmpty && placesRestantes > 0)
+                          TablBoutonVerre(
+                            icone: Icons.add_photo_alternate_outlined,
+                            libelle: tr.ajouterDesPhotos,
+                            onPresse: _ajouterPhotos,
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TablTokens.espaceL - 4,
-                    TablTokens.espaceL,
-                    TablTokens.espaceL - 4,
-                    TablTokens.espaceS,
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [c.fond.withValues(alpha: 0), c.fond],
+                      stops: const [0, 0.22],
+                    ),
                   ),
-                  child: TablBouton(
-                    libelle: 'Ajouter à mon profil',
-                    enCours: _enCours,
-                    onPresse: photos.isNotEmpty && lieu != null && date != null
-                        ? _ajouter
-                        : null,
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TablTokens.margeFeuille,
+                        TablTokens.espaceL,
+                        TablTokens.margeFeuille,
+                        TablTokens.espaceS,
+                      ),
+                      child: TablBouton(
+                        libelle: tr.ajouterAMonProfil,
+                        enCours: _enCours,
+                        onPresse:
+                            photos.isNotEmpty && lieu != null && date != null
+                            ? _ajouter
+                            : null,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// « Quand était-ce ? », pour un souvenir qu'on ajoute ou un moment qu'on
+/// modifie : la date choisie et le moment du repas ; `null` : fermée sans
+/// valider. Sans [date], elle part du mois en cours.
+///
+/// [pourUnMoment] : un moment en création (sa date en haut de l'écran) ;
+/// son jour et son repas se choisissent toujours.
+Future<({DateSouvenir date, String? moment})?> ouvrirFeuilleQuand(
+  BuildContext context, {
+  required DateSouvenir? date,
+  required String? moment,
+  bool pourUnMoment = false,
+}) {
+  final maintenant = DateTime.now();
+  return showModalBottomSheet<({DateSouvenir date, String? moment})>(
+    context: context,
+    // À sa hauteur : bornée aux 9/16 de l'écran, « Valider » passait
+    // sous le bord.
+    isScrollControlled: true,
+    backgroundColor: TablCouleurs.of(context).plein,
+    showDragHandle: true,
+    builder: (_) => _FeuilleQuand(
+      date:
+          date ?? DateSouvenir(annee: maintenant.year, mois: maintenant.month),
+      moment: moment,
+      maintenant: maintenant,
+      pourUnMoment: pourUnMoment,
+    ),
+  );
 }
 
 /// « Quand était-ce ? » : le mois et l'année, le jour si on s'en
@@ -424,11 +462,13 @@ class _FeuilleQuand extends StatefulWidget {
     required this.date,
     required this.moment,
     required this.maintenant,
+    required this.pourUnMoment,
   });
 
   final DateSouvenir date;
   final String? moment;
   final DateTime maintenant;
+  final bool pourUnMoment;
 
   @override
   State<_FeuilleQuand> createState() => _FeuilleQuandState();
@@ -444,28 +484,35 @@ class _FeuilleQuandState extends State<_FeuilleQuand> {
     final c = TablCouleurs.of(context);
     final futur = _date.estDansLeFutur(widget.maintenant);
     final jours = joursDansLeMois(_date.annee, _date.mois);
+    // Un moment en création a toujours son jour : pas de « — ».
+    final sansJour = !widget.pourUnMoment;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          TablTokens.espaceL - 4,
+          TablTokens.margeFeuille,
           0,
-          TablTokens.espaceL - 4,
+          TablTokens.margeFeuille,
           TablTokens.espaceM,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Quand était-ce ?',
-              style: c.titreAffichage.copyWith(fontSize: 26),
-            ),
+            Text(tr.quandEtaitCe, style: c.titreEcran),
             const SizedBox(height: TablTokens.espaceS),
             TablRouesDate(
-              jours: ['—', for (var j = 1; j <= jours; j++) '$j'],
-              indexJour: _date.jour ?? 0,
+              jours: [if (sansJour) '—', for (var j = 1; j <= jours; j++) '$j'],
+              indexJour: sansJour
+                  ? _date.jour ?? 0
+                  : math.min(_date.jour ?? 1, jours) - 1,
               onJour: (i) => setState(
-                () => _date = _date.copierAvec(jour: () => i == 0 ? null : i),
+                () => _date = _date.copierAvec(
+                  jour: () => !sansJour
+                      ? i + 1
+                      : i == 0
+                      ? null
+                      : i,
+                ),
               ),
               mois: [for (var m = 1; m <= 12; m++) majuscule(nomDuMois(m))],
               indexMois: _date.mois - 1,
@@ -485,8 +532,11 @@ class _FeuilleQuandState extends State<_FeuilleQuand> {
                   TablPuceSelection(
                     libelle: libelleMomentRepas(m)!,
                     selectionnee: _moment == m,
-                    onBascule: () =>
-                        setState(() => _moment = _moment == m ? null : m),
+                    onBascule: () => setState(
+                      () => _moment = _moment == m && !widget.pourUnMoment
+                          ? null
+                          : m,
+                    ),
                   ),
               ],
             ),
@@ -495,19 +545,24 @@ class _FeuilleQuandState extends State<_FeuilleQuand> {
               child: futur
                   ? Center(
                       child: Text(
-                        'Cette date n\'est pas encore passée.',
-                        style: c.legende.copyWith(color: c.erreur),
+                        tr.cetteDateNEstPas,
+                        style: c.detail.copyWith(color: c.erreur),
                       ),
                     )
                   : null,
             ),
             TablBouton(
-              libelle: 'Valider',
+              libelle: tr.valider,
               onPresse: futur
                   ? null
-                  : () => Navigator.of(
-                      context,
-                    ).pop((date: _date, moment: _moment)),
+                  : () => Navigator.of(context).pop((
+                      date: widget.pourUnMoment
+                          ? _date.copierAvec(
+                              jour: () => math.min(_date.jour ?? 1, jours),
+                            )
+                          : _date,
+                      moment: _moment,
+                    )),
             ),
           ],
         ),

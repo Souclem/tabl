@@ -5,8 +5,12 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_notifications.dart';
+import 'package:app/navigation/fournisseur_services.dart';
+import '../services/services_simules.dart';
 
-class _FauxNotificationService implements NotificationService {
+class _FauxNotificationService
+    with NouveautesParLaListe
+    implements NotificationService {
   _FauxNotificationService(this.notifications, {this.vuesLe});
 
   List<NotificationTabl> notifications;
@@ -21,13 +25,7 @@ class _FauxNotificationService implements NotificationService {
   Future<void> marquerVues(DateTime moment) async => vues.add(moment);
 }
 
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<void> ecarterSuggestion(String profilId) async {}
-
+class _FauxAbonnementService extends AbonnementServiceSimule {
   final List<String> acceptees = [];
   final List<String> refusees = [];
 
@@ -38,24 +36,9 @@ class _FauxAbonnementService implements AbonnementService {
   @override
   Future<void> refuserDemande(String suiveurId) async =>
       refusees.add(suiveurId);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
-  @override
-  Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId) async =>
-      const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
-class _FauxCarteService implements CarteService {
+class _FauxCarteService extends CarteServiceSimule {
   @override
   Future<LieuCarte?> lieuDuRestaurant(String restaurantId) async =>
       const LieuCarte(
@@ -67,12 +50,9 @@ class _FauxCarteService implements CarteService {
         latitude: 50.6,
         longitude: 5.5,
       );
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FausseTableService implements TableService {
+class _FausseTableService extends TableServiceSimule {
   @override
   Future<List<ResumeTable>> mesTables() async => const [
     ResumeTable(
@@ -83,9 +63,32 @@ class _FausseTableService implements TableService {
       actionRequise: false,
     ),
   ];
+}
+
+/// Le réseau refuse tout j'aime : pour vérifier qu'on ne laisse pas
+/// affiché ce qui n'a pas été enregistré.
+class _ReseauQuiRefuseLesJaime extends SouvenirServiceSimule {
+  @override
+  Future<SouvenirFeed?> souvenir(String souvenirId) async => SouvenirFeed(
+    id: souvenirId,
+    photoUrl: null,
+    legende: null,
+    restaurantNom: 'Bibo',
+    ville: 'Liège',
+    moment: 'soir',
+    dateVisite: DateTime(2026, 10, 3),
+    auteurPseudo: 'clem',
+    nombreReactions: 0,
+    nombreCommentaires: 0,
+    estAMoi: true,
+  );
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+  Future<void> reagir(
+    String souvenirId, {
+    required String? emoji,
+    required String? avant,
+  }) => Future.error(Exception('réseau'));
 }
 
 NotificationTabl _n(
@@ -107,6 +110,7 @@ Future<void> _ouvrir(
   _FauxAbonnementService abonnements, {
   CarteService? carteService,
   TableService? tableService,
+  SouvenirService souvenirService = const SouvenirServiceSimule(),
 }) async {
   tester.view.physicalSize = const Size(1000, 2200);
   tester.view.devicePixelRatio = 1;
@@ -115,11 +119,13 @@ Future<void> _ouvrir(
   await mockNetworkImagesFor(() async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: TablTheme.sombre(),
+        theme: TablTheme.nuit(),
+        builder: (context, enfant) =>
+            FournisseurServices(services: ServicesSimules(), child: enfant!),
         home: EcranNotifications(
           notificationService: notifications,
           abonnementService: abonnements,
-          souvenirService: _FauxSouvenirService(),
+          souvenirService: souvenirService,
           carteService: carteService,
           tableService: tableService,
         ),
@@ -154,6 +160,34 @@ void main() {
     await mockNetworkImagesFor(() => tester.pumpAndSettle());
 
     expect(find.text('On y va ?'), findsOneWidget);
+    expect(find.textContaining('Rue du Pont 16'), findsWidgets);
+  });
+
+  testWidgets('une proposition ouvre la fiche du restaurant', (tester) async {
+    final notifications = _FauxNotificationService([
+      NotificationTabl(
+        type: TypeNotification.proposition,
+        acteur: (id: 'emma', pseudo: 'Emma', photoUrl: null),
+        creeLe: DateTime.now(),
+        restaurantId: 'r1',
+        restaurantNom: 'Bibo',
+        texte: 'ce_soir',
+      ),
+    ]);
+    await _ouvrir(
+      tester,
+      notifications,
+      _FauxAbonnementService(),
+      carteService: _FauxCarteService(),
+    );
+
+    expect(
+      find.textContaining('vous propose d\'aller chez Bibo ce soir'),
+      findsOneWidget,
+    );
+    await tester.tap(find.textContaining('Emma'));
+    await mockNetworkImagesFor(() => tester.pumpAndSettle());
+
     expect(find.textContaining('Rue du Pont 16'), findsWidgets);
   });
 
@@ -194,6 +228,33 @@ void main() {
     expect(notifications.vues, hasLength(1));
   });
 
+  testWidgets("un moment ouvert d'une notification : un j'aime refusé "
+      "par le réseau s'efface", (tester) async {
+    await _ouvrir(
+      tester,
+      _FauxNotificationService([
+        _n(TypeNotification.reaction, 'Emma', DateTime.now(), souvenir: 's1'),
+      ]),
+      _FauxAbonnementService(),
+      souvenirService: _ReseauQuiRefuseLesJaime(),
+    );
+    await mockNetworkImagesFor(() async {
+      await tester.tap(find.textContaining('a aimé votre moment'));
+      await tester.pumpAndSettle();
+    });
+    // Comme dans le Feed.
+    expect(find.byType(TablPublication), findsOneWidget);
+
+    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Réagir avec 😍'));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Votre réaction : 😍'), findsNothing);
+    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
+    expect(find.text(messageErreurGenerique), findsOneWidget);
+  });
+
   testWidgets('accepter une demande sur place', (tester) async {
     final abonnements = _FauxAbonnementService();
     final notifications = _FauxNotificationService([
@@ -219,7 +280,7 @@ void main() {
       _FauxAbonnementService(),
     );
 
-    expect(find.text('Rien de neuf pour l\'instant.'), findsOneWidget);
+    expect(find.text('Rien de neuf pour l\'instant'), findsOneWidget);
     expect(find.byType(TablLigneNotification), findsNothing);
   });
 }

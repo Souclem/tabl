@@ -1,215 +1,31 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/services/services.dart';
+import 'package:app/widgets/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:app/ecrans/ecran_connexion.dart';
 import 'package:app/ecrans/ecran_onboarding.dart';
 import 'package:app/ecrans/ecran_principal.dart';
 import 'package:app/main.dart';
+import 'package:app/navigation/fournisseur_services.dart';
+import 'package:app/navigation/langue_de_l_app.dart';
+import 'services/services_simules.dart';
 
-class _FauxAuthService implements AuthService {
+class _FauxAuthService extends AuthServiceSimule {
   _FauxAuthService({this._utilisateurConnecte});
 
   final Utilisateur? _utilisateurConnecte;
 
   @override
-  Future<Utilisateur> connexion({
-    required String email,
-    required String motDePasse,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<ResultatInscription> inscription({
-    required String email,
-    required String motDePasse,
-    required String pseudo,
-  }) => throw UnimplementedError();
-
-  @override
   Future<Utilisateur?> utilisateurConnecte() async => _utilisateurConnecte;
-
-  @override
-  Future<ResultatConnexionOAuth?> connexionApple() =>
-      throw UnimplementedError();
-
-  @override
-  Future<ResultatConnexionOAuth?> connexionGoogle() =>
-      throw UnimplementedError();
-
-  @override
-  Future<Utilisateur> completerProfil({
-    required String id,
-    required String email,
-    required String pseudo,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<void> deconnexion() => throw UnimplementedError();
-
-  @override
-  Future<void> supprimerCompte() => throw UnimplementedError();
 }
 
 /// Faux [AbonnementService] : aucune méthode n'est appelée dans ces
 /// tests, les écrans se contentent de le recevoir en paramètre.
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<void> ecarterSuggestion(String profilId) async {}
-
-  @override
-  Future<CompteursProfil> compteurs(String profilId) =>
-      throw UnimplementedError();
-
-  @override
-  Future<String> definirPhotoProfil(Uint8List photo) =>
-      throw UnimplementedError();
-  @override
-  Future<ProfilVisite> profil(String id) => throw UnimplementedError();
-
-  @override
-  Future<({List<ProfilPublic> abonnes, List<ProfilPublic> abonnements})>
-  abonnesEtAbonnements() async =>
-      (abonnes: <ProfilPublic>[], abonnements: <ProfilPublic>[]);
-
-  @override
-  Future<Set<String>> mesAbonnesIds() async => {};
-
+class _FauxAbonnementService extends AbonnementServiceSimule {
   @override
   Future<bool> monProfilEstPrive() async => true;
-
-  @override
-  Future<void> definirProfilPrive(bool prive) async {}
-
-  @override
-  Future<List<ProfilPublic>> rechercher(String requete) =>
-      throw UnimplementedError();
-
-  @override
-  Future<StatutAbonnement> suivre(String suiviId) => throw UnimplementedError();
-
-  @override
-  Future<void> arreterDeSuivre(String suiviId) => throw UnimplementedError();
-
-  @override
-  Future<List<DemandeAbonnement>> demandesRecues() =>
-      throw UnimplementedError();
-
-  @override
-  Future<void> accepterDemande(String suiveurId) => throw UnimplementedError();
-
-  @override
-  Future<void> refuserDemande(String suiveurId) => throw UnimplementedError();
-
-  // Invoquée incidemment dès que EcranPrincipal (donc EcranProfil) est
-  // monté — pas ce que ces tests vérifient, donc une vraie valeur plutôt
-  // qu'un throw.
-  @override
-  Future<int> nombreDemandesEnAttente() async => 0;
-
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => [];
-}
-
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
-  @override
-  Future<SouvenirFeed?> souvenir(String souvenirId) => throw UnimplementedError();
-  @override
-  Future<Set<String>> empreintesImportees() => throw UnimplementedError();
-  @override
-  Future<void> supprimer(String souvenirId) => throw UnimplementedError();
-  @override
-  Future<List<String>> ajouterSouvenir(NouveauSouvenir souvenir) =>
-      throw UnimplementedError();
-  @override
-  Future<List<SouvenirFeed>> mesMomentsAvec(String profilId) =>
-      throw UnimplementedError();
-  @override
-  Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId) async => [];
-
-  @override
-  Future<void> basculerEnvie(
-    String restaurantId, {
-    required bool envie,
-  }) async {}
-
-  @override
-  Future<List<String>> publier({
-    required LieuRestaurant lieu,
-    required List<Uint8List> photos,
-    required Emotion emotion,
-    String? legende,
-    List<String> amisTaguesIds = const [],
-    String? boissonTexte,
-    Uint8List? boissonPhoto,
-    Map<String, int> notes = const {},
-    AudienceSouvenir audience = AudienceSouvenir.toutLeMonde,
-    List<String> impressions = const [],
-    List<String> empreintes = const [],
-  }) => throw UnimplementedError();
-
-  @override
-  Future<String> enregistrerBrouillon({
-    required LieuRestaurant lieu,
-    required Uint8List photo,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<({AudienceSouvenir audience, Set<String> amisTaguesIds})>
-  audienceActuelle(String souvenirId) => throw UnimplementedError();
-
-  @override
-  Future<List<String>> modifierAudience(
-    String souvenirId,
-    AudienceSouvenir audience,
-  ) => throw UnimplementedError();
-
-  // Invoquée incidemment dès que EcranPrincipal (donc EcranFeed) est
-  // monté — pas ce que ces tests vérifient, donc une vraie valeur plutôt
-  // qu'un throw.
-  @override
-  Future<List<SouvenirFeed>> souvenirsDe(String auteurId) async => [];
-  @override
-  Future<List<SouvenirFeed>> feed() async => [];
-  @override
-  Future<void> basculerReaction(String souvenirId, {required bool reagir}) =>
-      throw UnimplementedError();
-
-  @override
-  Future<List<Commentaire>> commentaires(String souvenirId) =>
-      throw UnimplementedError();
-
-  @override
-  Future<void> commenter(
-    String souvenirId,
-    String texte, {
-    String? parentId,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<void> basculerJaimeCommentaire(
-    String commentaireId, {
-    required bool aimer,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<MomentModifiable> momentModifiable(String souvenirId) =>
-      throw UnimplementedError();
-
-  @override
-  Future<List<String>> modifier(String souvenirId, MomentModifiable moment) =>
-      throw UnimplementedError();
-
-  @override
-  Future<void> supprimerCommentaire(String commentaireId) =>
-      throw UnimplementedError();
 }
 
 class _FauxEtatOnboarding implements EtatOnboarding {
@@ -225,16 +41,163 @@ class _FauxEtatOnboarding implements EtatOnboarding {
 }
 
 void main() {
+  // La langue du téléphone, jusque dans ce que Flutter écrit lui-même ;
+  // une langue que Tabl ne parle pas encore : l'anglais.
+  for (final (telephone, langue, copier, bienvenue) in [
+    (const Locale('fr', 'BE'), const Locale('fr'), 'Copier', 'Bienvenue'),
+    (const Locale('en', 'US'), const Locale('en'), 'Copy', 'Welcome'),
+    (const Locale('nl', 'BE'), const Locale('nl'), 'Kopiëren', 'Welkom'),
+    (const Locale('de', 'DE'), const Locale('de'), 'Kopieren', 'Willkommen'),
+    (const Locale('es', 'ES'), const Locale('es'), 'Copiar', '¡Hola!'),
+    (const Locale('it', 'IT'), const Locale('it'), 'Copia', 'Ciao!'),
+    (const Locale('pt', 'PT'), const Locale('pt'), 'Copiar', 'Olá!'),
+    (const Locale('sv', 'SE'), const Locale('en'), 'Copy', 'Welcome'),
+  ]) {
+    testWidgets('un téléphone en $telephone : Tabl en $langue', (tester) async {
+      tester.platformDispatcher.localesTestValue = [telephone];
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        TablApp(
+          services: ServicesSimules(
+            auth: _FauxAuthService(),
+            abonnements: _FauxAbonnementService(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final contexte = tester.element(find.byType(EcranOnboarding));
+      expect(Localizations.localeOf(contexte), langue);
+      // Le menu de la sélection de texte, les boutons des feuilles…
+      expect(MaterialLocalizations.of(contexte).copyButtonLabel, copier);
+      // Et les textes de Tabl (lib/l10n).
+      expect(find.text(bienvenue), findsOneWidget);
+    });
+  }
+
+  testWidgets('le réglage Langue : toute l\'app repart dans la langue choisie, '
+      'puis dans celle du téléphone', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final langue = LangueChoisie(null);
+    await tester.pumpWidget(
+      TablApp(
+        services: ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: _FauxAbonnementService(),
+        ),
+        langue: langue,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Bienvenue'), findsOneWidget);
+    final ecran = find.byType(EcranOnboarding);
+
+    TablLangue.choisir(tester.element(ecran), const Locale('de'));
+    await tester.pumpAndSettle();
+    expect(langue.value, const Locale('de'));
+    expect(find.text('Willkommen'), findsOneWidget);
+    expect(find.text('Bienvenue'), findsNothing);
+    expect(
+      MaterialLocalizations.of(tester.element(ecran)).copyButtonLabel,
+      'Kopieren',
+    );
+
+    // Le téléphone change : la langue choisie reste.
+    tester.platformDispatcher.localesTestValue = const [Locale('nl', 'BE')];
+    await tester.pumpAndSettle();
+    expect(find.text('Willkommen'), findsOneWidget);
+
+    TablLangue.choisir(tester.element(ecran), null);
+    await tester.pumpAndSettle();
+    expect(find.text('Welkom'), findsOneWidget);
+  });
+
+  testWidgets('la langue du téléphone change pendant que l\'app tourne : '
+      'elle la suit', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      TablApp(
+        services: ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: _FauxAbonnementService(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Bienvenue'), findsOneWidget);
+
+    tester.platformDispatcher.localesTestValue = const [Locale('es')];
+    await tester.pumpAndSettle();
+    expect(find.text('¡Hola!'), findsOneWidget);
+    expect(find.text('Bienvenue'), findsNothing);
+  });
+
+  testWidgets('le réglage Apparence change toute l\'app, tout de suite', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final apparence = ValueNotifier(Apparence.clair);
+    await tester.pumpWidget(
+      TablApp(
+        services: ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: _FauxAbonnementService(),
+        ),
+        apparence: apparence,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final ecran = find.byType(EcranOnboarding);
+    expect(ecran, findsOneWidget);
+    expect(TablCouleurs.of(tester.element(ecran)), TablCouleurs.charte);
+
+    // Comme le réglage du profil : depuis un écran.
+    TablApparence.choisir(tester.element(ecran), Apparence.sombre);
+    await tester.pumpAndSettle();
+    expect(TablCouleurs.of(tester.element(ecran)), TablCouleurs.nuit);
+
+    TablApparence.choisir(tester.element(ecran), Apparence.clair);
+    await tester.pumpAndSettle();
+    expect(TablCouleurs.of(tester.element(ecran)), TablCouleurs.charte);
+  });
+
+  testWidgets('avec un autre premier écran (la démo remplie), le même '
+      'réglage Apparence', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final apparence = ValueNotifier(Apparence.automatique);
+    await tester.pumpWidget(
+      TablApp(
+        services: ServicesSimules(
+          auth: _FauxAuthService(),
+          abonnements: _FauxAbonnementService(),
+        ),
+        apparence: apparence,
+        accueil: const Scaffold(body: Text('Démo')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final ecran = find.text('Démo');
+    expect(ecran, findsOneWidget);
+    expect(find.byType(EcranOnboarding), findsNothing);
+
+    TablApparence.choisir(tester.element(ecran), Apparence.sombre);
+    await tester.pumpAndSettle();
+    expect(apparence.value, Apparence.sombre);
+    expect(TablCouleurs.of(tester.element(ecran)), TablCouleurs.nuit);
+  });
+
   testWidgets(
     'EcranDemarrage affiche EcranOnboarding quand le parcours n\'a jamais été vu',
     (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: EcranDemarrage(
-            authService: _FauxAuthService(),
-            abonnementService: _FauxAbonnementService(),
-            souvenirService: _FauxSouvenirService(),
-            etatOnboarding: _FauxEtatOnboarding(dejaVu: false),
+        FournisseurServices(
+          services: ServicesSimules(
+            auth: _FauxAuthService(),
+            abonnements: _FauxAbonnementService(),
+          ),
+          child: MaterialApp(
+            home: EcranDemarrage(
+              etatOnboarding: _FauxEtatOnboarding(dejaVu: false),
+            ),
           ),
         ),
       );
@@ -249,12 +212,15 @@ void main() {
     'EcranDemarrage affiche EcranConnexion quand le parcours a déjà été vu',
     (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: EcranDemarrage(
-            authService: _FauxAuthService(),
-            abonnementService: _FauxAbonnementService(),
-            souvenirService: _FauxSouvenirService(),
-            etatOnboarding: _FauxEtatOnboarding(dejaVu: true),
+        FournisseurServices(
+          services: ServicesSimules(
+            auth: _FauxAuthService(),
+            abonnements: _FauxAbonnementService(),
+          ),
+          child: MaterialApp(
+            home: EcranDemarrage(
+              etatOnboarding: _FauxEtatOnboarding(dejaVu: true),
+            ),
           ),
         ),
       );
@@ -276,12 +242,15 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: EcranDemarrage(
-            authService: _FauxAuthService(utilisateurConnecte: utilisateur),
-            abonnementService: _FauxAbonnementService(),
-            souvenirService: _FauxSouvenirService(),
-            etatOnboarding: _FauxEtatOnboarding(dejaVu: true),
+        FournisseurServices(
+          services: ServicesSimules(
+            auth: _FauxAuthService(utilisateurConnecte: utilisateur),
+            abonnements: _FauxAbonnementService(),
+          ),
+          child: MaterialApp(
+            home: EcranDemarrage(
+              etatOnboarding: _FauxEtatOnboarding(dejaVu: true),
+            ),
           ),
         ),
       );

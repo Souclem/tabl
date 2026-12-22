@@ -7,6 +7,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:app/services/services.dart';
 
 import 'package:app/ecrans/ecran_creer_instant.dart';
+import '../services/services_simules.dart';
 
 /// Même principe que le faux de `ecran_finalisation_test.dart` : jamais de
 /// vraie caméra dans les tests.
@@ -26,7 +27,7 @@ class _FauxImagePickerPlatform extends ImagePickerPlatform {
   }
 }
 
-class _FauxInstantService implements InstantService {
+class _FauxInstantService extends InstantServiceSimule {
   _FauxInstantService({this.exception});
 
   final Exception? exception;
@@ -40,21 +41,12 @@ class _FauxInstantService implements InstantService {
   }) async {
     final e = exception;
     if (e != null) throw e;
-    appelsCreer.add({'experienceId': experienceId, 'type': type, 'media': media});
+    appelsCreer.add({
+      'experienceId': experienceId,
+      'type': type,
+      'media': media,
+    });
   }
-
-  @override
-  Future<List<InstantAffichable>> instantsDe(String experienceId) async => [];
-
-  @override
-  Future<void> marquerVu(String instantId) async {}
-
-  @override
-  Future<void> supprimer(String instantId) async {}
-
-  @override
-  Future<Map<String, SignalInstants>> signaux(List<String> experienceIds) async =>
-      {};
 }
 
 // PNG 1×1 valide : le viewer/la prévisualisation décode réellement le
@@ -79,10 +71,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: EcranCreerInstant(
-          instantService: service,
-          experienceId: 'exp-1',
-        ),
+        home: EcranCreerInstant(instantService: service, experienceId: 'exp-1'),
       ),
     );
 
@@ -121,31 +110,34 @@ void main() {
     expect(find.text('Maintenir pour une vidéo'), findsOneWidget);
   });
 
-  testWidgets('limite atteinte : message dédié, reste sur la prévisualisation', (
-    tester,
-  ) async {
-    final service = _FauxInstantService(
-      exception: const LimiteInstantsAtteinteException(),
-    );
+  testWidgets(
+    'limite atteinte : message dédié, reste sur la prévisualisation',
+    (tester) async {
+      final service = _FauxInstantService(
+        exception: const LimiteInstantsAtteinteException(),
+      );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: EcranCreerInstant(
-          instantService: service,
-          experienceId: 'exp-1',
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EcranCreerInstant(
+            instantService: service,
+            experienceId: 'exp-1',
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.byKey(const Key('tabl_declencheur_instant')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ajouter'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('tabl_declencheur_instant')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajouter'));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text("Vous avez atteint le maximum d'Instants pour cette expérience."),
-      findsOneWidget,
-    );
-    expect(find.text('Ajouter'), findsOneWidget);
-  });
+      expect(
+        find.text(
+          "Vous avez atteint le maximum d'Instants pour cette expérience.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Ajouter'), findsOneWidget);
+    },
+  );
 }

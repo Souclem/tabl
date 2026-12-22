@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
 /// Transition douce (fondu + légère montée) pour l'ouverture d'un
 /// formulaire depuis un écran "parent" — donne l'impression que le
@@ -86,4 +86,113 @@ Route<T> remplacerFormulaire<T>(Widget page) {
       );
     },
   );
+}
+
+/// Une page qui arrive de la droite, comme sur iPhone, et qu'on renvoie
+/// en la faisant glisser vers la droite — depuis n'importe où, pas
+/// seulement le bord de l'écran (comme Instagram). Ce qui défile de
+/// côté dans la page (les photos d'un moment) garde la main : le doigt
+/// posé dessus les fait défiler, ailleurs il ramène la page d'avant.
+Route<T> ouvrirEnGlissant<T>(WidgetBuilder constructeur) =>
+    _RouteGlissante<T>(constructeur);
+
+class _RouteGlissante<T> extends PageRoute<T>
+    with CupertinoRouteTransitionMixin<T> {
+  _RouteGlissante(this.constructeur);
+
+  final WidgetBuilder constructeur;
+
+  @override
+  Widget buildContent(BuildContext context) => constructeur(context);
+
+  @override
+  String? get title => null;
+
+  @override
+  bool get maintainState => true;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => CupertinoRouteTransitionMixin.buildPageTransitions<T>(
+    this,
+    context,
+    animation,
+    secondaryAnimation,
+    _GlisserPourRevenir(route: this, child: child),
+  );
+
+  /// Un glissement de la page est en cours (lancé par [_debut]).
+  bool _glisse = false;
+
+  void _debut() {
+    if (!popGestureEnabled) return;
+    _glisse = true;
+    navigator!.didStartUserGesture();
+  }
+
+  /// [fraction] : le chemin parcouru, en largeurs d'écran (vers la droite,
+  /// positif).
+  void _deplacer(double fraction) {
+    if (_glisse) controller!.value -= fraction;
+  }
+
+  /// Comme l'iPhone : lâchée assez vite, la page suit le geste ; sinon,
+  /// elle part si elle a fait plus de la moitié du chemin. [vitesse] : en
+  /// largeurs d'écran par seconde.
+  void _fin(double vitesse) {
+    if (!_glisse) return;
+    _glisse = false;
+    final navigateur = navigator!;
+    final animation = controller!;
+    const courbe = Curves.fastEaseInToSlowEaseOut;
+    const duree = Duration(milliseconds: 350);
+    final partir = vitesse.abs() >= 1 ? vitesse > 0 : animation.value < 0.5;
+    if (partir) {
+      navigateur.pop();
+      if (animation.isAnimating) {
+        animation.animateBack(0, duration: duree, curve: courbe);
+      }
+    } else {
+      animation.animateTo(1, duration: duree, curve: courbe);
+    }
+    if (!animation.isAnimating) {
+      navigateur.didStopUserGesture();
+      return;
+    }
+    // Le geste « dure » jusqu'à la fin de l'animation : la transition
+    // garde sa courbe linéaire sans à-coup.
+    late AnimationStatusListener finie;
+    finie = (_) {
+      navigateur.didStopUserGesture();
+      animation.removeStatusListener(finie);
+    };
+    animation.addStatusListener(finie);
+  }
+}
+
+/// Le doigt qui glisse de côté n'importe où sur la page la déplace.
+class _GlisserPourRevenir extends StatelessWidget {
+  const _GlisserPourRevenir({required this.route, required this.child});
+
+  final _RouteGlissante<dynamic> route;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    double largeur() => MediaQuery.sizeOf(context).width;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: (_) => route._debut(),
+      onHorizontalDragUpdate: (d) =>
+          route._deplacer(d.primaryDelta! / largeur()),
+      onHorizontalDragEnd: (d) =>
+          route._fin(d.velocity.pixelsPerSecond.dx / largeur()),
+      onHorizontalDragCancel: () => route._fin(0),
+      child: child,
+    );
+  }
 }

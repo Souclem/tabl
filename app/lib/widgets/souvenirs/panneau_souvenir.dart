@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/apercu_carte.dart';
+import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
-import '../boutons.dart';
+import '../carte/carte_en_avant.dart';
 
 /// « ☾ SOUVENIR », au-dessus du nom d'un souvenir — ou d'un moment, avec
 /// son [icone].
@@ -27,11 +29,11 @@ class TablSurtitreSouvenir extends StatelessWidget {
           child: Text(
             texte.toUpperCase(),
             overflow: TextOverflow.ellipsis,
-            style: c.legende.copyWith(
+            style: c.detail.copyWith(
               fontSize: 11,
               letterSpacing: 1.6,
               fontWeight: FontWeight.w600,
-              color: c.texte.withValues(alpha: 0.85),
+              color: c.texteDoux,
             ),
           ),
         ),
@@ -78,10 +80,9 @@ class TablTitreLieuSouvenir extends StatelessWidget {
           children: [
             Text(
               nom ?? indication,
-              style: c.titreAffichage.copyWith(
-                fontSize: 32,
+              style: c.titreAccueil.copyWith(
                 height: 1.1,
-                color: nom == null ? c.texteDoux : c.texte,
+                color: nom == null ? c.texteDetail : c.texte,
               ),
             ),
             const SizedBox(height: 6),
@@ -93,17 +94,17 @@ class TablTitreLieuSouvenir extends StatelessWidget {
                       detail!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: c.legende.copyWith(fontSize: 14),
+                      style: c.detail,
                     ),
                   ),
                   const SizedBox(width: TablTokens.espaceS),
                 ],
                 Text(
                   action,
-                  style: c.legende.copyWith(
+                  style: c.detail.copyWith(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: c.primaire,
+                    color: c.accentTexte,
                   ),
                 ),
               ],
@@ -158,8 +159,8 @@ class TablLigneOption extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: c.surfaceBasse,
-                  border: Border.all(color: c.bordure),
+                  color: c.pleinBas,
+                  border: Border.all(color: c.bord),
                 ),
                 child: Icon(icone, size: 19, color: c.texte),
               ),
@@ -173,12 +174,11 @@ class TablLigneOption extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: c.corps.copyWith(
-                        color: vide ? c.texteDoux : c.texte,
+                        color: vide ? c.texteDetail : c.texte,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    if (detail != null)
-                      Text(detail!, style: c.legende.copyWith(fontSize: 12)),
+                    if (detail != null) Text(detail!, style: c.petit),
                   ],
                 ),
               ),
@@ -186,7 +186,7 @@ class TablLigneOption extends StatelessWidget {
                 const SizedBox(width: TablTokens.espaceS),
                 fin!,
               ],
-              Icon(Icons.chevron_right_rounded, color: c.texteDoux),
+              Icon(Icons.chevron_right_rounded, color: c.texteDetail),
             ],
           ),
         ),
@@ -210,28 +210,24 @@ class TablChampLegende extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final style = c.titreAffichage.copyWith(
+    final style = c.titreSerif.copyWith(
       fontSize: 19,
       fontStyle: FontStyle.italic,
       fontWeight: FontWeight.w400,
       height: 1.4,
     );
     return TextField(
+      // Longueur : ValidationSouvenir.legende refuse l'envoi (erreur affichée).
       controller: controleur,
       minLines: 1,
       maxLines: 4,
       textCapitalization: TextCapitalization.sentences,
       style: style,
-      cursorColor: c.primaire,
-      decoration: InputDecoration(
-        hintText: indication,
-        hintStyle: style.copyWith(color: c.texteDoux),
-        border: InputBorder.none,
-        enabledBorder: InputBorder.none,
-        focusedBorder: InputBorder.none,
-        filled: false,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(vertical: 6),
+      cursorColor: c.accentTexte,
+      decoration: TablTheme.champNu(
+        indication: indication,
+        styleIndication: style.copyWith(color: c.texteIndication),
+        marge: const EdgeInsets.symmetric(vertical: 6),
       ),
     );
   }
@@ -257,36 +253,61 @@ class TablCarteChoixLieu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Container(
-      padding: const EdgeInsets.all(TablTokens.espaceM),
-      decoration: BoxDecoration(
-        color: c.surfaceBasse,
-        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-        border: Border.all(color: c.texte.withValues(alpha: 0.12)),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black54,
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            nom,
-            style: c.titreAffichage.copyWith(fontSize: 22, height: 1.15),
-          ),
-          if (detail.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(detail, style: c.legende.copyWith(fontSize: 13)),
+    final a = TablApercuCarte.of(context);
+    // Comme l'adresse en avant de l'Explorer (40a) : la même feuille qui
+    // flotte, le même nom, le même bouton d'encre.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: a.fond,
+          borderRadius: BorderRadius.circular(TablApercuCarte.arrondi),
+          boxShadow: [
+            BoxShadow(
+              color: a.ombre,
+              blurRadius: 30,
+              offset: const Offset(0, 10),
+            ),
           ],
-          const SizedBox(height: TablTokens.espaceM),
-          TablBouton(libelle: libelleBouton, onPresse: onChoisir),
-        ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              nom,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: a.nom,
+            ),
+            if (detail.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(detail, style: a.detail),
+            ],
+            const SizedBox(height: TablApercuCarte.ecart),
+            TablBoutonApercu(
+              libelle: libelleBouton,
+              onPresse: onChoisir,
+              hauteur: TablApercuCarte.boutonGarder,
+              fond: a.encre,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(libelleBouton, style: a.ouvrir),
+                      const SizedBox(width: 6),
+                      Text('›', style: a.ouvrir.copyWith(color: a.or)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -309,8 +330,8 @@ class TablEpingleCentre extends StatelessWidget {
           child: Icon(
             Icons.place_rounded,
             size: _taille,
-            color: c.primaire,
-            shadows: const [Shadow(blurRadius: 8, color: Colors.black45)],
+            color: c.accentTexte,
+            shadows: TablSurPhoto.ombreTexte,
           ),
         ),
       ),

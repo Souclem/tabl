@@ -12,33 +12,37 @@ Color? _couleurDuTexte(WidgetTester tester, String texte) =>
 
 void main() {
   for (final (nom, theme, couleurs) in [
-    ('clair', TablTheme.clair(), TablCouleurs.clair),
-    ('sombre', TablTheme.sombre(), TablCouleurs.sombre),
+    ('clair', TablTheme.charte(), TablCouleurs.charte),
+    ('sombre', TablTheme.nuit(), TablCouleurs.nuit),
   ]) {
-    testWidgets('l\'aperçu d\'un lieu suit l\'apparence $nom', (tester) async {
+    testWidgets('l\'adresse en avant suit l\'apparence $nom', (tester) async {
       await tester.pumpWidget(
         _enveloppe(
           theme,
-          TablApercuLieu(
+          TablCarteEnAvant(
             nom: 'Chez Léon',
-            detail: 'Italien · Hors-Château',
-            photoUrl: null,
-            visages: const [],
-            quiLaConnait: 'Emma la connaît',
-            onFermer: () {},
-            onVoirFiche: () {},
-            enregistre: false,
-            onEnregistrer: () {},
+            detail: 'Italien · 1,2 km',
+            qui: '3 proches',
+            note: '4,6',
+            titreNote: 'Note 2026',
+            envie: false,
+            onProposer: () {},
+            onEnvie: () {},
+            onOuvrir: () {},
           ),
         ),
       );
       expect(tester.takeException(), isNull);
-      expect(_couleurDuTexte(tester, 'Chez Léon'), couleurs.texte);
-      expect(_couleurDuTexte(tester, 'Emma la connaît'), couleurs.texte);
-      expect(
-        _couleurDuTexte(tester, 'Italien · Hors-Château'),
-        couleurs.texteDoux,
-      );
+      // De jour, les couleurs de sa maquette ; la nuit, celles de la charte.
+      final (encre, discret) = couleurs.estSombre
+          ? (couleurs.texte, couleurs.texteDetail)
+          : (const Color(0xFF15120F), const Color(0xFF6E675D));
+      for (final texte in ['Chez Léon', '4,6', '3 proches']) {
+        expect(_couleurDuTexte(tester, texte), encre);
+      }
+      for (final texte in ['Italien · 1,2 km', '/5', 'Note 2026']) {
+        expect(_couleurDuTexte(tester, texte), discret);
+      }
     });
 
     testWidgets('la feuille et le menu de tri suivent l\'apparence $nom', (
@@ -73,7 +77,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(_couleurDuTexte(tester, 'Filtres'), couleurs.texte);
-      expect(_couleurDuTexte(tester, '12 adresses'), couleurs.texteDoux);
+      expect(_couleurDuTexte(tester, '12 adresses'), couleurs.texteDetail);
     });
   }
 }

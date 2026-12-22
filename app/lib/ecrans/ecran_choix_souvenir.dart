@@ -6,6 +6,8 @@ import 'creation_moment.dart';
 import 'ecran_ajouter_souvenir.dart';
 import 'ecran_import_souvenirs.dart';
 
+import '../l10n/textes.dart';
+
 /// « Comment retrouver vos souvenirs ? » : un repas à partir de ses
 /// photos (pas de souvenir sans photo), ou plusieurs d'un coup. Se ferme
 /// sur le nombre de souvenirs ajoutés, dès qu'il y en a.
@@ -37,7 +39,7 @@ class EcranChoixSouvenir extends StatelessWidget {
       photos = await lirePhotos(await choisirPhotos(nombreMaxPhotosSouvenir));
     } catch (e) {
       debugPrint('EcranChoixSouvenir: photos : $e');
-      if (context.mounted) afficherMessage(context, messageErreurGenerique);
+      if (context.mounted) afficherErreur(context);
       return;
     }
     // Sélecteur fermé sans rien choisir : on reste ici.
@@ -85,67 +87,61 @@ class EcranChoixSouvenir extends StatelessWidget {
     final c = TablCouleurs.of(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            TablTokens.espaceL - 4,
-            TablTokens.espaceS,
-            TablTokens.espaceL - 4,
-            TablTokens.espaceL,
-          ),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TablBoutonRetour(
-                onPresse: () => Navigator.of(context).pop(),
-              ),
+      body: TablColonne(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              TablTokens.margeFeuille,
+              TablTokens.espaceS,
+              TablTokens.margeFeuille,
+              TablTokens.espaceL,
             ),
-            const SizedBox(height: TablTokens.espaceL),
-            const TablSurtitreSouvenir(texte: 'Souvenirs'),
-            const SizedBox(height: TablTokens.espaceS),
-            Text(
-              'Comment retrouver vos souvenirs ?',
-              style: c.titreAffichage.copyWith(fontSize: 32, height: 1.12),
-            ),
-            const SizedBox(height: TablTokens.espaceS),
-            Text(
-              'Vos repas passés se rangent à leur date sur votre profil, '
-              'jamais dans le Feed.',
-              style: c.legende.copyWith(fontSize: 14),
-            ),
-            const SizedBox(height: TablTokens.espaceL),
-            TablCarteAjoutSouvenir(
-              titre: 'Ajouter un souvenir',
-              texte:
-                  'Choisissez les photos d\'un repas : Tabl retrouve le '
-                  'restaurant, le jour et le moment. Vous n\'avez plus qu\'à '
-                  'vérifier.',
-              libelleBouton: 'Choisir des photos',
-              onChoisirPhotos: () => _choisirPhotos(context),
-              photosUrls: photosRecentes,
-            ),
-            const SizedBox(height: TablTokens.espaceM),
-            TablMethodeSouvenir(
-              icone: Icons.auto_awesome_outlined,
-              titre: 'Ajouter plusieurs de manière intelligente',
-              texte: 'Tabl range vos photos en repas, vous vérifiez.',
-              onPresse: () => _importer(context),
-            ),
-            const SizedBox(height: TablTokens.espaceL),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.lock_outline_rounded, size: 13, color: c.texteDoux),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    'Tabl ne lit que la date et le lieu des photos choisies.',
-                    style: c.legende.copyWith(fontSize: 12),
-                  ),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TablBoutonRetour(
+                  onPresse: () => Navigator.of(context).pop(),
                 ),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: TablTokens.espaceL),
+              TablSurtitreSouvenir(texte: tr.souvenirs),
+              const SizedBox(height: TablTokens.espaceS),
+              Text(
+                tr.commentRetrouverVosSouvenirs,
+                style: c.titreAccueil.copyWith(height: 1.12),
+              ),
+              const SizedBox(height: TablTokens.espaceS),
+              Text(tr.vosRepasPassesSeRangent, style: c.detail),
+              const SizedBox(height: TablTokens.espaceL),
+              TablCarteAjoutSouvenir(
+                titre: tr.ajouterUnSouvenir,
+                texte: tr.choisissezLesPhotosDUn,
+                libelleBouton: tr.choisirDesPhotos,
+                onChoisirPhotos: () => _choisirPhotos(context),
+                photosUrls: photosRecentes,
+              ),
+              const SizedBox(height: TablTokens.espaceM),
+              TablMethodeSouvenir(
+                icone: Icons.auto_awesome_outlined,
+                titre: tr.ajouterPlusieursDeManiereIntelligente,
+                texte: tr.tablRangeVosPhotosEn,
+                onPresse: () => _importer(context),
+              ),
+              const SizedBox(height: TablTokens.espaceL),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 13,
+                    color: c.texteDetail,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(tr.tablNeLitQueLa, style: c.petit)),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

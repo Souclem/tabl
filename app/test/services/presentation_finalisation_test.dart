@@ -46,11 +46,11 @@ void main() {
           DateTime(2026, 8, 20, 12, 30),
           maintenant: maintenant,
         ),
-        'Aujourd’hui · déjeuner · 12 h 30',
+        'Aujourd’hui · déjeuner',
       );
       expect(
         dateLisibleBrouillon(DateTime(2026, 8, 19, 20), maintenant: maintenant),
-        startsWith('Hier · dîner · '),
+        'Hier · dîner',
       );
     });
 
@@ -86,6 +86,36 @@ void main() {
     test('libellés', () {
       expect(EtapeFinalisation.publier.libelle, 'Publier');
       expect(EtapeFinalisation.enregistrer.libelle, 'Enregistrer');
+    });
+  });
+
+  group('Avec qui', () {
+    test('la note n\'apparaît qu\'à la limite', () {
+      expect(noteAvecQui(nombreMaxTagues - 1), isNull);
+      expect(noteAvecQui(nombreMaxTagues), '20 au plus');
+    });
+
+    test('on peut se retirer du moment d\'un autre, pas du sien', () {
+      SouvenirFeed moment({required bool estAMoi, required bool moiPresent}) =>
+          SouvenirFeed(
+            id: 's',
+            photoUrl: null,
+            legende: null,
+            restaurantNom: 'Bibo',
+            ville: 'Liège',
+            moment: 'soir',
+            dateVisite: DateTime(2026, 11, 20),
+            auteurPseudo: 'zoe',
+            nombreReactions: 0,
+            nombreCommentaires: 0,
+            estAMoi: estAMoi,
+            presents: [
+              PersonnePresente(id: 'm', pseudo: 'moi', estMoi: moiPresent),
+            ],
+          );
+      expect(moment(estAMoi: false, moiPresent: true).jeSuisTague, isTrue);
+      expect(moment(estAMoi: false, moiPresent: false).jeSuisTague, isFalse);
+      expect(moment(estAMoi: true, moiPresent: true).jeSuisTague, isFalse);
     });
   });
 }

@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../navigation/fournisseur_services.dart';
 import 'actions_publications.dart';
 import 'ecran_repondre_avis.dart';
 import 'feuille_restaurant.dart';
-import 'page_moment.dart';
+import 'page_publications.dart';
+import 'sans_reseau.dart';
+
+import '../l10n/textes.dart';
 
 /// La cloche du Feed : ce qui m'est arrivé. En tête, les demandes de
 /// suivi (on y répond sur place) ; puis les nouvelles depuis ma dernière
@@ -45,6 +49,18 @@ class _EcranNotificationsState extends State<EcranNotifications>
     with ActionsPublications<EcranNotifications> {
   List<LigneNotification>? _demandes;
   List<LigneNotification> _autres = const [];
+
+  /// La dernière liste lue pendant la session, par compte : elle s'affiche
+  /// tout de suite à la prochaine ouverture, pendant la relecture (la lune
+  /// à chaque fois, avant). En mémoire seulement.
+  static ({
+    String moi,
+    List<LigneNotification> demandes,
+    List<LigneNotification> autres,
+  })?
+  _derniere;
+
+  String? get _moi => FournisseurServices.monProfilDe(context)?.id;
   bool _erreur = false;
 
   /// Les demandes auxquelles on vient de répondre : elles disparaissent
@@ -63,6 +79,11 @@ class _EcranNotificationsState extends State<EcranNotifications>
   @override
   void initState() {
     super.initState();
+    final derniere = _derniere;
+    if (derniere != null && derniere.moi == _moi) {
+      _demandes = derniere.demandes;
+      _autres = derniere.autres;
+    }
     recharger();
   }
 
@@ -78,6 +99,13 @@ class _EcranNotificationsState extends State<EcranNotifications>
         _autres = rangees.autres;
         _erreur = false;
       });
+      if (_moi case final moi?) {
+        _derniere = (
+          moi: moi,
+          demandes: rangees.demandes,
+          autres: rangees.autres,
+        );
+      }
       // Vu : la pastille de la cloche s'éteint. Les nouvelles restent
       // marquées pendant cette visite.
       final plusRecente = notifications.firstOrNull?.creeLe;
@@ -108,15 +136,15 @@ class _EcranNotificationsState extends State<EcranNotifications>
       afficherMessage(
         context,
         accepter
-            ? '${l.acteur.pseudo} vous suit désormais.'
-            : 'Demande refusée.',
+            ? tr.pseudoVousSuitDesormais(l.acteur.pseudo)
+            : tr.demandeRefusee,
       );
       recharger();
     } catch (e) {
       debugPrint('EcranNotifications: réponse : $e');
       if (!mounted) return;
       setState(() => _repondues.remove(id));
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -132,7 +160,8 @@ class _EcranNotificationsState extends State<EcranNotifications>
           demandeId: demandeId,
           demandeur: l.acteur.pseudo,
           demandeurPhotoUrl: l.acteur.photoUrl,
-          question: l.texte ?? questionAvis(l.restaurantNom ?? 'ce restaurant'),
+          demandeurId: l.acteur.id,
+          question: l.texte ?? questionAvis(l.restaurantNom ?? tr.ceRestaurant),
           restaurantNom: l.restaurantNom,
         ),
       ),
@@ -151,13 +180,29 @@ class _EcranNotificationsState extends State<EcranNotifications>
     }
   }
 
+  /// Une notification est en train de s'ouvrir : un second toucher
+  /// ouvrait une seconde page.
+  bool _ouverture = false;
+
   Future<void> _ouvrir(LigneNotification l) async {
+    if (_ouverture) return;
+    _ouverture = true;
+    try {
+      await _ouvrirUne(l);
+    } finally {
+      _ouverture = false;
+    }
+  }
+
+  Future<void> _ouvrirUne(LigneNotification l) async {
     if (l.type == TypeNotification.demandeAvis && widget.avisService != null) {
       await _repondreAvis(l);
       return;
     }
     final restaurantId = l.restaurantId;
-    if (l.type == TypeNotification.avisRecu && restaurantId != null) {
+    if ((l.type == TypeNotification.avisRecu ||
+            l.type == TypeNotification.proposition) &&
+        restaurantId != null) {
       final lieu = await _lieu(restaurantId);
       if (!mounted) return;
       await ouvrirFeuilleRestaurant(
@@ -169,7 +214,6 @@ class _EcranNotificationsState extends State<EcranNotifications>
         longitude: lieu?.longitude,
         souvenirService: widget.souvenirService,
         abonnementService: widget.abonnementService,
-        tableService: tableService,
         avisService: widget.avisService,
       );
       return;
@@ -183,25 +227,30 @@ class _EcranNotificationsState extends State<EcranNotifications>
       final souvenir = await widget.souvenirService.souvenir(souvenirId);
       if (!mounted) return;
       if (souvenir == null) {
-        afficherMessage(context, 'Ce moment n\'est plus disponible.');
+        afficherMessage(context, tr.ceMomentNEstPlus);
         return;
       }
-      await ouvrirPageMoment(
+      // Comme dans le Feed, la même page que les publications d'un
+      // profil ; le moment rejoint la liste de l'écran, pour qu'une
+      // réaction ou un commentaire s'y voie aussitôt.
+      souvenirs = [souvenir];
+      await ouvrirPagePublications(
         context,
-        souvenir: souvenir,
-        cleHero: 'notification-$souvenirId-${l.creeLe}',
-        souvenirService: widget.souvenirService,
-        onReagir: basculerReaction,
-        onOuvrirLieu: ouvrirRestaurant,
-        onOuvrirPersonne: (p) => ouvrirProfilDe(p.id, p.pseudo),
-        // « X a publié un moment chez vous » : de quoi retirer son nom.
-        onOptions: souvenir.estAMoi || souvenir.jeSuisLHote
-            ? optionsPublication
-            : null,
+        moments: [souvenir],
+        depart: souvenir.id,
+        changements: souvenirsSuivis,
+        aJour: (m) => souvenirs?.where((s) => s.id == m.id).firstOrNull ?? m,
+        publication: (m) => construirePublication(
+          m,
+          contexte: ContextePublication.feed,
+          onOuvrirLieu: () => ouvrirRestaurant(m),
+          // « X a publié un moment chez vous » : de quoi retirer son nom.
+          onOptions: () => optionsPublication(m),
+        ),
       );
     } catch (e) {
       debugPrint('EcranNotifications: moment : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
+      if (mounted) afficherErreur(context);
     }
   }
 
@@ -213,10 +262,19 @@ class _EcranNotificationsState extends State<EcranNotifications>
       key: ValueKey(
         '${l.type.valeur}-${l.acteur.id}-${l.souvenirId}-${l.creeLe}',
       ),
+      // Une tête ou un nom touchés : son profil, pas la notification.
       visages: [
         for (final a in l.acteurs.take(2))
-          BullePersonne(pseudo: a.pseudo, photoUrl: a.photoUrl),
+          BullePersonne(
+            pseudo: a.pseudo,
+            photoUrl: a.photoUrl,
+            onPresse: () => ouvrirProfilDe(a.id, a.pseudo),
+          ),
       ],
+      onPresseActeur: (i) {
+        final a = l.acteurs.elementAtOrNull(i);
+        if (a != null) ouvrirProfilDe(a.id, a.pseudo);
+      },
       phrase: phraseNotification(l),
       quand: dateLisibleCommentaire(l.creeLe),
       nouvelle: l.nouvelle && !demande && !avis,
@@ -228,34 +286,32 @@ class _EcranNotificationsState extends State<EcranNotifications>
           ? () => _repondreAvis(l)
           : null,
       onRefuser: demande ? () => _repondre(l, accepter: false) : null,
-      libelleAccepter: avis ? 'Répondre' : 'Accepter',
+      libelleAccepter: avis ? tr.repondre : tr.accepter,
+    );
+  }
+
+  /// Une section : ses notifications groupées dans une carte pleine.
+  Widget _groupe(BuildContext context, List<LigneNotification> lignes) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: TablTokens.margeEcran),
+      child: TablListeGroupee(lignes: [for (final l in lignes) _ligne(l)]),
     );
   }
 
   Widget _section(BuildContext context, String titre) {
-    final c = TablCouleurs.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceL - 4,
+        TablTokens.margeEcran,
         TablTokens.espaceL,
-        TablTokens.espaceL - 4,
-        TablTokens.espaceXs,
+        TablTokens.margeEcran,
+        0,
       ),
-      child: Text(
-        titre.toUpperCase(),
-        style: c.legende.copyWith(
-          fontSize: 11,
-          letterSpacing: 1.5,
-          fontWeight: FontWeight.w700,
-          color: c.texte.withValues(alpha: 0.45),
-        ),
-      ),
+      child: TablTitreSection(texte: titre),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
     final demandes = [
       for (final d in _demandes ?? const <LigneNotification>[])
         if (!_repondues.contains(d.acteur.id)) d,
@@ -269,128 +325,66 @@ class _EcranNotificationsState extends State<EcranNotifications>
         if (!l.nouvelle) l,
     ];
     final charge = _demandes != null;
-    return Scaffold(
-      backgroundColor: c.fond,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceM,
-                TablTokens.espaceS,
-                TablTokens.espaceM,
-                0,
-              ),
-              child: Row(
-                children: [
-                  TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
-                  const SizedBox(width: TablTokens.espaceS),
-                  Text(
-                    'Notifications',
-                    style: c.titreAffichage.copyWith(fontSize: 26),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                color: c.primaire,
-                onRefresh: recharger,
-                child: ListView(
-                  padding: EdgeInsets.only(
-                    bottom:
-                        MediaQuery.paddingOf(context).bottom +
-                        TablTokens.espaceXl,
-                  ),
-                  children: [
-                    if (_erreur && !charge)
-                      const _Vide(texte: messageErreurGenerique)
-                    else if (!charge)
-                      Padding(
-                        padding: EdgeInsets.all(TablTokens.espaceXl),
-                        child: Center(
-                          child: CircularProgressIndicator(color: c.primaire),
-                        ),
-                      )
-                    else if (demandes.isEmpty && _autres.isEmpty)
-                      const _Vide(
-                        texte: 'Rien de neuf pour l\'instant.',
-                        detail:
-                            'Les j\'aime, les commentaires et les demandes '
-                            'de suivi arriveront ici.',
-                      )
-                    else ...[
-                      if (demandes.isNotEmpty) ...[
-                        _section(
-                          context,
-                          demandes.every(
-                                (d) => d.type == TypeNotification.demandeSuivi,
-                              )
-                              ? (demandes.length == 1
-                                    ? 'Demande de suivi'
-                                    : 'Demandes de suivi')
-                              : demandes.length == 1
-                              ? 'Une demande'
-                              : 'Demandes',
-                        ),
-                        for (final d in demandes) _ligne(d),
-                      ],
-                      if (nouvelles.isNotEmpty) ...[
-                        _section(context, 'Nouvelles'),
-                        for (final l in nouvelles) _ligne(l),
-                      ],
-                      if (avant.isNotEmpty) ...[
-                        _section(context, 'Plus tôt'),
-                        for (final l in avant) _ligne(l),
-                      ],
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
+    // La liste défile sous la barre du haut.
+    final haut = TablEcranVerre.haut(context);
+    return TablEcranVerre(
+      barre: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: TablTokens.margeEcran),
+        child: TablTitreAvecRetour(
+          titre: tr.notifications,
+          onRetour: () => Navigator.of(context).pop(),
         ),
       ),
-    );
-  }
-}
-
-class _Vide extends StatelessWidget {
-  const _Vide({required this.texte, this.detail});
-
-  final String texte;
-  final String? detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = TablCouleurs.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        TablTokens.espaceXl,
-        TablTokens.espaceXxl,
-        TablTokens.espaceXl,
-        0,
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.notifications_none_rounded, size: 36, color: c.texteDoux),
-          const SizedBox(height: TablTokens.espaceM),
-          Text(
-            texte,
-            textAlign: TextAlign.center,
-            style: c.titreAffichage.copyWith(fontSize: 21),
+      corps: TablRafraichir(
+        decalage: haut,
+        onRefresh: rafraichirEnLeDisant(context, recharger),
+        child: ListView(
+          padding: EdgeInsets.only(
+            top: haut + TablTokens.espaceS,
+            bottom: MediaQuery.paddingOf(context).bottom + TablTokens.espaceXl,
           ),
-          if (detail != null) ...[
-            const SizedBox(height: TablTokens.espaceS),
-            Text(
-              detail!,
-              textAlign: TextAlign.center,
-              style: c.legende.copyWith(fontSize: 14),
-            ),
+          children: [
+            if (_erreur && !charge)
+              TablEtatVide(
+                icone: Icons.cloud_off_rounded,
+                titre: messageErreurGenerique,
+              )
+            else if (!charge)
+              Padding(
+                padding: EdgeInsets.all(TablTokens.espaceXl),
+                child: Center(child: TablChargementLune()),
+              )
+            else if (demandes.isEmpty && _autres.isEmpty)
+              TablEtatVide(
+                icone: Icons.notifications_none_rounded,
+                titre: tr.rienDeNeufPourL,
+                texte: tr.lesJAimeLesCommentaires,
+              )
+            else ...[
+              if (demandes.isNotEmpty) ...[
+                _section(
+                  context,
+                  demandes.every((d) => d.type == TypeNotification.demandeSuivi)
+                      ? (demandes.length == 1
+                            ? tr.demandeDeSuivi
+                            : tr.demandesDeSuivi)
+                      : demandes.length == 1
+                      ? tr.uneDemande
+                      : tr.demandes,
+                ),
+                _groupe(context, demandes),
+              ],
+              if (nouvelles.isNotEmpty) ...[
+                _section(context, tr.nouvelles),
+                _groupe(context, nouvelles),
+              ],
+              if (avant.isNotEmpty) ...[
+                _section(context, tr.plusTot),
+                _groupe(context, avant),
+              ],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

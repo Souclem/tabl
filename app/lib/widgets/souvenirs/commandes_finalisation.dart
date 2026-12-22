@@ -3,146 +3,62 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import 'verre_camera.dart';
 
-/// Hauteur des pilules de verre (« Plus tard », l'audience).
-const _hauteurPilule = 40.0;
+import '../../l10n/textes.dart';
+import '../chargement.dart';
 
-/// Un bouton en verre qui porte un mot (« Plus tard »), posé sur la photo.
-class TablBoutonTexteVerre extends StatelessWidget {
-  const TablBoutonTexteVerre({
-    super.key,
-    required this.libelle,
-    required this.onPresse,
-  });
+/// Hauteur des commandes du haut (l'audience) : la place du doigt.
+const _hauteurCommande = 40.0;
 
-  final String libelle;
-  final VoidCallback onPresse;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: libelle,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onPresse,
-        child: VerreCamera(
-          arrondi: _hauteurPilule / 2,
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          child: SizedBox(
-            height: _hauteurPilule,
-            child: Center(
-              widthFactor: 1,
-              child: Text(
-                libelle,
-                maxLines: 1,
-                style: TablTokens.policeCreation.copyWith(fontSize: 14),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Un bouton rond en verre qui porte une icône (l'appareil photo qui
-/// ramène à la caméra), à la hauteur de « Plus tard ».
-class TablBoutonIconeVerre extends StatelessWidget {
-  const TablBoutonIconeVerre({
-    super.key,
-    required this.icone,
-    required this.libelle,
-    required this.onPresse,
-  });
-
-  final IconData icone;
-
-  /// Lu par les lecteurs d'écran, montré à l'appui long.
-  final String libelle;
-  final VoidCallback onPresse;
-
-  @override
-  Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
-    return Tooltip(
-      message: libelle,
-      child: Semantics(
-        button: true,
-        label: libelle,
-        excludeSemantics: true,
-        child: GestureDetector(
-          onTap: onPresse,
-          child: VerreCamera(
-            arrondi: _hauteurPilule / 2,
-            padding: EdgeInsets.zero,
-            child: SizedBox.square(
-              dimension: _hauteurPilule,
-              child: Icon(icone, size: 19, color: c.texte),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// La pilule d'audience de la finalisation : qui verra ce moment, un tap
-/// ouvre la feuille « Qui peut voir ? ». En verre, posée sur la photo.
-class TablPiluleAudience extends StatelessWidget {
-  const TablPiluleAudience({
+/// Qui verra ce moment, posé sur la photo sans fond derrière ; un tap ouvre
+/// la feuille « Qui peut voir ? ». Une icône seule (2026-12-03), comme
+/// Facebook : le globe, tout le monde ; le cadenas en accent, une audience
+/// choisie. Le détail ([libelle]) est lu par les lecteurs d'écran et dit
+/// par la feuille.
+class TablBoutonAudience extends StatelessWidget {
+  const TablBoutonAudience({
     super.key,
     required this.libelle,
     required this.restreinte,
     required this.onPresse,
   });
 
+  /// « Tout le monde », « Seulement Léa, Hugo »… : lu, pas écrit.
   final String libelle;
   final bool restreinte;
   final VoidCallback onPresse;
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
+    const ombre = TablSurPhoto.ombreTexte;
     return Semantics(
       button: true,
-      label: 'Qui peut voir ? $libelle',
+      label: tr.quiPeutVoirLibelle(libelle),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onPresse,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 200),
-          child: VerreCamera(
-            arrondi: _hauteurPilule / 2,
-            padding: const EdgeInsets.symmetric(horizontal: 15),
-            child: SizedBox(
-              height: _hauteurPilule,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    restreinte
-                        ? Icons.lock_outline_rounded
-                        : Icons.public_rounded,
-                    size: 17,
-                    color: restreinte ? c.primaire : c.texte,
-                  ),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: Text(
-                      libelle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TablTokens.policeCreation.copyWith(fontSize: 14),
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 16,
-                    color: c.texte,
-                  ),
-                ],
-              ),
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: SizedBox(
+            height: _hauteurCommande,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  restreinte ? Icons.lock_rounded : Icons.public_rounded,
+                  size: 24,
+                  color: restreinte ? c.accentTexte : c.texte,
+                  shadows: ombre,
+                ),
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 20,
+                  color: c.texte,
+                  shadows: ombre,
+                ),
+              ],
             ),
           ),
         ),
@@ -158,7 +74,8 @@ class TablPiluleAudience extends StatelessWidget {
 /// [grise] : l'action n'est pas encore permise (l'émotion manque) ; le
 /// bouton reste touchable — l'écran s'en sert pour rappeler ce qui manque —
 /// mais s'efface à moitié. [vitre] : une étape qui prépare la publication
-/// plutôt que la publier, en verre plutôt qu'en or.
+/// plutôt que la publier, en verre plutôt qu'en or. [pastille] : un nombre
+/// dans un rond d'accent, en haut à droite (« Brouillons » ②).
 class TablBoutonPrincipalFinalisation extends StatelessWidget {
   const TablBoutonPrincipalFinalisation({
     super.key,
@@ -167,6 +84,7 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
     this.grise = false,
     this.vitre = false,
     this.enCours = false,
+    this.pastille,
   });
 
   static const double hauteur = 50;
@@ -176,11 +94,12 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
   final bool grise;
   final bool vitre;
   final bool enCours;
+  final String? pastille;
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
-    final texte = vitre ? c.texte : c.texteSurPrimaire;
+    const c = TablCouleurs.nuit;
+    final texte = vitre ? c.texte : c.surAccent;
     final contenu = ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 128),
       child: SizedBox(
@@ -193,21 +112,21 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
                 ? SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: texte,
-                    ),
+                    child: TablChargementLune(couleur: texte),
                   )
                 : AnimatedSwitcher(
                     duration: const Duration(milliseconds: 160),
-                    child: Text(
-                      libelle,
+                    // Un mot plus long dans une autre langue se resserre.
+                    child: FittedBox(
                       key: ValueKey(libelle),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TablTokens.policeCreation.copyWith(
-                        fontSize: 16,
-                        color: texte,
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        libelle,
+                        maxLines: 1,
+                        style: TablTokens.policeCreation.copyWith(
+                          fontSize: 16,
+                          color: texte,
+                        ),
                       ),
                     ),
                   ),
@@ -215,32 +134,66 @@ class TablBoutonPrincipalFinalisation extends StatelessWidget {
         ),
       ),
     );
+    final fond = vitre
+        ? VerreCamera(arrondi: hauteur / 2, child: contenu)
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.accent,
+              borderRadius: BorderRadius.circular(hauteur / 2),
+              boxShadow: c.ombreBouton,
+            ),
+            child: contenu,
+          );
+    final nombre = pastille;
     return Semantics(
       button: true,
       enabled: !grise && !enCours,
-      label: libelle,
+      label: nombre == null ? libelle : '$libelle, $nombre',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: enCours ? null : onPresse,
         child: AnimatedOpacity(
           opacity: grise ? 0.4 : 1,
           duration: const Duration(milliseconds: 200),
-          child: vitre
-              ? VerreCamera(arrondi: hauteur / 2, child: contenu)
-              : DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: c.primaire,
-                    borderRadius: BorderRadius.circular(hauteur / 2),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x40000000),
-                        blurRadius: 22,
-                        offset: Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: contenu,
+          child: nombre == null
+              ? fond
+              : Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    fond,
+                    Positioned(top: -4, right: -2, child: _Pastille(nombre)),
+                  ],
                 ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Le nombre posé sur un bouton : un rond d'accent.
+class _Pastille extends StatelessWidget {
+  const _Pastille(this.nombre);
+
+  final String nombre;
+
+  @override
+  Widget build(BuildContext context) {
+    const c = TablCouleurs.nuit;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 20),
+      height: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: c.accent,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        nombre,
+        style: TablTokens.policeCreation.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: c.surAccent,
         ),
       ),
     );

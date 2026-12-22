@@ -10,4 +10,20 @@ abstract interface class NotificationService {
   /// Tout ce qui est arrivé jusqu'à [moment] est vu : la pastille de la
   /// cloche s'éteint.
   Future<void> marquerVues(DateTime moment);
+
+  /// Combien de nouvelles depuis la dernière visite, compté jusqu'à
+  /// [nombreMaxNouveautesComptees] + 1 (« 9+ ») ? Pour le nombre sur la
+  /// cloche, vérifié chaque minute : bien plus léger que
+  /// [mesNotifications] (la base ne rend qu'un nombre).
+  Future<int> nombreDeNouveautes();
+}
+
+/// [NotificationService.nombreDeNouveautes] tiré de la liste complète,
+/// pour un service qui n'a rien de plus léger (les faux des tests).
+mixin NouveautesParLaListe implements NotificationService {
+  @override
+  Future<int> nombreDeNouveautes() async {
+    final (:notifications, :vuesLe) = await mesNotifications();
+    return nombreDeNouvelles(notifications, vuesLe: vuesLe);
+  }
 }

@@ -1,0 +1,7 @@
+/* Les demandes d'autorisation d'iOS, en néerlandais. */
+"NSCameraUsageDescription" = "Tabl heeft de camera nodig om het moment van een herinnering vast te leggen.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Tabl gebruikt je locatie om restaurants in je buurt voor te stellen en de kaart te centreren.";
+"NSLocationAlwaysUsageDescription" = "Tabl gebruikt je locatie om restaurants in je buurt voor te stellen en de kaart te centreren.";
+"NSLocationWhenInUseUsageDescription" = "Tabl gebruikt je locatie om restaurants in je buurt voor te stellen en de kaart te centreren.";
+"NSMicrophoneUsageDescription" = "Tabl gebruikt de microfoon voor het geluid van de video’s die je filmt.";
+"NSPhotoLibraryUsageDescription" = "Tabl heeft toegang tot je foto’s nodig om er een voor een herinnering te kiezen.";

@@ -2,121 +2,215 @@ import 'dart:math' as math;
 
 import '../restaurants/categories_lieu.dart';
 import '../restaurants/distance.dart';
+import '../souvenirs/emotion.dart';
+import '../souvenirs/note_moment.dart';
 import 'lieu_carte.dart';
+import '../../l10n/textes.dart';
+import 'presentation_filtres.dart' show libelleReseauEtendu;
 
-/// Ce que vaut chaque ressenti sur 5, pour « l'avis du cercle ». Calculé
-/// ici, jamais en base : c'est une règle de lecture, pas une donnée.
-const Map<String, double> valeurRessentis = {
-  '😍': 5,
-  '🤩': 5,
-  '🙂': 3.5,
-  '😕': 2,
-  '😐': 2,
-  '😞': 1,
+import '../recherche_texte.dart';
+import 'noms_villes.dart';
+
+/// Ce que vaut chaque ressenti sur 5 : la note d'un moment
+/// ([noteDuMoment] : 😞 1, 😕 2, 🙂 3, 😍 4, 🤩 5), pour que la note
+/// d'un restaurant soit la moyenne de celles de ses publications.
+/// Calculé ici, jamais en base : c'est une règle de lecture, pas une
+/// donnée.
+final Map<String, double> valeurRessentis = {
+  for (final e in Emotion.values) e.emoji: noteDuMoment(e)!.toDouble(),
 };
 
 /// La moyenne des ressentis sur 5, `null` sans aucun ressenti reconnu.
 double? noteSurCinq(Iterable<String> ressentis) {
-  final valeurs = [
-    for (final r in ressentis) ?valeurRessentis[r],
-  ];
+  final valeurs = [for (final r in ressentis) ?valeurRessentis[r]];
   if (valeurs.isEmpty) return null;
   return valeurs.reduce((a, b) => a + b) / valeurs.length;
 }
 
+/// La note d'un lieu, la même partout (carte, liste, tri), et comme sur sa
+/// fiche : « Note 2026 », la moyenne des ressentis de l'année ; aucun cette
+/// année (ou des dates inconnues) : « Note », toutes années. `null` : pas de
+/// note.
+({double note, String titre})? noteLieu(
+  LieuCarte lieu, {
+  DateTime? maintenant,
+}) => noteDesRessentis(
+  lieu.ressentis,
+  lieu.datesRessentis,
+  maintenant: maintenant,
+);
+
+/// La même règle, sur des ressentis et le jour de chacun.
+({double note, String titre})? noteDesRessentis(
+  List<String> ressentis,
+  List<DateTime?> dates, {
+  DateTime? maintenant,
+}) {
+  final annee = (maintenant ?? DateTime.now()).year;
+  final deLAnnee = noteSurCinq([
+    for (final (i, ressenti) in ressentis.indexed)
+      if (dates.elementAtOrNull(i)?.year == annee) ressenti,
+  ]);
+  if (deLAnnee != null) return (note: deLAnnee, titre: tr.noteYear(annee));
+  final toutes = noteSurCinq(ressentis);
+  return toutes == null ? null : (note: toutes, titre: tr.note);
+}
+
 /// "4,6".
-String noteLisible(double note) =>
-    note.toStringAsFixed(1).replaceAll('.', ',');
+String noteLisible(double note) => nombreDecimal(note, 1);
 
 /// "aujourd'hui", "hier", "il y a 3 jours", "il y a 2 semaines", "il y
 /// a 4 mois", "il y a 2 ans".
 String ilYA(DateTime date, DateTime maintenant) {
   final jour = DateTime(date.year, date.month, date.day);
-  final aujourdhui = DateTime(maintenant.year, maintenant.month, maintenant.day);
+  final aujourdhui = DateTime(
+    maintenant.year,
+    maintenant.month,
+    maintenant.day,
+  );
   final jours = aujourdhui.difference(jour).inDays;
-  if (jours <= 0) return 'aujourd\'hui';
-  if (jours == 1) return 'hier';
-  if (jours < 14) return 'il y a $jours jours';
-  if (jours < 60) return 'il y a ${jours ~/ 7} semaines';
-  if (jours < 365) return 'il y a ${jours ~/ 30} mois';
+  if (jours <= 0) return tr.aujourdHuiVariante;
+  if (jours == 1) return tr.hierMinuscule;
+  if (jours < 14) return tr.ilYAJoursJours(jours);
+  if (jours < 60) return tr.ilYAValeurSemaines(jours ~/ 7);
+  if (jours < 365) return tr.ilYAValeurMois(jours ~/ 30);
   final ans = jours ~/ 365;
-  return ans == 1 ? 'il y a un an' : 'il y a $ans ans';
+  return ans == 1 ? tr.ilYAUnAn : tr.ilYAAnsAns(ans);
 }
 
-/// "Emma la connaît", "Emma et Martin la connaissent", "Emma, Martin +2
-/// la connaissent".
-String quiLaConnait(LieuCarte lieu) {
-  final noms = [for (final v in lieu.visages) v.pseudo];
-  final total = math.max(lieu.amis, noms.length);
-  if (noms.isEmpty) {
-    return total == 1
-        ? 'Un proche la connaît'
-        : '$total proches la connaissent';
+/// À côté des visages : « 12 proches » ; du réseau étendu, des comptes qui
+/// ne se montrent pas forcément : « 3 personnes ». Aucun proche : ce qui
+/// vaut à l'adresse d'être là.
+String quiYEstAlle(LieuCarte lieu) {
+  if (lieu.duReseauEtendu) {
+    return lieu.etendus == 1
+        ? tr.n1Personne
+        : tr.nombreMembresActifsPersonnes(lieu.etendus);
   }
-  if (total == 1) return '${noms.first} la connaît';
-  if (total == 2 && noms.length >= 2) {
-    return '${noms[0]} et ${noms[1]} la connaissent';
+  final proches = math.max(lieu.amis, lieu.visages.length);
+  if (proches > 0) {
+    return proches == 1 ? tr.n1Proche : tr.prochesProches(proches);
   }
-  final deux = noms.take(2).join(', ');
-  final autres = total - math.min(2, noms.length);
-  return autres > 0 ? '$deux +$autres la connaissent' : '$deux la connaissent';
+  return lieu.visiteParMoi ? tr.vousYEtesAlle : tr.dansVosEnvies;
 }
 
-/// La phrase dorée qui dit pourquoi ce lieu compte : que le cercle y
-/// revient, qu'il a été un coup de cœur, ou qu'on y est passé tout
-/// récemment. `null` : rien de plus à dire que « qui la connaît ».
-String? signalLieu(LieuCarte lieu, DateTime maintenant) {
-  final revenants = lieu.amisQuiReviennent;
-  if (revenants >= 2) return '$revenants de vos proches y retournent';
-  if (revenants == 1) return 'Votre cercle revient ici';
-  if (lieu.coupsDeCoeur >= 2) return '${lieu.coupsDeCoeur} coups de cœur';
-  if (lieu.coupsDeCoeur == 1) return 'Un coup de cœur dans votre cercle';
-  final derniere = lieu.derniereVisite;
-  if (derniere != null && maintenant.difference(derniere).inDays < 14) {
-    return 'Dernière visite ${ilYA(derniere, maintenant)}';
-  }
-  return null;
-}
-
-/// Ce que dit la couleur d'une tuile de l'Explorer.
+/// Le code couleur des adresses de l'Explorer (2026-12-07) : qui y est
+/// allé, et si mes abonnements l'ont très bien noté. « J'y suis allé »
+/// n'est pas une couleur mais un anneau ([anneauMoi]), qui se combine
+/// avec chacune : très bien noté par mes abonnements et où je suis allé
+/// se voient ensemble.
 enum TeinteLieu {
-  /// Mon cercle y est allé.
+  /// Mes abonnements y sont allés.
   cercle,
 
-  /// Mes proches y retournent.
-  retour,
+  /// Mes abonnements l'ont très bien noté ([noteTresBienNote] et plus).
+  tresBienNote,
 
-  /// J'y suis allé moi aussi : ça prime.
+  /// Moi seul (mes adresses, mes envies) : aucun de mes abonnements.
   vous,
+
+  /// Seul le réseau étendu y est allé : plus petite, plus discrète.
+  etendu,
 }
 
-TeinteLieu teinteLieu(LieuCarte lieu) => lieu.visiteParMoi
-    ? TeinteLieu.vous
-    : lieu.leCercleRevient
-    ? TeinteLieu.retour
-    : TeinteLieu.cercle;
+/// À partir de cette note (sur 5), mes abonnements l'ont très bien noté.
+const noteTresBienNote = 4.5;
 
-/// Le nombre de proches au-delà des visages montrés : "+4", jamais plus
-/// de "+10" ([nombreux] : au-delà, la pastille se dore). `null` : tous
-/// les visages sont là.
-({String texte, bool nombreux})? autresQueLesVisages(LieuCarte lieu) {
-  final autres = lieu.amis - lieu.visages.length;
-  if (autres <= 0) return null;
-  return (texte: '+${math.min(autres, 10)}', nombreux: autres > 10);
+TeinteLieu teinteLieu(LieuCarte lieu) {
+  if (lieu.duReseauEtendu) return TeinteLieu.etendu;
+  if (lieu.amis == 0) return TeinteLieu.vous;
+  if ((noteLieu(lieu)?.note ?? 0) >= noteTresBienNote) {
+    return TeinteLieu.tresBienNote;
+  }
+  return TeinteLieu.cercle;
 }
+
+/// J'y suis allé, là où d'autres sont allés aussi : un anneau autour de
+/// sa couleur.
+bool anneauMoi(LieuCarte lieu) =>
+    lieu.visiteParMoi && teinteLieu(lieu) != TeinteLieu.vous;
+
+/// Sous le nom de l'adresse en avant : « Italien · Carré · 150 m » ; du
+/// réseau étendu : « Réseau étendu · Italien · 150 m ».
+String sousLeNom(LieuCarte lieu, {double? metres}) => [
+  if (lieu.duReseauEtendu) ...[
+    libelleReseauEtendu,
+    ?cuisineOuLieu(lieu),
+  ] else if (cuisineEtQuartier(lieu) case final ou when ou.isNotEmpty)
+    ou,
+  ?distanceSurTuile(metres),
+].join(' · ');
+
+/// Le même, plus court, sur une tuile : « Italien · 150 m », « Réseau
+/// étendu · 150 m ».
+String sousLeNomDUneTuile(LieuCarte lieu, {double? metres}) => [
+  if (lieu.duReseauEtendu) libelleReseauEtendu else ?cuisineOuLieu(lieu),
+  ?distanceSurTuile(metres),
+].join(' · ');
 
 /// La cuisine d'une adresse ("Japonais"), à défaut son quartier ou sa
 /// ville.
 String? cuisineOuLieu(LieuCarte lieu) {
-  if (lieu.categories.isNotEmpty) return libelleCategorie(lieu.categories.first);
+  if (lieu.categories.isNotEmpty) {
+    return libelleCategorie(lieu.categories.first);
+  }
   final quartier = lieu.quartier?.trim();
   if (quartier != null && quartier.isNotEmpty) return quartier;
-  return lieu.ville.isEmpty ? null : lieu.ville;
+  return lieu.ville.isEmpty ? null : nomVilleLisible(lieu.ville);
 }
 
 /// Au-delà, la distance ne dit plus rien d'utile sur une tuile
 /// (« 8 955 km ») : on la tait.
 const double distanceMaxSurTuile = 50000;
+
+/// La zone qui montre tous [lieux] (une liste sur la carte), jamais plus
+/// serrée qu'un quartier : un seul restaurant ne se montre pas au
+/// zoom maximal. `null` : aucun lieu.
+ZoneCarte? zoneDesLieux(Iterable<LieuCarte> lieux) {
+  if (lieux.isEmpty) return null;
+  final lats = lieux.map((l) => l.latitude);
+  final lons = lieux.map((l) => l.longitude);
+  const demiMin = 0.008;
+  final (sud, nord) = (lats.reduce(math.min), lats.reduce(math.max));
+  final (ouest, est) = (lons.reduce(math.min), lons.reduce(math.max));
+  // Ce qui manque de chaque côté pour atteindre un quartier.
+  final enPlusH = math.max(0.0, demiMin - (nord - sud) / 2);
+  final enPlusL = math.max(0.0, demiMin - (est - ouest) / 2);
+  return ZoneCarte(
+    sud: sud - enPlusH,
+    ouest: ouest - enPlusL,
+    nord: nord + enPlusH,
+    est: est + enPlusL,
+  );
+}
+
+/// Le zoom de Mapbox qui montre toute [zone] dans [largeur] × [hauteur]
+/// points, sans dépasser [zoomMax] : la vue de départ d'une carte, posée
+/// d'emblée (un cadrage demandé ensuite était écrasé par sa vue initiale).
+double zoomPourVoir(
+  ZoneCarte zone, {
+  required double largeur,
+  required double hauteur,
+  double zoomMax = 14,
+}) {
+  // Mapbox : le monde fait 512 points de large au zoom 0.
+  const tuile = 512.0;
+  double y(double latitude) {
+    final l = latitude.clamp(-85.0, 85.0) * math.pi / 180;
+    return math.log(math.tan(math.pi / 4 + l / 2));
+  }
+
+  final partLargeur = ((zone.est - zone.ouest) / 360).clamp(1e-9, 1.0);
+  final partHauteur = ((y(zone.nord) - y(zone.sud)) / (2 * math.pi)).clamp(
+    1e-9,
+    1.0,
+  );
+  final zoom = math.min(
+    math.log(largeur / tuile / partLargeur) / math.ln2,
+    math.log(hauteur / tuile / partHauteur) / math.ln2,
+  );
+  return zoom.clamp(0.0, zoomMax).toDouble();
+}
 
 /// La zone où se rendre après une recherche : [zone] telle quelle si au
 /// moins un lieu s'y trouve. Sinon, la même, centrée sur le même point,
@@ -180,16 +274,18 @@ String? distanceSurTuile(double? metres) =>
 /// retournent · Italien · Liège", "1 proche · Japonais · Namur".
 String resumeRecherche(LieuCarte lieu) {
   final qui = switch ((lieu.amisQuiReviennent, lieu.amis)) {
-    (1, _) => '1 proche y retourne',
-    (final n, _) when n > 1 => '$n proches y retournent',
-    (_, 1) => '1 proche',
-    (_, final n) when n > 1 => '$n proches',
-    _ => lieu.visiteParMoi ? 'Vous y êtes allé' : null,
+    (1, _) => tr.n1ProcheYRetourne,
+    (final n, _) when n > 1 => tr.nProchesYRetournent(n),
+    (_, 1) => tr.n1Proche,
+    (_, final n) when n > 1 => tr.prochesProches(n),
+    _ when lieu.visiteParMoi => tr.vousYEtesAlle,
+    _ when lieu.duReseauEtendu => libelleReseauEtendu,
+    _ => null,
   };
   return [
     ?qui,
     if (lieu.categories.isNotEmpty) libelleCategorie(lieu.categories.first),
-    if (lieu.ville.isNotEmpty) lieu.ville,
+    if (lieu.ville.isNotEmpty) nomVilleLisible(lieu.ville),
   ].join(' · ');
 }
 
@@ -201,23 +297,34 @@ String cuisineEtQuartier(LieuCarte lieu) {
     if (quartier != null && quartier.isNotEmpty)
       quartier
     else if (lieu.ville.isNotEmpty)
-      lieu.ville,
+      nomVilleLisible(lieu.ville),
   ].join(' · ');
 }
 
 /// Les façons de trier les adresses du cercle, chacune avec ce qu'elle
 /// fait (le menu « Trié par » le dit sous son nom).
 enum TriCercle {
-  recents('Récents', 'Les dernières visites de vos proches'),
-  ilsYRetournent('Ils y retournent', 'Là où le plus de proches retournent'),
-  mieuxNotes('Mieux notés', 'Les mieux notées par vos proches d’abord'),
-  plusProches('Plus proches', 'Du plus proche au plus loin de vous'),
-  plusConnus('Les plus connus', 'Là où le plus de proches sont allés');
+  recents,
+  ilsYRetournent,
+  mieuxNotes,
+  plusProches,
+  plusConnus;
 
-  const TriCercle(this.libelle, this.description);
+  String get libelle => switch (this) {
+    recents => tr.recents,
+    ilsYRetournent => tr.ilsYRetournent,
+    mieuxNotes => tr.mieuxNotes,
+    plusProches => tr.plusProches,
+    plusConnus => tr.lesPlusConnus,
+  };
 
-  final String libelle;
-  final String description;
+  String get description => switch (this) {
+    recents => tr.lesDernieresVisitesDeVos,
+    ilsYRetournent => tr.laOuLePlusDe,
+    mieuxNotes => tr.lesMieuxNoteesParVos,
+    plusProches => tr.duPlusProcheAuPlus,
+    plusConnus => tr.laOuLePlusDeProches,
+  };
 }
 
 /// [lieux] dans l'ordre de [tri]. Sans [position], « Plus proches »
@@ -256,8 +363,8 @@ List<LieuCarte> trierLieux(
       );
     case TriCercle.mieuxNotes:
       copie.sort((a, b) {
-        final na = noteSurCinq(a.ressentis) ?? 0;
-        final nb = noteSurCinq(b.ressentis) ?? 0;
+        final na = noteLieu(a)?.note ?? 0;
+        final nb = noteLieu(b)?.note ?? 0;
         if (na != nb) return nb.compareTo(na);
         return puis(b.ressentis.length.compareTo(a.ressentis.length), a, b);
       });
@@ -315,7 +422,7 @@ List<VilleCercle> villesDuCercle(Iterable<LieuCarte> lieux) {
   final villes = [
     for (final MapEntry(key: cle, value: ici) in parVille.entries)
       VilleCercle(
-        nom: noms[cle]!,
+        nom: nomVilleLisible(noms[cle]!),
         compte: ici.length,
         zone: ZoneCarte(
           sud: ici.map((l) => l.latitude).reduce(math.min),
@@ -356,7 +463,7 @@ VilleCercle? villeRegardee(
 /// "12 adresses connues par vos proches", "1 adresse…", ou "Aucune
 /// adresse de vos proches ici".
 String adressesDuCercle(int nombre) => switch (nombre) {
-  0 => 'Aucune adresse de vos proches ici',
-  1 => '1 adresse connue par vos proches',
-  _ => '$nombre adresses connues par vos proches',
+  0 => tr.aucuneAdresseDeVosProchesIci,
+  1 => tr.n1AdresseConnueParVos,
+  _ => tr.nombreAdressesConnuesParVos(nombre),
 };

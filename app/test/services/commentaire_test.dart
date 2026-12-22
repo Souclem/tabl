@@ -63,4 +63,59 @@ void main() {
     expect(libelleVoirReponses(1), 'Voir la réponse');
     expect(libelleVoirReponses(3), 'Voir les 3 réponses');
   });
+
+  group('commentairesEnApercu', () {
+    test('les deux plus récents de ceux qui répondent au moment, le plus '
+        'ancien d\'abord', () {
+      expect(
+        [
+          for (final c in commentairesEnApercu([
+            _c('ancien', minute: 1),
+            _c('recent', minute: 5),
+            _c('milieu', minute: 3),
+            _c('reponse', parentId: 'ancien', minute: 9),
+          ]))
+            c.id,
+        ],
+        ['milieu', 'recent'],
+      );
+    });
+
+    test('aucun commentaire : rien', () {
+      expect(commentairesEnApercu(const []), isEmpty);
+    });
+  });
+
+  group('mentionEnTete', () {
+    Commentaire de(String pseudo, String id) => Commentaire(
+      id: 'c-$id',
+      texte: 'Bon appétit',
+      creeLe: DateTime(2026, 11, 1),
+      auteurPseudo: pseudo,
+      auteurId: id,
+      estLeMien: false,
+    );
+    final fil = [
+      de('léa', 'lea'),
+      de('léandre', 'leandre'),
+      de('tom.b', 'tom'),
+    ];
+
+    test('« @léa » en tête : son compte, parmi ceux du moment', () {
+      final m = mentionEnTete('@léa merci !', fil);
+      expect(m, (mention: '@léa', id: 'lea', pseudo: 'léa'));
+    });
+
+    test('le pseudo entier, le plus long qui convient', () {
+      expect(mentionEnTete('@léandre oui', fil)?.id, 'leandre');
+      expect(mentionEnTete('@tom.b, demain ?', fil)?.id, 'tom');
+      expect(mentionEnTete('@léa', fil)?.id, 'lea');
+    });
+
+    test('pas de mention en tête, ou personne de ce nom ici : rien', () {
+      expect(mentionEnTete('merci @léa', fil), isNull);
+      expect(mentionEnTete('@inconnu salut', fil), isNull);
+      expect(mentionEnTete('@léan salut', fil), isNull);
+    });
+  });
 }

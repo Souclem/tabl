@@ -1,9 +1,11 @@
+import '../carte/pays_du_monde.dart';
 import '../restaurants/distance.dart';
 import '../restaurants/lieu_restaurant.dart';
 import 'date_souvenir.dart';
-import 'journal_profil.dart';
 import 'metadonnees_photo.dart';
 import 'presentation_souvenir.dart';
+
+import '../../l10n/textes.dart';
 
 /// Au plus, par import : de quoi ranger plusieurs repas sans peser trop
 /// lourd sur le téléphone (chaque photo est gardée en mémoire jusqu'à
@@ -35,6 +37,17 @@ class RangementImport {
   /// Ni date ni position (ou une position loin de tout repas) : rien ne
   /// dit à quel repas elles appartiennent.
   final int inexploitables;
+}
+
+/// Les photos d'un repas dans l'ordre où elles ont été prises ; celles
+/// sans date à la fin. Trie la liste donnée, et la rend.
+List<PhotoChoisie> photosParHeure(List<PhotoChoisie> photos) {
+  final sansDate = DateTime(9999);
+  return photos..sort(
+    (a, b) => (a.metadonnees.prisLe ?? sansDate).compareTo(
+      b.metadonnees.prisLe ?? sansDate,
+    ),
+  );
 }
 
 /// Range des photos en repas, sans rien regarder d'autre que leur date
@@ -135,8 +148,8 @@ String? mentionSansPosition(List<PhotoChoisie> repas) {
   final n = repas.where((p) => !p.metadonnees.aUnePosition).length;
   if (n == 0) return null;
   return n == 1
-      ? '1 photo sans position, rattachée par l\'heure'
-      : '$n photos sans position, rattachées par l\'heure';
+      ? tr.n1PhotoSansPositionRattachee
+      : tr.nPhotosSansPositionRattachees(n);
 }
 
 /// Ce qu'un import a ajouté, pour son bilan.
@@ -144,6 +157,7 @@ class BilanImport {
   const BilanImport({
     required this.souvenirs,
     required this.restaurants,
+    this.pays = 0,
     this.periode,
   });
 
@@ -151,24 +165,39 @@ class BilanImport {
   final int souvenirs;
   final int restaurants;
 
+  /// Les pays de ces restaurants (0 : inconnus, ou pas encore lus).
+  final int pays;
+
   /// "Mars 2019 — Août 2026", ou "Mars 2023" pour un seul mois ; `null`
   /// sans souvenir.
   final String? periode;
 }
 
+/// [paysDe] : le pays d'une position (les contours du monde, lents à
+/// lire) ; sans lui, pas de pays.
 BilanImport bilanImport(
-  List<({LieuRestaurant lieu, DateSouvenir date})> ajoutes,
-) {
+  List<({LieuRestaurant lieu, DateSouvenir date})> ajoutes, {
+  PaysDe? paysDe,
+}) {
   if (ajoutes.isEmpty) {
     return const BilanImport(souvenirs: 0, restaurants: 0);
   }
   final dates = ajoutes.map((a) => a.date.date).toList()..sort();
-  String mois(DateTime d) => '${majuscule(nomDuMois(d.month))} ${d.year}';
+  String mois(DateTime d) =>
+      majuscule(tr.dateMoisAnnee(nomDuMois(d.month), d.year));
   final debut = mois(dates.first);
   final fin = mois(dates.last);
+  final pays = <String>{
+    if (paysDe != null)
+      for (final a in ajoutes)
+        if (!a.lieu.personnel)
+          if ((a.lieu.latitude, a.lieu.longitude) case (final lat?, final lon?))
+            ?paysDe(lat, lon)?.nom,
+  };
   return BilanImport(
     souvenirs: ajoutes.length,
     restaurants: {for (final a in ajoutes) a.lieu.cle}.length,
+    pays: pays.length,
     periode: debut == fin ? debut : '$debut — $fin',
   );
 }

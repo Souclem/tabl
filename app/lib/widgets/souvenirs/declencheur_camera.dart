@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le nombre de photos qu'un moment publie au plus : une graduation par
 /// photo autour du déclencheur.
 const _nombreGraduations = 10;
 
 /// Le déclencheur de l'écran caméra : un anneau, un disque ivoire, et
-/// dix graduations dorées qui s'allument une à une, une par photo. Le
+/// dix graduations d'accent qui s'allument une à une, une par photo. Le
 /// geste part dès le toucher, pas au relâchement.
 class DeclencheurCamera extends StatefulWidget {
   const DeclencheurCamera({
@@ -17,8 +19,11 @@ class DeclencheurCamera extends StatefulWidget {
     required this.nombrePhotos,
     required this.onDeclencher,
     this.actif = true,
-    this.libelle = 'Prendre une photo',
+    this.libelle,
   });
+
+  /// Son carré (graduations comprises), centré sur la rangée.
+  static const double taille = 96;
 
   /// Les photos déjà gardées : autant de graduations allumées (dix au plus).
   final int nombrePhotos;
@@ -26,7 +31,7 @@ class DeclencheurCamera extends StatefulWidget {
 
   /// `false` : la caméra n'est pas prête, le déclencheur est grisé.
   final bool actif;
-  final String libelle;
+  final String? libelle;
 
   @override
   State<DeclencheurCamera> createState() => _DeclencheurCameraState();
@@ -63,12 +68,12 @@ class _DeclencheurCameraState extends State<DeclencheurCamera>
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final allumees = math.min(widget.nombrePhotos, _nombreGraduations);
     return Semantics(
       button: true,
       enabled: widget.actif,
-      label: widget.libelle,
+      label: widget.libelle ?? tr.prendreUnePhoto,
       onTap: widget.actif ? widget.onDeclencher : null,
       child: ExcludeSemantics(
         child: Listener(
@@ -79,8 +84,8 @@ class _DeclencheurCameraState extends State<DeclencheurCamera>
           child: Opacity(
             opacity: widget.actif ? 1 : 0.4,
             child: SizedBox(
-              width: 96,
-              height: 96,
+              width: DeclencheurCamera.taille,
+              height: DeclencheurCamera.taille,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -98,8 +103,8 @@ class _DeclencheurCameraState extends State<DeclencheurCamera>
                           painter: _PeintreGraduations(
                             allumees: allumees,
                             pulse: _pulse.value,
-                            dore: c.primaire,
-                            eteint: c.texte.withValues(alpha: 0.24),
+                            couleurAllumee: c.accent,
+                            eteint: c.texteEteint,
                           ),
                         ),
                       ),
@@ -110,10 +115,7 @@ class _DeclencheurCameraState extends State<DeclencheurCamera>
                     height: 76,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: c.texte.withValues(alpha: 0.92),
-                        width: 3.5,
-                      ),
+                      border: Border.all(color: c.texte, width: 3.5),
                     ),
                   ),
                   AnimatedScale(
@@ -127,7 +129,7 @@ class _DeclencheurCameraState extends State<DeclencheurCamera>
                         shape: BoxShape.circle,
                         color: c.texte,
                         border: Border.all(
-                          color: c.primaire.withValues(alpha: 0.9),
+                          color: c.accent.withValues(alpha: 0.9),
                         ),
                       ),
                     ),
@@ -147,13 +149,13 @@ class _PeintreGraduations extends CustomPainter {
   _PeintreGraduations({
     required this.allumees,
     required this.pulse,
-    required this.dore,
+    required this.couleurAllumee,
     required this.eteint,
   });
 
   final int allumees;
   final double pulse;
-  final Color dore;
+  final Color couleurAllumee;
   final Color eteint;
 
   @override
@@ -173,7 +175,7 @@ class _PeintreGraduations extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeWidth = epaisseur
-        ..color = allumee ? dore : eteint;
+        ..color = allumee ? couleurAllumee : eteint;
       final debut = (-86 + 36 * k) * math.pi / 180;
       canvas.drawArc(cadre, debut, 28 * math.pi / 180, false, trait);
     }
@@ -183,6 +185,6 @@ class _PeintreGraduations extends CustomPainter {
   bool shouldRepaint(_PeintreGraduations ancien) =>
       ancien.allumees != allumees ||
       ancien.pulse != pulse ||
-      ancien.dore != dore ||
+      ancien.couleurAllumee != couleurAllumee ||
       ancien.eteint != eteint;
 }

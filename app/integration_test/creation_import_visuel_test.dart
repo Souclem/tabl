@@ -34,6 +34,9 @@ class _FauxSouvenirService implements SouvenirService {
 
 class _FauxAbonnementService implements AbonnementService {
   @override
+  ProfilVisite? profilDejaVu(String id) => null;
+
+  @override
   Future<bool> monProfilEstPrive() async => false;
   @override
   Future<Set<String>> mesAbonnesIds() async => {};
@@ -104,6 +107,49 @@ Future<Uint8List> _image(int i) async {
   return octets!.buffer.asUint8List();
 }
 
+/// Une caméra dont le viseur montre une vraie photo de table (servie par
+/// le Mac sur le port 8799, sinon une image dessinée) : l'écran se juge
+/// sur une image, pas sur du noir. Trois objectifs, comme un iPhone ; en
+/// selfie, une autre image (claire : les boutons sans fond doivent s'y
+/// lire aussi).
+class _CameraSurPhoto extends FausseCamera {
+  _CameraSurPhoto({
+    required this.viseur,
+    required this.viseurSelfie,
+    super.octetsPhoto,
+    super.maintenant,
+  }) : super(
+         objectifsDisponibles: const {
+           ObjectifCamera.principal,
+           ObjectifCamera.grandAngle,
+           ObjectifCamera.selfie,
+         },
+       );
+
+  final Uint8List viseur;
+  final Uint8List viseurSelfie;
+
+  @override
+  Widget apercu() => Image.memory(
+    objectif == ObjectifCamera.selfie ? viseurSelfie : viseur,
+    fit: BoxFit.cover,
+  );
+}
+
+Future<Uint8List?> _photoDuMac(String nom) async {
+  try {
+    final client = HttpClient();
+    final reponse = await (await client.getUrl(
+      Uri.parse('http://localhost:8799/$nom'),
+    )).close();
+    final octets = await reponse.fold<List<int>>([], (a, b) => a..addAll(b));
+    client.close();
+    return reponse.statusCode == 200 ? Uint8List.fromList(octets) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<void> _pause(WidgetTester t, String nom) async {
   await t.pump(const Duration(milliseconds: 500));
   debugPrint('CAPTURE:$nom');
@@ -122,23 +168,29 @@ Future<void> _attendre(WidgetTester t, {int tours = 20}) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('création : import, éventail, finalisation, cloche', (
+  testWidgets('création sur un seul écran : import, éventail, loupe, cloche', (
     tester,
   ) async {
     final racine = Directory.systemTemp.createTempSync('creation_import');
     final maintenant = DateTime.now();
     final brouillons = BrouillonsLocaux(racine, maintenant: () => maintenant);
-    final camera = FausseCamera(
+    final envois = _FauxEnvois(brouillons);
+    final photos = <Uint8List>[];
+    Uint8List? viseur;
+    Uint8List? viseurSelfie;
+    await tester.runAsync(() async {
+      for (var i = 0; i < 4; i++) {
+        photos.add(await _photoDuMac('p0${i + 2}.jpg') ?? await _image(i));
+      }
+      viseur = await _photoDuMac('p01.jpg') ?? await _image(5);
+      viseurSelfie = await _photoDuMac('selfie.jpg') ?? await _image(2);
+    });
+    final camera = _CameraSurPhoto(
+      viseur: viseur!,
+      viseurSelfie: viseurSelfie!,
       octetsPhoto: _png,
       maintenant: () => maintenant,
     );
-    final envois = _FauxEnvois(brouillons);
-    final photos = <Uint8List>[];
-    await tester.runAsync(() async {
-      for (var i = 0; i < 4; i++) {
-        photos.add(await _image(i));
-      }
-    });
 
     final cle = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
@@ -151,26 +203,25 @@ void main() {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     fullscreenDialog: true,
-                    builder: (_) => EcranCamera(
-                      camera: camera,
+                    builder: (_) => EcranFinalisation(
+                      souvenirService: _FauxSouvenirService(),
+                      abonnementService: _FauxAbonnementService(),
                       brouillons: brouillons,
+                      envois: envois,
+                      rechercheLieuService: _FausseRechercheLieu(),
                       positionService: _PositionFixe(),
                       maintenant: () => maintenant,
-                      choisirPhotos: (_) async => photos,
-                      surContinuer: (b) => cle.currentState!.pushReplacement(
-                        MaterialPageRoute<ResultatCloche>(
-                          builder: (_) => EcranFinalisation(
-                            souvenirService: _FauxSouvenirService(),
-                            abonnementService: _FauxAbonnementService(),
+                      camera: (pieces, brouillons, brouillon, surBrouillon) =>
+                          EcranCamera(
+                            camera: camera,
                             brouillons: brouillons,
-                            brouillon: b,
-                            envois: envois,
-                            rechercheLieuService: _FausseRechercheLieu(),
+                            brouillon: brouillon,
+                            pieces: pieces,
+                            surBrouillon: surBrouillon,
                             positionService: _PositionFixe(),
                             maintenant: () => maintenant,
+                            choisirPhotos: (_) async => photos,
                           ),
-                        ),
-                      ),
                     ),
                   ),
                 ),
@@ -185,7 +236,21 @@ void main() {
     await _attendre(tester, tours: 40);
     await _pause(tester, 'creation_1_camera');
 
-    await tester.tap(find.text('Importer'));
+    // Le grand angle, puis le selfie (ni sélecteur ni flash), puis retour.
+    await tester.tap(find.text('0,5'));
+    await _attendre(tester, tours: 20);
+    expect(camera.objectif, ObjectifCamera.grandAngle);
+    await _pause(tester, 'creation_1b_grand_angle');
+    await tester.tap(find.byTooltip('Retourner la caméra'));
+    await _attendre(tester, tours: 20);
+    expect(camera.objectif, ObjectifCamera.selfie);
+    expect(find.text('0,5'), findsNothing);
+    await _pause(tester, 'creation_1c_selfie');
+    await tester.tap(find.byTooltip('Retourner la caméra'));
+    await _attendre(tester, tours: 20);
+    expect(camera.objectif, ObjectifCamera.principal);
+
+    await tester.tap(find.byTooltip('Vos photos'));
     await _attendre(tester, tours: 80);
     await _pause(tester, 'creation_2_pile');
 
@@ -195,14 +260,24 @@ void main() {
 
     await tester.tapAt(const Offset(20, 120));
     await _attendre(tester, tours: 20);
-    await tester.tap(find.textContaining('Continuer'));
-    await _attendre(tester, tours: 60);
-    await _pause(tester, 'creation_4_finalisation');
 
-    await tester.tap(find.text('🤩'));
+    // Le doigt posé sur les emojis, puis glissé : celui dessous grossit et
+    // dit son nom ; relâcher le choisit.
+    final depart = tester.getCenter(find.text('😕'));
+    final arrivee = tester.getCenter(find.text('🤩'));
+    final doigt = await tester.startGesture(depart);
+    await _attendre(tester, tours: 4);
+    for (var pas = 1; pas <= 8; pas++) {
+      await doigt.moveTo(Offset.lerp(depart, arrivee, pas / 8)!);
+      await _attendre(tester, tours: 1);
+    }
+    await _attendre(tester, tours: 6);
+    await _pause(tester, 'creation_4_loupe');
+    await doigt.up();
     await _attendre(tester, tours: 10);
+    await _pause(tester, 'creation_4b_choisi');
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.text('Ajouter un mot').first);
     await _attendre(tester, tours: 20);
     await tester.enterText(find.byType(TextField), 'Le meilleur risotto');
     await _attendre(tester, tours: 10);
@@ -223,10 +298,10 @@ void main() {
     await tester.tap(find.text('lea'));
     await _attendre(tester, tours: 10);
     await _pause(tester, 'creation_7_avec_qui');
-    await tester.tap(find.textContaining('Valider'));
+    await tester.tap(find.text('OK'));
     await _attendre(tester, tours: 20);
 
-    await tester.tap(find.byType(TablPiluleAudience));
+    await tester.tap(find.byType(TablBoutonAudience));
     await _attendre(tester, tours: 20);
     await _pause(tester, 'creation_8_audience');
     await tester.tap(find.text('Enregistrer'));

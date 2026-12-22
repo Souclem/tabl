@@ -1,3 +1,5 @@
+import '../../l10n/textes.dart';
+
 /// Qui peut voir une publication — trois modes exclusifs, jamais
 /// combinés, pour qu'on comprenne toujours d'un coup d'œil qui voit
 /// quoi (décision produit du 2026-10-16).
@@ -48,6 +50,13 @@ class AudienceSouvenir {
       tableIds.isNotEmpty ||
       personneIds.isNotEmpty;
 
+  /// [estValide], avec les personnes identifiées ([tagues]) : elles
+  /// voient toujours le moment ([ContexteAudience.personnesVisibles]), un
+  /// « Seulement… »
+  /// qui n'a qu'elles leur est bien montré.
+  bool estValideAvec(Set<String> tagues) =>
+      estValide || (mode == ModeAudience.seulement && tagues.isNotEmpty);
+
   /// La même audience, débarrassée de ce qui ne compte pas pour son mode.
   AudienceSouvenir normalisee() => switch (mode) {
     ModeAudience.toutLeMonde => toutLeMonde,
@@ -92,53 +101,34 @@ class ContexteAudience {
   /// Les personnes qui verront la publication, ou `null` si c'est "tous
   /// les utilisateurs de Tabl" (profil public, hors "Seulement…") — pas
   /// un nombre qu'on peut afficher.
-  Set<String>? personnesVisibles(AudienceSouvenir audience) {
+  ///
+  /// Les identifiées ([tagues], « Avec qui ») en sont toujours, quelle que
+  /// soit l'audience, exclusion comprise (2026-12-07) : on ne dit jamais à
+  /// quelqu'un qu'il était là sans le lui montrer. C'est la base qui en
+  /// décide (`peut_voir_souvenir`, migration 20261207020000) en lisant le
+  /// tag à chaque fois : retirer le tag le rend à l'audience choisie, rien
+  /// n'est recopié dans l'audience.
+  Set<String>? personnesVisibles(
+    AudienceSouvenir audience, {
+    Set<String> tagues = const {},
+  }) {
     switch (audience.mode) {
       case ModeAudience.seulement:
         return {
           ...audience.personneIds,
           for (final id in audience.tableIds) ...?membresParTable[id],
+          ...tagues,
         };
       case ModeAudience.toutLeMonde:
       case ModeAudience.sauf:
         if (!profilPrive) return null;
-        return audience.mode == ModeAudience.sauf
-            ? abonnesIds.difference(audience.personneIds)
-            : abonnesIds;
+        return {
+          ...audience.mode == ModeAudience.sauf
+              ? abonnesIds.difference(audience.personneIds)
+              : abonnesIds,
+          ...tagues,
+        };
     }
-  }
-
-  /// Phrase sous la feuille : la réponse directe à "qui va voir ?".
-  String libellePortee(AudienceSouvenir audience) {
-    final visibles = personnesVisibles(audience);
-    if (visibles == null) {
-      final exclus = audience.mode == ModeAudience.sauf
-          ? audience.personneIds.length
-          : 0;
-      return exclus == 0
-          ? 'Visible par tous les utilisateurs de Tabl'
-          : 'Visible par tous les utilisateurs de Tabl, '
-                'sauf $exclus personne${exclus > 1 ? 's' : ''}';
-    }
-    if (visibles.isEmpty) return 'Visible uniquement par vous';
-    final n = visibles.length;
-    return 'Visible par $n personne${n > 1 ? 's' : ''}';
-  }
-
-  /// Amis tagués comme présents qui ne verront pas la publication — le
-  /// tag n'élargit jamais l'audience (comme Instagram), on prévient
-  /// seulement l'auteur.
-  Set<String> taguesHorsAudience(
-    AudienceSouvenir audience,
-    Set<String> taguesIds,
-  ) {
-    final visibles = personnesVisibles(audience);
-    if (visibles == null) {
-      return audience.mode == ModeAudience.sauf
-          ? taguesIds.intersection(audience.personneIds)
-          : const {};
-    }
-    return taguesIds.difference(visibles);
   }
 }
 
@@ -151,19 +141,20 @@ String libelleAudience(
 }) {
   switch (audience.mode) {
     case ModeAudience.toutLeMonde:
-      return 'Tout le monde';
+      return tr.toutLeMonde;
     case ModeAudience.sauf:
       final n = audience.personneIds.length;
-      return n == 0
-          ? 'Tout le monde'
-          : 'Tout le monde sauf $n personne${n > 1 ? 's' : ''}';
+      return n == 0 ? tr.toutLeMonde : tr.toutLeMondeSaufNbPersonnes(n);
     case ModeAudience.seulement:
       final noms = [
         for (final id in audience.tableIds) ?nomsTables[id],
         for (final id in audience.personneIds) ?pseudos[id],
       ];
-      if (noms.isEmpty) return 'Seulement…';
-      if (noms.length <= 2) return 'Seulement ${noms.join(', ')}';
-      return 'Seulement ${noms.take(2).join(', ')} +${noms.length - 2}';
+      if (noms.isEmpty) return tr.seulement;
+      if (noms.length <= 2) return tr.seulementPseudo(noms.join(', '));
+      return tr.seulementValeurValeur2(
+        noms.take(2).join(', '),
+        noms.length - 2,
+      );
   }
 }

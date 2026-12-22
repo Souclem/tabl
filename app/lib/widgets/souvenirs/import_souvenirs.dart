@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../boutons.dart';
 
+import '../../l10n/textes.dart';
+
 /// Une étape expliquée avant de commencer (« Vous choisissez des
 /// photos »…).
 typedef EtapeImport = ({IconData icone, String titre, String texte});
@@ -22,14 +24,14 @@ class TablEtapesImport extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: TablTokens.espaceM),
       decoration: BoxDecoration(
-        color: c.surfaceBasse,
+        color: c.pleinBas,
         borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-        border: Border.all(color: c.texte.withValues(alpha: 0.1)),
+        border: Border.all(color: c.bord),
       ),
       child: Column(
         children: [
           for (var i = 0; i < etapes.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: c.surface),
+            if (i > 0) Divider(height: 1, color: c.plein),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: TablTokens.espaceM),
               child: Row(
@@ -40,8 +42,8 @@ class TablEtapesImport extends StatelessWidget {
                     height: 44,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: c.surface,
-                      border: Border.all(color: c.bordure),
+                      color: c.plein,
+                      border: Border.all(color: c.bord),
                     ),
                     child: Icon(etapes[i].icone, size: 20, color: c.texte),
                   ),
@@ -59,10 +61,7 @@ class TablEtapesImport extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          etapes[i].texte,
-                          style: c.legende.copyWith(fontSize: 13),
-                        ),
+                        Text(etapes[i].texte, style: c.detail),
                       ],
                     ),
                   ),
@@ -129,9 +128,9 @@ class TablCarteRepas extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(TablTokens.espaceM),
         decoration: BoxDecoration(
-          color: c.surfaceBasse,
+          color: c.pleinBas,
           borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-          border: Border.all(color: c.texte.withValues(alpha: 0.1)),
+          border: Border.all(color: c.bord),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,24 +140,24 @@ class TablCarteRepas extends StatelessWidget {
                 Expanded(
                   child: Text(
                     quand.toUpperCase(),
-                    style: c.legende.copyWith(
+                    style: c.detail.copyWith(
                       fontSize: 11,
                       letterSpacing: 1.4,
                       fontWeight: FontWeight.w600,
-                      color: c.texte.withValues(alpha: 0.85),
+                      color: c.texteDoux,
                     ),
                   ),
                 ),
                 if (ajoute)
                   Row(
                     children: [
-                      Icon(Icons.check_rounded, size: 16, color: c.primaire),
+                      Icon(Icons.check_rounded, size: 16, color: c.accentTexte),
                       const SizedBox(width: 4),
                       Text(
-                        'Ajouté',
-                        style: c.legende.copyWith(
+                        tr.ajoute,
+                        style: c.detail.copyWith(
                           fontSize: 12,
-                          color: c.primaire,
+                          color: c.accentTexte,
                         ),
                       ),
                     ],
@@ -175,7 +174,7 @@ class TablCarteRepas extends StatelessWidget {
                     const SizedBox(width: TablTokens.espaceS - 2),
                 itemBuilder: (_, i) => Semantics(
                   button: !ajoute,
-                  label: 'Photo ${i + 1}',
+                  label: tr.photoValeur(i + 1),
                   excludeSemantics: true,
                   child: GestureDetector(
                     onTap: ajoute ? null : () => onToucherPhoto(i),
@@ -195,7 +194,7 @@ class TablCarteRepas extends StatelessWidget {
             ),
             if (mention != null) ...[
               const SizedBox(height: 6),
-              Text(mention!, style: c.legende.copyWith(fontSize: 12)),
+              Text(mention!, style: c.petit),
             ],
             const SizedBox(height: TablTokens.espaceM - 4),
             Semantics(
@@ -207,11 +206,10 @@ class TablCarteRepas extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      nomLieu ?? 'Quel restaurant ?',
-                      style: c.titreAffichage.copyWith(
-                        fontSize: 22,
+                      nomLieu ?? tr.quelRestaurant,
+                      style: c.lieuPhoto.copyWith(
                         height: 1.15,
-                        color: nomLieu == null ? c.texteDoux : c.texte,
+                        color: nomLieu == null ? c.texteDetail : c.texte,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -223,18 +221,18 @@ class TablCarteRepas extends StatelessWidget {
                               detailLieu!,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: c.legende.copyWith(fontSize: 13),
+                              style: c.detail,
                             ),
                           ),
                           const SizedBox(width: TablTokens.espaceS),
                         ],
                         if (!ajoute)
                           Text(
-                            nomLieu == null ? 'Choisir' : 'Changer',
-                            style: c.legende.copyWith(
+                            nomLieu == null ? tr.choisir : tr.changer,
+                            style: c.detail.copyWith(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: c.primaire,
+                              color: c.accentTexte,
                             ),
                           ),
                       ],
@@ -247,12 +245,12 @@ class TablCarteRepas extends StatelessWidget {
               const SizedBox(height: TablTokens.espaceM),
               Row(
                 children: [
-                  TablBoutonTexte(libelle: 'Ignorer', onPresse: onIgnorer),
+                  TablBoutonTexte(libelle: tr.ignorer, onPresse: onIgnorer),
                   const Spacer(),
                   SizedBox(
                     width: 190,
                     child: TablBouton(
-                      libelle: 'Ajouter ce repas',
+                      libelle: tr.ajouterCeRepas,
                       onPresse: onAjouter,
                     ),
                   ),
@@ -291,11 +289,8 @@ class TablBilanImport extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      chiffre.nombre,
-                      style: c.titreAffichage.copyWith(fontSize: 44),
-                    ),
-                    Text(chiffre.libelle, style: c.legende),
+                    Text(chiffre.nombre, style: c.titreAccueil),
+                    Text(chiffre.libelle, style: c.detail),
                   ],
                 ),
               ),
@@ -303,11 +298,11 @@ class TablBilanImport extends StatelessWidget {
         ),
         if (periode != null) ...[
           const SizedBox(height: TablTokens.espaceL),
-          Divider(height: 1, color: c.surface),
+          Divider(height: 1, color: c.plein),
           const SizedBox(height: TablTokens.espaceM),
           Row(
             children: [
-              Text('Période couverte', style: c.legende),
+              Text(tr.periodeCouverte, style: c.detail),
               const Spacer(),
               Text(
                 periode!,

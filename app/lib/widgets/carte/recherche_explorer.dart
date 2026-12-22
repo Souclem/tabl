@@ -1,9 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/apparence.dart';
+import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
-import 'tuile_lieu.dart';
+
+import '../../l10n/textes.dart';
+
+/// Ce que dit d'une adresse la couleur de son point.
+enum GenreAdresse {
+  /// Mes abonnements y sont allés.
+  cercle,
+
+  /// Mes abonnements l'ont très bien noté.
+  tresBienNote,
+
+  /// J'y suis allé moi aussi.
+  vous,
+
+  /// Seul le réseau étendu y est allé.
+  etendu,
+}
 
 /// Le titre d'une section de la recherche (« Restaurants de votre
 /// cercle », « Ailleurs », « Vos proches »).
@@ -15,20 +32,21 @@ class TablTitreRecherche extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+      padding: const EdgeInsets.fromLTRB(
+        TablTokens.margeFeuille,
+        TablTokens.espaceM,
+        TablTokens.margeFeuille,
+        TablTokens.espaceS,
+      ),
       child: Text(
-        titre,
-        style: TablTokens.legende.copyWith(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: PaletteExplorer.of(context).texteDoux,
-        ),
+        titre.toUpperCase(),
+        style: TablCouleurs.of(context).rubrique,
       ),
     );
   }
 }
 
-/// Une adresse trouvée : un point de la couleur de sa tuile, son nom, et
+/// Une adresse trouvée : un point de la couleur de son genre, son nom, et
 /// en dessous qui y va, la cuisine et la ville.
 class TablLigneAdresse extends StatelessWidget {
   const TablLigneAdresse({
@@ -37,42 +55,63 @@ class TablLigneAdresse extends StatelessWidget {
     required this.resume,
     required this.genre,
     required this.onPresse,
+    this.jySuisAlle = false,
   });
+
+  /// J'y suis allé, là où d'autres sont allés aussi : un anneau autour
+  /// du point, comme sur la carte.
+  final bool jySuisAlle;
 
   final String nom;
   final String resume;
-  final GenreTuile genre;
+  final GenreAdresse genre;
   final VoidCallback onPresse;
 
   @override
   Widget build(BuildContext context) {
     final palette = PaletteExplorer.of(context);
+    final c = TablCouleurs.of(context);
     final point = switch (genre) {
-      GenreTuile.cercle => palette.tuileCercle,
-      GenreTuile.retour => palette.tuileRetour,
-      GenreTuile.vous => palette.tuileVous,
+      GenreAdresse.cercle => palette.tuileCercle,
+      GenreAdresse.tresBienNote => palette.tuileTresBienNote,
+      GenreAdresse.vous => palette.tuileVous,
+      GenreAdresse.etendu => palette.tuileEtendu,
     };
     return InkWell(
       onTap: onPresse,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: TablTokens.margeFeuille,
+          vertical: 10,
+        ),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: palette.trait)),
+          border: Border(bottom: BorderSide(color: c.bordFin)),
         ),
         child: Row(
           children: [
             Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: point,
-                shape: BoxShape.circle,
-                border: genre == GenreTuile.vous
-                    ? Border.all(color: palette.texte, width: 1.5)
-                    : null,
+              width: 20,
+              height: 20,
+              alignment: Alignment.center,
+              decoration: jySuisAlle
+                  ? BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: palette.anneauMoi, width: 1.5),
+                    )
+                  : null,
+              child: Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: point,
+                  shape: BoxShape.circle,
+                  border: genre == GenreAdresse.vous
+                      ? Border.all(color: palette.contourVous, width: 1.5)
+                      : null,
+                ),
               ),
             ),
-            const SizedBox(width: 18),
+            const SizedBox(width: 15),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,20 +120,13 @@ class TablLigneAdresse extends StatelessWidget {
                     nom,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TablTokens.corps.copyWith(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: palette.texte,
-                    ),
+                    style: c.nom,
                   ),
                   Text(
                     resume,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TablTokens.legende.copyWith(
-                      fontSize: 13,
-                      color: palette.texteDoux,
-                    ),
+                    style: c.detail,
                   ),
                 ],
               ),
@@ -121,34 +153,25 @@ class TablLigneProcheRecherche extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PaletteExplorer.of(context);
+    final c = TablCouleurs.of(context);
     return InkWell(
       onTap: onPresse,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: TablTokens.margeFeuille,
+          vertical: TablTokens.espaceS,
+        ),
         child: Row(
           children: [
+            // Profil : toute la ligne choisit ce proche (onPresse).
             TablAvatar(pseudo: pseudo, photoUrl: photoUrl, rayon: 18),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    pseudo,
-                    style: TablTokens.corps.copyWith(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: palette.texte,
-                    ),
-                  ),
-                  Text(
-                    'Voir ses adresses',
-                    style: TablTokens.legende.copyWith(
-                      fontSize: 13,
-                      color: palette.texteDoux,
-                    ),
-                  ),
+                  Text(pseudo, style: c.nom),
+                  Text(tr.voirSesAdresses, style: c.detail),
                 ],
               ),
             ),
@@ -159,61 +182,8 @@ class TablLigneProcheRecherche extends StatelessWidget {
   }
 }
 
-/// Le lien entre la pilule « Rechercher » de la barre et le champ de la
-/// page de recherche : l'une glisse jusqu'à l'autre.
-const Object heroRechercheExplorer = 'recherche-explorer';
-
-/// La pilule ivoire de la recherche : une loupe, puis [contenu] (le mot
-/// « Rechercher » dans la barre, le champ de saisie sur la page).
-class TablPiluleRecherche extends StatelessWidget {
-  const TablPiluleRecherche({super.key, required this.contenu});
-
-  final Widget contenu;
-
-  /// Telle qu'elle est dans la barre, pendant qu'elle glisse.
-  static Widget enVol(
-    BuildContext context,
-    Animation<double> animation,
-    HeroFlightDirection direction,
-    BuildContext depuis,
-    BuildContext vers,
-  ) => Material(
-    type: MaterialType.transparency,
-    child: TablPiluleRecherche(
-      contenu: Text(
-        'Rechercher',
-        maxLines: 1,
-        overflow: TextOverflow.clip,
-        softWrap: false,
-        style: TablTokens.corps.copyWith(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: TablTokens.encre,
-        ),
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      decoration: BoxDecoration(
-        color: TablTokens.texte,
-        borderRadius: BorderRadius.circular(26),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.search_rounded, size: 21, color: TablTokens.encre),
-          const SizedBox(width: 10),
-          Expanded(child: contenu),
-        ],
-      ),
-    );
-  }
-}
-
-/// Le champ de la page de recherche, arrivé de la barre.
+/// Le champ de la page de recherche, posé dans la barre du haut de
+/// l'Explorer ouverte (`TablBarreHautExplorer.champ`).
 class TablChampRechercheExplorer extends StatelessWidget {
   const TablChampRechercheExplorer({
     super.key,
@@ -230,39 +200,19 @@ class TablChampRechercheExplorer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Hero(
-      tag: heroRechercheExplorer,
-      flightShuttleBuilder: TablPiluleRecherche.enVol,
-      child: Material(
-        type: MaterialType.transparency,
-        child: SizedBox(
-          height: 52,
-          child: TablPiluleRecherche(
-            contenu: TextField(
-              controller: controleur,
-              autofocus: true,
-              autocorrect: false,
-              onChanged: onChanged,
-              cursorColor: TablTokens.encre,
-              style: TablTokens.corps.copyWith(
-                fontSize: 16,
-                color: TablTokens.encre,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                hintText: indication,
-                hintStyle: TablTokens.corps.copyWith(
-                  fontSize: 16,
-                  color: TablTokens.encrePale,
-                ),
-              ),
-            ),
-          ),
-        ),
+    final c = TablCouleurs.of(context);
+    return TextField(
+      // Longueur : une recherche, rien n'est enregistré.
+      controller: controleur,
+      autofocus: true,
+      autocorrect: false,
+      onChanged: onChanged,
+      cursorColor: c.accentTexte,
+      style: c.saisie,
+      decoration: TablTheme.champNu(
+        indication: indication,
+        styleIndication: c.saisieIndication,
+        marge: const EdgeInsets.symmetric(vertical: 12),
       ),
     );
   }
@@ -291,13 +241,16 @@ class TablLigneEndroit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = PaletteExplorer.of(context);
+    final c = TablCouleurs.of(context);
     return InkWell(
       onTap: onPresse,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: TablTokens.margeFeuille,
+          vertical: 10,
+        ),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: palette.trait)),
+          border: Border(bottom: BorderSide(color: c.bordFin)),
         ),
         child: Row(
           children: [
@@ -305,10 +258,10 @@ class TablLigneEndroit extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: palette.texte.withValues(alpha: 0.07),
+                color: c.bordFin,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icone, size: 17, color: palette.texte),
+              child: Icon(icone, size: 17, color: c.texte),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -319,10 +272,8 @@ class TablLigneEndroit extends StatelessWidget {
                     nom,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TablTokens.corps.copyWith(
-                      fontSize: 16,
+                    style: c.nom.copyWith(
                       fontWeight: enAvant ? FontWeight.w700 : FontWeight.w600,
-                      color: palette.texte,
                     ),
                   ),
                   if (detail != null)
@@ -330,10 +281,7 @@ class TablLigneEndroit extends StatelessWidget {
                       detail!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TablTokens.legende.copyWith(
-                        fontSize: 13,
-                        color: palette.texteDoux,
-                      ),
+                      style: c.detail,
                     ),
                 ],
               ),

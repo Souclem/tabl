@@ -1,4 +1,5 @@
 import Flutter
+import StoreKit
 import UIKit
 import UserNotifications
 
@@ -19,6 +20,68 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "NotificationsTabl") {
       NotificationsTabl.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PartagesTabl") {
+      PartagesTabl.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "NoteTabl") {
+      NoteTabl.register(with: registrar)
+    }
+  }
+}
+
+/// La fenêtre d'Apple qui propose de noter Tabl, pour Dart (`DemandeDeNote`,
+/// canal `tabl/note`) : iOS décide seul s'il la montre (trois fois par an
+/// au plus, jamais pendant les essais de TestFlight).
+final class NoteTabl: NSObject, FlutterPlugin {
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let canal = FlutterMethodChannel(
+      name: "tabl/note", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(NoteTabl(), channel: canal)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "demander" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    Task { @MainActor in
+      let scene = UIApplication.shared.connectedScenes
+        .first { $0.activationState == .foregroundActive } as? UIWindowScene
+      if let scene {
+        if #available(iOS 16.0, *) {
+          AppStore.requestReview(in: scene)
+        } else {
+          SKStoreReviewController.requestReview(in: scene)
+        }
+      }
+      result(nil)
+    }
+  }
+}
+
+/// Les publications partagées vers Tabl (TikTok, Instagram…), pour Dart
+/// (`PartageServiceSupabase`, canal `tabl/partages`) : l'extension de
+/// partage (ios/Partage/) les range dans le groupe d'apps commun ;
+/// `prendre` les rend et les oublie, chacune n'arrive qu'une fois.
+final class PartagesTabl: NSObject, FlutterPlugin {
+  private static let groupe = "group.be.tabl.app"
+  private static let cle = "partages_en_attente"
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let canal = FlutterMethodChannel(
+      name: "tabl/partages", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(PartagesTabl(), channel: canal)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "prendre" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    let commun = UserDefaults(suiteName: Self.groupe)
+    let recus = commun?.stringArray(forKey: Self.cle) ?? []
+    commun?.removeObject(forKey: Self.cle)
+    result(recus)
   }
 }
 

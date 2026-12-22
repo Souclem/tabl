@@ -4,54 +4,34 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:app/ecrans/ecran_camera.dart';
 import 'package:app/ecrans/ecran_cloche.dart';
 import 'package:app/ecrans/ecran_finalisation.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
+import '../services/services_simules.dart';
 
 final _octets = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY'
   '42YAAAAASUVORK5CYII=',
 );
 
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   final List<Map<String, Object?>> appelsPublier = [];
   final List<({String id, MomentModifiable moment})> appelsModifier = [];
   MomentModifiable? momentAModifier;
 
   @override
-  Future<List<String>> publier({
-    required LieuRestaurant lieu,
-    required List<Uint8List> photos,
-    required Emotion emotion,
-    String? legende,
-    List<String> amisTaguesIds = const [],
-    List<String> impressions = const [],
-    String? boissonTexte,
-    Uint8List? boissonPhoto,
-    Map<String, int> notes = const {},
-    AudienceSouvenir audience = AudienceSouvenir.toutLeMonde,
-    List<String> empreintes = const [],
-  }) async {
-    appelsPublier.add({
-      'lieu': lieu,
-      'photos': photos,
-      'emotion': emotion,
-      'legende': legende,
-      'amisTaguesIds': amisTaguesIds,
-      'impressions': impressions,
-      'notes': notes,
-      'audience': audience,
-    });
-    return const [];
-  }
-
-  @override
   Future<MomentModifiable> momentModifiable(String souvenirId) async =>
       momentAModifier!;
+
+  /// Chaque photo publiée a son propre contenu : son chemin. Celles d'une
+  /// recette sont montrées telles quelles : une vraie image.
+  @override
+  Future<Uint8List> octetsPhoto(String chemin) async => chemin.contains('/r-')
+      ? _octets
+      : Uint8List.fromList(utf8.encode(chemin));
 
   @override
   Future<List<String>> modifier(
@@ -61,12 +41,9 @@ class _FauxSouvenirService implements SouvenirService {
     appelsModifier.add((id: souvenirId, moment: moment));
     return const [];
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FauxAbonnementService implements AbonnementService {
+class _FauxAbonnementService extends AbonnementServiceSimule {
   _FauxAbonnementService({this.suivis = const []});
 
   /// Ceux que je suis : chez qui l'on peut avoir mangé.
@@ -76,26 +53,28 @@ class _FauxAbonnementService implements AbonnementService {
   Future<({List<ProfilPublic> abonnes, List<ProfilPublic> abonnements})>
   abonnesEtAbonnements() async =>
       (abonnes: const <ProfilPublic>[], abonnements: suivis);
-
-  @override
-  Future<bool> monProfilEstPrive() async => false;
-
-  @override
-  Future<Set<String>> mesAbonnesIds() async => {};
-
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => const [];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 /// Des brouillons en mémoire : pas de fichier, mais les mêmes appels.
+/// La photothèque du téléphone : deux photos choisies.
+class _FaussePhototheque extends ImagePickerPlatform {
+  @override
+  Future<List<XFile>> getMultiImageWithOptions({
+    MultiImagePickerOptions options = const MultiImagePickerOptions(),
+  }) async => [
+    for (var i = 0; i < 2; i++)
+      XFile.fromData(_octets, name: 'r$i.png', mimeType: 'image/png'),
+  ];
+}
+
 class _FauxBrouillons implements BrouillonsLocaux {
   _FauxBrouillons(this.brouillon);
 
   Brouillon brouillon;
   final List<String> supprimes = [];
+
+  @override
+  final _FauxRangement modification = _FauxRangement();
 
   @override
   ImageProvider imagePhoto(String brouillonId, String photoId) =>
@@ -118,12 +97,104 @@ class _FauxBrouillons implements BrouillonsLocaux {
   Future<void> supprimerBrouillon(String id) async => supprimes.add(id);
 
   @override
+  Future<Brouillon?> ajouterPhotoRecette(String id, Uint8List octets) async =>
+      brouillon = brouillon.copieAvec(
+        recettePhotosIds: [
+          ...brouillon.recettePhotosIds,
+          'recette-${brouillon.recettePhotosIds.length + 1}',
+        ],
+      );
+
+  @override
+  Future<Brouillon?> retirerPhotoRecette(String id, String photoId) async =>
+      brouillon = brouillon.copieAvec(
+        recettePhotosIds: [
+          for (final p in brouillon.recettePhotosIds)
+            if (p != photoId) p,
+        ],
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// Le rangement à part des photos d'un moment qu'on modifie, en mémoire.
+/// [retirerDerniere], [ajouter] et [inverser] font ce que ferait la
+/// caméra.
+class _FauxRangement implements BrouillonsLocaux {
+  final Map<String, Brouillon> brouillons = {};
+  final Map<String, Uint8List> contenus = {};
+  var _suivant = 0;
+
+  @override
+  Future<List<Brouillon>> lister() async => brouillons.values.toList();
+
+  @override
+  Future<void> supprimerBrouillon(String id) async {
+    brouillons.remove(id);
+  }
+
+  @override
+  Future<int> purgerCorbeille() async => 0;
+
+  @override
+  Future<Brouillon> creer({DateTime? priseLe}) async {
+    final b = Brouillon(
+      id: 'modif-${_suivant++}',
+      creeLe: DateTime(2026, 8, 20),
+      modifieLe: DateTime(2026, 8, 20),
+      priseLe: priseLe ?? DateTime(2026, 8, 20),
+    );
+    return brouillons[b.id] = b;
+  }
+
+  @override
+  Future<Brouillon> ajouterPhoto({
+    required Uint8List octets,
+    required DateTime priseLe,
+    PositionPrise? position,
+    String? brouillonId,
+  }) async {
+    final b = brouillons[brouillonId]!;
+    final id = 'photo-${_suivant++}';
+    contenus[id] = octets;
+    return brouillons[b.id] = b.copieAvec(
+      photos: [
+        ...b.photos,
+        PhotoBrouillon(id: id, priseLe: priseLe),
+      ],
+    );
+  }
+
+  @override
+  Future<Brouillon?> charger(String id) async => brouillons[id];
+
+  @override
+  Future<Uint8List> octetsPhoto(String brouillonId, String photoId) async =>
+      contenus[photoId]!;
+
+  void _photos(List<PhotoBrouillon> Function(List<PhotoBrouillon>) f) {
+    final b = brouillons.values.single;
+    brouillons[b.id] = b.copieAvec(photos: f(b.photos));
+  }
+
+  void retirerDerniere() => _photos((p) => [...p]..removeLast());
+
+  void inverser() => _photos((p) => p.reversed.toList());
+
+  void ajouter(Uint8List octets) {
+    final id = 'photo-${_suivant++}';
+    contenus[id] = octets;
+    _photos((p) => [...p, PhotoBrouillon(id: id, priseLe: DateTime(2026))]);
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 /// La file d'envoi, simulée : la publication réussit aussitôt et garde le
 /// brouillon tel que la cloche l'aurait lu.
-class _FauxEnvois implements EnvoiPublications {
+class _FauxEnvois extends EnvoiPublicationsSimule {
   _FauxEnvois(this._brouillons);
 
   final _FauxBrouillons _brouillons;
@@ -155,12 +226,9 @@ class _FauxEnvois implements EnvoiPublications {
 
   @override
   Future<bool> mettreEnAttente(String brouillonId) async => true;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _PositionFixe implements PositionService {
+class _PositionFixe extends PositionServiceSimule {
   const _PositionFixe(this.position);
 
   final Coordonnees position;
@@ -205,10 +273,160 @@ final _publie = SouvenirFeed(
   dateVisite: DateTime(2026, 8, 19),
   auteurPseudo: 'moi',
   nombreReactions: 0,
-  jaiReagi: false,
   nombreCommentaires: 0,
   estAMoi: true,
 );
+
+/// La caméra, réduite à ce que la finalisation y pose : la flèche de retour et
+/// qui peut voir en haut, le reste sur l'écran, « Publier » en bas avec les
+/// photos du brouillon. « photo » joue la première photo d'un nouveau
+/// moment : le brouillon du téléphone naît et la finalisation l'apprend.
+class _CameraDeTest extends StatefulWidget {
+  const _CameraDeTest({
+    required this.pieces,
+    required this.surBrouillon,
+    required this.brouillons,
+    required this.repris,
+  });
+
+  final PiecesCamera pieces;
+  final ValueChanged<Brouillon> surBrouillon;
+  final _FauxBrouillons brouillons;
+  final Brouillon? repris;
+
+  @override
+  State<_CameraDeTest> createState() => _CameraDeTestState();
+}
+
+class _CameraDeTestState extends State<_CameraDeTest> {
+  late Brouillon? _actif = widget.repris;
+
+  @override
+  Widget build(BuildContext context) {
+    final pieces = widget.pieces;
+    final actif = _actif;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Positioned.fill(child: pieces.dessus),
+          Positioned(
+            left: 14,
+            right: 14,
+            top: 4,
+            height: 44,
+            child: Row(
+              children: [
+                pieces.enHautAGauche,
+                const Spacer(),
+                pieces.enHautADroite,
+              ],
+            ),
+          ),
+          Positioned(
+            left: 14,
+            bottom: 10,
+            child: TextButton(
+              onPressed: () {
+                final b = widget.brouillons.brouillon;
+                setState(() => _actif = b);
+                widget.surBrouillon(b);
+              },
+              child: const Text('photo'),
+            ),
+          ),
+          Positioned(
+            right: 14,
+            bottom: 2,
+            child: pieces.boutonPrincipal(
+              actif == null ? 0 : widget.brouillons.brouillon.photos.length,
+              () async => _actif == null ? null : widget.brouillons.brouillon,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// La caméra d'un moment qu'on modifie : ses photos sont dans le
+/// rangement à part ; « retirer », « ajouter » et « inverser » jouent ce
+/// que ferait l'éventail ; « Enregistrer » en bas, avec leur nombre.
+class _CameraModificationDeTest extends StatefulWidget {
+  const _CameraModificationDeTest({
+    required this.pieces,
+    required this.rangement,
+    required this.brouillon,
+  });
+
+  final PiecesCamera pieces;
+  final _FauxRangement rangement;
+  final Brouillon brouillon;
+
+  static final ajoutee = Uint8List.fromList([1, 2, 3]);
+
+  @override
+  State<_CameraModificationDeTest> createState() =>
+      _CameraModificationDeTestState();
+}
+
+class _CameraModificationDeTestState extends State<_CameraModificationDeTest> {
+  @override
+  Widget build(BuildContext context) {
+    final pieces = widget.pieces;
+    final rangement = widget.rangement;
+    final actuel = rangement.brouillons[widget.brouillon.id];
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Positioned.fill(child: pieces.dessus),
+          Positioned(
+            left: 14,
+            right: 14,
+            top: 4,
+            height: 44,
+            child: Row(
+              children: [
+                pieces.enHautAGauche,
+                const Spacer(),
+                pieces.enHautADroite,
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            bottom: 10,
+            child: Row(
+              children: [
+                for (final (libelle, geste) in [
+                  ('retirer', rangement.retirerDerniere),
+                  (
+                    'ajouter',
+                    () => rangement.ajouter(_CameraModificationDeTest.ajoutee),
+                  ),
+                  ('inverser', rangement.inverser),
+                ])
+                  TextButton(
+                    onPressed: () => setState(geste),
+                    child: Text(libelle),
+                  ),
+              ],
+            ),
+          ),
+          Positioned(
+            right: 14,
+            bottom: 60,
+            child: pieces.boutonPrincipal(
+              actuel?.photos.length ?? 0,
+              () async => actuel,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Ce que l'écran a rendu en se fermant, et la file d'envoi qu'il a vue.
 class _Ouverture {
@@ -226,18 +444,18 @@ Future<_Ouverture> _ouvrir(
   _FauxBrouillons? brouillons,
   SouvenirFeed? aModifier,
   MomentModifiable? moment,
-  VoidCallback? reprendrePhotos,
+  bool nouveau = false,
   List<ProfilPublic> suivis = const [],
   PositionService? positionService,
+  LieuRestaurant? lieuPropose,
 }) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final service = _FauxSouvenirService()..momentAModifier = moment;
-  final envois = aModifier == null && brouillons != null
-      ? _FauxEnvois(brouillons)
-      : null;
+  final lesBrouillons = brouillons ?? _FauxBrouillons(_brouillon());
+  final envois = aModifier == null ? _FauxEnvois(lesBrouillons) : null;
   final ouverture = _Ouverture(service, envois);
   await tester.pumpWidget(
     MaterialApp(
@@ -250,11 +468,26 @@ Future<_Ouverture> _ouvrir(
                   souvenirService: service,
                   abonnementService: _FauxAbonnementService(suivis: suivis),
                   positionService: positionService,
-                  brouillons: aModifier == null ? brouillons : null,
-                  brouillon: aModifier == null ? brouillons?.brouillon : null,
+                  brouillons: lesBrouillons,
+                  brouillon: aModifier == null && !nouveau
+                      ? lesBrouillons.brouillon
+                      : null,
+                  lieuPropose: lieuPropose,
                   envois: envois,
                   aModifier: aModifier,
-                  reprendrePhotos: reprendrePhotos,
+                  camera: (pieces, rangement, brouillon, surBrouillon) =>
+                      aModifier == null
+                      ? _CameraDeTest(
+                          pieces: pieces,
+                          surBrouillon: surBrouillon,
+                          brouillons: lesBrouillons,
+                          repris: brouillon,
+                        )
+                      : _CameraModificationDeTest(
+                          pieces: pieces,
+                          rangement: rangement as _FauxRangement,
+                          brouillon: brouillon!,
+                        ),
                   maintenant: () => DateTime(2026, 8, 20, 14),
                 ),
               ),
@@ -294,8 +527,8 @@ void main() {
     );
 
     expect(find.text('Le Comptoir'), findsOneWidget);
-    expect(find.text('Aujourd’hui · déjeuner · 12 h 30'), findsOneWidget);
-    expect(find.text('Plus tard'), findsOneWidget);
+    expect(find.text('Aujourd’hui · déjeuner'), findsOneWidget);
+    expect(find.byTooltip('Retour'), findsOneWidget);
   });
 
   testWidgets('est toujours sombre', (tester) async {
@@ -309,33 +542,161 @@ void main() {
   });
 
   group('bouton principal', () {
-    testWidgets('l\'appareil photo, en haut, ramène à la caméra', (
+    testWidgets('sur la caméra : qui peut voir en haut, pas de titre', (
       tester,
     ) async {
-      var reprises = 0;
       await _ouvrir(
         tester,
         brouillons: _FauxBrouillons(_brouillon(lieu: _comptoir)),
-        reprendrePhotos: () => reprises++,
       );
 
-      expect(find.text('Choisir les photos'), findsNothing);
-      await tester.tap(find.byTooltip('Reprendre des photos'));
-      await tester.pump();
-      expect(reprises, 1);
+      // Une icône seule : le libellé est lu, pas écrit.
+      expect(find.text('Tout le monde'), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is TablBoutonAudience && w.libelle == 'Tout le monde',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Comment c\'était ?'), findsNothing);
+      expect(
+        tester
+            .widget<TablSelecteurEmotion>(find.byType(TablSelecteurEmotion))
+            .enLoupe,
+        isTrue,
+      );
     });
 
-    testWidgets('en modification, pas d\'appareil photo', (tester) async {
-      await _ouvrir(
+    testWidgets('sans photo, « Publier » le dit et ne publie pas', (
+      tester,
+    ) async {
+      final ouverture = await _ouvrir(
         tester,
-        aModifier: _publie,
-        moment: const MomentModifiable(
-          lieu: _comptoir,
-          emotion: Emotion.satisfait,
+        brouillons: _FauxBrouillons(_brouillon(lieu: _comptoir)),
+        nouveau: true,
+      );
+      await tester.tap(find.text('🙂'));
+      await tester.pumpAndSettle();
+
+      expect(_principal(tester).grise, isTrue);
+      await tester.tap(find.text('Publier'));
+      await tester.pump();
+
+      expect(find.text('Prenez au moins une photo.'), findsOneWidget);
+      expect(ouverture.envois!.envoyes, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('au-delà de dix photos, « Publier » dit combien en retirer', (
+      tester,
+    ) async {
+      final b = _brouillon(lieu: _comptoir, emotion: Emotion.satisfait);
+      final ouverture = await _ouvrir(
+        tester,
+        brouillons: _FauxBrouillons(
+          b.copieAvec(
+            photos: [
+              for (var i = 0; i < 13; i++)
+                PhotoBrouillon(id: 'p$i', priseLe: b.priseLe),
+            ],
+          ),
         ),
       );
 
-      expect(find.byTooltip('Reprendre des photos'), findsNothing);
+      expect(_principal(tester).grise, isTrue);
+      await tester.tap(find.text('Publier'));
+      await tester.pump();
+
+      expect(find.text(libelleTropDePhotos(13)), findsOneWidget);
+      expect(ouverture.envois!.envoyes, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('ce qui est choisi avant la première photo rejoint le '
+        'brouillon', (tester) async {
+      final brouillons = _FauxBrouillons(_brouillon());
+      final ouverture = await _ouvrir(
+        tester,
+        brouillons: brouillons,
+        nouveau: true,
+      );
+      await tester.tap(find.text('🤩'));
+      await tester.pumpAndSettle();
+      // Pas encore de brouillon : rien n'est écrit.
+      expect(brouillons.brouillon.emotion, isNull);
+
+      await tester.tap(find.text('photo'));
+      await tester.pumpAndSettle();
+      expect(brouillons.brouillon.emotion, Emotion.inoubliable);
+      expect(ouverture.envois!.envoyes, isEmpty);
+    });
+
+    testWidgets('la date touchée avant la première photo : la feuille '
+        's\'ouvre, et le choix rejoint le brouillon', (tester) async {
+      final brouillons = _FauxBrouillons(_brouillon());
+      await _ouvrir(tester, brouillons: brouillons, nouveau: true);
+
+      await tester.tap(find.bySemanticsLabel(RegExp('^Changer la date')));
+      await tester.pumpAndSettle();
+      expect(find.text('Quand était-ce ?'), findsOneWidget);
+      await tester.tap(find.text('Dîner'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Valider'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('dîner'), findsOneWidget);
+
+      await tester.tap(find.text('photo'));
+      await tester.pumpAndSettle();
+      expect(momentDuBrouillon(brouillons.brouillon.priseLe), 'soir');
+    });
+
+    testWidgets('chez quelqu\'un, la recette avant la première photo : ses '
+        'photos s\'affichent, et rejoignent le brouillon', (tester) async {
+      final avant = ImagePickerPlatform.instance;
+      ImagePickerPlatform.instance = _FaussePhototheque();
+      addTearDown(() => ImagePickerPlatform.instance = avant);
+      final brouillons = _FauxBrouillons(_brouillon());
+      await _ouvrir(
+        tester,
+        brouillons: brouillons,
+        nouveau: true,
+        lieuPropose: const LieuRestaurant(
+          nom: 'Chez Mamie',
+          ville: '',
+          genre: GenreLieu.chez,
+        ),
+      );
+
+      await tester.tap(find.text('La recette').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Photothèque'));
+      await tester.pumpAndSettle();
+      // Elles se voient tout de suite (elles partaient sans un mot).
+      expect(find.bySemanticsLabel(RegExp('^Photo 1 de la recette')), findsOne);
+      expect(find.bySemanticsLabel(RegExp('^Photo 2 de la recette')), findsOne);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('photo'));
+      await tester.pumpAndSettle();
+      expect(brouillons.brouillon.recettePhotosIds, hasLength(2));
+    });
+
+    testWidgets('commencé depuis la fiche d\'un restaurant : il est déjà '
+        'choisi, et rejoint le brouillon', (tester) async {
+      final brouillons = _FauxBrouillons(_brouillon());
+      await _ouvrir(
+        tester,
+        brouillons: brouillons,
+        nouveau: true,
+        lieuPropose: _comptoir,
+      );
+      expect(find.text('Le Comptoir'), findsOneWidget);
+      expect(find.text('Où étiez-vous ?'), findsNothing);
+
+      await tester.tap(find.text('photo'));
+      await tester.pumpAndSettle();
+      expect(brouillons.brouillon.lieu, _comptoir);
     });
 
     testWidgets('sans lieu : « Où étiez-vous ? », et « Publier » reste grisé', (
@@ -354,14 +715,14 @@ void main() {
       // « Publier » ne choisit pas le lieu : il ne fait que publier.
       await tester.tap(find.text('Publier'));
       await tester.pump();
-      expect(find.text('Où et quand'), findsNothing);
+      expect(find.text('Où'), findsNothing);
       expect(ouverture.envois!.envoyes, isEmpty);
       await tester.pump(const Duration(seconds: 2));
 
       // Le lieu se choisit en haut.
       await tester.tap(find.text('Où étiez-vous ?'));
       await tester.pumpAndSettle();
-      expect(find.text('Où et quand'), findsOneWidget);
+      expect(find.text('Où'), findsOneWidget);
     });
 
     testWidgets('avec photos et lieu : « Publier », grisé sans émotion', (
@@ -379,9 +740,13 @@ void main() {
       await tester.pump();
 
       expect(ouverture.envois!.envoyes, isEmpty);
-      // La rangée d'émotions rappelle ce qui manque : tous les noms.
-      expect(find.text('Déçu'), findsOneWidget);
-      expect(find.text('Exceptionnel'), findsOneWidget);
+      // La rangée d'émotions rappelle ce qui manque : elle grossit.
+      expect(
+        tester
+            .widget<TablSelecteurEmotion>(find.byType(TablSelecteurEmotion))
+            .montrerNoms,
+        isTrue,
+      );
       await tester.pump(const Duration(seconds: 2));
     });
 
@@ -445,23 +810,24 @@ void main() {
     expect(ouverture.envois!.envoyes.single.lieu, _comptoir);
   });
 
-  testWidgets('« Où et quand » : le repas choisi est écrit au brouillon', (
-    tester,
-  ) async {
+  testWidgets('la date touchée : le jour et le repas choisis sont écrits '
+      'au brouillon', (tester) async {
     final brouillons = _FauxBrouillons(_brouillon(lieu: _comptoir));
     await _ouvrir(tester, brouillons: brouillons);
 
-    await tester.tap(find.text('Le Comptoir'));
+    await tester.tap(find.text('Aujourd’hui · déjeuner'));
     await tester.pumpAndSettle();
-    expect(find.text('Où et quand'), findsOneWidget);
+    expect(find.text('Quand était-ce ?'), findsOneWidget);
+    // Un moment a toujours son jour : pas de « — ».
+    expect(find.text('—'), findsNothing);
     await tester.tap(find.text('Dîner'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Valider'));
     await tester.pumpAndSettle();
 
     expect(brouillons.brouillon.priseLe, DateTime(2026, 8, 20, 20));
     expect(brouillons.brouillon.lieu, _comptoir);
-    expect(find.textContaining('dîner'), findsOneWidget);
+    expect(find.text('Aujourd’hui · dîner'), findsOneWidget);
   });
 
   group('hors restaurant', () {
@@ -487,8 +853,6 @@ void main() {
       await versLaMaison(tester);
       await tester.tap(find.text('Chez moi'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
 
       expect(find.text('Chez vous'), findsOneWidget);
       final lieu = brouillons.brouillon.lieu!;
@@ -506,8 +870,6 @@ void main() {
         await versLaMaison(tester);
         await tester.tap(find.bySemanticsLabel('Chez emma'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('OK'));
-        await tester.pumpAndSettle();
 
         expect(find.text('Chez emma'), findsOneWidget);
         expect(brouillons.brouillon.lieu!.hoteId, 'emma');
@@ -517,8 +879,6 @@ void main() {
         await tester.tap(find.text('Chez emma'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Chez moi'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('OK'));
         await tester.pumpAndSettle();
         expect(brouillons.brouillon.avecQuiIds, isEmpty);
       },
@@ -547,8 +907,6 @@ void main() {
       await tester.enterText(find.widgetWithText(TextField, 'Ville'), 'Gand');
       await tester.tap(find.text('Ajouter'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('🙂'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Publier'));
@@ -560,6 +918,69 @@ void main() {
       expect(lieu.longitude, isNull);
     },
   );
+
+  group('La recette', () {
+    const chezMoi = LieuRestaurant(
+      nom: 'Chez moi',
+      ville: '',
+      genre: GenreLieu.domicile,
+    );
+
+    testWidgets('au restaurant, pas de recette', (tester) async {
+      await _ouvrir(
+        tester,
+        brouillons: _FauxBrouillons(_brouillon(lieu: _comptoir)),
+      );
+      expect(find.text('La recette'), findsNothing);
+    });
+
+    testWidgets('chez soi : elle s\'écrit au brouillon', (tester) async {
+      final brouillons = _FauxBrouillons(_brouillon(lieu: chezMoi));
+      await _ouvrir(tester, brouillons: brouillons);
+
+      await tester.tap(find.text('La recette').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Appareil photo'), findsOneWidget);
+      expect(find.text('Photothèque'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Pâte, tomates');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(brouillons.brouillon.recetteTexte, 'Pâte, tomates');
+    });
+
+    testWidgets('chez quelqu\'un : plusieurs photos, chacune se retire', (
+      tester,
+    ) async {
+      final brouillons = _FauxBrouillons(
+        _brouillon(
+          lieu: const LieuRestaurant(
+            nom: 'Chez Mamie',
+            ville: '',
+            genre: GenreLieu.chez,
+          ),
+        ).copieAvec(recettePhotosIds: ['recette-0', 'recette-1']),
+      );
+      await _ouvrir(tester, brouillons: brouillons);
+
+      await tester.tap(find.text('La recette').first);
+      await tester.pumpAndSettle();
+      expect(find.text('facultatif'), findsNothing);
+      // Deux photos : de quoi en ajouter encore, en petit.
+      expect(find.text('Appareil photo'), findsNothing);
+      expect(find.bySemanticsLabel('Appareil photo'), findsOneWidget);
+      expect(find.bySemanticsLabel('Photothèque'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Retirer la photo 1'));
+      await tester.pumpAndSettle();
+      expect(brouillons.brouillon.recettePhotosIds, ['recette-1']);
+      await tester.tap(find.bySemanticsLabel('Retirer la photo 1'));
+      await tester.pumpAndSettle();
+
+      expect(brouillons.brouillon.recettePhotosIds, isEmpty);
+      expect(find.text('Appareil photo'), findsOneWidget);
+    });
+  });
 
   group('Ajouter un mot', () {
     testWidgets('s\'écrit au brouillon et s\'affiche entre « »', (
@@ -711,16 +1132,177 @@ void main() {
       legende: 'Onze petites assiettes.',
     );
 
-    testWidgets('« Enregistrer », sans « Ce qui ressort » ni « Plus tard »', (
-      tester,
-    ) async {
+    testWidgets('sur la même caméra qu’à la création : la flèche de retour, '
+        '« Enregistrer » à la place de « Publier »', (tester) async {
       await _ouvrir(tester, aModifier: _publie, moment: moment);
 
+      expect(find.byType(_CameraModificationDeTest), findsOneWidget);
       expect(find.text('Enregistrer'), findsOneWidget);
+      expect(find.text('Publier'), findsNothing);
       expect(find.text('Hier · dîner'), findsOneWidget);
-      expect(find.text('Ce qui ressort'), findsNothing);
-      expect(find.text('Plus tard'), findsNothing);
+      expect(find.bySemanticsLabel('Ce qui ressort'), findsOneWidget);
+      expect(find.byTooltip('Retour'), findsOneWidget);
       expect(_principal(tester).grise, isFalse);
+    });
+
+    const avecPhotos = MomentModifiable(
+      lieu: _comptoir,
+      emotion: Emotion.satisfait,
+      photos: [PhotoPubliee('moi/1.jpg'), PhotoPubliee('moi/2.jpg')],
+      quand: (
+        date: DateSouvenir(annee: 2026, mois: 8, jour: 19),
+        moment: 'soir',
+      ),
+    );
+
+    testWidgets('ses photos reviennent dans la pile ; retirées, ajoutées, '
+        'rangées, elles s’enregistrent dans leur nouvel ordre', (tester) async {
+      final ouverture = await _ouvrir(
+        tester,
+        aModifier: _publie,
+        moment: avecPhotos,
+      );
+      final camera = tester.widget<_CameraModificationDeTest>(
+        find.byType(_CameraModificationDeTest),
+      );
+      final rangement = camera.rangement;
+      expect(
+        [
+          for (final p in camera.brouillon.photos)
+            utf8.decode(rangement.contenus[p.id]!),
+        ],
+        ['moi/1.jpg', 'moi/2.jpg'],
+      );
+
+      await tester.tap(find.text('retirer'));
+      await tester.tap(find.text('ajouter'));
+      await tester.tap(find.text('inverser'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+
+      final photos = ouverture.service.appelsModifier.single.moment.photos!;
+      expect(photos, hasLength(2));
+      expect(
+        (photos.first as PhotoAjoutee).octets,
+        _CameraModificationDeTest.ajoutee,
+      );
+      expect(photos.last, const PhotoPubliee('moi/1.jpg'));
+      // Le rangement à part ne garde rien.
+      expect(rangement.brouillons, isEmpty);
+    });
+
+    const chezLea = MomentModifiable(
+      lieu: LieuRestaurant(nom: 'Chez Léa', ville: '', genre: GenreLieu.chez),
+      emotion: Emotion.satisfait,
+      photos: [PhotoPubliee('moi/1.jpg')],
+      recette: RecetteModifiable(
+        texte: 'Pâte, tomates',
+        photos: [PhotoPubliee('moi/r-0.jpg'), PhotoPubliee('moi/r-1.jpg')],
+      ),
+    );
+
+    testWidgets('chez quelqu’un : sa recette revient, se modifie et '
+        's’enregistre', (tester) async {
+      final ouverture = await _ouvrir(
+        tester,
+        aModifier: _publie,
+        moment: chezLea,
+      );
+
+      await tester.tap(find.text('La recette').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Pâte, tomates'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Photo 2 de la recette, en grand'),
+        findsOneWidget,
+      );
+      await tester.tap(find.bySemanticsLabel('Retirer la photo 1'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Pâte, tomates'),
+        'Pâte, tomates, basilic',
+      );
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+
+      final recette = ouverture.service.appelsModifier.single.moment.recette!;
+      expect(recette.texte, 'Pâte, tomates, basilic');
+      expect(recette.photos, [const PhotoPubliee('moi/r-1.jpg')]);
+    });
+
+    testWidgets('une recette qu’on n’a pas touchée n’est pas renvoyée', (
+      tester,
+    ) async {
+      final ouverture = await _ouvrir(
+        tester,
+        aModifier: _publie,
+        moment: chezLea,
+      );
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      expect(ouverture.service.appelsModifier.single.moment.recette, isNull);
+    });
+
+    testWidgets('sans plus aucune photo, « Enregistrer » le dit', (
+      tester,
+    ) async {
+      final ouverture = await _ouvrir(
+        tester,
+        aModifier: _publie,
+        moment: avecPhotos,
+      );
+
+      await tester.tap(find.text('retirer'));
+      await tester.tap(find.text('retirer'));
+      await tester.pumpAndSettle();
+      expect(_principal(tester).grise, isTrue);
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pump();
+
+      expect(find.text('Prenez au moins une photo.'), findsOneWidget);
+      expect(ouverture.service.appelsModifier, isEmpty);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('une photo retirée, revenir demande confirmation', (
+      tester,
+    ) async {
+      await _ouvrir(tester, aModifier: _publie, moment: avecPhotos);
+
+      await tester.tap(find.text('retirer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Retour'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Abandonner les modifications ?'), findsOneWidget);
+    });
+
+    testWidgets('la date se change en la touchant ; ce qui n’a pas changé '
+        'n’est pas renvoyé', (tester) async {
+      final ouverture = await _ouvrir(
+        tester,
+        aModifier: _publie,
+        moment: avecPhotos,
+      );
+
+      await tester.tap(find.bySemanticsLabel(RegExp('^Changer la date')));
+      await tester.pumpAndSettle();
+      expect(find.text('Quand était-ce ?'), findsOneWidget);
+      await tester.tap(find.text('Déjeuner'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Valider'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hier · déjeuner'), findsOneWidget);
+
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      final enregistre = ouverture.service.appelsModifier.single.moment;
+      expect(enregistre.quand!.moment, 'midi');
+      expect(enregistre.quand!.date.jour, 19);
+      expect(enregistre.photos, isNull);
     });
 
     testWidgets('enregistre les changements sans toucher aux photos', (
@@ -776,7 +1358,7 @@ void main() {
 
       await tester.tap(find.text('🤩'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Fermer'));
+      await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
 
       expect(find.text('Abandonner les modifications ?'), findsOneWidget);
@@ -786,13 +1368,13 @@ void main() {
     });
   });
 
-  testWidgets('« Plus tard » ferme sans rien perdre', (tester) async {
+  testWidgets('la flèche de retour ferme sans rien perdre', (tester) async {
     final brouillons = _FauxBrouillons(_brouillon(lieu: _comptoir));
     await _ouvrir(tester, brouillons: brouillons);
 
     await tester.tap(find.text('🙂'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Plus tard'));
+    await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
 
     expect(find.byType(EcranFinalisation), findsNothing);

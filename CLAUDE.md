@@ -15,6 +15,7 @@ tabl/
 │   └── lib/
 │       ├── ecrans/       # les écrans ("page-vue")
 │       ├── widgets/      # composants visuels purs, réutilisables
+│       ├── l10n/         # textes de l'app, un fichier par langue (tr.…)
 │       ├── theme/        # tokens (couleurs, espacements, typo) + thème
 │       ├── services/     # métier : auth, validation, accès aux données
 │       ├── navigation/   # transitions, câblage entre écrans
@@ -39,10 +40,13 @@ dans `services/`. Cette séparation n'est plus imposée par le compilateur
 
 | Besoin | Emplacement |
 |---|---|
+| Texte affiché, traduction | `app/lib/l10n/textes_<langue>.arb`, lu par `tr.…` ; guide : `docs/traduction.md` |
 | Couleur, espacement, typo | `app/lib/theme/tokens.dart` |
 | Apparence d'un composant | `app/lib/widgets/` |
 | Modèle de données, règle métier | `app/lib/services/` |
 | Accès aux données | `app/lib/services/` |
+| Brancher un service sur Supabase | `app/lib/services/services_tabl.dart` (`ServicesSupabase`, posé par `main.dart`) |
+| Annuaire des restaurants (Foursquare, Google…) | interface `AnnuaireRestaurants` (`app/lib/services/restaurants/annuaire_restaurants.dart`), une implémentation par annuaire, créée par `annuaireRestaurants` (`services_tabl.dart`) pour le monde que l'interrupteur de la base a choisi (`annuaire_actif`), suivi par `AnnuaireSelonLaBase` ; guide : `docs/annuaire_restaurants.md` |
 | Écran, navigation, câblage | `app/lib/ecrans/`, `app/lib/navigation/` |
 | Qui a le droit de voir quoi | policies RLS, dans `supabase/migrations/` |
 | Envoi vers un service extérieur (Google Sheet…) | `supabase/functions/` |

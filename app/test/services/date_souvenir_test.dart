@@ -74,4 +74,10 @@ void main() {
       '12 mars',
     );
   });
+
+  test('un jour pour la base : année, mois et jour sur leurs chiffres', () {
+    expect(jourPourLaBase(DateTime(2026, 3, 7, 23, 59)), '2026-03-07');
+    expect(jourPourLaBase(DateTime(2026, 12, 31)), '2026-12-31');
+    expect(jourPourLaBase(DateTime(987, 1, 1)), '0987-01-01');
+  });
 }

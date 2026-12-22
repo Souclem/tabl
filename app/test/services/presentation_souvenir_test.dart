@@ -4,7 +4,10 @@ import 'package:app/services/services.dart';
 void main() {
   test('date : sans l\'année si c\'est cette année, avec sinon', () {
     final maintenant = DateTime(2026, 10, 16);
-    expect(dateLisibleSouvenir(DateTime(2026, 3, 12), maintenant: maintenant), '12 mars');
+    expect(
+      dateLisibleSouvenir(DateTime(2026, 3, 12), maintenant: maintenant),
+      '12 mars',
+    );
     expect(
       dateLisibleSouvenir(DateTime(2025, 11, 3), maintenant: maintenant),
       '3 novembre 2025',
@@ -39,5 +42,182 @@ void main() {
     );
     expect(legendeAffichee('   '), isNull);
     expect(legendeAffichee(null), isNull);
+  });
+
+  test('bulle des débuts : seulement à l\'heure d\'un repas', () {
+    String? a(int h, int m) => invitationRepas(DateTime(2026, 11, 24, h, m));
+    expect(a(6, 59), isNull);
+    expect(a(8, 0), contains('petit-déjeuner'));
+    expect(a(10, 30), isNull);
+    expect(a(12, 15), contains('déjeuner'));
+    expect(a(16, 0), isNull);
+    expect(a(20, 0), contains('dîner'));
+    expect(a(22, 30), isNull);
+    // Sur son profil vide, la bulle est toujours là.
+    expect(
+      invitationPremierMoment(DateTime(2026, 11, 24, 16)),
+      contains('premier moment'),
+    );
+    expect(
+      invitationPremierMoment(DateTime(2026, 11, 24, 20)),
+      contains('dîner'),
+    );
+  });
+
+  test('sous une publication : le lien des commentaires, et qui était là', () {
+    expect(libelleVoirCommentaires(0), isNull);
+    expect(libelleVoirCommentaires(1), 'Voir le commentaire');
+    expect(libelleVoirCommentaires(23), 'Voir les 23 commentaires');
+
+    SouvenirFeed avec(List<PersonnePresente> presents) => SouvenirFeed(
+      id: 's',
+      photoUrl: null,
+      legende: null,
+      restaurantNom: 'Bibo',
+      ville: 'Liège',
+      moment: 'soir',
+      dateVisite: DateTime(2026, 11, 20),
+      auteurPseudo: 'lea',
+      nombreReactions: 0,
+      nombreCommentaires: 0,
+      presents: presents,
+    );
+    PersonnePresente p(String pseudo, {bool moi = false}) =>
+        PersonnePresente(id: pseudo, pseudo: pseudo, estMoi: moi);
+
+    expect(libellePresents(avec(const [])), isNull);
+    expect(libellePresents(avec([p('Arthur')])), 'avec Arthur');
+    expect(
+      libellePresents(avec([p('clem', moi: true), p('Hugo')])),
+      'avec vous et Hugo',
+    );
+    expect(
+      libellePresents(avec([for (final n in 'ABCDEFGHIJ'.split('')) p(n)])),
+      'avec A, B et 8 autres',
+    );
+  });
+
+  group('les commentaires montrés sous une publication', () {
+    Commentaire c(String id, {int minute = 0}) => Commentaire(
+      id: id,
+      texte: id,
+      creeLe: DateTime(2026, 11, 20, 12, minute),
+      auteurPseudo: 'tom',
+      estLeMien: false,
+    );
+    final sans = SouvenirFeed(
+      id: 's',
+      photoUrl: null,
+      legende: null,
+      restaurantNom: 'Bibo',
+      ville: 'Liège',
+      moment: 'soir',
+      dateVisite: DateTime(2026, 11, 20),
+      auteurPseudo: 'lea',
+      nombreReactions: 0,
+      nombreCommentaires: 0,
+    );
+
+    test('aucun : rien', () {
+      expect(sans.derniersCommentaires, isEmpty);
+    });
+
+    test('les deux plus récents, le plus ancien d\'abord, et le nombre '
+        'de tous', () {
+      final trois = sans.avecCommentaires([
+        c('a', minute: 1),
+        c('c', minute: 3),
+        c('b', minute: 2),
+      ]);
+      expect(trois.nombreCommentaires, 3);
+      expect([for (final x in trois.derniersCommentaires) x.id], ['b', 'c']);
+      // Une autre mise à jour (une réaction) garde l'aperçu.
+      expect(trois.avecReaction('🔥').derniersCommentaires, hasLength(2));
+    });
+
+    test('mon j\'aime sur l\'un d\'eux, avant la réponse du réseau', () {
+      final un = sans.avecCommentaires([c('seul')]);
+      final aime = un.avecJaimeCommentaire('seul', aimer: true);
+      expect(aime.derniersCommentaires.single.jaiAime, isTrue);
+      expect(aime.derniersCommentaires.single.nombreJaime, 1);
+      expect(
+        aime
+            .avecJaimeCommentaire('seul', aimer: false)
+            .derniersCommentaires
+            .single
+            .jaiAime,
+        isFalse,
+      );
+    });
+  });
+
+  test("moisLisibleSouvenir : le mois en court et l'année, jamais le jour", () {
+    expect(moisLisibleSouvenir(DateTime(2026, 11, 12)), 'nov. 2026');
+    expect(moisLisibleSouvenir(DateTime(2025, 3, 2)), 'mars 2025');
+  });
+
+  test('texteLegende : sans les guillemets tapés par l\'auteur', () {
+    expect(texteLegende('  « Trop bon »  '), 'Trop bon');
+    expect(texteLegende('"Top"'), 'Top');
+    expect(texteLegende('   '), isNull);
+    expect(texteLegende(null), isNull);
+  });
+
+  test("visagesQuiOntAime : ma tête d'abord quand j'aime, 3 au plus", () {
+    SouvenirFeed aime({required bool moi}) => SouvenirFeed(
+      id: 's',
+      photoUrl: null,
+      legende: null,
+      restaurantNom: 'Bibo',
+      ville: 'Liège',
+      moment: 'soir',
+      dateVisite: DateTime(2026, 11, 20),
+      auteurPseudo: 'lea',
+      nombreReactions: moi ? 4 : 3,
+      maReaction: moi ? '😍' : null,
+      nombreCommentaires: 0,
+      premieresReactions: const [
+        PersonneQuiAime(pseudo: 'Louise'),
+        PersonneQuiAime(pseudo: 'Arthur'),
+        PersonneQuiAime(pseudo: 'Hugo'),
+      ],
+      monVisage: const PersonneQuiAime(pseudo: 'moi'),
+    );
+    List<String> tetes(SouvenirFeed s) => [
+      for (final p in visagesQuiOntAime(s)) p.pseudo,
+    ];
+    expect(tetes(aime(moi: false)), ['Louise', 'Arthur', 'Hugo']);
+    expect(tetes(aime(moi: true)), ['moi', 'Louise', 'Arthur']);
+  });
+
+  test('compteLisible : rien à zéro, « 1,2 k » au-delà de mille', () {
+    expect(compteLisible(0), isNull);
+    expect(compteLisible(1), '1');
+    expect(compteLisible(999), '999');
+    expect(compteLisible(1000), '1 k');
+    expect(compteLisible(1240), '1,2 k');
+    expect(compteLisible(12500), '12,5 k');
+  });
+
+  test('compteReactions : combien en tout, la mienne comprise', () {
+    SouvenirFeed reactions(int nombre, {String? mien}) => SouvenirFeed(
+      id: 's',
+      photoUrl: null,
+      legende: null,
+      restaurantNom: 'Bibo',
+      ville: 'Liège',
+      moment: 'soir',
+      dateVisite: DateTime(2026, 11, 2),
+      auteurPseudo: 'emma',
+      nombreReactions: nombre,
+      maReaction: mien,
+      nombreCommentaires: 0,
+    );
+    expect(compteReactions(reactions(0)), isNull);
+    expect(compteReactions(reactions(12)), '12');
+    expect(compteReactions(reactions(3, mien: '🔥')), '3');
+    expect(compteReactions(reactions(1241, mien: '🔥')), '1,2 k');
+    // Mon geste arrivé avant le nombre : moi, au moins.
+    expect(compteReactions(reactions(0, mien: '🔥')), '1');
   });
 }

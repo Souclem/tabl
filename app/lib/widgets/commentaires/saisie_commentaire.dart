@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+import '../chargement.dart';
+
 /// Le champ pour écrire un commentaire, et le publier. Quand on répond à
 /// quelqu'un, une ligne le rappelle au-dessus, avec de quoi y renoncer.
 ///
@@ -16,6 +19,8 @@ class TablSaisieCommentaire extends StatelessWidget {
     this.enCours = false,
     this.enReponseA,
     this.onAnnulerReponse,
+    this.enModification = false,
+    this.onAnnulerModification,
   });
 
   final TextEditingController controleur;
@@ -30,15 +35,33 @@ class TablSaisieCommentaire extends StatelessWidget {
   final String? enReponseA;
   final VoidCallback? onAnnulerReponse;
 
+  /// On réécrit l'un de ses commentaires (son texte est dans le champ) ;
+  /// la croix y renonce.
+  final bool enModification;
+  final VoidCallback? onAnnulerModification;
+
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     final destinataire = enReponseA;
+    final bandeau = enModification
+        ? (
+            texte: tr.modifierVotreCommentaire,
+            annuler: tr.nePlusModifier,
+            onAnnuler: onAnnulerModification,
+          )
+        : destinataire == null
+        ? null
+        : (
+            texte: tr.enReponseADestinataire(destinataire),
+            annuler: tr.nePlusRepondre,
+            onAnnuler: onAnnulerReponse,
+          );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (destinataire != null)
+        if (bandeau != null)
           Padding(
             padding: const EdgeInsets.only(
               left: TablTokens.espaceM,
@@ -48,17 +71,17 @@ class TablSaisieCommentaire extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'En réponse à $destinataire',
+                    bandeau.texte,
                     overflow: TextOverflow.ellipsis,
-                    style: c.legende.copyWith(fontSize: 13),
+                    style: c.detail,
                   ),
                 ),
-                if (onAnnulerReponse != null)
+                if (bandeau.onAnnuler case final annuler?)
                   IconButton(
-                    tooltip: 'Ne plus répondre',
-                    onPressed: onAnnulerReponse,
+                    tooltip: bandeau.annuler,
+                    onPressed: annuler,
                     icon: const Icon(Icons.close_rounded, size: 18),
-                    color: c.texteDoux,
+                    color: c.texteDetail,
                     visualDensity: VisualDensity.compact,
                   ),
               ],
@@ -74,22 +97,29 @@ class TablSaisieCommentaire extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.send,
           onSubmitted: (_) => onEnvoyer(),
-          style: c.corps,
-          cursorColor: c.primaire,
+          style: c.saisie,
+          cursorColor: c.accentTexte,
           decoration: InputDecoration(
-            hintText: destinataire == null
-                ? 'Ajouter un commentaire…'
-                : 'Votre réponse…',
-            hintStyle: c.corps.copyWith(color: c.texteDoux),
+            hintText: enModification
+                ? tr.votreCommentaire
+                : destinataire == null
+                ? tr.ajouterUnCommentaire
+                : tr.votreReponse,
+            hintStyle: c.saisieIndication,
             // La limite est là pour la base ; le compteur, lui, ne
             // ferait que du bruit.
             counterText: '',
             filled: true,
-            fillColor: c.surfaceBasse,
-            contentPadding: const EdgeInsets.fromLTRB(20, 14, 4, 14),
-            enabledBorder: _bord(c.bordure),
-            disabledBorder: _bord(c.bordure),
-            focusedBorder: _bord(c.primaire.withValues(alpha: 0.6)),
+            fillColor: c.pleinBas,
+            contentPadding: const EdgeInsets.fromLTRB(
+              TablTokens.espaceM,
+              14,
+              TablTokens.espaceXs,
+              14,
+            ),
+            enabledBorder: _bord(c.trait),
+            disabledBorder: _bord(c.trait),
+            focusedBorder: _bord(c.accentTexte, epaisseur: 1.5),
             suffixIcon: Padding(
               padding: const EdgeInsets.only(right: 4),
               child: enCours
@@ -97,16 +127,24 @@ class TablSaisieCommentaire extends StatelessWidget {
                       padding: const EdgeInsets.all(14),
                       child: SizedBox.square(
                         dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: c.primaire,
-                        ),
+                        child: TablChargementLune(),
                       ),
                     )
-                  : IconButton(
-                      tooltip: 'Publier le commentaire',
-                      onPressed: onEnvoyer,
-                      icon: Icon(Icons.arrow_upward_rounded, color: c.primaire),
+                  // Rien d'écrit : la flèche s'éteint, il n'y a rien à
+                  // publier.
+                  : ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: controleur,
+                      builder: (context, valeur, _) {
+                        final vide = valeur.text.trim().isEmpty;
+                        return IconButton(
+                          tooltip: tr.publierLeCommentaire,
+                          onPressed: vide ? null : onEnvoyer,
+                          icon: Icon(
+                            Icons.arrow_upward_rounded,
+                            color: vide ? c.texteEteint : c.accentTexte,
+                          ),
+                        );
+                      },
                     ),
             ),
           ),
@@ -115,8 +153,9 @@ class TablSaisieCommentaire extends StatelessWidget {
     );
   }
 
-  OutlineInputBorder _bord(Color couleur) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-    borderSide: BorderSide(color: couleur),
-  );
+  OutlineInputBorder _bord(Color couleur, {double epaisseur = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
+        borderSide: BorderSide(color: couleur, width: epaisseur),
+      );
 }

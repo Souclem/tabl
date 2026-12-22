@@ -164,6 +164,74 @@ void main() {
     });
   });
 
+  group('recette', () {
+    DemandePublication chezMoi({
+      String? texte,
+      Uint8List? photo,
+      Uint8List? photo2,
+    }) => DemandePublication(
+      id: 'moment-1',
+      lieu: const LieuRestaurant(
+        nom: 'Chez moi',
+        ville: '',
+        genre: GenreLieu.domicile,
+      ),
+      photos: [_octets(0)],
+      emotion: Emotion.coupDeCoeur,
+      priseLe: DateTime(2026, 11, 8, 20),
+      recetteTexte: texte,
+      recettePhotos: [?photo, ?photo2],
+    );
+
+    test('le texte et les photos, sans métadonnées, à côté des photos du '
+        'moment', () async {
+      final photo = _jpegAvecExif();
+      await service.preparer(
+        chezMoi(
+          texte: '  Pâte, tomates, basilic.  ',
+          photo: photo,
+          photo2: _octets(5),
+        ),
+      );
+
+      final recette = depot.recettes['moment-1']!;
+      expect(recette.texte, 'Pâte, tomates, basilic.');
+      expect(recette.cheminsPhotos, [
+        'auteur-1/moment-1-recette-0.jpg',
+        'auteur-1/moment-1-recette-1.jpg',
+      ]);
+      expect(
+        depot.fichiers['auteur-1/moment-1-recette-0.jpg'],
+        sansMetadonnees(photo),
+      );
+      expect(depot.fichiers['auteur-1/moment-1-recette-1.jpg'], isNotNull);
+      // Elles partent avec le moment abandonné : même préfixe que ses
+      // photos.
+      expect(
+        await depot.fichiersDuMoment('moment-1'),
+        containsAll([
+          'auteur-1/moment-1-recette-0.jpg',
+          'auteur-1/moment-1-recette-1.jpg',
+        ]),
+      );
+    });
+
+    test('sans recette, ou un texte vide : rien en base', () async {
+      await service.preparer(chezMoi(texte: '   '));
+
+      expect(depot.recettes, isEmpty);
+      expect(depot.fichiers.keys, ['auteur-1/moment-1-0.jpg']);
+    });
+
+    test('une relance ne garde pas une recette retirée entre-temps', () async {
+      await service.preparer(chezMoi(texte: 'Tomates'));
+      expect(depot.recettes, contains('moment-1'));
+
+      await service.preparer(chezMoi());
+      expect(depot.recettes, isEmpty);
+    });
+  });
+
   group('progression', () {
     test('0 au départ puis une fois par photo envoyée, sur le total', () async {
       final vues = <(int, int)>[];
@@ -463,6 +531,7 @@ void main() {
 
     test('le nom des fichiers ne dépend que de l\'id et du rang', () {
       expect(cheminPhotoMoment('u', 'm', 3), 'u/m-3.jpg');
+      expect(cheminPhotoRecette('u', 'm', 1), 'u/m-recette-1.jpg');
     });
   });
 }

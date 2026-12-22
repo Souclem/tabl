@@ -1,0 +1,7 @@
+/* Les demandes d'autorisation d'iOS, en français (les mêmes que Info.plist). */
+"NSCameraUsageDescription" = "Tabl a besoin de l'appareil photo pour capturer le moment d'un souvenir.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Tabl utilise votre position pour proposer les restaurants autour de vous et centrer la carte.";
+"NSLocationAlwaysUsageDescription" = "Tabl utilise votre position pour proposer les restaurants autour de vous et centrer la carte.";
+"NSLocationWhenInUseUsageDescription" = "Tabl utilise votre position pour proposer les restaurants autour de vous et centrer la carte.";
+"NSMicrophoneUsageDescription" = "Tabl utilise le micro pour le son des vidéos que vous filmez.";
+"NSPhotoLibraryUsageDescription" = "Tabl a besoin d'accéder à vos photos pour choisir celle d'un souvenir.";

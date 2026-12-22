@@ -34,6 +34,15 @@ class _FauxRappels implements RappelsSysteme {
   Future<void> annuler(String brouillonId) async => annules.add(brouillonId);
 }
 
+/// Attend, en temps réel, que [vrai] le devienne (dix secondes au plus) :
+/// l'envoi écrit sur le disque, plus lent quand toute la suite tourne.
+Future<void> _jusqua(bool Function() vrai) async {
+  final montre = Stopwatch()..start();
+  while (!vrai() && montre.elapsed < const Duration(seconds: 10)) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
 void main() {
   late Directory racine;
   late DateTime maintenant;
@@ -152,6 +161,40 @@ void main() {
       expect(progression.last, (2, 2));
       expect(await app.brouillons.charger(brouillon.id), isNull);
       expect(await app.file.lister(), isEmpty);
+    });
+
+    test('la recette part avec un repas chez soi, jamais avec un '
+        'restaurant', () async {
+      Future<RecetteAEcrire?> envoyerAvecRecette(LieuRestaurant lieu) async {
+        final app = ouvrirApp();
+        final b = await brouillonPret(app.brouillons);
+        await app.brouillons.mettreAJour(
+          b.id,
+          (b) => b.copieAvec(lieu: () => lieu, recetteTexte: () => 'Tomates'),
+        );
+        await app.brouillons.ajouterPhotoRecette(b.id, octets(9));
+        await app.brouillons.ajouterPhotoRecette(b.id, octets(10));
+        expect((await app.envois.envoyer(b.id)).statut, StatutEnvoi.publie);
+        return depot.recettes[b.id];
+      }
+
+      final chezMoi = await envoyerAvecRecette(
+        const LieuRestaurant(
+          nom: 'Chez moi',
+          ville: '',
+          genre: GenreLieu.domicile,
+        ),
+      );
+      expect(chezMoi?.texte, 'Tomates');
+      expect(chezMoi?.cheminsPhotos, hasLength(2));
+      for (final chemin in chezMoi!.cheminsPhotos) {
+        expect(depot.fichiers[chemin], isNotNull);
+      }
+
+      final resto = await envoyerAvecRecette(
+        const LieuRestaurant(nom: 'Chez Marcel', ville: 'Liège'),
+      );
+      expect(resto, isNull);
     });
 
     test('la file est écrite avant le premier envoi', () async {
@@ -1029,7 +1072,7 @@ void main() {
 
       await tester.runAsync(() async {
         reprise.demarrer();
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await _jusqua(() => depot.lignes[app.id]?['statut'] == statutPublie);
       });
       expect(depot.lignes[app.id]!['statut'], statutPublie);
 
@@ -1044,7 +1087,7 @@ void main() {
         TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(
           AppLifecycleState.resumed,
         );
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await _jusqua(() => depot.lignes[suivant]?['statut'] == statutPublie);
       });
       expect(depot.lignes[suivant]!['statut'], statutPublie);
     });

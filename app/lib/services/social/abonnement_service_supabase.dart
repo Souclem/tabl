@@ -3,11 +3,15 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../notifications/notifications_systeme.dart';
+import '../souvenirs/filtre_reseau.dart';
 import '../stockage/sans_metadonnees.dart';
 import 'abonnement_service.dart';
 import 'photo_profil.dart';
 import 'profil_public.dart';
+import 'style_couverture.dart';
 import 'suggestion_ami.dart';
+
+import '../recherche_texte.dart';
 
 /// Graphe social adossé à Supabase (table `abonnements`, voir migration
 /// `20260823000000_abonnements_restaurants_souvenirs.sql`).
@@ -25,11 +29,8 @@ class AbonnementServiceSupabase implements AbonnementService {
 
   /// La miniature de la photo d'une ligne de `profils` (colonne
   /// `photo_url`), pour les listes de personnes.
-  String? _miniature(Map<String, dynamic> profil) => urlPhotoProfil(
-    _client,
-    profil['photo_url'] as String?,
-    miniature: true,
-  );
+  String? _miniature(Map<String, dynamic> profil) =>
+      urlPhotoProfil(_client, profil['photo_url'] as String?, miniature: true);
 
   @override
   Future<List<ProfilPublic>> rechercher(String requete) async {
@@ -43,7 +44,7 @@ class AbonnementServiceSupabase implements AbonnementService {
       _client
           .from('profils')
           .select('id, pseudo, photo_url')
-          .ilike('pseudo', '%$v%')
+          .ilike('pseudo', '%${echapperJokers(v)}%')
           .neq('id', _monId)
           .limit(20),
       _client
@@ -96,7 +97,7 @@ class AbonnementServiceSupabase implements AbonnementService {
 
   @override
   Future<ProfilVisite> profil(String id) async {
-    final (profil, relation, inverse) = await (
+    final (profil, relation, inverse, blocage) = await (
       _client
           .from('profils')
           .select('pseudo, photo_url, est_prive')
@@ -116,8 +117,15 @@ class AbonnementServiceSupabase implements AbonnementService {
           .eq('suivi_id', _monId)
           .eq('statut', 'accepte')
           .maybeSingle(),
+      // L'ai-je bloquée ? (Je ne vois que mes propres blocages.)
+      _client
+          .from('blocages')
+          .select('id')
+          .eq('bloqueur_id', _monId)
+          .eq('bloque_id', id)
+          .maybeSingle(),
     ).wait;
-    return ProfilVisite(
+    final lu = ProfilVisite(
       id: id,
       pseudo: profil['pseudo'] as String,
       photoUrl: urlPhotoProfil(_client, profil['photo_url'] as String?),
@@ -128,7 +136,29 @@ class AbonnementServiceSupabase implements AbonnementService {
         _ => StatutAbonnement.demandeEnvoyee,
       },
       meSuit: inverse != null,
+      bloque: blocage != null,
     );
+    _retenirProfil(id, lu);
+    return lu;
+  }
+
+  /// Les derniers profils lus, en mémoire seulement, par compte (la clé
+  /// commence par le mien : un autre compte n'y lit rien) ; vingt au plus,
+  /// le plus ancien part le premier.
+  final _profilsVus = <String, ProfilVisite>{};
+
+  void _retenirProfil(String id, ProfilVisite profil) {
+    final cle = '$_monId/$id';
+    _profilsVus
+      ..remove(cle)
+      ..[cle] = profil;
+    if (_profilsVus.length > 20) _profilsVus.remove(_profilsVus.keys.first);
+  }
+
+  @override
+  ProfilVisite? profilDejaVu(String id) {
+    final moi = _client.auth.currentSession?.user.id;
+    return moi == null ? null : _profilsVus['$moi/$id'];
   }
 
   @override
@@ -165,10 +195,9 @@ class AbonnementServiceSupabase implements AbonnementService {
       // Quand le suivi a commencé : la notification « vous suit ».
       if (immediat) 'accepte_le': DateTime.now().toUtc().toIso8601String(),
     });
+    oublierMesSuivis();
     prevenir(_client, {'evenement': 'suivi', 'cible': suiviId});
-    return immediat
-        ? StatutAbonnement.abonne
-        : StatutAbonnement.demandeEnvoyee;
+    return immediat ? StatutAbonnement.abonne : StatutAbonnement.demandeEnvoyee;
   }
 
   @override
@@ -178,6 +207,7 @@ class AbonnementServiceSupabase implements AbonnementService {
         .delete()
         .eq('suiveur_id', _monId)
         .eq('suivi_id', suiviId);
+    oublierMesSuivis();
   }
 
   @override
@@ -244,8 +274,10 @@ class AbonnementServiceSupabase implements AbonnementService {
   Future<List<ProfilPublic>> mesRelations() async {
     final lignes = await _client
         .from('abonnements')
-        .select('suiveur_id, suivi_id, profils_suiveur:profils!suiveur_id(pseudo, photo_url), '
-            'profils_suivi:profils!suivi_id(pseudo, photo_url)')
+        .select(
+          'suiveur_id, suivi_id, profils_suiveur:profils!suiveur_id(pseudo, photo_url), '
+          'profils_suivi:profils!suivi_id(pseudo, photo_url)',
+        )
         .eq('statut', 'accepte')
         .or('suiveur_id.eq.$_monId,suivi_id.eq.$_monId');
 
@@ -296,7 +328,9 @@ class AbonnementServiceSupabase implements AbonnementService {
 
     final meSuivent = abonnesIds.toSet();
     final ids = {...abonnesIds, ...abonnementsIds}.toList();
-    if (ids.isEmpty) return (abonnes: <ProfilPublic>[], abonnements: <ProfilPublic>[]);
+    if (ids.isEmpty) {
+      return (abonnes: <ProfilPublic>[], abonnements: <ProfilPublic>[]);
+    }
     final profils = await _client
         .from('profils')
         .select('id, pseudo, photo_url')
@@ -342,6 +376,24 @@ class AbonnementServiceSupabase implements AbonnementService {
         .eq('id', _monId)
         .single();
     return profil['est_prive'] as bool? ?? true;
+  }
+
+  @override
+  Future<StyleCouverture> styleCouverture(String profilId) async {
+    final profil = await _client
+        .from('profils')
+        .select('style_couverture')
+        .eq('id', profilId)
+        .single();
+    return StyleCouverture.depuisBase(profil['style_couverture'] as String?);
+  }
+
+  @override
+  Future<void> definirStyleCouverture(StyleCouverture style) async {
+    await _client
+        .from('profils')
+        .update({'style_couverture': style.enBase})
+        .eq('id', _monId);
   }
 
   @override
@@ -419,5 +471,76 @@ class AbonnementServiceSupabase implements AbonnementService {
       // Déjà écartée (double tap rapide) : l'état voulu est atteint.
       if (e.code != '23505') rethrow;
     }
+  }
+
+  @override
+  Future<void> bloquer(String profilId) async {
+    // Mes tags sur ses moments, avant le blocage : une fois bloqué, je ne
+    // vois plus ses moments, et la base ne me laisse plus m'en retirer.
+    final chezLui = await _client
+        .from('souvenirs_amis_tagues')
+        .select('souvenir_id, souvenirs!inner(auteur_id)')
+        .eq('profil_id', _monId)
+        .eq('souvenirs.auteur_id', profilId);
+    if (chezLui.isNotEmpty) {
+      await _client
+          .from('souvenirs_amis_tagues')
+          .delete()
+          .eq('profil_id', _monId)
+          .inFilter('souvenir_id', [
+            for (final l in chezLui) l['souvenir_id'] as String,
+          ]);
+    }
+    // Déjà bloquée : rien à refaire.
+    await _client
+        .from('blocages')
+        .upsert(
+          {'bloqueur_id': _monId, 'bloque_id': profilId},
+          onConflict: 'bloqueur_id,bloque_id',
+          ignoreDuplicates: true,
+        );
+    // Seulement une fois bloquée : un blocage raté ne retire rien d'autre.
+    await (
+      _client
+          .from('abonnements')
+          .delete()
+          .or(
+            'and(suiveur_id.eq.$_monId,suivi_id.eq.$profilId),'
+            'and(suiveur_id.eq.$profilId,suivi_id.eq.$_monId)',
+          ),
+      // Ses tags sur mes moments. La base ne laisse retirer un tag que de
+      // ses propres moments : ses tags chez les autres restent.
+      _client.from('souvenirs_amis_tagues').delete().eq('profil_id', profilId),
+    ).wait;
+    oublierMesSuivis();
+  }
+
+  @override
+  Future<void> debloquer(String profilId) async {
+    await _client
+        .from('blocages')
+        .delete()
+        .eq('bloqueur_id', _monId)
+        .eq('bloque_id', profilId);
+  }
+
+  @override
+  Future<List<ProfilPublic>> comptesBloques() async {
+    // Deux liens vers `profils` (bloqueur, bloqué) : nommer le bon.
+    final lignes = await _client
+        .from('blocages')
+        .select('profils!blocages_bloque_id_fkey(id, pseudo, photo_url)')
+        .eq('bloqueur_id', _monId)
+        .order('cree_le', ascending: false);
+    return [
+      for (final ligne in lignes)
+        if (ligne['profils'] case final Map<String, dynamic> profil)
+          ProfilPublic(
+            id: profil['id'] as String,
+            pseudo: profil['pseudo'] as String,
+            statut: StatutAbonnement.aucun,
+            photoUrl: _miniature(profil),
+          ),
+    ];
   }
 }

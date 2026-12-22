@@ -1,7 +1,7 @@
 name: app
 description: "Tabl — application mobile."
 publish_to: 'none'
-version: 0.1.0+9
+version: 0.1.0+14
 
 environment:
   sdk: ^3.12.2
@@ -9,10 +9,17 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Les textes de Flutter lui-même en français (Copier, Coller, les
+  # sélecteurs, ce que lit VoiceOver) : dans le SDK, pas un paquet de plus.
+  flutter_localizations:
+    sdk: flutter
+  # Les traductions (lib/l10n, `flutter gen-l10n`) : déjà dans l'app par
+  # flutter_localizations, la version que le SDK fixe.
+  intl: any
   supabase_flutter: ^2.17.1
   shared_preferences: ^2.5.5
   google_sign_in: ^7.0.0
-  sign_in_with_apple: ^6.1.0
+  sign_in_with_apple: ^8.2.0
   crypto: ^3.0.3
   image_picker: ^1.1.2
   google_fonts: ^8.2.1
@@ -21,9 +28,17 @@ dependencies:
   mapbox_maps_flutter: ^3.33.0
   exif: ^3.3.0
   url_launcher: ^6.3.3
+  # Le numéro de build, pour la version minimale (déjà dans l'app par
+  # geolocator : aucun code de plus).
+  package_info_plus: ^10.2.2
   camera: ^0.12.2
   path_provider: ^2.1.6
   uuid: ^4.6.0
+  # Le client HTTP de Supabase, avec un délai par requête
+  # (services/client_avec_delai.dart) : déjà dans l'app par supabase.
+  http: ^1.6.0
+  flutter_image_compress: ^2.5.1
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
@@ -36,16 +51,41 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Les textes traduits (lib/l10n/*.arb → traductions*.dart, l10n.yaml).
+  generate: true
 
-  # Bricolage Grotesque (licence libre OFL, voir assets/polices/OFL.txt) :
-  # les noms et les titres de l'Explorer, serrés comme dans la maquette
-  # de Martin. Police variable : graisse et largeur se règlent à l'usage.
   # Le fond de la Constellation : terres, frontières et grandes routes du
   # monde (Natural Earth, domaine public), simplifiées.
   assets:
     - assets/carte/
 
+
+  # Instrument Sans (licence OFL, assets/polices/OFL_InstrumentSans.txt) :
+  # la police de toute l'interface (charte « verre », docs/charte_verre.md),
+  # celle de la création d'un moment, embarquée plutôt que téléchargée.
   fonts:
-    - family: BricolageGrotesque
+    - family: InstrumentSans
       fonts:
-        - asset: assets/polices/BricolageGrotesque.ttf
+        - asset: assets/polices/InstrumentSans-400.ttf
+          weight: 400
+        - asset: assets/polices/InstrumentSans-500.ttf
+          weight: 500
+        - asset: assets/polices/InstrumentSans-600.ttf
+          weight: 600
+        - asset: assets/polices/InstrumentSans-700.ttf
+          weight: 700
+    # La couverture-statistiques du profil garde le style de sa maquette,
+    # hors charte (docs/decisions.md, Profil) : Archivo (largeur variable),
+    # Instrument Serif et Geist Mono, licences OFL dans assets/polices/.
+    # Les encarts du Fil aussi (Archivo, Geist Mono : theme/encarts_fil.dart).
+    - family: Archivo
+      fonts:
+        - asset: assets/polices/Archivo-Variable.ttf
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/polices/InstrumentSerif-Regular.ttf
+        - asset: assets/polices/InstrumentSerif-Italic.ttf
+          style: italic
+    - family: GeistMono
+      fonts:
+        - asset: assets/polices/GeistMono-Variable.ttf

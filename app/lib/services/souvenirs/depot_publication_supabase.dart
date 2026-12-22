@@ -3,8 +3,9 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../restaurants/lieu_restaurant.dart';
-import '../restaurants/registre_restaurants.dart';
+import '../restaurants/annuaire_restaurants.dart';
 import 'publication_en_deux_temps.dart';
+import '../stockage/photos_legeres.dart';
 
 /// [DepotPublication] adossé à Supabase : bucket `souvenirs` et tables
 /// `souvenirs`, `souvenirs_photos`, `souvenirs_empreintes`,
@@ -12,8 +13,7 @@ import 'publication_en_deux_temps.dart';
 /// `associations_experience_table`. Aucune policy nouvelle : celles de
 /// l'auteur couvrent le brouillon comme le moment publié.
 class DepotPublicationSupabase implements DepotPublication {
-  DepotPublicationSupabase(this._client)
-    : _restaurants = RegistreRestaurants(_client);
+  DepotPublicationSupabase(this._client, {required this._restaurants});
 
   final SupabaseClient _client;
   final RegistreRestaurants _restaurants;
@@ -96,6 +96,7 @@ class DepotPublicationSupabase implements DepotPublication {
           .from('associations_experience_table')
           .delete()
           .eq('souvenir_id', momentId),
+      _client.from('recettes').delete().eq('souvenir_id', momentId),
     ).wait;
   }
 
@@ -106,6 +107,7 @@ class DepotPublicationSupabase implements DepotPublication {
     required Set<String> empreintes,
     required Set<String> amisTaguesIds,
     required Set<String> personnesAudienceIds,
+    RecetteAEcrire? recette,
   }) async {
     // Une ligne déjà écrite par un essai précédent est ignorée, pas
     // refusée.
@@ -136,6 +138,20 @@ class DepotPublicationSupabase implements DepotPublication {
           {'souvenir_id': momentId, 'profil_id': p},
       ], 'souvenir_id,profil_id'),
       ecrirePersonnesAudience(_client, momentId, personnesAudienceIds),
+      inserer('recettes', [
+        if (recette != null)
+          {
+            'souvenir_id': momentId,
+            'auteur_id': monId,
+            'texte': recette.texte,
+            // La première aussi seule, pour les versions qui ne lisent
+            // qu'elle ; `photos` seulement s'il y en a plusieurs (une
+            // seule s'écrit comme avant 20261207000000_recettes_photos).
+            'photo_url': recette.cheminsPhotos.firstOrNull,
+            if (recette.cheminsPhotos.length > 1)
+              'photos': recette.cheminsPhotos,
+          },
+      ], 'souvenir_id'),
     ).wait;
   }
 
@@ -198,7 +214,7 @@ class DepotPublicationSupabase implements DepotPublication {
 
   @override
   Future<void> supprimerFichiers(List<String> chemins) =>
-      _client.storage.from('souvenirs').remove(chemins);
+      _client.storage.from('souvenirs').remove(avecVignettes(chemins));
 }
 
 /// Remplace la liste des personnes choisies (autorisées ou exclues selon

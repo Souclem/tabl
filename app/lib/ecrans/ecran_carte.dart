@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,27 +9,36 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import '../config_mapbox.dart';
+import '../navigation/fournisseur_services.dart';
 
-import 'feuille_demander_avis.dart';
+import 'ecran_abonnes.dart';
 import 'feuille_filtres_explorer.dart';
-import 'vue_constellation.dart';
+import 'vues_explorer.dart';
+import 'feuille_proposer.dart';
 import 'feuille_restaurant.dart';
+import 'ouvrir_profil.dart';
+import 'premiers_pas.dart';
 import 'recherche_explorer.dart';
+import 'tables_explorer.dart';
 
-/// L'onglet Explorer, d'après la maquette de Martin (novembre 2026) :
-/// « où manger, d'après les gens en qui j'ai confiance ? ».
+import '../l10n/textes.dart';
+
+/// L'onglet Explorer (refonte du 16 novembre 2026) : « où manger, d'après
+/// les gens en qui j'ai confiance ? ». On est toujours sur la carte.
 ///
-/// En haut, la ville qu'on regarde (un tap pour en changer), le nombre
-/// d'adresses et « Constellation » (ma carte à moi, ville par ville) ;
-/// en bas, une barre flottante : Rechercher, les filtres, Carte |
-/// Grille. La grille montre les lieux de la zone regardée en tuiles
-/// colorées (nuit : mon cercle ; braise : ils y retournent ; ivoire :
-/// j'y suis allé), triées au choix. Sur la carte, un tap sur un lieu
-/// ouvre son aperçu en bas, qu'on balaie pour passer au voisin.
+/// En haut, sur une ligne : la recherche, les filtres et les vues (Amis,
+/// Enregistrement, Moi), qui s'échangent la place quand on cherche. La
+/// carte est celle des tables (refonte du 15 décembre 2026) : de près, une
+/// étiquette par table ; de loin, des bulles ; du monde entier, la lumière
+/// de mes amis, ou mes étoiles dans la vue Moi (l'ancienne Constellation).
+/// Sur la carte, la liste des adresses de la zone regardée, qu'on
+/// fait glisser entre trois crans : repliée (la barre de navigation se
+/// montre), entrouverte (une adresse en grand : celle touchée, sinon la
+/// première du tri), ouverte (cette adresse en tête, puis les autres en
+/// tuiles). Toucher une tuile la fait monter en tête ; toucher la carte
+/// ailleurs replie la liste.
 ///
-/// En clair ou en sombre selon le réglage « Apparence » ; la
-/// Constellation reste de nuit. S'ouvre sur « Le cercle », ou sur la
-/// Constellation si c'est là qu'on était.
+/// Suit la charte, et s'ouvre sur la vue où l'on était.
 class EcranCarte extends StatefulWidget {
   const EcranCarte({
     super.key,
@@ -42,6 +53,11 @@ class EcranCarte extends StatefulWidget {
     this.estOnglet = true,
     this.afficherCarte = true,
     this.onImmersion,
+    this.onDeplacement,
+    this.demandesMaCarte = 0,
+    this.personneFiltree,
+    this.restaurantAMontrer,
+    this.cadrage,
   });
 
   final CarteService carteService;
@@ -50,8 +66,7 @@ class EcranCarte extends StatefulWidget {
   /// ni distances.
   final PositionService? positionService;
 
-  /// Pour le filtre "Une Table" et « Proposer ». `null` : ni l'un ni
-  /// l'autre.
+  /// Pour le filtre "Une Table" et la fiche. `null` : pas de filtre.
   final TableService? tableService;
 
   /// Pour le filtre "Personnes" (celles que je suis). `null` : masqué.
@@ -60,8 +75,7 @@ class EcranCarte extends StatefulWidget {
   /// Pour la fiche d'un restaurant. `null` : pas de fiche.
   final SouvenirService? souvenirService;
 
-  /// Pour « Demander » un avis à un proche qui y est allé. `null` : pas
-  /// de bouton.
+  /// Pour « Demander » un avis, dans la fiche. `null` : pas de bouton.
   final AvisService? avisService;
 
   /// Filtres appliqués à l'ouverture ("Voir sur la carte" depuis une
@@ -81,16 +95,83 @@ class EcranCarte extends StatefulWidget {
   /// testable.
   final bool afficherCarte;
 
-  /// `true` quand la Constellation s'ouvre en plein écran, `false` quand on
-  /// en sort : l'écran qui l'accueille cache alors ce qui l'entoure.
+  /// `true` quand la liste monte, `false` quand elle se replie : l'écran qui
+  /// l'accueille cache alors ce qui l'entoure (la barre de navigation).
   final ValueChanged<bool>? onImmersion;
+
+  /// On se met à déplacer la carte du doigt (`true`, zoom compris), puis
+  /// elle s'est arrêtée (`false`) : la barre se resserre, comme quand on
+  /// descend dans le Fil.
+  final ValueChanged<bool>? onDeplacement;
+
+  /// Augmente à chaque « Ma carte » touché ailleurs (la couverture du
+  /// profil, le Fil) : l'Explorer passe à la vue Moi, vue du monde.
+  final int demandesMaCarte;
+
+  /// Ouvert depuis le profil de quelqu'un ([filtresInitiaux] sur lui) :
+  /// de quoi nommer le filtre, même si je ne le suis pas.
+  final ProfilPublic? personneFiltree;
+
+  /// Ouvert depuis la ville d'une publication : la carte s'ouvre sur ce
+  /// restaurant, son étiquette en avant.
+  final String? restaurantAMontrer;
+
+  /// Ouvert depuis une liste (« Voir sur la carte ») : la carte s'ouvre
+  /// cadrée sur ses restaurants, pas sur ma position.
+  final ZoneCarte? cadrage;
 
   @override
   State<EcranCarte> createState() => _EcranCarteState();
 }
 
-class _EcranCarteState extends State<EcranCarte> {
+class _EcranCarteState extends State<EcranCarte>
+    with PremiersPasDeLEcran<EcranCarte> {
   static const _cleMode = 'explorer_mode';
+
+  @override
+  EcranGuide get ecranGuide => EcranGuide.explorer;
+
+  @override
+  SituationGuide? get situationGuide {
+    // L'onglet seulement (pas l'Explorer ouvert depuis une Table), une
+    // fois ses adresses lues.
+    if (!widget.estOnglet || !_explo.chargeUneFois || _explo.chargement) {
+      return null;
+    }
+    final mode = _explo.mode;
+    // La liste levée, la barre de navigation est cachée : les premiers pas
+    // attendent qu'elle se replie.
+    if (_immersion) return null;
+    return SituationGuide(
+      surMesAdresses: mode == ModeExplorer.mesAdresses,
+      adressesDesAbonnements: mode == ModeExplorer.cercle
+          ? _explo.lieux.isNotEmpty
+          : null,
+    );
+  }
+
+  /// Le mode et la lecture où en étaient les premiers pas : un changement
+  /// (adresses lues, autre vue) les relance.
+  (ModeExplorer, bool)? _etatGuide;
+
+  /// La liste est du côté replié : la barre de navigation se montre. Elle
+  /// suit le doigt ([TablFeuilleExplorer.onBasse]), et le cran dès qu'il
+  /// change ([_cranVu]).
+  late bool _listeBasse = _explo.cran == CranListe.repliee;
+  late CranListe _cranVu = _explo.cran;
+
+  /// Ce qu'on en a dit à l'écran qui nous accueille.
+  bool _immersionDite = false;
+
+  bool get _immersion => !_explo.debuts && !_listeBasse;
+
+  void _direImmersion() {
+    final immersion = _immersion;
+    if (immersion == _immersionDite) return;
+    _immersionDite = immersion;
+    widget.onImmersion?.call(immersion);
+    essayerPremiersPas();
+  }
 
   /// Place occupée en bas par la barre de navigation flottante.
   double get _margeBarre => widget.estOnglet
@@ -99,67 +180,120 @@ class _EcranCarteState extends State<EcranCarte> {
 
   final _controleur = ControleurCarte();
 
-  /// On déplace la carte du doigt : la barre flottante s'efface le temps
-  /// du geste, pour laisser voir la carte. À part, pour que le geste ne
-  /// reconstruise que la barre.
-  final _carteBouge = ValueNotifier(false);
-
-  /// Hauteur de l'en-tête posé sur la carte, mesurée à chaque image.
+  /// Hauteur de la barre du haut (et des filtres actifs), mesurée à chaque
+  /// image : la liste ouverte s'arrête dessous.
   final _cleEnTete = GlobalKey();
-  double _hauteurEnTete = 190;
+  double _hauteurEnTete = 120;
 
-  /// « Le cercle », ou la Constellation (« Ma carte ») ; les envies
-  /// passent par le marque-page des tuiles.
-  ModeExplorer _mode = ModeExplorer.cercle;
-  bool _enGrille = true;
-  late FiltresCarte _filtres = widget.filtresInitiaux;
-  TriCercle _tri = TriCercle.recents;
+  /// On cherche : la recherche s'allonge, les vues se rangent en un rond.
+  bool _rechercheOuverte = false;
 
-  /// Zone visible ; la Belgique tant que la carte ne l'a pas encore dite.
-  ZoneCarte _zone = const ZoneCarte(
-    sud: 49.4,
-    ouest: 2.5,
-    nord: 51.6,
-    est: 6.5,
-  );
-  double _zoom = 6.5;
+  /// Ce que l'Explorer montre et comment il réagit aux gestes : les
+  /// lieux, la zone, l'adresse en avant, le cran de la liste
+  /// ([Explorateur]). L'écran l'affiche, et amène la caméra où il dit.
+  late final _explo = Explorateur(
+    carte: widget.carteService,
+    filtres: widget.filtresInitiaux,
+    // Dans son onglet, la barre de navigation d'abord : la liste se lève
+    // quand on touche une adresse, ou sa poignée.
+    cran: widget.estOnglet ? CranListe.repliee : CranListe.entrouverte,
+    ecritures: () =>
+        FournisseurServices.maybeOf(context)?.reseau.ecritures ?? 0,
+  )..addListener(_rafraichir);
 
-  /// Tous les lieux du mode, filtres appliqués par la base : chargés
-  /// d'un coup, pour que les bulles chiffrées comptent juste à tous les
-  /// zooms.
-  List<LieuCarte> _lieux = const [];
-  bool _chargement = false;
-  bool _chargeUneFois = false;
-  bool _enErreur = false;
-  int _demande = 0;
+  void _rafraichir() {
+    if (!mounted) return;
+    _donnerLesTables();
+    setState(() {
+      if (_explo.cran != _cranVu) {
+        _cranVu = _explo.cran;
+        _listeBasse = _cranVu == CranListe.repliee;
+      }
+    });
+    _direImmersion();
+    final etat = (_explo.mode, _explo.chargeUneFois && !_explo.chargement);
+    if (etat != _etatGuide) {
+      _etatGuide = etat;
+      essayerPremiersPas();
+    }
+    // Le réseau étendu vient de lui-même : on le dit, une fois, pour ne
+    // pas perdre qui zoome ; sa puce, sous la barre, le retire.
+    if (_explo.avisReseauEtendu != _avisReseauEtenduVu) {
+      _avisReseauEtenduVu = _explo.avisReseauEtendu;
+      afficherMessage(
+        context,
+        messageReseauEtenduAuto,
+        action: (
+          libelle: tr.annulerUndo,
+          onPresse: _explo.retirerReseauEtenduAuto,
+        ),
+      );
+    }
+  }
+
+  /// Le dernier [Explorateur.avisReseauEtendu] dit à l'écran.
+  int _avisReseauEtenduVu = 0;
+
+  /// La carte des tables : ce qu'elle montre des lieux, placé à chaque
+  /// mouvement, et le style de son fond.
+  final _tablesCarte = TablesExplorer();
+  List<LieuCarte>? _lieuxDonnes;
+  ModeExplorer? _modeDonne;
+  StyleCarte _styleCarte = StyleCarte.duo;
+  static const _cleStyleCarte = 'carte_style_essai';
+
+  /// Les lieux de l'Explorer vont à la carte des tables quand ils changent.
+  void _donnerLesTables() {
+    // L'adresse en avant dans la liste porte son nom sur la carte ; liste
+    // repliée, seule celle qu'on a touchée.
+    final touchee = _explo.selection;
+    _tablesCarte.choisir(
+      (_explo.cran == CranListe.repliee ? touchee : _explo.enAvant)?.cle,
+      touchee: touchee != null,
+    );
+    if (identical(_explo.lieux, _lieuxDonnes) && _explo.mode == _modeDonne) {
+      return;
+    }
+    _lieuxDonnes = _explo.lieux;
+    _modeDonne = _explo.mode;
+    _tablesCarte.presentateur.lieux(
+      _explo.lieux,
+      mode: _explo.mode,
+      sansFiltre: _explo.filtres.nombreActifs == 0,
+    );
+  }
 
   List<ResumeTable> _tables = const [];
-  List<ProfilPublic> _personnes = const [];
-  Coordonnees? _position;
+  late List<ProfilPublic> _personnes = _avecPersonneFiltree(const []);
 
-  /// Le lieu dont l'aperçu est ouvert, et ses voisins (du plus proche au
-  /// plus loin) pour passer de l'un à l'autre d'un balayage.
-  LieuCarte? _selection;
-  List<LieuCarte> _voisins = const [];
-
-  /// Les adresses affichables des photos déjà demandées, par chemin.
-  final Map<String, String> _photos = {};
-  final Set<String> _photosDemandees = {};
+  List<ProfilPublic> _avecPersonneFiltree(List<ProfilPublic> personnes) {
+    final p = widget.personneFiltree;
+    if (p == null || personnes.any((x) => x.id == p.id)) return personnes;
+    return [...personnes, p];
+  }
 
   @override
   void initState() {
     super.initState();
     _restaurerMode();
+    if (kDebugMode) _restaurerStyleCarte();
     _chargerTables();
     _chargerPersonnes();
-    _localiser();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _mesurerEnTete());
+    final restaurant = widget.restaurantAMontrer;
+    final cadrage = widget.cadrage;
+    _localiser(recentrer: restaurant == null && cadrage == null);
+    if (restaurant != null) _montrerRestaurant(restaurant);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _mesurerEnTete();
+      // Une fois l'en-tête mesuré : les restaurants ne passent pas dessous.
+      if (cadrage != null && mounted) _allerVers(cadrage);
+    });
   }
 
   @override
   void dispose() {
-    _fermetureEnAttente?.cancel();
-    _carteBouge.dispose();
+    _explo.dispose();
+    _tablesCarte.dispose();
     super.dispose();
   }
 
@@ -177,80 +311,77 @@ class _EcranCarteState extends State<EcranCarte> {
   // ---------------------------------------------------------------
 
   Future<void> _restaurerMode() async {
-    // Ouvert depuis une Table : toujours sur « Le cercle ».
+    // Ouvert depuis une Table : toujours sur les abonnements.
     if (widget.estOnglet) {
       try {
         final prefs = await SharedPreferences.getInstance();
-        final valeur = prefs.getString(_cleMode);
-        // Les envies ne sont plus un mode : « Le cercle ».
-        if (valeur == ModeExplorer.maCarte.name && mounted) {
-          setState(() => _mode = ModeExplorer.maCarte);
-          widget.onImmersion?.call(true);
+        final nom = prefs.getString(_cleMode);
+        if (widget.demandesMaCarte > 0) {
+          if (mounted) _ouvrirMaCarte();
+          return;
+        }
+        // La Constellation retenue (avant le 15 décembre 2026) : la vue
+        // Moi, où elle est passée.
+        final retenu = nom == ModeExplorer.maCarte.name
+            ? ModeExplorer.mesAdresses
+            : ModeExplorer.values.where((m) => m.name == nom).firstOrNull;
+        if (retenu != null && retenu != ModeExplorer.cercle && mounted) {
+          _direSiEchec(_explo.choisirMode(retenu));
+          return;
         }
       } catch (_) {
-        // Pas de préférence lisible : « Le cercle ».
+        // Pas de préférence lisible : les abonnements.
       }
+      // Les abonnements, ou ses adresses tant qu'ils n'ont rien.
+      if (mounted) _direSiEchec(_explo.ouvrirSurLesAbonnements());
+      return;
     }
-    _charger();
+    if (mounted) _charger();
+  }
+
+  @override
+  void didUpdateWidget(EcranCarte ancien) {
+    super.didUpdateWidget(ancien);
+    if (widget.demandesMaCarte != ancien.demandesMaCarte) _ouvrirMaCarte();
   }
 
   Future<void> _choisirMode(ModeExplorer mode) async {
-    if (mode == _mode) return;
-    setState(() {
-      _mode = mode;
-      _selection = null;
-      _lieux = const [];
-    });
-    widget.onImmersion?.call(mode == ModeExplorer.maCarte);
-    _charger();
+    if (mode == _explo.mode) return;
+    final chargement = _explo.choisirMode(mode);
+    _direSiEchec(chargement);
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_cleMode, mode.name);
     } catch (_) {}
+    await chargement;
   }
 
-  /// Recharge les lieux du mode avec les filtres actuels, pour le monde
-  /// entier : déplacer la carte ne demande rien de plus à la base.
-  Future<void> _charger() async {
-    final numero = ++_demande;
-    setState(() => _chargement = true);
-    try {
-      final lieux = await widget.carteService.lieuxReseau(
-        ZoneCarte.monde,
-        _filtres,
-        mode: _mode,
-      );
-      if (!mounted || numero != _demande) return;
-      setState(() {
-        _lieux = lieux;
-        _chargeUneFois = true;
-        _enErreur = false;
-        // Le lieu ouvert, à jour (ou fermé s'il n'est plus là).
-        final s = _selection;
-        if (s != null) {
-          _selection = lieux.where((l) => l.cle == s.cle).firstOrNull;
-        }
-      });
-      _demanderPhotos();
-    } catch (e) {
-      debugPrint('EcranCarte: chargement : $e');
-      if (mounted && numero == _demande) {
-        setState(() => _enErreur = true);
-        afficherMessage(context, messageErreurGenerique);
-      }
-    } finally {
-      if (mounted && numero == _demande) {
-        setState(() => _chargement = false);
-      }
+  /// « Ma carte » : la vue Moi, du monde entier, sur mes étoiles.
+  Future<void> _ouvrirMaCarte() async {
+    _explo.fermer();
+    await _choisirMode(ModeExplorer.mesAdresses);
+    if (!mounted) return;
+    final centre = centreDesTables([
+      for (final l in _explo.lieux)
+        if (l.visiteParMoi) (latitude: l.latitude, longitude: l.longitude),
+    ]);
+    await _controleur.centrerSur(
+      centre.latitude,
+      centre.longitude,
+      zoom: zoomMonde,
+    );
+  }
+
+  void _charger() => _direSiEchec(_explo.charger());
+
+  void _appliquerFiltres(FiltresCarte filtres) =>
+      _direSiEchec(_explo.appliquerFiltres(filtres));
+
+  /// Si la base refuse les lieux, on le dit.
+  Future<void> _direSiEchec(Future<bool> chargement) async {
+    if (!await chargement && mounted) {
+      afficherErreur(context);
     }
-  }
-
-  void _appliquerFiltres(FiltresCarte filtres) {
-    setState(() {
-      _filtres = filtres;
-      _selection = null;
-    });
-    _charger();
   }
 
   Future<void> _chargerTables() async {
@@ -266,7 +397,7 @@ class _EcranCarteState extends State<EcranCarte> {
     try {
       final listes = await widget.abonnementService?.abonnesEtAbonnements();
       if (mounted && listes != null) {
-        setState(() => _personnes = listes.abonnements);
+        setState(() => _personnes = _avecPersonneFiltree(listes.abonnements));
       }
     } catch (e) {
       debugPrint('EcranCarte: personnes : $e');
@@ -276,7 +407,7 @@ class _EcranCarteState extends State<EcranCarte> {
   Future<void> _localiser({bool recentrer = true}) async {
     final position = await widget.positionService?.positionActuelle();
     if (!mounted || position == null) return;
-    setState(() => _position = position);
+    _explo.positionConnue(position);
     if (recentrer) {
       await _controleur.centrerSur(
         position.latitude,
@@ -285,33 +416,6 @@ class _EcranCarteState extends State<EcranCarte> {
       );
     }
   }
-
-  /// Signe les photos de ce qui s'affiche (la liste, l'aperçu) — jamais
-  /// des milliers d'un coup.
-  Future<void> _demanderPhotos() async {
-    final aAfficher = [
-      ?_selection,
-      for (final l in _voisins.take(3)) l,
-      if (_enGrille) ..._lieuxListe.take(24),
-    ];
-    final chemins = {
-      for (final l in aAfficher)
-        if (l.cheminPhoto != null && !_photosDemandees.contains(l.cheminPhoto))
-          l.cheminPhoto!,
-    };
-    if (chemins.isEmpty) return;
-    _photosDemandees.addAll(chemins);
-    try {
-      final liens = await widget.carteService.photos(chemins);
-      if (mounted) setState(() => _photos.addAll(liens));
-    } catch (e) {
-      debugPrint('EcranCarte: photos : $e');
-      _photosDemandees.removeAll(chemins);
-    }
-  }
-
-  String? _photo(LieuCarte l) =>
-      l.cheminPhoto == null ? null : _photos[l.cheminPhoto];
 
   // ---------------------------------------------------------------
   //  Ce qu'on regarde
@@ -323,147 +427,82 @@ class _EcranCarteState extends State<EcranCarte> {
     double nord,
     double est,
     double zoom,
-  ) {
-    setState(() {
-      _zone = ZoneCarte(sud: sud, ouest: ouest, nord: nord, est: est);
-      _zoom = zoom;
-    });
-  }
-
-  double? _distance(LieuCarte lieu) {
-    final p = _position;
-    if (p == null) return null;
-    return distanceEnMetres(
-      p.latitude,
-      p.longitude,
-      lieu.latitude,
-      lieu.longitude,
-    );
-  }
-
-  List<LieuCarte> get _lieuxVisibles => [
-    for (final l in _lieux)
-      if (_zone.contient(l.latitude, l.longitude)) l,
-  ];
-
-  List<VilleCercle> get _villes => villesDuCercle(_lieux);
-
-  /// La ville regardée : la plus proche du centre de la carte, si on est
-  /// assez près pour que ça ait un sens.
-  VilleCercle? get _villeRegardee {
-    if (_zoom < 8) return null;
-    return villeRegardee(
-      _villes,
-      (_zone.sud + _zone.nord) / 2,
-      (_zone.ouest + _zone.est) / 2,
-    );
-  }
-
-  String get _titre =>
-      _villeRegardee?.nom ??
-      switch (_mode) {
-        ModeExplorer.cercle => 'Votre cercle',
-        ModeExplorer.envies => 'Envies',
-        ModeExplorer.maCarte => 'Constellation',
-      };
-
-  /// Sous le titre : ce qu'on trouve dans la zone regardée.
-  String _sousTitre(int nombre) {
-    if (_mode == ModeExplorer.envies && _villeRegardee == null) {
-      return 'Les adresses que vous gardez pour plus tard.';
-    }
-    return _compte(nombre);
-  }
-
-  String _compte(int n) => switch (_mode) {
-    ModeExplorer.cercle => adressesDuCercle(n),
-    ModeExplorer.envies => switch (n) {
-      0 => 'Aucune envie ici',
-      1 => '1 adresse gardée pour plus tard',
-      _ => '$n adresses gardées pour plus tard',
-    },
-    ModeExplorer.maCarte => switch (n) {
-      0 => 'Vous n\'êtes encore allé nulle part ici',
-      1 => '1 adresse où vous êtes allé',
-      _ => '$n adresses où vous êtes allé',
-    },
-  };
-
-  /// La grille : les lieux de la zone regardée, dans l'ordre du tri ;
-  /// pour « Ma carte », tous (elle raconte toute mon histoire, ville par
-  /// ville).
-  List<LieuCarte> get _lieuxListe => trierLieux(
-    _mode == ModeExplorer.maCarte ? _lieux : _lieuxVisibles,
-    _tri,
-    position: _position,
+  ) => _explo.voirZone(
+    ZoneCarte(sud: sud, ouest: ouest, nord: nord, est: est),
+    zoom,
   );
 
-  /// « Rechercher » : un endroit où aller (par défaut), ou un restaurant
-  /// par son nom, dont la fiche s'ouvre.
+  /// « Rechercher » : la recherche s'allonge, puis sa page se pose
+  /// par-dessus, avec la même barre. Un endroit où aller (par défaut), ou
+  /// un restaurant par son nom, dont la fiche s'ouvre.
   Future<void> _ouvrirRecherche() async {
-    final p = _position;
+    if (_rechercheOuverte) return;
+    setState(() => _rechercheOuverte = true);
+    await Future<void>.delayed(const Duration(milliseconds: 260));
+    if (!mounted) return;
+    final p = _explo.position;
     final choix = await ouvrirRechercheExplorer(
       context,
-      ici: _lieuxVisibles,
-      ailleurs: [
-        for (final l in _lieux)
-          if (!_zone.contient(l.latitude, l.longitude)) l,
-      ],
-      villes: _villes,
+      ici: _explo.lieuxVisibles,
+      ailleurs: _explo.lieuxAilleurs,
+      villes: _explo.villes,
       rechercheEndroit:
           widget.rechercheEndroit ?? RechercheEndroitMapbox(ConfigMapbox.token),
-      compte: _compte,
+      compte: _explo.compte,
+      filtresActifs: _explo.filtres.nombreActifs,
+      mode: _explo.mode,
       position: p == null
           ? null
           : (latitude: p.latitude, longitude: p.longitude),
     );
-    if (!mounted || choix == null) return;
-    setState(() => _selection = null);
+    if (!mounted) return;
+    setState(() => _rechercheOuverte = false);
+    if (choix == null) return;
+    if (choix is! FiltresDemandes) _explo.fermer();
     switch (choix) {
       // Personne n'est allé là : on recule un peu, jusqu'aux adresses les
       // plus proches.
       case EndroitChoisi(:final zone):
-        await _allerVers(zoneAvecDesLieux(zone, _lieux));
+        await _allerVers(zoneAvecDesLieux(zone, _explo.lieux));
       case AutourDeMoiChoisi():
         if (p != null) {
           await _controleur.centrerSur(p.latitude, p.longitude, zoom: 13.5);
         }
       case AdresseChoisie(:final lieu):
         _ouvrirFiche(lieu);
+      case FiltresDemandes():
+        await _ouvrirFiltres();
     }
   }
 
   /// Cadre [zone] : la carte s'y rend, la grille montre ce qui s'y trouve.
   Future<void> _allerVers(ZoneCarte zone) async {
     // Sans carte (tests), la zone se règle d'elle-même.
-    if (!widget.afficherCarte) {
-      setState(() {
-        _zone = zone;
-        _zoom = 12;
-      });
-    }
+    if (!widget.afficherCarte) _explo.voirZone(zone, 12);
     await _controleur.cadrer(
       sud: zone.sud,
       ouest: zone.ouest,
       nord: zone.nord,
       est: zone.est,
       haut: _hauteurEnTete,
-      bas: _margeBarre,
+      bas: _explo.cran == CranListe.repliee
+          ? TablFeuilleExplorer.hauteurRepliee + _margeBarre
+          : TablFeuilleExplorer.hauteurEntrouverte,
     );
   }
 
   Future<void> _ouvrirOuChercher() async {
     final choix = await ouvrirOuChercher(
       context,
-      villes: _villes,
-      villeActuelle: _villeRegardee?.nom,
-      positionConnue: _position != null,
-      compte: _compte,
+      villes: _explo.villes,
+      villeActuelle: _explo.villeRegardee?.nom,
+      positionConnue: _explo.position != null,
+      compte: _explo.compte,
     );
     if (!mounted || choix == null) return;
-    setState(() => _selection = null);
+    _explo.fermer();
     if (choix == autourDeMoi) {
-      final p = _position;
+      final p = _explo.position;
       if (p != null) {
         await _controleur.centrerSur(p.latitude, p.longitude, zoom: 13.5);
       }
@@ -476,296 +515,142 @@ class _EcranCarteState extends State<EcranCarte> {
   //  Un lieu
   // ---------------------------------------------------------------
 
-  /// Un tap sur la carte ferme l'aperçu, mais un court instant plus
-  /// tard : si ce tap était en fait sur un lieu, son ouverture l'annule.
-  Timer? _fermetureEnAttente;
-
-  void _tapCarte() {
-    _fermetureEnAttente?.cancel();
-    _fermetureEnAttente = Timer(const Duration(milliseconds: 80), () {
-      if (mounted && _selection != null) setState(() => _selection = null);
-    });
-  }
-
   void _tapLieu(String cle) {
-    _fermetureEnAttente?.cancel();
-    final lieu = _lieux.where((l) => l.cle == cle).firstOrNull;
-    if (lieu == null) return;
-    _choisir(lieu, voisinsDepuis: lieu);
+    _tablesCarte.presentateur.ouvrir(cle);
+    _recentrerSur(_explo.toucherLieu(cle));
   }
 
-  /// Ouvre l'aperçu de [lieu] ; ses voisins sont rangés depuis
-  /// [voisinsDepuis] (le premier lieu touché), pour que balayer en avant
-  /// puis en arrière ramène au même endroit.
-  void _choisir(LieuCarte lieu, {LieuCarte? voisinsDepuis}) {
-    final depuis = voisinsDepuis;
-    setState(() {
-      _selection = lieu;
-      if (depuis != null) {
-        double d(LieuCarte l) => distanceEnMetres(
-          depuis.latitude,
-          depuis.longitude,
-          l.latitude,
-          l.longitude,
+  /// Une bulle touchée s'ouvre : la carte descend juste assez pour la
+  /// défaire ; un pays, jusqu'à ses villes.
+  void _tapBulle(String id) {
+    switch (_tablesCarte.repere(id)) {
+      case CiblePays(:final latitude, :final longitude):
+        _controleur.centrerSur(latitude, longitude, zoom: zoomPays);
+      case BulleTables(:final latitude, :final longitude, :final zoomOuverture):
+        _controleur.centrerSur(
+          latitude,
+          longitude,
+          zoom: zoomOuverture ?? (_tablesCarte.zoom ?? 10) + 2,
         );
-        _voisins = [..._lieuxVisibles]..sort((a, b) => d(a).compareTo(d(b)));
-        if (!_voisins.any((l) => l.cle == lieu.cle)) _voisins.insert(0, lieu);
-      }
-    });
-    _demanderPhotos();
-    // L'aperçu couvre le bas de la carte : si le lieu se retrouve
-    // dessous, on le remonte juste au-dessus.
-    final hauteur = (_zone.nord - lieu.latitude) / (_zone.nord - _zone.sud);
-    if (hauteur > 0.5 || hauteur < 0.25) {
-      _controleur.amenerA(lieu.latitude, lieu.longitude, hauteur: 0.4);
+      case _:
+        break;
     }
   }
 
-  void _voisin(int sens) {
-    final s = _selection;
-    if (s == null || _voisins.length < 2) return;
-    final i = _voisins.indexWhere((l) => l.cle == s.cle);
-    final j = (i + sens).clamp(0, _voisins.length - 1);
-    if (j == i) return;
-    _choisir(_voisins[j]);
+  /// Un lieu passe en avant (touché sur la carte ou dans la liste, ou
+  /// atteint d'un glissé) : la carte se recentre dessus, au milieu de la
+  /// largeur, et en hauteur au milieu de ce qui reste visible entre la
+  /// barre du haut et la liste entrouverte.
+  void _recentrerSur(LieuCarte? lieu) {
+    if (lieu == null) return;
+    final ecran = MediaQuery.sizeOf(context).height;
+    final bas = ecran - TablFeuilleExplorer.hauteurEntrouverte;
+    _controleur.amenerA(
+      lieu.latitude,
+      lieu.longitude,
+      hauteur: (_hauteurEnTete + bas) / 2 / ecran,
+    );
   }
 
   Future<void> _ouvrirFiche(LieuCarte lieu) async {
     final souvenirs = widget.souvenirService;
     if (souvenirs == null) return;
+    _tablesCarte.presentateur.ouvrir(lieu.cle);
     await ouvrirFeuilleRestaurant(
       context,
       nom: lieu.nom,
       sousTitre: lieu.description,
-      resume: lieu.duReseau ? lieu.resumeVisites : null,
       restaurantId: lieu.restaurantId,
       estEnvie: lieu.estEnvie,
-      photoUrl: _photo(lieu),
       latitude: lieu.latitude,
       longitude: lieu.longitude,
       surLaCarte: true,
+      personnesReseauEtendu: lieu.duReseauEtendu ? lieu.etendus : 0,
       souvenirService: souvenirs,
       abonnementService: widget.abonnementService,
-      tableService: widget.tableService,
       avisService: widget.avisService,
       entrerDansTabl: () => widget.carteService.idRestaurant(lieu),
       onVoirSurLaCarte: widget.afficherCarte
           ? () => _montrerSurLaCarte(lieu)
           : null,
     );
-    if (mounted) _charger();
+    if (mounted) _direSiEchec(_explo.revenir());
+  }
+
+  /// Une tête touchée : son profil (docs/regles.md) ; `null` : la base n'a
+  /// pas dit à qui elles sont.
+  ValueChanged<int>? _versProfil(LieuCarte lieu) =>
+      lieu.idsVisages.length < lieu.visages.length
+      ? null
+      : (i) => ouvrirProfilDePersonne(
+          context,
+          id: lieu.idsVisages[i],
+          pseudo: lieu.visages[i].pseudo,
+        );
+
+  /// « Proposer » : à une ou plusieurs personnes que je suis.
+  Future<void> _proposer(LieuCarte lieu) async {
+    final fiche = FournisseurServices.maybeOf(context)?.ficheRestaurant;
+    if (fiche == null) return;
+    await proposerUnRestaurant(
+      context,
+      fiche: fiche,
+      restaurantId: () => widget.carteService.idRestaurant(lieu),
+      nom: lieu.nom,
+      personnes: personnesAProposer([
+        for (final p in _personnes)
+          if (p.statut == StatutAbonnement.abonne) p,
+      ]),
+    );
   }
 
   /// Optimiste : l'étiquette change tout de suite, et revient si la base
-  /// refuse.
+  /// refuse ([Explorateur.basculerEnvie]).
   Future<void> _basculerEnvie(LieuCarte lieu) async {
-    final envie = !lieu.estEnvie;
-    void remplacer(bool valeur) => setState(() {
-      _lieux = [
-        for (final l in _lieux)
-          if (l.cle == lieu.cle) l.copierAvec(estEnvie: valeur) else l,
-      ];
-      final s = _selection;
-      if (s != null && s.cle == lieu.cle) {
-        _selection = s.copierAvec(estEnvie: valeur);
-      }
-    });
-    remplacer(envie);
-    try {
-      final id = await widget.carteService.idRestaurant(lieu);
-      await widget.carteService.basculerEnvie(id, envie: envie);
-      if (mounted) {
-        afficherMessage(
-          context,
-          envie ? 'Ajouté à vos envies.' : 'Retiré de vos envies.',
-        );
-      }
-    } catch (e) {
-      debugPrint('EcranCarte: envie : $e');
-      if (!mounted) return;
-      remplacer(!envie);
-      afficherMessage(context, messageErreurGenerique);
-    }
-  }
-
-  /// « Proposer » : à l'une de mes Tables, qui répondra GO ou non.
-  Future<void> _proposer(LieuCarte lieu) async {
-    final service = widget.tableService;
-    if (service == null || _tables.isEmpty) return;
-    final c = TablCouleurs.of(context);
-    final table = await showModalBottomSheet<ResumeTable>(
-      context: context,
-      backgroundColor: c.surfaceBasse,
-      showDragHandle: true,
-      builder: (contexte) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(
-            TablTokens.espaceL - 4,
-            0,
-            TablTokens.espaceL - 4,
-            TablTokens.espaceM,
-          ),
-          children: [
-            Text(
-              'Proposer ${lieu.nom}',
-              style: c.titreAffichage.copyWith(fontSize: 24),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'À quelle Table ? Elle répondra GO ou non, puis on trouvera la date.',
-              style: c.legende,
-            ),
-            const SizedBox(height: TablTokens.espaceM),
-            for (final t in _tables)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Text(
-                  t.emoji ?? '🍽',
-                  style: const TextStyle(fontSize: 22),
-                ),
-                title: Text(t.nom, style: c.corps),
-                trailing: Icon(Icons.chevron_right_rounded, color: c.texteDoux),
-                onTap: () => Navigator.of(contexte).pop(t),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (table == null || !mounted) return;
-    try {
-      final resultat = await service.proposer(
-        tableId: table.id,
-        nomRestaurant: lieu.nom,
-        ville: lieu.ville,
-      );
-      if (!mounted) return;
-      afficherMessage(
-        context,
-        resultat.dejaExistante
-            ? 'Déjà proposé à ${table.nom}.'
-            : 'Proposé à ${table.nom}.',
-      );
-    } catch (e) {
-      debugPrint('EcranCarte: proposer : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
-    }
-  }
-
-  bool _peutDemander(LieuCarte lieu) =>
-      widget.avisService != null &&
-      widget.souvenirService != null &&
-      lieu.restaurantId != null &&
-      lieu.amis > 0;
-
-  /// « Demander un avis » : à qui de mes proches qui y sont allés ? Leur
-  /// liste vient de leurs moments ici.
-  Future<void> _demander(LieuCarte lieu) async {
-    final avis = widget.avisService;
-    final souvenirs = widget.souvenirService;
-    final id = lieu.restaurantId;
-    if (avis == null || souvenirs == null || id == null) return;
-    final List<SouvenirFeed> moments;
-    try {
-      moments = await souvenirs.souvenirsDuRestaurant(id);
-    } catch (e) {
-      debugPrint('EcranCarte: demander : $e');
-      if (mounted) afficherMessage(context, messageErreurGenerique);
-      return;
-    }
+    final envie = await _explo.basculerEnvie(lieu);
     if (!mounted) return;
-    final proches = resumerFiche(moments).connaissent;
-    if (proches.isEmpty) {
-      afficherMessage(context, 'Aucun proche à qui demander ici.');
-      return;
+    if (envie == null) {
+      afficherErreur(context);
+    } else {
+      afficherMessage(context, messageEnvie(envie: envie));
     }
-    await demanderUnAvis(
-      context,
-      avisService: avis,
-      restaurantId: id,
-      nom: lieu.nom,
-      detail: cuisineEtQuartier(lieu),
-      proches: proches,
-    );
   }
 
-  /// Sur la carte, de près, l'aperçu du lieu ouvert.
+  /// Sur la carte, de près, ce lieu en avant dans la liste entrouverte.
+  Future<void> _montrerRestaurant(String restaurantId) async {
+    try {
+      final lieu = await widget.carteService.lieuDuRestaurant(restaurantId);
+      if (lieu != null && mounted) await _montrerSurLaCarte(lieu);
+    } catch (e) {
+      debugPrint('EcranCarte: restaurant à montrer : $e');
+    }
+  }
+
   Future<void> _montrerSurLaCarte(LieuCarte lieu) async {
-    setState(() => _enGrille = false);
-    await _controleur.centrerSur(lieu.latitude, lieu.longitude, zoom: 15.5);
-    if (mounted) _choisir(lieu, voisinsDepuis: lieu);
+    await _controleur.centrerSur(
+      lieu.latitude,
+      lieu.longitude,
+      zoom: zoomRestaurantMontre,
+    );
+    if (!mounted) return;
+    _explo.montrerSurLaCarte(lieu);
+    _recentrerSur(lieu);
   }
 
   // ---------------------------------------------------------------
   //  Filtres
   // ---------------------------------------------------------------
 
-  Future<void> _ouvrirFiltres() async {
-    final choisis = await ouvrirFiltresExplorer(
-      context,
-      filtres: _filtres,
-      personnes: _personnes,
-      tables: _tables,
-      compter: _compterAvec,
-    );
-    if (choisis != null && mounted) _appliquerFiltres(choisis);
-  }
-
-  /// Combien d'adresses l'en-tête compterait avec [filtres], dans la
-  /// zone regardée : « Voir 12 adresses » tient parole.
-  Future<int> _compterAvec(FiltresCarte filtres) async {
-    final lieux = await widget.carteService.lieuxReseau(
-      ZoneCarte.monde,
-      filtres,
-      mode: _mode,
-    );
-    return lieux.where((l) => _zone.contient(l.latitude, l.longitude)).length;
-  }
-
-  /// Les filtres actifs, chacun avec de quoi le retirer.
-  List<({String libelle, FiltresCarte sans})> get _filtresActifs {
-    final f = _filtres;
-    final pseudo = _personnes
-        .where((p) => p.id == f.personneId)
-        .firstOrNull
-        ?.pseudo;
-    final table = _tables.where((t) => t.id == f.tableId).firstOrNull?.nom;
-    return [
-      if (f.moment != null)
-        (
-          libelle: libelleMomentRepas(f.moment!) ?? f.moment!,
-          sans: f.copierAvec(moment: () => null),
-        ),
-      if (f.periode != PeriodeCarte.tout)
-        (
-          libelle: f.periode.libelle,
-          sans: f.copierAvec(periode: PeriodeCarte.tout),
-        ),
-      if (f.personneId != null)
-        (
-          libelle: pseudo ?? 'Une personne',
-          sans: f.copierAvec(personneId: () => null),
-        ),
-      if (f.tableId != null)
-        (
-          libelle: table ?? 'Une Table',
-          sans: f.copierAvec(tableId: () => null),
-        ),
-      for (final famille in f.familles)
-        (
-          libelle: famille,
-          sans: f.copierAvec(familles: {...f.familles}..remove(famille)),
-        ),
-      if (f.jamaisEssaye)
-        (libelle: 'Jamais essayé', sans: f.copierAvec(jamaisEssaye: false)),
-      if (f.coupsDeCoeur)
-        (libelle: 'Coups de cœur', sans: f.copierAvec(coupsDeCoeur: false)),
-      if (f.laOuOnRevient)
-        (libelle: 'Là où on revient', sans: f.copierAvec(laOuOnRevient: false)),
-      if (f.mesEnvies)
-        (libelle: 'Mes envies', sans: f.copierAvec(mesEnvies: false)),
-    ];
-  }
+  /// Chaque choix s'applique aussitôt à la carte, derrière la feuille.
+  Future<void> _ouvrirFiltres() => ouvrirFiltresExplorer(
+    context,
+    filtres: _explo.filtres,
+    personnes: _personnes,
+    compter: _explo.compterAvec,
+    onChanger: (filtres) {
+      if (mounted) _appliquerFiltres(filtres);
+    },
+  );
 
   // ---------------------------------------------------------------
   //  Affichage
@@ -773,90 +658,43 @@ class _EcranCarteState extends State<EcranCarte> {
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _mesurerEnTete());
-    final nombre = _lieuxVisibles.length;
-    // La Constellation, en plein écran : rien d'autre que le ciel. La
-    // carte reste dessous, pour ne pas la recréer en revenant.
-    final constellation = _mode == ModeExplorer.maCarte;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _mesurerEnTete();
+      // Les repères restent entre la recherche et la liste.
+      _tablesCarte.zoneLibre(
+        haut: _hauteurEnTete,
+        bas: switch (_explo.cran) {
+          CranListe.repliee => TablFeuilleExplorer.hauteurRepliee + _margeBarre,
+          CranListe.entrouverte => TablFeuilleExplorer.hauteurEntrouverte,
+          CranListe.ouverte => MediaQuery.sizeOf(context).height,
+        },
+      );
+    });
     final ecran = Scaffold(
       backgroundColor: _palette.fond,
       body: Stack(
         children: [
           Positioned.fill(child: _carte()),
-          // L'Explorer s'efface en fondu derrière la Constellation, et
-          // revient de même.
+          // Sur un iPad, la carte reste d'un bord à l'autre ; la liste et
+          // la barre du haut gardent la largeur d'une colonne.
           Positioned.fill(
-            child: IgnorePointer(
-              ignoring: constellation,
-              child: AnimatedOpacity(
-                opacity: constellation ? 0 : 1,
-                duration: const Duration(milliseconds: 300),
-                child: Stack(
-                  children: [
-                    if (_enGrille) Positioned.fill(child: _grille()),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      child: _enTete(nombre),
-                    ),
-                    if (!_enGrille) ..._surLaCarte(),
-                    // Cachée tant que l'aperçu d'un lieu est ouvert, et le
-                    // temps qu'on déplace la carte.
-                    if (_selection == null)
-                      Positioned(
-                        left: 12,
-                        right: 12,
-                        bottom: _margeBarre + 12,
-                        child: ValueListenableBuilder(
-                          valueListenable: _carteBouge,
-                          builder: (context, bouge, barre) {
-                            final cachee = bouge && !_enGrille;
-                            return IgnorePointer(
-                              ignoring: cachee,
-                              child: AnimatedSlide(
-                                offset: cachee
-                                    ? const Offset(0, 0.6)
-                                    : Offset.zero,
-                                duration: const Duration(milliseconds: 260),
-                                curve: Curves.easeOutCubic,
-                                child: AnimatedOpacity(
-                                  opacity: cachee ? 0 : 1,
-                                  duration: const Duration(milliseconds: 200),
-                                  child: barre,
-                                ),
-                              ),
-                            );
-                          },
-                          child: TablBarreExplorer(
-                            onRechercher: _ouvrirRecherche,
-                            onFiltres: _ouvrirFiltres,
-                            filtresActifs: _filtres.nombreActifs,
-                            enGrille: _enGrille,
-                            onChoisirVue: (grille) {
-                              setState(() {
-                                _enGrille = grille;
-                                _selection = null;
-                              });
-                              if (grille) _demanderPhotos();
-                            },
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+            child: TablColonne(
+              child: _explo.debuts ? _debuts() : _liste(),
             ),
           ),
-          if (constellation)
-            Positioned.fill(
-              child: VueConstellation(
-                lieux: _lieux,
-                chargement: _chargement || !_chargeUneFois,
-                anime: widget.afficherCarte,
-                carte: widget.afficherCarte ? _controleur : null,
-                onQuitter: () => _choisirMode(ModeExplorer.cercle),
-                onOuvrirLieu: _ouvrirFiche,
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: TablColonne(child: _enTete()),
+          ),
+          if (kDebugMode && widget.afficherCarte)
+            Positioned(
+              left: TablTokens.espaceM,
+              top: _hauteurEnTete + TablTokens.espaceS,
+              child: _BoutonStyleCarte(
+                style: _styleCarte,
+                onPresse: _changerStyleCarte,
               ),
             ),
         ],
@@ -864,165 +702,102 @@ class _EcranCarteState extends State<EcranCarte> {
     );
 
     // L'heure et la batterie, lisibles sur le fond de l'écran.
-    final barreEtat = AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _palette == PaletteExplorer.clair
-          ? SystemUiOverlayStyle.dark
-          : SystemUiOverlayStyle.light,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _palette.c.barreEtat,
       child: ecran,
-    );
-    // La Constellation reste dans la nuit, quelle que soit l'apparence :
-    // c'est un ciel d'étoiles.
-    return TablNuitForcee(
-      active: _mode == ModeExplorer.maCarte,
-      // Le thème suit la palette de l'Explorer : clair avec elle, sombre
-      // dans la Constellation (la même instance, l'arbre ne change pas).
-      child: Theme(
-        data: _palette == PaletteExplorer.clair
-            ? TablTheme.clair()
-            : TablTheme.sombre(),
-        child: barreEtat,
-      ),
     );
   }
 
-  PaletteExplorer get _palette => _mode == ModeExplorer.maCarte
-      ? PaletteExplorer.sombre
-      : PaletteExplorer.of(context);
+  /// La palette du thème : le papier ou la nuit.
+  PaletteExplorer get _palette => PaletteExplorer.of(context);
 
-  /// Les couleurs de l'app qui vont avec [_palette] (le thème de l'écran
-  /// les porte aussi, voir [build]).
-  TablCouleurs get _couleurs => _palette == PaletteExplorer.clair
-      ? TablCouleurs.clair
-      : TablCouleurs.sombre;
-
-  /// La hauteur de la barre flottante et de sa marge : ce qui doit rester
-  /// visible se pose au-dessus.
-  double get _margeBarreFlottante => _margeBarre + 12 + 60 + 12;
-
-  Widget _enTete(int nombre) {
-    final actifs = _filtresActifs;
-    final palette = _palette;
-    return DecoratedBox(
+  /// En haut, sur la carte : les filtres, la recherche et les vues ;
+  /// dessous, les filtres actifs à retirer.
+  Widget _enTete() {
+    final actifs = <({String libelle, FiltresCarte? sans})>[
+      ...filtresActifs(_explo.filtres, personnes: _personnes, tables: _tables),
+      // Venu de lui-même : sa puce le retire (sans toucher aux filtres).
+      if (_explo.reseauEtenduAuto) (libelle: libelleReseauEtendu, sans: null),
+    ];
+    return SafeArea(
       key: _cleEnTete,
-      decoration: BoxDecoration(
-        gradient: _enGrille
-            ? null
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0, 0.6, 1],
-                colors: [
-                  palette.fond.withValues(alpha: 0.97),
-                  palette.fond.withValues(alpha: 0.9),
-                  palette.fond.withValues(alpha: 0),
-                ],
+      bottom: false,
+      child: Padding(
+        // Au même endroit que la barre de la page de recherche.
+        padding: const EdgeInsets.only(top: TablTokens.espaceS),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: TablTokens.espaceM,
               ),
-        color: _enGrille ? palette.fond : null,
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: _enGrille ? TablTokens.espaceXs : TablTokens.espaceL,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  TablTokens.espaceM,
-                  TablTokens.espaceS,
-                  TablTokens.espaceM,
-                  0,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!widget.estOnglet) ...[
-                      TablBoutonRetour(
-                        onPresse: () => Navigator.of(context).pop(),
-                      ),
-                      const SizedBox(width: TablTokens.espaceS),
-                    ],
-                    Expanded(
-                      child: TablTitreExplorer(
-                        titre: _titre,
-                        sousTitre: _enErreur && !_chargeUneFois
-                            ? 'Les adresses n\'ont pas pu être chargées'
-                            : _chargeUneFois
-                            ? _sousTitre(nombre)
-                            : 'Chargement…',
-                        onPresse: _ouvrirOuChercher,
-                      ),
+              child: Row(
+                children: [
+                  if (!widget.estOnglet) ...[
+                    TablBoutonRetour(
+                      onPresse: () => Navigator.of(context).pop(),
                     ),
                     const SizedBox(width: TablTokens.espaceS),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: TablBoutonConstellation(
-                        actif: _mode == ModeExplorer.maCarte,
-                        onPresse: () => _choisirMode(
-                          _mode == ModeExplorer.maCarte
-                              ? ModeExplorer.cercle
-                              : ModeExplorer.maCarte,
-                        ),
-                      ),
-                    ),
                   ],
-                ),
-              ),
-              if (actifs.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 32,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: TablTokens.espaceM,
-                    ),
-                    itemCount: actifs.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) => TablPuceRetirable(
-                      libelle: actifs[i].libelle,
-                      onRetirer: () => _appliquerFiltres(actifs[i].sans),
-                    ),
-                  ),
-                ),
-              ],
-              // Ma carte se lit par ville : pas de tri.
-              if (_enGrille && _mode != ModeExplorer.maCarte)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TablTokens.espaceM + 2,
-                    TablTokens.espaceS,
-                    TablTokens.espaceM,
-                    0,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: TablMenuTri(
-                      options: [
-                        for (final t in TriCercle.values)
-                          (libelle: t.libelle, description: t.description),
-                      ],
-                      choisi: _tri.index,
-                      onChoisir: (i) {
-                        setState(() => _tri = TriCercle.values[i]);
-                        _demanderPhotos();
+                  Expanded(
+                    child: TablBarreHautExplorer(
+                      rechercheOuverte: _rechercheOuverte,
+                      onRechercher: _ouvrirRecherche,
+                      onFiltres: _ouvrirFiltres,
+                      filtresActifs: _explo.filtres.nombreActifs,
+                      vues: vuesBarreExplorer,
+                      vueChoisie: modesBarreExplorer
+                          .indexOf(_explo.mode)
+                          .clamp(0, modesBarreExplorer.length - 1),
+                      onVue: (i) {
+                        if (!_rechercheOuverte) {
+                          _choisirMode(modesBarreExplorer[i]);
+                        }
                       },
                     ),
                   ),
-                ),
+                ],
+              ),
+            ),
+            if (actifs.isNotEmpty) ...[
+              const SizedBox(height: 10),
               SizedBox(
+                height: TablTokens.hauteurPastille,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: TablTokens.espaceM,
+                  ),
+                  itemCount: actifs.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) => TablPuceRetirable(
+                    libelle: actifs[i].libelle,
+                    onRetirer: () => actifs[i].sans == null
+                        ? _explo.retirerReseauEtenduAuto()
+                        : _appliquerFiltres(actifs[i].sans!),
+                  ),
+                ),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                TablTokens.espaceL,
+                TablTokens.espaceS,
+                TablTokens.espaceL,
+                0,
+              ),
+              child: SizedBox(
                 height: 2,
-                child: _chargement
-                    ? LinearProgressIndicator(
-                        color: _couleurs.primaire,
+                child: _explo.chargement
+                    ? const LinearProgressIndicator(
                         backgroundColor: Colors.transparent,
                       )
                     : null,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1032,232 +807,82 @@ class _EcranCarteState extends State<EcranCarte> {
     if (!widget.afficherCarte) {
       return ColoredBox(color: _palette.surface);
     }
-    final constellation = _mode == ModeExplorer.maCarte;
     return TablCarteMapbox(
-      // Tous les lieux : la carte les regroupe elle-même selon le zoom.
-      // « Ma carte » a sa propre façon de les montrer.
-      geojsonLieux: constellation
-          ? TablCarteMapbox.geojsonVide
-          : geojsonLieux(_lieux, cleChoisie: _selection?.cle),
-      // Belgique, avant de connaître la position.
+      // La carte des tables : ses repères sont placés par l'écran
+      // ([TablesExplorer]), pas par les points d'une source.
+      geojsonLieux: TablCarteMapbox.geojsonVide,
+      tables: _tablesCarte.configuration(
+        style: _styleCarte,
+        sombre: _palette.c.estSombre,
+        langue: Localizations.localeOf(context).languageCode,
+        onTapBulle: _tapBulle,
+      ),
+      // Belgique, avant de connaître la position ; ouverte pour montrer
+      // un restaurant, l'entrée descend jusqu'à lui (elle redescendait à
+      // toute la Belgique, 2026-12-07).
       latitudeInitiale: 50.5,
       longitudeInitiale: 4.6,
-      zoomInitial: 6.5,
+      zoomInitial: widget.restaurantAMontrer != null
+          ? zoomRestaurantMontre
+          : 6.5,
       margeBas: _margeBarre,
-      // La Constellation garde sa nuit (voir [_palette]).
-      clair: _palette == PaletteExplorer.clair,
+      // Sans service de position, pas de point bleu.
+      avecMaPosition: widget.positionService != null,
+      clair: !_palette.c.estSombre,
       controleur: _controleur,
       onTapLieu: _tapLieu,
       onZoneVisible: _zoneVisible,
-      onTapCarte: _tapCarte,
-      onDeplacement: (bouge) => _carteBouge.value = bouge,
+      onTapCarte: _explo.toucherCarte,
+      onDeplacement: widget.onDeplacement,
     );
   }
 
-  List<Widget> _surLaCarte() {
-    final selection = _selection;
-    return [
-      if (selection == null && widget.positionService != null)
-        Positioned(
-          right: TablTokens.espaceM,
-          bottom: _margeBarreFlottante,
-          child: TablBoutonVerre(
-            icone: Icons.near_me_rounded,
-            libelle: 'Me recentrer',
-            onPresse: () {
-              final p = _position;
-              if (p == null) {
-                _localiser();
-              } else {
-                _controleur.centrerSur(p.latitude, p.longitude, zoom: 13.5);
-              }
-            },
-          ),
-        ),
-      if (selection == null && _chargeUneFois && _lieux.isEmpty && !_enErreur)
-        Positioned(
-          left: TablTokens.espaceL,
-          right: TablTokens.espaceL,
-          bottom: _margeBarreFlottante + 8,
-          child: _MessageCarte(texte: _rienDuTout, couleurs: _couleurs),
-        ),
-      if (selection == null &&
-          _chargeUneFois &&
-          _mode != ModeExplorer.maCarte &&
-          _lieuxVisibles.isEmpty &&
-          _lieux.isNotEmpty)
-        Positioned(
-          left: TablTokens.espaceL,
-          right: TablTokens.espaceL,
-          bottom: _margeBarreFlottante + 8,
-          child: _MessageCarte(
-            couleurs: _couleurs,
-            texte: _compte(0),
-            action: 'Voir mes villes',
-            onAction: _ouvrirOuChercher,
-          ),
-        ),
-      if (selection != null)
-        Positioned(
-          left: TablTokens.espaceS + 4,
-          right: TablTokens.espaceS + 4,
-          bottom: _margeBarre + TablTokens.espaceS,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            transitionBuilder: (enfant, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween(
-                  begin: const Offset(0, 0.06),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: enfant,
-              ),
-            ),
-            child: _apercu(selection),
-          ),
-        ),
-    ];
+  /// Pour essayer les fonds de carte (en debug seulement) : le suivant,
+  /// gardé pour la prochaine fois.
+  Future<void> _changerStyleCarte() async {
+    final suivant =
+        StyleCarte.values[(_styleCarte.index + 1) % StyleCarte.values.length];
+    setState(() => _styleCarte = suivant);
+    afficherMessage(context, suivant.nomEssai);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cleStyleCarte, suivant.name);
+    } catch (_) {}
   }
 
-  Widget _apercu(LieuCarte lieu) {
-    final distance = _distance(lieu);
-    final maintenant = DateTime.now();
-    final detail = [
-      cuisineEtQuartier(lieu),
-      ?distanceSurTuile(distance),
-    ].where((m) => m.isNotEmpty).join(' · ');
-    final moi = lieu.mesVisites;
-    final derniere = lieu.maDerniereVisite;
-    return TablApercuLieu(
-      key: ValueKey('apercu-${lieu.cle}'),
-      nom: lieu.nom,
-      detail: detail,
-      photoUrl: _photo(lieu),
-      visages: [
-        for (final v in lieu.visages)
-          BullePersonne(pseudo: v.pseudo, photoUrl: v.photoUrl),
-      ],
-      quiLaConnait: _mode == ModeExplorer.maCarte
-          ? (moi <= 1
-                ? 'Vous y êtes allé une fois'
-                : 'Vous y êtes allé $moi fois')
-          : lieu.amis > 0
-          ? quiLaConnait(lieu)
-          : lieu.estEnvie
-          ? 'Dans vos envies'
-          : 'Vous y êtes allé',
-      signal: _mode == ModeExplorer.maCarte
-          ? (derniere == null
-                ? null
-                : 'La dernière fois ${ilYA(derniere, maintenant)}')
-          : signalLieu(lieu, maintenant),
-      ressentis: _mode == ModeExplorer.maCarte ? const [] : lieu.ressentis,
-      dejaAlle: moi == 0 || _mode == ModeExplorer.maCarte
-          ? null
-          : [
-              moi == 1
-                  ? 'Vous y êtes allé une fois'
-                  : 'Vous y êtes allé $moi fois',
-              if (derniere != null) 'la dernière ${ilYA(derniere, maintenant)}',
-            ].join(', '),
-      enregistre: lieu.estEnvie,
-      onFermer: () => setState(() => _selection = null),
-      onVoirFiche: () => _ouvrirFiche(lieu),
-      onEnregistrer: () => _basculerEnvie(lieu),
-      onProposer: widget.tableService != null && _tables.isNotEmpty
-          ? () => _proposer(lieu)
-          : null,
-      onDemander: _mode != ModeExplorer.maCarte && _peutDemander(lieu)
-          ? () => _demander(lieu)
-          : null,
-      onSuivant: () => _voisin(1),
-      onPrecedent: () => _voisin(-1),
-    );
+  Future<void> _restaurerStyleCarte() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final nom = prefs.getString(_cleStyleCarte);
+      final style = StyleCarte.values.where((s) => s.name == nom).firstOrNull;
+      if (style != null && mounted) setState(() => _styleCarte = style);
+    } catch (_) {}
   }
 
-  /// Rien du tout dans ce mode (pas seulement ici).
-  String get _rienDuTout => switch (_mode) {
-    ModeExplorer.cercle =>
-      _filtres.nombreActifs > 0
-          ? 'Aucune adresse de vos proches ne correspond à ces filtres.'
-          : 'Vos proches n\'ont encore partagé aucune adresse.',
-    ModeExplorer.envies =>
-      'Aucune envie pour l\'instant. Gardez une adresse pour la retrouver ici.',
-    ModeExplorer.maCarte =>
-      'Vos souvenirs apparaîtront ici, à leur place sur la carte.',
-  };
-
-  Widget _grille() {
-    final lieux = _lieuxListe;
-    final palette = _palette;
-    final haut = _hauteurEnTete;
-    if (lieux.isEmpty) {
-      return ColoredBox(
-        color: palette.fond,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            TablTokens.espaceXl,
-            haut + TablTokens.espaceXl,
-            TablTokens.espaceXl,
-            0,
-          ),
-          child: Column(
-            children: [
-              Text(
-                !_chargeUneFois
-                    ? 'Chargement…'
-                    : _lieux.isEmpty
-                    ? _rienDuTout
-                    : _compte(0),
-                textAlign: TextAlign.center,
-                style: TablTokens.titreAffichage.copyWith(
-                  fontSize: 20,
-                  height: 1.3,
-                  color: palette.texte,
-                ),
-              ),
-              if (_chargeUneFois && _lieux.isNotEmpty) ...[
-                const SizedBox(height: TablTokens.espaceM),
-                TablBoutonTexte(
-                  libelle: 'Voir mes villes',
-                  onPresse: _ouvrirOuChercher,
-                ),
+  /// Les débuts : la carte floutée derrière, et l'invitation à suivre des
+  /// personnes à la place de la liste.
+  Widget _debuts() {
+    final c = _palette.c;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 9, sigmaY: 9),
+        child: ColoredBox(
+          color: c.fond.withValues(alpha: 0.55),
+          child: Padding(
+            padding: EdgeInsets.only(top: _hauteurEnTete),
+            child: TablDebuts(
+              debut: tr.bientotSurLaCarteDes,
+              mots: [
+                tr.diners,
+                tr.brunchs,
+                tr.cafes,
+                tr.aperos,
+                tr.bonnesAdresses,
               ],
-            ],
-          ),
-        ),
-      );
-    }
-    // Deux par rangée, de la même hauteur.
-    final rangees = [
-      for (var i = 0; i < lieux.length; i += 2)
-        lieux.sublist(i, i + 2 > lieux.length ? lieux.length : i + 2),
-    ];
-    return ColoredBox(
-      color: palette.fond,
-      child: ListView.builder(
-        padding: EdgeInsets.fromLTRB(
-          12,
-          haut + TablTokens.espaceXs,
-          12,
-          _margeBarreFlottante + TablTokens.espaceM,
-        ),
-        itemCount: rangees.length,
-        itemBuilder: (_, i) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _tuile(rangees[i][0])),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: rangees[i].length > 1
-                      ? _tuile(rangees[i][1])
-                      : const SizedBox.shrink(),
-                ),
-              ],
+              texte: tr.lesAdressesDesPersonnesQue,
+              libelleAction: tr.trouverDesPersonnes,
+              onAction: _trouverDesPersonnes,
+              bulle: invitationRepas(DateTime.now()),
             ),
           ),
         ),
@@ -1265,74 +890,196 @@ class _EcranCarteState extends State<EcranCarte> {
     );
   }
 
+  void _trouverDesPersonnes() {
+    final abonnements = widget.abonnementService;
+    final souvenirs = widget.souvenirService;
+    if (abonnements == null || souvenirs == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranAbonnes(
+          abonnementService: abonnements,
+          souvenirService: souvenirs,
+        ),
+      ),
+    );
+  }
+
+  /// La liste posée sur la carte : l'adresse en avant, puis les autres en
+  /// tuiles, deux par rangée.
+  Widget _liste() {
+    final enAvant = _explo.enAvant;
+    final autres = _explo.autres;
+    return TablFeuilleExplorer(
+      cran: switch (_explo.cran) {
+        CranListe.repliee => CranFeuille.repliee,
+        CranListe.entrouverte => CranFeuille.entrouverte,
+        CranListe.ouverte => CranFeuille.ouverte,
+      },
+      onCran: (cran) => _explo.choisirCran(switch (cran) {
+        CranFeuille.repliee => CranListe.repliee,
+        CranFeuille.entrouverte => CranListe.entrouverte,
+        CranFeuille.ouverte => CranListe.ouverte,
+      }),
+      onBasse: (basse) {
+        if (basse == _listeBasse) return;
+        setState(() => _listeBasse = basse);
+        _direImmersion();
+      },
+      cleEnAvant: enAvant?.cle,
+      onSuivant: _explo.voisin(1) == null
+          ? null
+          : () => _recentrerSur(_explo.glisser(1)),
+      onPrecedent: _explo.voisin(-1) == null
+          ? null
+          : () => _recentrerSur(_explo.glisser(-1)),
+      enAvant: enAvant == null
+          ? _MessageListe(
+              texte: _explo.messageVide ?? '',
+              action: _explo.rienIciMaisAilleurs ? tr.voirMesVilles : null,
+              onAction: _ouvrirOuChercher,
+            )
+          : _carteEnAvant(enAvant),
+      nombreTuiles: autres.length,
+      cleTuile: (i) => autres[i].cle,
+      tuile: (i) => _tuile(autres[i]),
+      margeHaut: _hauteurEnTete + TablTokens.espaceS,
+      margeBas: _margeBarre,
+      avantLesRangees: autres.isEmpty
+          ? null
+          : Align(
+              alignment: Alignment.centerLeft,
+              child: TablMenuTri(
+                options: [
+                  for (final t in TriCercle.values)
+                    (libelle: t.libelle, description: t.description),
+                ],
+                choisi: _explo.tri.index,
+                onChoisir: (i) => _explo.choisirTri(TriCercle.values[i]),
+              ),
+            ),
+      auDessus: widget.positionService == null
+          ? null
+          : TablBoutonVerre(
+              icone: Icons.near_me_rounded,
+              libelle: tr.meRecentrer,
+              onPresse: () {
+                final p = _explo.position;
+                if (p == null) {
+                  _localiser();
+                } else {
+                  _controleur.centrerSur(p.latitude, p.longitude, zoom: 13.5);
+                }
+              },
+            ),
+    );
+  }
+
+  Widget _carteEnAvant(LieuCarte lieu) {
+    final note = noteLieu(lieu);
+    final metres = _explo.distance(lieu);
+    final lien = lienItineraireIci(
+      latitude: lieu.latitude,
+      longitude: lieu.longitude,
+      nom: lieu.nom,
+    );
+    return TablCarteEnAvant(
+      // C'est cette clé qui fait glisser une adresse sur l'autre.
+      key: ValueKey('en-avant-${lieu.cle}'),
+      nom: lieu.nom,
+      detail: sousLeNom(lieu, metres: metres),
+      note: note == null ? null : noteLisible(note.note),
+      titreNote: note?.titre,
+      visages: [
+        for (final v in lieu.visages.take(4))
+          (pseudo: v.pseudo, photoUrl: v.photoUrl),
+      ],
+      onVisage: _versProfil(lieu),
+      qui: quiYEstAlle(lieu),
+      distance: distanceSurTuile(metres),
+      envie: lieu.estEnvie,
+      onProposer: () => _proposer(lieu),
+      onItineraire: lien == null
+          ? null
+          : () => allerAuRestaurant(context, lien),
+      onEnvie: () => _basculerEnvie(lieu),
+      onOuvrir: () => _ouvrirFiche(lieu),
+    );
+  }
+
+  /// Toucher une tuile la fait monter en tête de la liste.
   Widget _tuile(LieuCarte lieu) {
-    final autres = autresQueLesVisages(lieu);
-    final distance = _distance(lieu);
-    final note = noteSurCinq(lieu.ressentis);
+    final note = noteLieu(lieu);
     return TablTuileLieu(
       key: ValueKey('tuile-${lieu.cle}'),
       nom: lieu.nom,
-      genre: switch (teinteLieu(lieu)) {
-        TeinteLieu.cercle => GenreTuile.cercle,
-        TeinteLieu.retour => GenreTuile.retour,
-        TeinteLieu.vous => GenreTuile.vous,
-      },
+      detail: sousLeNomDUneTuile(lieu, metres: _explo.distance(lieu)),
       visages: [
-        for (final v in lieu.visages) (pseudo: v.pseudo, photoUrl: v.photoUrl),
+        for (final v in lieu.visages.take(3))
+          (pseudo: v.pseudo, photoUrl: v.photoUrl),
       ],
-      autres: autres?.texte,
-      autresNombreux: autres?.nombreux ?? false,
-      etVous: lieu.visiteParMoi && lieu.amis > 0,
-      enGras: distanceSurTuile(distance),
-      detail: cuisineOuLieu(lieu),
-      note: note == null ? null : noteLisible(note),
+      onVisage: _versProfil(lieu),
+      qui: quiYEstAlle(lieu),
+      note: note == null ? null : noteLisible(note.note),
       envie: lieu.estEnvie,
-      onPresse: () => _ouvrirFiche(lieu),
-      onVisages: () => _ouvrirFiche(lieu),
+      etendu: lieu.duReseauEtendu,
+      onPresse: () => _recentrerSur(_explo.choisirDansListe(lieu.cle)),
       onEnvie: () => _basculerEnvie(lieu),
     );
   }
 }
 
-/// Un message posé sur la carte, avec de quoi aller ailleurs.
-class _MessageCarte extends StatelessWidget {
-  const _MessageCarte({
-    required this.texte,
-    required this.couleurs,
-    this.action,
-    this.onAction,
-  });
+/// Ce que dit la liste quand elle n'a aucune adresse à mettre en avant
+/// (chargement, rien ici, rien du tout), avec de quoi aller ailleurs.
+class _MessageListe extends StatelessWidget {
+  const _MessageListe({required this.texte, this.action, this.onAction});
 
   final String texte;
-  final TablCouleurs couleurs;
   final String? action;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
-      decoration: BoxDecoration(
-        color: couleurs.surfaceBasse.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(TablTokens.arrondiL),
-        border: Border.all(color: couleurs.texte.withValues(alpha: 0.08)),
+    final c = TablCouleurs.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        TablTokens.espaceL,
+        TablTokens.espaceS,
+        TablTokens.espaceL,
+        TablTokens.espaceL,
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            texte,
-            textAlign: TextAlign.center,
-            style: couleurs.titreAffichage.copyWith(fontSize: 18),
-          ),
-          if (action != null)
-            Theme(
-              data: Theme.of(context).copyWith(extensions: [couleurs]),
-              child: TablBoutonTexte(libelle: action!, onPresse: onAction),
-            )
-          else
-            const SizedBox(height: 10),
+          Text(texte, textAlign: TextAlign.center, style: c.titreFeuille),
+          if (action case final action?)
+            TablBoutonTexte(libelle: action, onPresse: onAction),
         ],
+      ),
+    );
+  }
+}
+
+/// Le petit bouton qui change le fond de la carte, pour essayer (en debug
+/// seulement, comme le sélecteur de la maquette).
+class _BoutonStyleCarte extends StatelessWidget {
+  const _BoutonStyleCarte({required this.style, required this.onPresse});
+
+  final StyleCarte style;
+  final VoidCallback onPresse;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return Material(
+      color: c.verreBarreHaut,
+      shape: const CircleBorder(),
+      elevation: 2,
+      child: IconButton(
+        tooltip: style.nomEssai,
+        visualDensity: VisualDensity.compact,
+        icon: Icon(Icons.palette_outlined, size: 18, color: c.texte),
+        onPressed: onPresse,
       ),
     );
   }

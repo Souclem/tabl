@@ -1,68 +1,23 @@
 import 'dart:typed_data';
 
-import '../restaurants/lieu_restaurant.dart';
 import 'audience_souvenir.dart';
 import 'commentaire.dart';
-import 'emotion.dart';
+import 'couverture_profil.dart';
 import 'moment_modifiable.dart';
 import 'nouveau_souvenir.dart';
 import 'souvenir_feed.dart';
+import 'memoire_moments.dart';
 
-/// Publier un souvenir : le cœur du Feed.
+/// Les moments et les souvenirs : les lire (Feed, profil, lieu), les
+/// ajouter (un repas passé), les modifier, y réagir et les commenter.
 ///
-/// Parcours en plusieurs temps (voir
-/// `instruction/Clément (2)/scraps/clement.txt`, B7-B11) : la photo est
-/// capturée puis, soit enregistrée en [enregistrerBrouillon] ("Plus
-/// tard" — reprise possible depuis le Profil, non construite ici), soit
-/// finalisée directement via [publier] sans jamais transiter par un
-/// brouillon serveur ("Finaliser maintenant").
+/// Publier un moment ne passe pas par ici : voir `PublicationEnDeuxTemps`
+/// (la photo d'abord, le reste ensuite, rejouable après une coupure).
 abstract interface class SouvenirService {
-  /// Enregistre un brouillon ("Plus tard") : seule la photo et le lieu
-  /// sont acquis à ce stade, rien d'autre n'est demandé. Retourne
-  /// l'identifiant du souvenir créé, statut `brouillon` — invisible pour
-  /// quiconque d'autre que l'auteur tant qu'il n'est pas finalisé.
-  Future<String> enregistrerBrouillon({
-    required LieuRestaurant lieu,
-    required Uint8List photo,
-  });
-
-  /// Finalise et publie un souvenir. [photos] : au moins une, au plus
-  /// [nombreMaxPhotosSouvenir], la première est la principale ;
-  /// [empreintes] : celles des photos venues de la photothèque, pour
-  /// qu'un import les reconnaisse. [emotion] est la seule information
-  /// obligatoire en plus de ce qui est déjà acquis (photos, restaurant) —
-  /// tout le reste ([legende], [amisTaguesIds], la boisson) reste
-  /// optionnel, conformément à la maquette de finalisation.
-  ///
-  /// [notes] : les étoiles facultatives par catégorie (clés de
-  /// `categoriesEtoiles`, de 1 à 5), vides si aucune n'est donnée.
-  ///
-  /// [audience] : qui peut voir (voir [AudienceSouvenir]). Ses Tables
-  /// (mode "Seulement…") sont des associations, jamais une deuxième
-  /// publication — l'expérience créée ici est la seule source (megaprompt
-  /// Bloc 5, règle 5, 26). Retourne
-  /// les identifiants de Table dont l'association a échoué (règle 51 :
-  /// ne jamais prétendre qu'une association a réussi si elle a échoué) —
-  /// liste vide si tout a réussi. La publication elle-même n'échoue
-  /// jamais à cause d'un échec d'association : le souvenir est déjà créé
-  /// à ce stade.
-  Future<List<String>> publier({
-    required LieuRestaurant lieu,
-    required List<Uint8List> photos,
-    required Emotion emotion,
-    String? legende,
-    List<String> amisTaguesIds = const [],
-    List<String> impressions = const [],
-    String? boissonTexte,
-    Uint8List? boissonPhoto,
-    Map<String, int> notes = const {},
-    AudienceSouvenir audience = AudienceSouvenir.toutLeMonde,
-    List<String> empreintes = const [],
-  });
-
   /// Ajoute un repas passé à son profil ([NouveauSouvenir]) : il se range
-  /// à sa date sur le profil et la carte, jamais dans le Feed. Même
-  /// retour que [publier] : les Tables dont l'association a échoué.
+  /// à sa date sur le profil et la carte, jamais dans le Feed. Retourne
+  /// les Tables dont l'association a échoué (vide si tout a réussi) : le
+  /// souvenir, lui, est créé quoi qu'il arrive.
   Future<List<String>> ajouterSouvenir(NouveauSouvenir souvenir);
 
   /// Les empreintes des photos déjà rangées dans mes souvenirs, pour
@@ -70,8 +25,8 @@ abstract interface class SouvenirService {
   Future<Set<String>> empreintesImportees();
 
   /// L'audience actuelle d'un souvenir déjà publié, et les amis tagués
-  /// (pour l'avertissement "ne verra pas ce moment") — pour préremplir
-  /// la feuille "Qui peut voir ?". Réservé à l'auteur (RLS).
+  /// (ils voient toujours le moment : [ContexteAudience.personnesVisibles]) — pour
+  /// préremplir la feuille "Qui peut voir ?". Réservé à l'auteur (RLS).
   Future<({AudienceSouvenir audience, Set<String> amisTaguesIds})>
   audienceActuelle(String souvenirId);
 
@@ -96,11 +51,20 @@ abstract interface class SouvenirService {
   /// l'association a échoué.
   Future<List<String>> modifier(String souvenirId, MomentModifiable moment);
 
+  /// Le contenu d'une photo publiée ([chemin] dans le stockage) : un
+  /// moment qu'on modifie remet ses photos dans la caméra.
+  Future<Uint8List> octetsPhoto(String chemin);
+
   /// Le Feed : les souvenirs qu'on a le droit de voir (les siens, et ceux
   /// des abonnements acceptés — la RLS de `souvenirs` s'en charge, ce
   /// service n'a rien à filtrer lui-même), du plus récent au plus ancien.
   /// Sans les repas passés ajoutés après coup ([ajouterSouvenir]).
   Future<List<SouvenirFeed>> feed();
+
+  /// La liste de [vue] telle qu'on l'a lue la dernière fois sur ce
+  /// téléphone, à montrer tout de suite pendant qu'on la relit ; `null` si
+  /// rien de récent n'est connu (voir `MemoireMoments`).
+  Future<List<SouvenirFeed>?> dejaVu(VueMoments vue);
 
   /// Un seul souvenir, s'il est visible (une notification y mène) ;
   /// `null` sinon.
@@ -111,15 +75,42 @@ abstract interface class SouvenirService {
   /// quelqu'un qu'on ne suit pas, la liste revient simplement vide.
   Future<List<SouvenirFeed>> souvenirsDe(String auteurId);
 
+  /// Tous les repas publiés d'un auteur, réduits à leur lieu et leur date
+  /// (la couverture et l'onglet Restaurants du profil), du plus récent au
+  /// plus ancien. Même juge que [souvenirsDe] : la RLS.
+  Future<List<VisiteProfil>> visitesDe(String auteurId);
+
   /// Mes propres moments où [profilId] est tagué comme présent — avec
   /// ceux de son profil où c'est moi qui le suis, ils font « vos
   /// moments à deux ».
   Future<List<SouvenirFeed>> mesMomentsAvec(String profilId);
 
+  /// Les moments publiés par d'autres où [profilId] est tagué (l'onglet
+  /// de ses tags, maquette « G » du 2026-12-03), du plus récent au plus
+  /// ancien. **Seulement ceux d'un auteur au profil public, visibles par
+  /// « Tout le monde »** (décision du 2026-12-03 : on ne voit pas qui a un
+  /// profil privé, alors ce qu'un compte privé réserve à ses abonnés ne
+  /// se retrouve jamais sur le profil d'un autre) ; les mêmes pour tous,
+  /// son propre profil compris. La RLS garde le
+  /// reste (blocages) ; un tag retiré n'y est plus.
+  Future<List<SouvenirFeed>> momentsOuTague(String profilId);
+
   /// Les avis de mon réseau sur un restaurant (même réseau que le Feed :
   /// les miens, ceux des personnes que je suis, ceux qui m'ont été
   /// adressés), du plus récent au plus ancien — pour sa page.
   Future<List<SouvenirFeed>> souvenirsDuRestaurant(String restaurantId);
+
+  /// Les mêmes, sans la limite de [nombreMaxSouvenirsCharges] mais réduits
+  /// à ce qui se compte (qui, quand, le ressenti, les notes) : ni photo, ni
+  /// réactions, ni commentaires. Pour un restaurant très fréquenté.
+  Future<List<SouvenirFeed>> visitesDuRestaurant(String restaurantId);
+
+  /// Les publications du réseau étendu (les abonnements de mes
+  /// abonnements) sur un restaurant, seulement celles que la règle de
+  /// visibilité me laisse voir (en pratique, des comptes publics), du
+  /// plus récent au plus ancien — pour la fiche d'une adresse du réseau
+  /// étendu.
+  Future<List<SouvenirFeed>> souvenirsDuReseauEtendu(String restaurantId);
 
   /// Ajoute le restaurant à mes envies ("Enregistrer") ou l'en retire.
   Future<void> basculerEnvie(String restaurantId, {required bool envie});
@@ -134,8 +125,18 @@ abstract interface class SouvenirService {
   /// les moments qui y sont. Réservé à l'hôte (RLS).
   Future<void> retirerMonNomDuLieu(String restaurantId);
 
-  /// Ajoute sa réaction ("j'aime") si [reagir] est vrai, la retire sinon.
-  Future<void> basculerReaction(String souvenirId, {required bool reagir});
+  /// Je suis tagué sur ce moment ([SouvenirFeed.jeSuisTague]) : je m'en
+  /// retire. Le moment reste à son auteur ; je n'y figure plus.
+  Future<void> retirerMonTag(String souvenirId);
+
+  /// Ma réaction à ce moment devient [emoji] (un de `emojisReaction`) ;
+  /// `null` la retire. [avant] : ma réaction affichée jusqu'ici, pour
+  /// savoir s'il faut la poser ou seulement changer son émoji.
+  Future<void> reagir(
+    String souvenirId, {
+    required String? emoji,
+    required String? avant,
+  });
 
   /// Les commentaires d'un souvenir et leurs réponses, du plus ancien au
   /// plus récent — [filsDeCommentaires] les range en fils.
@@ -155,4 +156,7 @@ abstract interface class SouvenirService {
 
   /// Retire son propre commentaire.
   Future<void> supprimerCommentaire(String commentaireId);
+
+  /// Remplace le texte de son propre commentaire.
+  Future<void> modifierCommentaire(String commentaireId, String texte);
 }

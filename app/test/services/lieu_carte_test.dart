@@ -96,7 +96,8 @@ void main() {
     },
   );
 
-  test('GeoJSON : la couleur de la tuile, et la note pour la pastille', () {
+  test('GeoJSON : la couleur de la tuile, l’anneau « j’y suis allé », et '
+      'la note pour la pastille', () {
     const lieu = LieuCarte(
       restaurantId: 'r1',
       nom: 'Bibo',
@@ -107,13 +108,38 @@ void main() {
       amisQuiReviennent: 1,
       ressentis: ['😍', '😍'],
     );
-    final json = jsonDecode(geojsonLieux([lieu])) as Map<String, dynamic>;
-    final point = (json['features'] as List).single as Map<String, dynamic>;
-    expect(point['properties'], {
+    Map<String, dynamic> proprietes(LieuCarte l) =>
+        ((jsonDecode(geojsonLieux([l])) as Map<String, dynamic>)['features']
+                    as List)
+                .single['properties']
+            as Map<String, dynamic>;
+    // 😍 vaut 4, comme la note d'un moment : bien, sans plus.
+    expect(proprietes(lieu), {
       'cle': 'r1',
-      'teinte': 'retour',
-      'etiquette': '★ 5,0',
+      'teinte': 'cercle',
+      'etiquette': '★ 4,0',
     });
+    // 🤩 vaut 5 : très bien noté ; et j'y suis allé, un anneau en plus.
+    expect(
+      proprietes(
+        const LieuCarte(
+          restaurantId: 'r1',
+          nom: 'Bibo',
+          ville: 'Liège',
+          latitude: 50.6471,
+          longitude: 5.5802,
+          amis: 2,
+          ressentis: ['🤩', '😍'],
+          visiteParMoi: true,
+        ),
+      ),
+      {
+        'cle': 'r1',
+        'teinte': 'tresBienNote',
+        'etiquette': '★ 4,5',
+        'moi': true,
+      },
+    );
   });
 
   test('GeoJSON : le lieu dont la feuille est ouverte est marqué', () {
@@ -122,5 +148,77 @@ void main() {
             as Map<String, dynamic>;
     final point = (json['features'] as List).single as Map<String, dynamic>;
     expect((point['properties'] as Map)['choisi'], isTrue);
+  });
+  group('GeoJSON du choix d\'un restaurant', () {
+    Map<String, dynamic> lire(String json) =>
+        jsonDecode(json) as Map<String, dynamic>;
+    List<Map<String, dynamic>> points(String json) =>
+        (lire(json)['features'] as List).cast<Map<String, dynamic>>();
+
+    test('un lieu sans position (chez quelqu\'un) n\'est jamais dessiné', () {
+      const bibo = LieuRestaurant(
+        restaurantId: 'r1',
+        nom: 'Bibo',
+        ville: 'Liège',
+        latitude: 50.6471,
+        longitude: 5.5802,
+      );
+      const chezLea = LieuRestaurant.chezQuelquun(
+        hoteId: 'lea',
+        hotePseudo: 'lea',
+      );
+      final dessines = points(geojsonChoixLieux([bibo, chezLea]));
+      expect(dessines, hasLength(1));
+      expect(dessines.single['geometry'], {
+        'type': 'Point',
+        'coordinates': [5.5802, 50.6471],
+      });
+      // La teinte de la charte, et le nom (pas une note).
+      expect(dessines.single['properties'], {
+        'cle': 'r1',
+        'teinte': 'choix',
+        'nom': 'Bibo',
+      });
+    });
+
+    test('les endroits des photos : des repères à part, sans clé', () {
+      final dessines = points(
+        geojsonChoixLieux(
+          const [],
+          reperes: const [(latitude: 50.64, longitude: 5.57)],
+        ),
+      );
+      expect(dessines.single['properties'], {'repere': true});
+      expect((dessines.single['geometry'] as Map)['coordinates'], [
+        5.57,
+        50.64,
+      ]);
+    });
+
+    test('un groupe de la base : une bulle chiffrée, sans nom', () {
+      final dessines = points(
+        geojsonChoixLieux(
+          const [],
+          groupes: const [(latitude: 50.645, longitude: 5.573, nombre: 14)],
+        ),
+      );
+      expect(dessines.single['properties'], {'nombre': 14, 'teinte': 'choix'});
+      expect((dessines.single['geometry'] as Map)['coordinates'], [
+        5.573,
+        50.645,
+      ]);
+    });
+
+    test('le restaurant choisi est marqué', () {
+      const bibo = LieuRestaurant(
+        restaurantId: 'r1',
+        nom: 'Bibo',
+        ville: 'Liège',
+        latitude: 50.6471,
+        longitude: 5.5802,
+      );
+      final dessines = points(geojsonChoixLieux([bibo], cleChoisie: 'r1'));
+      expect((dessines.single['properties'] as Map)['choisi'], isTrue);
+    });
   });
 }

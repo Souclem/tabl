@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../services/depot_publication_simule.dart';
 import 'parcours_simule.dart';
+import '../services/services_simules.dart';
 
 /// Le parcours complet, avec la vraie file d'envoi et un serveur en mémoire :
 /// caméra → finalisation → cloche → publié, puis les pannes (hors ligne,
@@ -80,8 +81,8 @@ void main() {
                 onPressed: () async {
                   resultat = await ParcoursCreation.ouvrir(
                     context,
-                    souvenirService: FauxSouvenirService(),
-                    abonnementService: FauxAbonnementService(),
+                    souvenirService: SouvenirServiceSimule(),
+                    abonnementService: AbonnementServiceSimule(),
                     camera: camera,
                     envois: envois,
                     rechercheLieuService: FausseRechercheLieu(),
@@ -98,38 +99,33 @@ void main() {
       ),
     );
     await tester.tap(find.text('Fil'));
-    // Avec un brouillon en cours, « + » propose d'abord de le reprendre.
-    await attendreJusque(
-      tester,
-      () =>
-          find.byType(EcranCamera).evaluate().isNotEmpty ||
-          find.text('Brouillons').evaluate().isNotEmpty,
-      attendu: 'la caméra ou « Brouillons »',
-    );
-    if (find.text('Brouillons').evaluate().isNotEmpty) {
-      // Le plus récent, en haut de la liste.
-      final premier = find
-          .descendant(
-            of: find.byType(TablListeBrouillons),
-            matching: find.byType(InkWell),
-          )
-          .first;
-      await attendreAffichage(tester, premier);
-      await tester.tap(premier);
-    }
     await attendreAffichage(tester, find.byType(EcranCamera));
+    // Avec un brouillon en cours, on le reprend depuis la caméra.
+    final versBrouillons = find.widgetWithText(
+      TablBoutonPrincipalFinalisation,
+      'Brouillons',
+    );
+    if (versBrouillons.evaluate().isNotEmpty) {
+      await tester.tap(versBrouillons);
+      await attendreAffichage(tester, find.byType(TablListeBrouillons));
+      // Le plus récent, en haut de la liste.
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(TablListeBrouillons),
+              matching: find.byType(InkWell),
+            )
+            .first,
+      );
+      await attendreAffichage(tester, find.byType(PilePhotosCamera));
+    }
   }
 
-  Future<void> continuer(WidgetTester tester) async {
-    await attendreAffichage(tester, find.text('Continuer · 1'));
-    await tester.tap(find.text('Continuer · 1'));
-    await attendreAffichage(tester, find.byType(EcranFinalisation));
-  }
-
-  Future<void> prendrePhotoEtContinuer(WidgetTester tester) async {
+  /// Une photo prise : elle rejoint la pile, sous la finalisation posée
+  /// sur la caméra.
+  Future<void> prendreUnePhoto(WidgetTester tester) async {
     await tester.tap(find.byType(DeclencheurCamera));
-    await attendreAffichage(tester, find.text('Continuer · 1'));
-    await continuer(tester);
+    await attendreAffichage(tester, find.byType(PilePhotosCamera));
   }
 
   const reseauCoupe = 'Pas de réseau';
@@ -251,7 +247,7 @@ void main() {
         'téléphone', (tester) async {
       final app = ouvrirApp();
       await ouvrirParcours(tester, app.envois);
-      await prendrePhotoEtContinuer(tester);
+      await prendreUnePhoto(tester);
       expect(find.byType(EcranFinalisation), findsOneWidget);
 
       await publier(tester);
@@ -275,7 +271,7 @@ void main() {
       depot.horsLigne = true;
       final app = ouvrirApp();
       await ouvrirParcours(tester, app.envois);
-      await prendrePhotoEtContinuer(tester);
+      await prendreUnePhoto(tester);
       await publier(tester, attend: reseauCoupe);
 
       expect(find.textContaining(reseauCoupe), findsOneWidget);
@@ -298,7 +294,7 @@ void main() {
       depot.horsLigne = true;
       var app = ouvrirApp();
       await ouvrirParcours(tester, app.envois);
-      await prendrePhotoEtContinuer(tester);
+      await prendreUnePhoto(tester);
       await publier(tester, attend: reseauCoupe);
       await appuyer(tester, 'Envoyer dès que possible');
       await attendreFinCloche(tester);
@@ -328,7 +324,7 @@ void main() {
       depot.horsLigne = true;
       var app = ouvrirApp();
       await ouvrirParcours(tester, app.envois);
-      await prendrePhotoEtContinuer(tester);
+      await prendreUnePhoto(tester);
       await publier(tester, attend: reseauCoupe);
       await appuyer(tester, 'Envoyer dès que possible');
       await attendreFinCloche(tester);
@@ -353,7 +349,7 @@ void main() {
       depot.echecAuCommit = true;
       final app = ouvrirApp();
       await ouvrirParcours(tester, app.envois);
-      await prendrePhotoEtContinuer(tester);
+      await prendreUnePhoto(tester);
       await publier(tester, attend: echecPublication);
 
       expect(find.textContaining('n\'a pas abouti'), findsOneWidget);
@@ -380,7 +376,7 @@ void main() {
       depot.reponsePerdueAuCommit = true;
       final app = ouvrirApp();
       await ouvrirParcours(tester, app.envois);
-      await prendrePhotoEtContinuer(tester);
+      await prendreUnePhoto(tester);
       await publier(tester, attend: echecPublication);
 
       expect(find.textContaining('n\'a pas abouti'), findsOneWidget);
@@ -402,7 +398,7 @@ void main() {
       depot.echecAuCommit = true;
       final app = ouvrirApp();
       await ouvrirParcours(tester, app.envois);
-      await prendrePhotoEtContinuer(tester);
+      await prendreUnePhoto(tester);
       await publier(tester, attend: echecPublication);
 
       await appuyer(tester, 'Garder en brouillon');
@@ -416,53 +412,54 @@ void main() {
   });
 
   group('reprise après fermeture', () {
-    testWidgets('« Plus tard » : le brouillon est relu avec ses champs et se '
-        'publie', (tester) async {
-      var app = await rouvrirApp(tester);
-      await ouvrirParcours(tester, app.envois);
-      await prendrePhotoEtContinuer(tester);
-      await tester.tap(find.text('🤩'));
-      // L'émotion est écrite en tâche de fond : « Plus tard » n'attend pas
-      // cette écriture, le test non plus ne doit pas supposer sa durée.
-      await attendreSurDisque(
-        tester,
-        (liste) => liste.any((b) => b.emotion == Emotion.inoubliable),
-        attendu: 'l\'émotion écrite dans le brouillon',
-      );
-      await tester.tap(find.text('Plus tard'));
-      await attendreFinCloche(tester);
+    testWidgets(
+      'la flèche de retour : le brouillon est relu avec ses champs et se '
+      'publie',
+      (tester) async {
+        var app = await rouvrirApp(tester);
+        await ouvrirParcours(tester, app.envois);
+        await prendreUnePhoto(tester);
+        await tester.tap(find.text('🤩'));
+        // L'émotion est écrite en tâche de fond : la flèche de retour n'attend pas
+        // cette écriture, le test non plus ne doit pas supposer sa durée.
+        await attendreSurDisque(
+          tester,
+          (liste) => liste.any((b) => b.emotion == Emotion.inoubliable),
+          attendu: 'l\'émotion écrite dans le brouillon',
+        );
+        await tester.tap(find.byTooltip('Retour'));
+        await attendreFinCloche(tester);
 
-      expect(termine, isTrue);
-      expect(resultat, isNull);
-      expect(depot.lignes, isEmpty);
+        expect(termine, isTrue);
+        expect(resultat, isNull);
+        expect(depot.lignes, isEmpty);
 
-      // L'app est fermée puis rouverte : tout est relu depuis les fichiers.
-      app = await rouvrirApp(tester);
-      final brouillons = await brouillonsSurDisque(tester);
-      expect(brouillons, hasLength(1));
-      expect(brouillons.single.emotion, Emotion.inoubliable);
-      // Un lieu seulement proposé n'est écrit qu'à « Publier » : il est
-      // reproposé à la réouverture.
-      expect(brouillons.single.lieu, isNull);
+        // L'app est fermée puis rouverte : tout est relu depuis les fichiers.
+        app = await rouvrirApp(tester);
+        final brouillons = await brouillonsSurDisque(tester);
+        expect(brouillons, hasLength(1));
+        expect(brouillons.single.emotion, Emotion.inoubliable);
+        // Un lieu seulement proposé n'est écrit qu'à « Publier » : il est
+        // reproposé à la réouverture.
+        expect(brouillons.single.lieu, isNull);
 
-      await ouvrirParcours(tester, app.envois);
-      await attendreAffichage(tester, find.text('Continuer · 1'));
-      expect(find.text('Continuer · 1'), findsOneWidget);
-      await continuer(tester);
+        await ouvrirParcours(tester, app.envois);
+        await attendreAffichage(tester, find.byType(PilePhotosCamera));
 
-      expect(find.byType(EcranFinalisation), findsOneWidget);
-      await attendreAffichage(tester, find.text('Le Comptoir'));
-      expect(find.text('Le Comptoir'), findsOneWidget);
+        expect(find.byType(EcranFinalisation), findsOneWidget);
+        await attendreAffichage(tester, find.text('Le Comptoir'));
+        expect(find.text('Le Comptoir'), findsOneWidget);
 
-      await tester.tap(find.text('Publier'));
-      await attendreAffichage(tester, find.byType(EcranCloche));
-      await attendreFinCloche(tester);
+        await tester.tap(find.text('Publier'));
+        await attendreAffichage(tester, find.byType(EcranCloche));
+        await attendreFinCloche(tester);
 
-      expect(resultat!.issue, IssueCloche.publie);
-      expect(depot.lignes, hasLength(1));
-      expect(depot.lignes.values.single['statut'], statutPublie);
-      expect(await brouillonsSurDisque(tester), isEmpty);
-    });
+        expect(resultat!.issue, IssueCloche.publie);
+        expect(depot.lignes, hasLength(1));
+        expect(depot.lignes.values.single['statut'], statutPublie);
+        expect(await brouillonsSurDisque(tester), isEmpty);
+      },
+    );
 
     testWidgets('publication interrompue avant le commit : rien n\'est '
         'publié, le brouillon est gardé puis republié', (tester) async {
@@ -488,7 +485,7 @@ void main() {
 
       // L'auteur reprend le brouillon et le publie, de bout en bout.
       await ouvrirParcours(tester, app.envois);
-      await continuer(tester);
+      await attendreAffichage(tester, find.byType(PilePhotosCamera));
       expect(find.byType(EcranFinalisation), findsOneWidget);
       await tester.tap(find.text('Publier'));
       await attendreAffichage(tester, find.byType(EcranCloche));

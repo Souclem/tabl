@@ -6,6 +6,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../theme/tokens.dart';
+
 // ---------------------------------------------------------------
 //  Ce que le ciel reçoit, prêt à dessiner
 // ---------------------------------------------------------------
@@ -142,6 +144,7 @@ class TablCielConstellation extends StatefulWidget {
     this.anime = true,
     this.reveler = false,
     this.onRepos,
+    this.depart,
   });
 
   /// De la plus ancienne à la plus récente : elles s'allument dans cet
@@ -177,10 +180,16 @@ class TablCielConstellation extends StatefulWidget {
   /// s'éclaircit pour laisser voir son plan (rues, eau, parcs).
   final bool reveler;
 
-  /// Au repos, là où regarde le ciel (zoom à l'échelle de Mapbox) : pour
-  /// y poser la carte de dessous.
+  /// Là où regarde le ciel (zoom à l'échelle de Mapbox), pour y poser la
+  /// carte de dessous : au repos ; en mouvement aussi quand on est assez
+  /// près pour la voir ; et une dernière fois en partant, pour que la
+  /// carte reste où était le ciel.
   final ValueChanged<({double latitude, double longitude, double zoom})>?
   onRepos;
+
+  /// Là où s'ouvre le ciel (ce que montrait la carte) ; `null` : sur toutes
+  /// les étoiles.
+  final ({double latitude, double longitude, double zoom})? depart;
 
   @override
   State<TablCielConstellation> createState() => _TablCielConstellationState();
@@ -216,6 +225,21 @@ double _latitude(double y) =>
 
 /// Le zoom de Mapbox (tuiles de 512 points) qui montre [s] points par degré.
 double _zoomMapbox(double s) => math.log(s * 360 / 512) / math.ln2;
+
+/// L'inverse : combien de points par degré montre le zoom [z] de Mapbox.
+double _echelleMapbox(double z) => 512 * math.pow(2, z) / 360;
+
+/// La position du ciel d'une latitude (Mercator en degrés, vers le sud).
+double _yDuCiel(double latitude) =>
+    -math.log(
+      math.tan(math.pi / 4 + latitude.clamp(-85.0, 85.0) * math.pi / 360),
+    ) *
+    180 /
+    math.pi;
+
+/// À partir de ce zoom (Mapbox), la carte de dessous apparaît : elle suit
+/// le ciel à chaque image.
+const _zoomCarte = 9.5;
 double _entreDeux(double t) =>
     t < 0.5 ? 4 * t * t * t : 1 - math.pow(-2 * t + 2, 3).toDouble() / 2;
 
@@ -443,6 +467,15 @@ class _TablCielConstellationState extends State<TablCielConstellation>
 
   @override
   void dispose() {
+    // La carte reste là où était le ciel (là où il allait, s'il bougeait).
+    if (_cadre) {
+      final cam = _trajet?.vers ?? _cam;
+      widget.onRepos?.call((
+        latitude: _latitude(cam.cy),
+        longitude: cam.cx,
+        zoom: _zoomMapbox(cam.s),
+      ));
+    }
     _ticker?.dispose();
     _battement.dispose();
     _lueurOr.dispose();
@@ -801,7 +834,8 @@ class _TablCielConstellationState extends State<TablCielConstellation>
       _mouvement += (cible - _mouvement) * (1 - math.exp(-dt / t));
     }
     _rafraichirCarte(net: !bouge);
-    if (!bouge) {
+    // De près, la carte suit le ciel à chaque image : on la voit en bougeant.
+    if (!bouge || _zoomMapbox(_vue.s) >= _zoomCarte - 0.5) {
       if (!_memeCamera(_camRepos, _vue)) {
         _camRepos = _vue.copie();
         widget.onRepos?.call((
@@ -811,8 +845,9 @@ class _TablCielConstellationState extends State<TablCielConstellation>
         ));
       }
     }
+    // De près, le ciel s'ouvre sur la carte, même en bougeant.
     _revelation = widget.reveler
-        ? _lisse(11.5, 12.5, _zoomMapbox(_vue.s)) * (1 - _mouvement)
+        ? _lisse(_zoomCarte, _zoomCarte + 2, _zoomMapbox(_vue.s))
         : 0;
     _placer(dt);
   }
@@ -896,6 +931,24 @@ class _TablCielConstellationState extends State<TablCielConstellation>
     _l = taille.width;
     _h = taille.height;
     if (_l <= 0 || _h <= 0) return;
+    final ouverture = widget.depart;
+    if (!_cadre && ouverture != null) {
+      // Exactement là où était la carte, sans glisser.
+      final tout = _cadrageTout();
+      final s = _echelleMapbox(ouverture.zoom).clamp(1e-3, _echelleMax);
+      _echelleMin = math.min(
+        math.min(tout.s * 0.55, (_l - 56) / 360),
+        s.toDouble(),
+      );
+      for (final c in [_cam, _vue]) {
+        c
+          ..cx = ouverture.longitude
+          ..cy = _yDuCiel(ouverture.latitude)
+          ..s = s.toDouble();
+      }
+      _camRepos = _cam.copie();
+      _cadre = true;
+    }
     if (!_cadre && widget.etoiles.isNotEmpty) {
       final tout = _cadrageTout();
       // Jusqu'au monde entier, même avec une seule adresse.
@@ -935,10 +988,28 @@ class _TablCielConstellationState extends State<TablCielConstellation>
             const Color(0xFF0B1324),
             const Color(0xFF070B16),
             const Color(0xFF05070D),
-          ].map((c) => c.withValues(alpha: 1 - 0.72 * _revelation)).toList(),
+          ].map((c) => c.withValues(alpha: 1 - 0.9 * _revelation)).toList(),
           const [0, 0.55, 1],
         ),
     );
+    // Ouvert sur la carte, le ciel garde ses bords : la ville se lit au
+    // milieu, comme sous un verre.
+    if (_revelation > 0.01) {
+      c.drawRect(
+        rect,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            Offset(_l / 2, _h / 2),
+            math.sqrt(_l * _l + _h * _h) / 2,
+            [
+              const Color(0x0005070D),
+              const Color(0x0005070D),
+              Color.fromRGBO(5, 7, 13, 0.7 * _revelation),
+            ],
+            const [0, 0.55, 1],
+          ),
+      );
+    }
     final pinceau = Paint();
     for (final f in _fond) {
       final x = ((f.x * _l + _fondX * f.prof) % _l + _l) % _l;
@@ -1306,7 +1377,7 @@ class _TablCielConstellationState extends State<TablCielConstellation>
 
   // --- Les noms.
 
-  static const _ivoire = Color(0xFFF5F0E8);
+  static const _ivoire = TablSurPhoto.ivoire;
 
   _Etiquette _etiquette(
     String texte,
@@ -1321,11 +1392,11 @@ class _TablCielConstellationState extends State<TablCielConstellation>
       text: TextSpan(
         text: texte,
         style: TextStyle(
-          fontFamily: 'BricolageGrotesque',
+          fontFamily: TablTokens.police,
           fontSize: taille,
+          // Instrument Sans existe de 400 à 700.
           fontWeight:
-              FontWeight.values[(graisse / 100).round().clamp(1, 9) - 1],
-          fontVariations: [FontVariation('wght', graisse)],
+              FontWeight.values[(graisse / 100).round().clamp(4, 7) - 1],
           color: couleur,
           height: 1.15,
         ),

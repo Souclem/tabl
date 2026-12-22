@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/apparence.dart';
+import '../../theme/tabl_theme.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
+
+import '../../l10n/textes.dart';
 
 /// La feuille des filtres de l'Explorer, sur papier clair (« A ·
 /// Carnet », maquette de Martin) : le titre et le nombre d'adresses en
@@ -49,7 +53,7 @@ class TablFeuilleCarnet extends StatelessWidget {
             width: 38,
             height: 5,
             decoration: BoxDecoration(
-              color: c.texte.withValues(alpha: 0.15),
+              color: c.bordFort,
               borderRadius: BorderRadius.circular(3),
             ),
           ),
@@ -60,10 +64,7 @@ class TablFeuilleCarnet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                'Filtres',
-                style: c.titreAffichage.copyWith(fontSize: 25, color: c.texte),
-              ),
+              Text(tr.filtres, style: c.titreEcran.copyWith(color: c.texte)),
               const SizedBox(width: 10),
               Expanded(
                 child: compte == null
@@ -72,22 +73,20 @@ class TablFeuilleCarnet extends StatelessWidget {
                         compte,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: c.titreAffichage.copyWith(
-                          fontSize: 17,
-                          fontStyle: FontStyle.italic,
-                          color: c.texteDoux,
+                        style: c.corps.copyWith(
+                          color: c.texteDetail,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
               ),
               TextButton(
                 onPressed: onFermer,
-                style: TextButton.styleFrom(foregroundColor: c.texteDoux),
+                style: TextButton.styleFrom(foregroundColor: c.texteDetail),
                 child: Text(
-                  'Fermer',
+                  tr.fermer,
                   style: c.corps.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: c.texteDoux,
+                    color: c.texteDetail,
                   ),
                 ),
               ),
@@ -101,8 +100,7 @@ class TablFeuilleCarnet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < lignes.length; i++) ...[
-                  if (i > 0)
-                    Divider(height: 1, color: c.texte.withValues(alpha: 0.08)),
+                  if (i > 0) Divider(height: 1, color: c.bordFin),
                   lignes[i],
                 ],
               ],
@@ -111,28 +109,37 @@ class TablFeuilleCarnet extends StatelessWidget {
         ),
         DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: c.texte.withValues(alpha: 0.08)),
-            ),
+            border: Border(top: BorderSide(color: c.bordFin)),
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
             child: Row(
               children: [
-                TextButton(
-                  onPressed: onToutEffacer,
-                  style: TextButton.styleFrom(foregroundColor: c.texteDoux),
-                  child: Text(
-                    'Tout effacer',
-                    style: c.corps.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: c.texteDoux.withValues(
-                        alpha: onToutEffacer == null ? 0.35 : 1,
+                // Toute la place que « Voir… » laisse : avec un `Spacer` à
+                // côté, il n'en avait que la moitié, et se coupait.
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: onToutEffacer,
+                      style: TextButton.styleFrom(
+                        foregroundColor: c.texteDetail,
+                      ),
+                      child: Text(
+                        tr.toutEffacer,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: c.corps.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: onToutEffacer == null
+                              ? c.texteEteint
+                              : c.texteDetail,
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: TablTokens.espaceS),
                 FilledButton(
                   onPressed: onVoir,
                   style: FilledButton.styleFrom(
@@ -144,7 +151,7 @@ class TablFeuilleCarnet extends StatelessWidget {
                   ),
                   child: Text(
                     libelleVoir,
-                    style: TablTokens.libelleBouton.copyWith(
+                    style: TablTokens.bouton.copyWith(
                       color: c.fond,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -160,7 +167,7 @@ class TablFeuilleCarnet extends StatelessWidget {
 }
 
 /// Un filtre sur une ligne : son nom, sa valeur à droite, un chevron ;
-/// un toucher déplie de quoi le régler ([contenu]). Un point doré dit
+/// un toucher déplie de quoi le régler ([contenu]). Un point d'accent dit
 /// qu'il est actif.
 class TablLigneCarnet extends StatelessWidget {
   const TablLigneCarnet({
@@ -201,21 +208,14 @@ class TablLigneCarnet extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 54),
               child: Row(
                 children: [
-                  Text(
-                    libelle,
-                    style: c.corps.copyWith(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: c.texte,
-                    ),
-                  ),
+                  Text(libelle, style: c.nom),
                   if (actif)
                     Container(
                       margin: const EdgeInsets.only(left: 7, bottom: 2),
                       width: 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: c.primaire,
+                        color: c.accentTexte,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -226,10 +226,9 @@ class TablLigneCarnet extends StatelessWidget {
                       textAlign: TextAlign.right,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: c.corps.copyWith(
-                        fontSize: 14.5,
+                      style: c.pastille.copyWith(
                         fontWeight: actif ? FontWeight.w600 : FontWeight.w400,
-                        color: actif ? c.texte : c.texteDoux,
+                        color: actif ? c.texte : c.texteDetail,
                       ),
                     ),
                   ),
@@ -241,7 +240,7 @@ class TablLigneCarnet extends StatelessWidget {
                     child: Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 20,
-                      color: c.texteDoux,
+                      color: c.texteDetail,
                     ),
                   ),
                 ],
@@ -272,18 +271,25 @@ class TablInterrupteurCarnet extends StatelessWidget {
     required this.libelle,
     required this.actif,
     required this.onChanger,
+    this.detail,
   });
 
   final String libelle;
+
+  /// Une ligne sous le libellé, quand il ne dit pas tout seul ce qu'il
+  /// fait.
+  final String? detail;
   final bool actif;
   final VoidCallback onChanger;
 
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
+    final detail = this.detail;
     return Semantics(
       toggled: actif,
       label: libelle,
+      hint: detail,
       excludeSemantics: true,
       child: InkWell(
         onTap: onChanger,
@@ -292,33 +298,44 @@ class TablInterrupteurCarnet extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  libelle,
-                  style: c.corps.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: c.texte,
-                  ),
-                ),
+                child: detail == null
+                    ? Text(libelle, style: c.nom)
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(libelle, style: c.nom),
+                            const SizedBox(height: 2),
+                            Text(detail, style: c.detail),
+                          ],
+                        ),
+                      ),
               ),
+              const SizedBox(width: TablTokens.espaceS),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 width: 46,
                 height: 28,
                 padding: const EdgeInsets.all(3),
                 alignment: actif ? Alignment.centerRight : Alignment.centerLeft,
+                // Un interrupteur : la piste de la couleur du texte une fois
+                // activé (la règle du choisi), le pouce par-dessus.
                 decoration: BoxDecoration(
-                  color: actif ? c.texte : c.bordure,
+                  color: actif ? c.texte : c.bordFort,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Container(
                   width: 22,
                   height: 22,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: c.surTexte,
                     shape: BoxShape.circle,
                     boxShadow: [
-                      BoxShadow(color: Color(0x33000000), blurRadius: 3),
+                      BoxShadow(
+                        color: c.matiere.ombre.withValues(alpha: 0.2),
+                        blurRadius: 3,
+                      ),
                     ],
                   ),
                 ),
@@ -371,26 +388,19 @@ class TablSegmentsCarnet extends StatelessWidget {
                     height: 38,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: i == choisi ? c.surface : Colors.transparent,
+                      color: i == choisi
+                          ? c.plein
+                          : c.plein.withValues(alpha: 0),
                       borderRadius: BorderRadius.circular(13),
-                      boxShadow: i == choisi
-                          ? [
-                              BoxShadow(
-                                color: c.texte.withValues(alpha: 0.14),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ]
-                          : null,
+                      boxShadow: i == choisi ? c.ombreCarte : null,
                     ),
                     child: Text(
                       options[i],
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: c.legende.copyWith(
-                        fontSize: 13.5,
+                      style: c.detail.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: i == choisi ? c.texte : c.texteDoux,
+                        color: i == choisi ? c.texte : c.texteDetail,
                       ),
                     ),
                   ),
@@ -464,9 +474,12 @@ class TablTuilesCarnet extends StatelessWidget {
                 onTap: () => onBasculer(i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  height: 56,
+                  // 56 px, plus si le texte du téléphone est plus grand.
+                  constraints: const BoxConstraints(minHeight: 56),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: _fondChoix(c, choisies.contains(i), 14),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
@@ -477,8 +490,7 @@ class TablTuilesCarnet extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         options[i].libelle,
-                        style: c.legende.copyWith(
-                          fontSize: 11.5,
+                        style: c.petit.copyWith(
                           fontWeight: FontWeight.w600,
                           color: _encreChoix(c, choisies.contains(i)),
                         ),
@@ -514,8 +526,9 @@ class ProcheAffiche {
   final VoidCallback onPresse;
 }
 
-/// « Un proche » : une loupe, ce qu'on tape, les proches qui y
-/// correspondent ; celui qu'on a choisi porte une coche.
+/// « Des proches » : une loupe, ce qu'on tape, puis les proches qui y
+/// correspondent en photos, quatre par rangée (2026-12-07) ; on en coche
+/// autant qu'on veut, chacun choisi porte un anneau et une coche.
 class TablRechercheProche extends StatelessWidget {
   const TablRechercheProche({
     super.key,
@@ -543,110 +556,170 @@ class TablRechercheProche extends StatelessWidget {
           height: 44,
           padding: const EdgeInsets.only(left: 14, right: 4),
           decoration: BoxDecoration(
-            color: c.surfaceBasse,
+            color: c.pleinBas,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: c.texte.withValues(alpha: 0.12)),
+            border: Border.all(color: c.bord),
           ),
           child: Row(
             children: [
-              Icon(Icons.search_rounded, size: 18, color: c.texteDoux),
+              Icon(Icons.search_rounded, size: 18, color: c.texteDetail),
               const SizedBox(width: 9),
               Expanded(
                 child: TextField(
+                  // Longueur : une recherche, rien n'est enregistré.
                   controller: controleur,
                   onChanged: onChanged,
                   autocorrect: false,
                   cursorColor: c.texte,
-                  style: c.corps.copyWith(fontSize: 16, color: c.texte),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    hintText: 'Chercher un proche',
-                    hintStyle: c.corps.copyWith(
-                      fontSize: 16,
-                      color: c.texteDoux,
-                    ),
+                  style: c.saisie,
+                  decoration: TablTheme.champNu(
+                    indication: tr.chercherUnProche,
+                    styleIndication: c.saisieIndication,
+                    marge: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
               ),
               if (controleur.text.isNotEmpty)
                 IconButton(
-                  tooltip: 'Effacer la recherche',
+                  tooltip: tr.effacerLaRecherche,
                   visualDensity: VisualDensity.compact,
                   onPressed: () {
                     controleur.clear();
                     onChanged('');
                   },
-                  icon: Icon(Icons.close_rounded, size: 16, color: c.texteDoux),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: c.texteDetail,
+                  ),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: 2),
-        for (final p in proches) _LigneProche(proche: p),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, contraintes) {
+            const parRangee = 4;
+            const ecart = 8.0;
+            final largeur =
+                (contraintes.maxWidth - ecart * (parRangee - 1)) / parRangee;
+            return Wrap(
+              spacing: ecart,
+              runSpacing: 10,
+              children: [
+                for (final p in proches)
+                  SizedBox(
+                    width: largeur,
+                    child: _TuileProche(proche: p),
+                  ),
+              ],
+            );
+          },
+        ),
         if (aide != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(2, 8, 2, 2),
-            child: Text(
-              aide!,
-              style: c.legende.copyWith(fontSize: 12.5, color: c.texteDoux),
-            ),
+            child: Text(aide!, style: c.petit.copyWith(color: c.texteDetail)),
           ),
       ],
     );
   }
 }
 
-class _LigneProche extends StatelessWidget {
-  const _LigneProche({required this.proche});
+/// Un proche en photo, son prénom dessous ; choisi, un anneau de la
+/// couleur du texte et une coche.
+class _TuileProche extends StatelessWidget {
+  const _TuileProche({required this.proche});
 
   final ProcheAffiche proche;
+
+  static const double _rayon = 26;
 
   @override
   Widget build(BuildContext context) {
     final p = proche;
     final c = TablCouleurs.of(context);
-    final style = c.corps.copyWith(fontWeight: FontWeight.w600);
     final n = p.lettresSoulignees.clamp(0, p.pseudo.length);
     return Semantics(
       button: true,
       selected: p.choisi,
       label: p.pseudo,
       excludeSemantics: true,
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: p.onPresse,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 46),
-          child: Row(
-            children: [
-              TablAvatar(pseudo: p.pseudo, photoUrl: p.photoUrl, rayon: 15),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    style: style,
-                    children: [
-                      TextSpan(
-                        text: p.pseudo.substring(0, n),
-                        style: TextStyle(
-                          decoration: TextDecoration.underline,
-                          decorationColor: c.primaire,
-                          decorationThickness: 2,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: (_rayon + 4) * 2,
+              height: (_rayon + 4) * 2,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: p.choisi ? c.texte : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    // Profil : un filtre, la toucher choisit ce proche.
+                    child: TablAvatar(
+                      pseudo: p.pseudo,
+                      photoUrl: p.photoUrl,
+                      rayon: _rayon,
+                    ),
+                  ),
+                  if (p.choisi)
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: c.texte,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: c.plein, width: 2),
+                        ),
+                        child: Icon(
+                          Icons.check_rounded,
+                          size: 12,
+                          color: c.surTexte,
                         ),
                       ),
-                      TextSpan(text: p.pseudo.substring(n)),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                    ),
+                ],
               ),
-              if (p.choisi) Icon(Icons.check_rounded, size: 22, color: c.texte),
-            ],
-          ),
+            ),
+            const SizedBox(height: 5),
+            Text.rich(
+              TextSpan(
+                style: c.petit.copyWith(
+                  color: c.texte,
+                  fontWeight: p.choisi ? FontWeight.w700 : FontWeight.w500,
+                ),
+                children: [
+                  TextSpan(
+                    text: p.pseudo.substring(0, n),
+                    style: TextStyle(
+                      decoration: TextDecoration.underline,
+                      decorationColor: c.accentTexte,
+                      decorationThickness: 2,
+                    ),
+                  ),
+                  TextSpan(text: p.pseudo.substring(n)),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );
@@ -686,10 +759,9 @@ class _Pastille extends StatelessWidget {
             children: [
               Text(
                 libelle,
-                style: c.legende.copyWith(
-                  fontSize: 14,
+                style: c.pastille.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: choisie ? c.fond : c.texte,
+                  color: choisie ? c.surTexte : c.texte,
                 ),
               ),
             ],
@@ -702,9 +774,64 @@ class _Pastille extends StatelessWidget {
 
 BoxDecoration _fondChoix(TablCouleurs c, bool choisi, double arrondi) =>
     BoxDecoration(
-      color: choisi ? c.texte : c.surfaceBasse,
+      color: choisi ? c.texte : c.pleinBas,
       borderRadius: BorderRadius.circular(arrondi),
-      border: choisi ? null : Border.all(color: c.bordure),
+      border: choisi ? null : Border.all(color: c.bord),
     );
 
-Color _encreChoix(TablCouleurs c, bool choisi) => choisi ? c.fond : c.texteDoux;
+Color _encreChoix(TablCouleurs c, bool choisi) =>
+    choisi ? c.surTexte : c.texteDetail;
+
+/// Le code couleur de la carte, en bas des filtres : qui y est allé, et
+/// l'anneau de là où vous êtes allé, qui se combine avec chaque couleur.
+class TablLegendeCarte extends StatelessWidget {
+  const TablLegendeCarte({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    final palette = PaletteExplorer.of(context);
+    Widget entree(Widget point, String libelle) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(width: 18, height: 18, child: Center(child: point)),
+        const SizedBox(width: 6),
+        Text(libelle, style: c.petit.copyWith(color: c.texteDetail)),
+      ],
+    );
+    Widget rond(Color couleur, double taille) => Container(
+      width: taille,
+      height: taille,
+      decoration: BoxDecoration(
+        color: couleur,
+        shape: BoxShape.circle,
+        border: Border.all(color: palette.contourPoint, width: 1.5),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 8,
+        children: [
+          entree(rond(palette.tuileCercle, 12), tr.vosAbonnementsMajuscule),
+          entree(rond(palette.tuileTresBienNote, 12), tr.tresBienNotes),
+          entree(rond(palette.tuileEtendu, 9), tr.reseauEtendu),
+          entree(
+            Container(
+              width: 18,
+              height: 18,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: palette.anneauMoi, width: 1.5),
+              ),
+              child: rond(palette.tuileCercle, 10),
+            ),
+            tr.vousYEtesAlle,
+          ),
+        ],
+      ),
+    );
+  }
+}

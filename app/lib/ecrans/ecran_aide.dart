@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// « Aide et contact » : un bug, une idée, quelque chose de pas clair…
 /// On dit de quoi il s'agit, on écrit, on joint des captures d'écran si
 /// on veut ; le message part à l'équipe.
@@ -85,7 +87,7 @@ class _EcranAideState extends State<EcranAide> {
       debugPrint('EcranAide: $e');
       if (!mounted) return;
       setState(() => _envoi = false);
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     }
   }
 
@@ -94,20 +96,20 @@ class _EcranAideState extends State<EcranAide> {
     final c = TablCouleurs.of(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 350),
-          child: _envoye
-              ? TablConfirmationEnvoi(
-                  key: const ValueKey('merci'),
-                  titre: 'Merci !',
-                  message:
-                      'Ton message est bien arrivé : toute l’équipe va le '
-                      'lire.',
-                  libelleBouton: 'Revenir',
-                  onPresse: () => Navigator.of(context).pop(),
-                )
-              : _formulaire(),
+      body: TablColonne(
+        child: SafeArea(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            child: _envoye
+                ? TablConfirmationEnvoi(
+                    key: const ValueKey('merci'),
+                    titre: tr.merci,
+                    message: tr.tonMessageEstBienArrive,
+                    libelleBouton: tr.revenir,
+                    onPresse: () => Navigator.of(context).pop(),
+                  )
+                : _formulaire(),
+          ),
         ),
       ),
     );
@@ -115,7 +117,7 @@ class _EcranAideState extends State<EcranAide> {
 
   Widget _formulaire() {
     final c = TablCouleurs.of(context);
-    const marge = TablTokens.espaceL - 4;
+    const marge = TablTokens.margeFeuille;
     return Column(
       key: const ValueKey('formulaire'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,12 +129,10 @@ class _EcranAideState extends State<EcranAide> {
             TablTokens.espaceM,
             0,
           ),
-          child: Row(
-            children: [
-              TablBoutonRetour(onPresse: () => Navigator.of(context).pop()),
-              const SizedBox(width: TablTokens.espaceM),
-              Text('Aide et contact', style: c.titre),
-            ],
+          child: TablTitreAvecRetour(
+            titre: tr.aideEtContact,
+            onRetour: () => Navigator.of(context).pop(),
+            ecart: TablTokens.espaceM,
           ),
         ),
         Expanded(
@@ -145,17 +145,14 @@ class _EcranAideState extends State<EcranAide> {
               TablTokens.espaceL,
             ),
             children: [
-              Text(
-                'Un souci, une idée ?',
-                style: c.titreAffichage.copyWith(fontSize: 28),
-              ),
+              Text(tr.unSouciUneIdee, style: c.titreEcran),
               const SizedBox(height: TablTokens.espaceS),
               Text(
-                'Écris-nous : toute l’équipe lit chaque message.',
-                style: c.corps.copyWith(color: c.texteDoux),
+                tr.ecrisNousTouteLEquipe,
+                style: c.corps.copyWith(color: c.texteDetail),
               ),
               const SizedBox(height: TablTokens.espaceL),
-              const TablTitreSection(texte: 'De quoi s’agit-il ?'),
+              TablTitreSection(texte: tr.deQuoiSAgitIl),
               TablGrilleChoix(
                 options: [
                   for (final t in TypeRetour.values)
@@ -169,7 +166,7 @@ class _EcranAideState extends State<EcranAide> {
                 onChoisir: (i) => setState(() => _type = TypeRetour.values[i]),
               ),
               const SizedBox(height: TablTokens.espaceM),
-              const TablTitreSection(texte: 'Ton message'),
+              TablTitreSection(texte: tr.tonMessage),
               TextField(
                 controller: _texte,
                 minLines: 5,
@@ -177,27 +174,24 @@ class _EcranAideState extends State<EcranAide> {
                 maxLength: longueurMaxRetour,
                 textCapitalization: TextCapitalization.sentences,
                 style: c.corps,
-                cursorColor: c.primaire,
+                cursorColor: c.accent,
                 decoration: InputDecoration(
-                  hintText:
-                      _type?.invite ??
-                      'Choisis d’abord de quoi il s’agit, puis raconte-nous.',
+                  hintText: _type?.invite ?? tr.choisisDAbordDeQuoi,
                   hintMaxLines: 3,
-                  hintStyle: c.corps.copyWith(color: c.texteDoux),
-                  counterStyle: c.legende.copyWith(fontSize: 12),
+                  hintStyle: c.corps.copyWith(color: c.texteDetail),
+                  counterStyle: c.petit,
                   filled: true,
-                  fillColor: c.surfaceBasse,
+                  fillColor: c.pleinBas,
                   contentPadding: const EdgeInsets.all(TablTokens.espaceM),
-                  enabledBorder: _bord(c.bordure),
-                  focusedBorder: _bord(c.primaire.withValues(alpha: 0.6)),
+                  enabledBorder: _bord(c.trait),
+                  focusedBorder: _bord(c.accent.withValues(alpha: 0.6)),
                 ),
               ),
               const SizedBox(height: TablTokens.espaceM),
-              const TablTitreSection(texte: 'Captures d’écran'),
+              TablTitreSection(texte: tr.capturesDEcran),
               Text(
-                'Facultatif, $nombreMaxCaptures au plus. Pour un bug, une '
-                'capture vaut souvent mieux qu’un long texte.',
-                style: c.legende,
+                tr.facultatifNombreMaxCapturesAu(nombreMaxCaptures),
+                style: c.detail,
               ),
               const SizedBox(height: 12),
               TablVignettesCaptures(
@@ -217,7 +211,7 @@ class _EcranAideState extends State<EcranAide> {
             TablTokens.espaceM,
           ),
           child: TablBouton(
-            libelle: 'Envoyer',
+            libelle: tr.envoyer,
             enCours: _envoi,
             onPresse: peutEnvoyerRetour(_type, _texte.text) ? _envoyer : null,
           ),

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le mini-calendrier de sélection de jours candidats (megaprompt Bloc
 /// 4, règles 8-9) : grille mensuelle sobre façon Apple/Android, habillée
 /// Tabl. Tap pour sélectionner, tap à nouveau pour désélectionner —
@@ -33,22 +35,6 @@ class TablCalendrierJours extends StatelessWidget {
   final VoidCallback onMoisPrecedent;
   final VoidCallback onMoisSuivant;
 
-  static const _moisNoms = [
-    'Janvier',
-    'Février',
-    'Mars',
-    'Avril',
-    'Mai',
-    'Juin',
-    'Juillet',
-    'Août',
-    'Septembre',
-    'Octobre',
-    'Novembre',
-    'Décembre',
-  ];
-  static const _joursEntete = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-
   bool _memeJour(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
@@ -67,17 +53,21 @@ class TablCalendrierJours extends StatelessWidget {
         Row(
           children: [
             IconButton(
+              tooltip: tr.moisPrecedent,
               onPressed: onMoisPrecedent,
               icon: Icon(Icons.chevron_left, color: c.texte),
             ),
             Expanded(
               child: Text(
-                '${_moisNoms[mois.month - 1]} ${mois.year}',
-                style: c.sousTitre,
+                majuscule(
+                  tr.dateMoisAnnee(nomsDesMois[mois.month - 1], mois.year),
+                ),
+                style: c.titreFeuille,
                 textAlign: TextAlign.center,
               ),
             ),
             IconButton(
+              tooltip: tr.moisSuivant,
               onPressed: onMoisSuivant,
               icon: Icon(Icons.chevron_right, color: c.texte),
             ),
@@ -85,10 +75,13 @@ class TablCalendrierJours extends StatelessWidget {
         ),
         Row(
           children: [
-            for (final j in _joursEntete)
+            for (final j in initialesDesJours)
               Expanded(
                 child: Center(
-                  child: Text(j, style: c.legende.copyWith(color: c.texteDoux)),
+                  child: Text(
+                    j,
+                    style: c.detail.copyWith(color: c.texteDetail),
+                  ),
                 ),
               ),
           ],
@@ -140,7 +133,7 @@ class _JourCase extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selectionne,
-      label: '$jour${desactive ? ', date passée' : ''}',
+      label: desactive ? tr.jourPasse(jour) : '$jour',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(TablTokens.arrondiBouton),
@@ -151,9 +144,9 @@ class _JourCase extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selectionne ? c.primaire.withValues(alpha: 0.18) : null,
+                color: selectionne ? c.accent.withValues(alpha: 0.18) : null,
                 border: selectionne
-                    ? Border.all(color: c.primaire, width: 1.5)
+                    ? Border.all(color: c.accent, width: 1.5)
                     : null,
               ),
               child: Center(
@@ -161,7 +154,7 @@ class _JourCase extends StatelessWidget {
                   '$jour',
                   style: c.corps.copyWith(
                     color: desactive
-                        ? c.texteDoux.withValues(alpha: 0.5)
+                        ? c.texteDetail.withValues(alpha: 0.5)
                         : c.texte,
                   ),
                 ),

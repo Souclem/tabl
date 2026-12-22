@@ -86,13 +86,13 @@ void main() {
       expect(tuile('p0'), findsOneWidget);
       expect(tuile('p1'), findsOneWidget);
       expect(tuile('p2'), findsOneWidget);
-      expect(find.text('Importer'), findsOneWidget);
+      expect(find.bySemanticsLabel('Importer'), findsOneWidget);
     });
 
     testWidgets('toucher « Importer » appelle onImporter', (tester) async {
       await afficher(tester);
 
-      await tester.tap(find.text('Importer'));
+      await tester.tap(find.bySemanticsLabel('Importer'));
       await tester.pump();
 
       expect(importations, 1);

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,10 +7,14 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'creation_moment.dart';
+import 'ecran_ajouter_souvenir.dart';
+import 'ecran_camera.dart';
 import 'ecran_cloche.dart';
 import 'feuille_audience.dart';
 import 'feuille_avec_qui.dart';
 import 'feuille_ou_et_quand.dart';
+
+import '../l10n/textes.dart';
 
 /// La finalisation d'un moment, dernière étape de la création : les photos
 /// en grand, le lieu, la date et la légende en haut, à droite le rail
@@ -19,14 +22,24 @@ import 'feuille_ou_et_quand.dart';
 /// c'était — obligatoire —, qui peut voir, et le bouton principal.
 ///
 /// Un moment en création vient d'un [brouillon] : chaque choix y est écrit
-/// aussitôt, « Plus tard » n'a donc rien à sauvegarder. « Publier » écrit le
+/// aussitôt, le retour n'a donc rien à sauvegarder. « Publier » écrit le
 /// brouillon puis ouvre la cloche ([EcranCloche]) ; l'écran se ferme alors
-/// sur le [ResultatCloche] (`null` : fermé par « Plus tard »). « Modifier »
+/// sur le [ResultatCloche] (`null` : fermé par la flèche de retour). « Modifier »
 /// dans la cloche ramène ici.
 ///
-/// Avec [aModifier], le même écran modifie un moment déjà publié : ses
-/// photos et sa date sont figées, pas de cloche, le bouton devient
-/// « Enregistrer ». Se ferme sur `true` une fois enregistré.
+/// Elle tient sur un seul écran avec [camera] : la finalisation se pose
+/// sur la caméra — la flèche de retour à gauche, qui peut voir en haut à
+/// droite, le lieu, le rail, les emojis en petit au-dessus du déclencheur
+/// et « Publier » à sa droite (voir [PiecesCamera]). Le brouillon naît
+/// alors à la première photo ; ce qui est choisi avant y est écrit à ce
+/// moment-là.
+///
+/// Avec [aModifier], exactement le même écran modifie un moment déjà
+/// publié (un souvenir aussi, décision du 2026-12-07) : ses photos
+/// reviennent dans la pile de la caméra (voir [PhotosEnModification]),
+/// on en prend, en importe, en retire, les range comme à la création ;
+/// sa date se change en la touchant. Pas de cloche : « Enregistrer » à
+/// la place de « Publier ». Se ferme sur `true` une fois enregistré.
 ///
 /// Toujours sombre, quelle que soit l'apparence de l'app.
 class EcranFinalisation extends StatelessWidget {
@@ -34,33 +47,40 @@ class EcranFinalisation extends StatelessWidget {
     super.key,
     required this.souvenirService,
     required this.abonnementService,
-    this.brouillons,
+    required this.brouillons,
+    required this.camera,
     this.brouillon,
+    this.lieuPropose,
     this.envois,
     this.aModifier,
     this.tableService,
     this.rechercheLieuService,
     this.positionService,
-    this.reprendrePhotos,
+    this.nombreBrouillons = 0,
+    this.onBrouillons,
     this.maintenant = DateTime.now,
   }) : assert(
-         (brouillon != null && brouillons != null && envois != null) !=
-             (aModifier != null),
-         'Un brouillon (avec ses BrouillonsLocaux et les envois) ou un '
-         'moment à modifier.',
+         (envois != null) != (aModifier != null),
+         'Les envois (un nouveau moment), ou un moment à modifier.',
        );
 
   final SouvenirService souvenirService;
   final AbonnementService abonnementService;
 
-  /// Les brouillons du téléphone ; avec [brouillon].
-  final BrouillonsLocaux? brouillons;
+  /// Les brouillons du téléphone. En modification, les photos du moment
+  /// vont dans leur rangement à part ([BrouillonsLocaux.modification]).
+  final BrouillonsLocaux brouillons;
 
-  /// Ce qui publie un brouillon (la cloche) ; avec [brouillon].
+  /// Ce qui publie un brouillon (la cloche) ; `null` en modification.
   final EnvoiPublications? envois;
 
-  /// Le moment à finaliser, tel qu'il est sur le téléphone.
+  /// Le moment à finaliser, tel qu'il est sur le téléphone ; `null` avec
+  /// [camera] : un nouveau moment, pas encore de photo.
   final Brouillon? brouillon;
+
+  /// Un nouveau moment commencé depuis la fiche d'un restaurant : ce
+  /// restaurant, déjà choisi.
+  final LieuRestaurant? lieuPropose;
 
   /// Le moment à modifier (l'un des siens) ; `null` : en publier un.
   final SouvenirFeed? aModifier;
@@ -74,20 +94,35 @@ class EcranFinalisation extends StatelessWidget {
   /// `null` : pas de restaurant proposé d'après l'endroit où l'on est.
   final PositionService? positionService;
 
-  /// Le bouton appareil photo, en haut à droite : retour à la caméra, sur
-  /// le même brouillon (tout ce qui est choisi ici y est déjà écrit).
-  /// `null` : pas de bouton (en modification).
-  final VoidCallback? reprendrePhotos;
+  /// La caméra, sur laquelle se pose la finalisation.
+  final CameraFinalisation camera;
+
+  /// Les autres moments en cours. Sur la caméra, tant que le nouveau
+  /// moment n'a pas de photo, « Publier » laisse sa place à « Brouillons »
+  /// (et leur nombre), qui appelle [onBrouillons] : « + » ouvre ainsi
+  /// toujours directement la caméra.
+  final int nombreBrouillons;
+  final VoidCallback? onBrouillons;
 
   /// L'heure d'aujourd'hui, pour dire « Hier » ou « Aujourd'hui ».
   final DateTime Function() maintenant;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: TablTheme.sombre(),
-    child: _CorpsFinalisation(parent: this),
-  );
+  Widget build(BuildContext context) =>
+      TablNuit(ecranEntier: true, child: _CorpsFinalisation(parent: this));
 }
+
+/// La caméra sur laquelle se pose la finalisation : elle reçoit ses
+/// [PiecesCamera] et les photos du moment — [brouillon] dans
+/// [brouillons] ; `null` pour un nouveau moment, créé à la première photo,
+/// et alors signalé à [surBrouillon].
+typedef CameraFinalisation =
+    Widget Function(
+      PiecesCamera pieces,
+      BrouillonsLocaux brouillons,
+      Brouillon? brouillon,
+      ValueChanged<Brouillon> surBrouillon,
+    );
 
 class _CorpsFinalisation extends StatefulWidget {
   const _CorpsFinalisation({required this.parent});
@@ -113,15 +148,35 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
   /// Le brouillon tel qu'il est écrit sur le téléphone (création).
   Brouillon? _brouillon;
 
+  /// Avant la première photo, pas encore de brouillon : la date choisie
+  /// et les photos de la recette attendent ici, et y sont écrites à sa
+  /// naissance ([_brouillonCree]). Elles partaient sans un mot.
+  DateTime? _priseLeAvant;
+  final List<Uint8List> _recettePhotosAvant = [];
+
   /// Le moment à modifier tel qu'il était ; `null` tant qu'il se charge.
   MomentModifiable? _initial;
 
-  int _page = 0;
+  /// En modification : ses photos, dans la caméra ; `null` tant qu'elles
+  /// se chargent.
+  PhotosEnModification? _photos;
+
+  /// En modification : le jour du repas et le moment de la journée.
+  ({DateSouvenir date, String? moment})? _quand;
+
   Emotion? _emotion;
   final _mot = TextEditingController();
 
   /// Le plat qu'on écrit dans « Ce qui ressort ».
   final _plat = TextEditingController();
+
+  /// Le texte de « La recette ».
+  final _recette = TextEditingController();
+
+  /// Les photos de la recette d'un moment qu'on modifie, dans l'ordre,
+  /// et de quoi les montrer (celles d'un brouillon sont dans le brouillon).
+  final _recetteEnModification =
+      <({PhotoModifiable photo, ImageProvider image})>[];
   String? _erreurPlat;
   final Map<String, int> _etoiles = {};
   final Set<String> _amisTaguesIds = {};
@@ -155,8 +210,13 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     if (brouillon != null) {
       _appliquer(brouillon);
       if (brouillon.lieu == null) _chercherLieu();
-    } else {
+    } else if (_modification) {
       _chargerMoment();
+    } else if (_ecran.lieuPropose case final propose?) {
+      lieu = propose;
+      lieuChoisi = true;
+    } else {
+      _chercherLieu();
     }
     _futurAudience.then((donnees) {
       if (mounted) setState(() => _donnees = donnees);
@@ -165,9 +225,15 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
 
   @override
   void dispose() {
+    unawaited(
+      _photos?.effacer().catchError((Object e) {
+        debugPrint('EcranFinalisation: photos à modifier : $e');
+      }),
+    );
     _finRappel?.cancel();
     _mot.dispose();
     _plat.dispose();
+    _recette.dispose();
     super.dispose();
   }
 
@@ -177,6 +243,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     lieuChoisi = b.lieu != null;
     _emotion = b.emotion;
     _mot.text = b.legende ?? '';
+    _recette.text = b.recetteTexte ?? '';
     _etoiles
       ..clear()
       ..addAll(b.etoiles);
@@ -188,10 +255,34 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
 
   Future<void> _chargerMoment() async {
     try {
-      final m = await _ecran.souvenirService.momentModifiable(
-        _ecran.aModifier!.id,
-      );
-      if (!mounted) return;
+      final publie = _ecran.aModifier!;
+      final service = _ecran.souvenirService;
+      final m = await service.momentModifiable(publie.id);
+      final (photos, photosRecette) = await (
+        PhotosEnModification.preparer(
+          _ecran.brouillons,
+          photos: m.photos ?? const [],
+          telecharger: service.octetsPhoto,
+          priseLe: publie.dateVisite,
+        ),
+        Future.wait([
+          for (final p in m.recette?.photos ?? const <PhotoModifiable>[])
+            switch (p) {
+              PhotoPubliee(:final chemin) =>
+                service
+                    .octetsPhoto(chemin)
+                    .then((o) => (photo: p, image: MemoryImage(o))),
+              PhotoAjoutee(:final octets) => Future.value((
+                photo: p,
+                image: MemoryImage(octets),
+              )),
+            },
+        ]),
+      ).wait;
+      if (!mounted) {
+        unawaited(photos.effacer());
+        return;
+      }
       setState(() {
         _initial = m;
         lieu = m.lieu;
@@ -200,11 +291,16 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
         _mot.text = m.legende ?? '';
         _amisTaguesIds.addAll(m.amisTaguesIds);
         _audience = m.audience;
+        _etoiles.addAll(m.notes ?? const {});
+        _quand = m.quand;
+        _photos = photos;
+        _recette.text = m.recette?.texte ?? '';
+        _recetteEnModification.addAll(photosRecette);
       });
     } catch (e) {
       debugPrint('EcranFinalisation: moment à modifier : $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       Navigator.of(context).pop();
     }
   }
@@ -240,13 +336,47 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     }
   }
 
+  /// La première photo a créé le brouillon : tout ce qui a été choisi
+  /// avant y est écrit ; le restaurant proposé l'est d'après où elle a été
+  /// prise (une photo importée vient peut-être d'ailleurs).
+  void _brouillonCree(Brouillon b) {
+    if (_brouillon?.id == b.id) return;
+    final choisi = lieuChoisi ? lieu : null;
+    final emotion = _emotion;
+    final mot = _mot.text.trim();
+    final recette = _recette.text.trim();
+    final priseLe = _priseLeAvant;
+    final photosRecette = List.of(_recettePhotosAvant);
+    setState(() {
+      _brouillon = b;
+      _priseLeAvant = null;
+      _recettePhotosAvant.clear();
+    });
+    _persister(
+      (actuel) => actuel.copieAvec(
+        priseLe: priseLe,
+        lieu: choisi == null ? null : () => choisi,
+        emotion: emotion == null ? null : () => emotion,
+        legende: mot.isEmpty ? null : () => mot,
+        etoiles: Map.of(_etoiles),
+        avecQuiIds: Set.of(_amisTaguesIds),
+        audience: _audience,
+        recetteTexte: recette.isEmpty ? null : () => recette,
+      ),
+    );
+    if (photosRecette.isNotEmpty) _ajouterPhotosRecette(photosRecette);
+    if (!lieuChoisi && b.photos.any((p) => p.position != null)) {
+      _chercherLieu();
+    }
+  }
+
   /// Écrit un changement dans le brouillon, sans attendre.
   Future<void> _persister(
     Brouillon Function(Brouillon actuel) transformation,
   ) async {
     final b = _brouillon;
     final brouillons = _ecran.brouillons;
-    if (b == null || brouillons == null) return;
+    if (b == null) return;
     try {
       final maj = await brouillons.mettreAJour(b.id, transformation);
       if (maj == null || !mounted) return;
@@ -267,7 +397,26 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
         !setEquals(_amisTaguesIds, i.amisTaguesIds) ||
         _audience.mode != i.audience.mode ||
         !setEquals(_audience.tableIds, i.audience.tableIds) ||
-        !setEquals(_audience.personneIds, i.audience.personneIds);
+        !setEquals(_audience.personneIds, i.audience.personneIds) ||
+        !memeQuand(_quand, i.quand) ||
+        !mapEquals(_etoiles, i.notes ?? const {}) ||
+        _recetteAEnregistrer(i) != null;
+  }
+
+  /// La recette à enregistrer en modifiant ; `null` si elle n'a pas
+  /// changé. Pour un restaurant, elle part (seul un repas fait chez soi
+  /// ou chez quelqu'un en a une).
+  RecetteModifiable? _recetteAEnregistrer(MomentModifiable initial) {
+    final texte = _recette.text.trim();
+    final recette = (lieu?.accueilleUneRecette ?? false)
+        ? RecetteModifiable(
+            texte: texte.isEmpty ? null : texte,
+            photos: [for (final p in _recetteEnModification) p.photo],
+          )
+        : const RecetteModifiable();
+    return recette == (initial.recette ?? const RecetteModifiable())
+        ? null
+        : recette;
   }
 
   Map<String, String> get _pseudos => {
@@ -275,17 +424,51 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       r.id: r.pseudo,
   };
 
-  List<ImageProvider> get _images {
-    final b = _brouillon;
-    final brouillons = _ecran.brouillons;
-    if (b != null && brouillons != null) {
-      return [for (final p in b.photos) brouillons.imagePhoto(b.id, p.id)];
+  /// La date d'un moment qu'on modifie : le jour (ou seulement le mois)
+  /// et le moment de la journée.
+  Future<void> _choisirQuand() async {
+    final actuel = _quand;
+    final choisi = await ouvrirFeuilleQuand(
+      context,
+      date: actuel?.date,
+      moment: actuel?.moment,
+    );
+    if (choisi == null || !mounted) return;
+    setState(() => _quand = choisi);
+  }
+
+  /// La date d'un moment en création, touchée en haut : le jour et le
+  /// repas (2026-12-07 ; plus dans « Où et quand »).
+  Future<void> _choisirQuandBrouillon() async {
+    // Avant la première photo : maintenant, ou ce qui a déjà été choisi.
+    final priseLe = _brouillon?.priseLe ?? _priseLeAvant ?? _ecran.maintenant();
+    final choisi = await ouvrirFeuilleQuand(
+      context,
+      date: DateSouvenir(
+        annee: priseLe.year,
+        mois: priseLe.month,
+        jour: priseLe.day,
+      ),
+      moment: momentDuBrouillon(priseLe),
+      pourUnMoment: true,
+    );
+    if (choisi == null || !mounted) return;
+    final d = choisi.date;
+    final nouvelle = priseLePourMoment(
+      DateTime(
+        d.annee,
+        d.mois,
+        d.jour ?? priseLe.day,
+        priseLe.hour,
+        priseLe.minute,
+      ),
+      choisi.moment ?? momentDuBrouillon(priseLe),
+    );
+    if (_brouillon == null) {
+      setState(() => _priseLeAvant = nouvelle);
+      return;
     }
-    final m = _ecran.aModifier;
-    if (m == null) return const [];
-    return [
-      for (final url in [?m.photoUrl, ...m.autresPhotosUrls]) NetworkImage(url),
-    ];
+    _persister((actuel) => actuel.copieAvec(priseLe: nouvelle));
   }
 
   EtapeFinalisation get _etape =>
@@ -298,7 +481,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: voileFeuilleCreation,
+      barrierColor: TablSurPhoto.voileFeuille,
       elevation: 0,
       builder: (contexteFeuille) => StatefulBuilder(
         builder: (contexteFeuille, redessiner) {
@@ -311,7 +494,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
             ),
             child: TablBarreMot(
               controleur: _mot,
-              indication: 'Une anecdote, un mot, un souvenir…',
+              indication: tr.decrivezVotreExperience,
               compteur: compteurMot(_mot.text.characters.length),
               erreur: ValidationSouvenir.mot(_mot.text.trim()),
               onChanged: (_) {
@@ -328,12 +511,134 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     _persister((b) => b.copieAvec(legende: () => texte.isEmpty ? null : texte));
   }
 
+  /// « La recette » : seulement pour un repas fait chez soi ou chez
+  /// quelqu'un, à la création comme en modifiant.
+  bool get _recetteProposee => lieu?.accueilleUneRecette ?? false;
+
+  /// Les photos de la recette, dans l'ordre.
+  List<ImageProvider> get _photosRecette {
+    if (_modification) return [for (final p in _recetteEnModification) p.image];
+    final b = _brouillon;
+    if (b == null) return [for (final o in _recettePhotosAvant) MemoryImage(o)];
+    return [
+      for (final id in b.recettePhotosIds)
+        _ecran.brouillons.imagePhoto(b.id, id),
+    ];
+  }
+
+  Future<void> _laRecette() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: TablSurPhoto.voileFeuille,
+      elevation: 0,
+      builder: (contexteFeuille) => StatefulBuilder(
+        builder: (contexteFeuille, redessiner) {
+          Future<void> photos(
+            Future<List<Uint8List>> Function(int restantes) source,
+          ) async {
+            final restantes = nombreMaxPhotosRecette - _photosRecette.length;
+            if (restantes <= 0) return;
+            final octets = await source(restantes);
+            if (octets.isEmpty) return;
+            await _ajouterPhotosRecette(octets.take(restantes).toList());
+            redessiner(() {});
+          }
+
+          return TablFeuilleRecette(
+            controleur: _recette,
+            longueurMax: longueurMaxRecette,
+            compteur: compteurRecette(_recette.text.characters.length),
+            photos: _photosRecette,
+            photosMax: nombreMaxPhotosRecette,
+            onChanged: (_) {
+              setState(() {});
+              redessiner(() {});
+            },
+            onPrendrePhoto: () =>
+                photos((_) async => [?await photoDeLAppareil()]),
+            onChoisirPhoto: () => photos(photosDuTelephone),
+            onRetirerPhoto: (rang) async {
+              await _retirerPhotoRecette(rang);
+              redessiner(() {});
+            },
+            onValider: () => Navigator.of(contexteFeuille).pop(),
+          );
+        },
+      ),
+    );
+    // En modifiant, tout part à « Enregistrer ».
+    if (_modification) return;
+    final texte = _recette.text.trim();
+    _persister(
+      (b) => b.copieAvec(recetteTexte: () => texte.isEmpty ? null : texte),
+    );
+  }
+
+  /// Ajoute des photos à la recette, après les autres.
+  Future<void> _ajouterPhotosRecette(List<Uint8List> octets) async {
+    if (_modification) {
+      setState(
+        () => _recetteEnModification.addAll([
+          for (final o in octets)
+            (photo: PhotoAjoutee(o), image: MemoryImage(o)),
+        ]),
+      );
+      return;
+    }
+    final b = _brouillon;
+    if (b == null) {
+      setState(() => _recettePhotosAvant.addAll(octets));
+      return;
+    }
+    try {
+      for (final o in octets) {
+        final maj = await _ecran.brouillons.ajouterPhotoRecette(b.id, o);
+        if (maj == null || !mounted) return;
+        setState(() => _brouillon = maj);
+      }
+    } catch (e) {
+      debugPrint('EcranFinalisation: photo de la recette : $e');
+      if (mounted) afficherErreur(context);
+    }
+  }
+
+  /// Retire la photo de la recette à ce [rang].
+  Future<void> _retirerPhotoRecette(int rang) async {
+    if (_modification) {
+      if (rang < _recetteEnModification.length) {
+        setState(() => _recetteEnModification.removeAt(rang));
+      }
+      return;
+    }
+    final b = _brouillon;
+    if (b == null) {
+      if (rang < _recettePhotosAvant.length) {
+        setState(() => _recettePhotosAvant.removeAt(rang));
+      }
+      return;
+    }
+    if (rang >= b.recettePhotosIds.length) return;
+    try {
+      final maj = await _ecran.brouillons.retirerPhotoRecette(
+        b.id,
+        b.recettePhotosIds[rang],
+      );
+      if (maj == null || !mounted) return;
+      setState(() => _brouillon = maj);
+    } catch (e) {
+      debugPrint('EcranFinalisation: photo de la recette : $e');
+      if (mounted) afficherErreur(context);
+    }
+  }
+
   Future<void> _ceQuiRessort() async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: voileFeuilleCreation,
+      barrierColor: TablSurPhoto.voileFeuille,
       builder: (contexteFeuille) => StatefulBuilder(
         builder: (contexteFeuille, redessiner) {
           void noter(VoidCallback changement) {
@@ -355,13 +660,13 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
           }
 
           return TablCadreFeuilleCreation(
-            titre: 'Ce qui ressort',
-            note: 'facultatif',
-            libelleAction: _etoiles.isEmpty ? 'Passer' : 'Valider',
+            titre: tr.ceQuiRessort,
+            note: tr.facultatifMinuscule,
+            libelleAction: _etoiles.isEmpty ? tr.passer : tr.valider,
             onAction: () => Navigator.of(contexteFeuille).pop(),
             contenu: TablNotesEtoiles(
               lignes: [
-                for (final categorie in categoriesEtoiles)
+                for (final categorie in categoriesEtoilesPour(lieu))
                   (
                     cle: categorie.cle,
                     libelle: categorie.libelle,
@@ -374,14 +679,14 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
                 noter(() => _etoiles[cle] = note);
               },
               onEffacer: (cle) => noter(() => _etoiles.remove(cle)),
-              rubriqueEcrites: 'Plats',
+              rubriqueEcrites: tr.plats,
               lignesEcrites: [
                 for (final cle in clesPlats(_etoiles))
                   (cle: cle, libelle: nomPlat(cle), note: _etoiles[cle]!),
               ],
               onRetirer: (cle) => noter(() => _etoiles.remove(cle)),
               controleurAjout: _plat,
-              indicationAjout: 'Noter un plat, un vin…',
+              indicationAjout: tr.noterUnPlatUnVin,
               onAjouter: ajouterPlat,
               erreurAjout: _erreurPlat,
               limiteAjout: peutAjouterPlat(_etoiles)
@@ -431,15 +736,13 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     _persister((b) => b.copieAvec(audience: choisie));
   }
 
-  /// « Où et quand » : le lieu, et pour un moment en création le moment du
-  /// repas. Se change en touchant le lieu en haut ; « Publier » ne l'ouvre
-  /// jamais.
+  /// « Où » : le lieu. Se change en touchant le lieu en haut ; « Publier »
+  /// ne l'ouvre jamais.
   Future<void> _choisirLieu() async {
     final b = _brouillon;
-    final resultat = await ouvrirFeuilleOuEtQuand(
+    final choisi = await ouvrirFeuilleOuEtQuand(
       context,
       lieu: lieu,
-      moment: b == null ? null : momentDuBrouillon(b.priseLe),
       endroits: endroits,
       prochesParEndroit: prochesParEndroit,
       repere: repere,
@@ -448,24 +751,15 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       personnesSuivies: _futurSuivis ??= _chargerSuivis(),
       prioritairesIds: _amisTaguesIds,
     );
-    if (resultat == null || !mounted) return;
-    final choisi = resultat.lieu;
-    final moment = resultat.moment;
-    final tagues = _taguerHote(choisi?.hoteId);
+    if (choisi == null || !mounted) return;
+    final tagues = _taguerHote(choisi.hoteId);
     setState(() {
-      lieu = choisi ?? lieu;
-      lieuChoisi = choisi != null || lieuChoisi;
+      lieu = choisi;
+      lieuChoisi = true;
     });
     if (b == null) return;
-    final priseLe = moment == null
-        ? null
-        : priseLePourMoment(b.priseLe, moment);
     _persister(
-      (actuel) => actuel.copieAvec(
-        lieu: choisi == null ? null : () => choisi,
-        priseLe: priseLe,
-        avecQuiIds: tagues,
-      ),
+      (actuel) => actuel.copieAvec(lieu: () => choisi, avecQuiIds: tagues),
     );
   }
 
@@ -515,36 +809,20 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     });
   }
 
-  Future<void> _actionPrincipale() async {
-    if (_emotion == null || lieu == null) {
-      _rappelerCeQuiManque();
-      return;
-    }
-    switch (_etape) {
-      case EtapeFinalisation.publier:
-        await _publier();
-      case EtapeFinalisation.enregistrer:
-        await _enregistrer();
-    }
-  }
-
   Future<void> _publier() async {
+    if (_enCours) return;
     final b = _brouillon;
     final brouillons = _ecran.brouillons;
     final envois = _ecran.envois;
     final choisi = lieu;
     final emotion = _emotion;
-    if (b == null ||
-        brouillons == null ||
-        envois == null ||
-        choisi == null ||
-        emotion == null) {
+    if (b == null || envois == null || choisi == null || emotion == null) {
       return;
     }
     final legende = _mot.text.trim();
     final erreur = ValidationSouvenir.mot(legende);
     if (erreur != null) {
-      afficherMessage(context, erreur);
+      afficherErreur(context, erreur);
       return;
     }
 
@@ -577,26 +855,37 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     } catch (e) {
       debugPrint('EcranFinalisation: $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
     } finally {
       if (mounted) setState(() => _enCours = false);
     }
   }
 
-  Future<void> _enregistrer() async {
+  /// « Enregistrer », à droite du déclencheur : comme « Publier », une
+  /// photo au moins (dix au plus), un lieu et un emoji.
+  Future<void> _enregistrer(
+    int photos,
+    Future<Brouillon?> Function() terminer,
+  ) async {
+    if (!_peutTerminer(photos)) return;
     final initial = _initial;
+    final enModification = _photos;
     final lieu = this.lieu;
     final emotion = _emotion;
-    if (initial == null || lieu == null || emotion == null) return;
+    if (initial == null || enModification == null) return;
+    if (lieu == null || emotion == null) return;
     final legende = _mot.text.trim();
     final erreur = ValidationSouvenir.mot(legende);
     if (erreur != null) {
-      afficherMessage(context, erreur);
+      afficherErreur(context, erreur);
       return;
     }
 
     setState(() => _enCours = true);
     try {
+      // Les photos en cours de rangement d'abord.
+      await terminer();
+      final photosChangees = await enModification.photosChangees();
       final tablesEnEchec = await _ecran.souvenirService.modifier(
         _ecran.aModifier!.id,
         MomentModifiable(
@@ -606,296 +895,372 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
           amisTaguesIds: Set.of(_amisTaguesIds),
           impressions: initial.impressions,
           boissonTexte: initial.boissonTexte,
-          notes: initial.notes,
+          notes: mapEquals(_etoiles, initial.notes ?? const {})
+              ? initial.notes
+              : Map.of(_etoiles),
           audience: _audience,
+          // Seulement ce qui a changé : rien n'est renvoyé pour rien.
+          photos: photosChangees,
+          quand: memeQuand(_quand, initial.quand) ? null : _quand,
+          recette: _recetteAEnregistrer(initial),
         ),
       );
       if (!mounted) return;
       if (tablesEnEchec.isNotEmpty) {
         afficherMessage(
           context,
-          'Modifié, mais impossible de le partager avec '
-          '${pluriel(tablesEnEchec.length, 'Table')}.',
+          tr.modifieMaisImpossibleDeLe(tr.nbTables(tablesEnEchec.length)),
         );
       }
       Navigator.of(context).pop(true);
     } catch (e) {
       debugPrint('EcranFinalisation: modification : $e');
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       setState(() => _enCours = false);
     }
   }
 
   /// Fermer. Un moment en création est déjà gardé sur le téléphone ; un
   /// moment modifié ne perd pas ses changements sans le vouloir.
+  /// En modification : fermer sans changement, ou confirmer l'abandon.
   Future<void> _fermer() async {
-    if (!_modification || !_aChange) {
+    var photosChangees = false;
+    try {
+      photosChangees = await _photos?.ontChange() ?? false;
+    } catch (e) {
+      debugPrint('EcranFinalisation: photos à modifier : $e');
+    }
+    if (!mounted) return;
+    if (!_aChange && !photosChangees) {
       Navigator.of(context).pop();
       return;
     }
-    final c = TablCouleurs.of(context);
-    final abandonner = await showDialog<bool>(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: c.surface,
-        title: const Text('Abandonner les modifications ?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(false),
-            child: const Text('Continuer'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(true),
-            child: Text('Abandonner', style: TextStyle(color: c.erreur)),
-          ),
-        ],
-      ),
+    final abandonner = await demanderConfirmation(
+      context,
+      titre: tr.abandonnerLesModifications,
+      action: tr.abandonner,
+      annuler: tr.continuer,
+      destructive: true,
     );
     if (abandonner == true && mounted) Navigator.of(context).pop();
   }
 
   // --- L'écran -----------------------------------------------------------
 
+  /// Le lieu, la date et le mot, en haut à gauche, sous la flèche de retour.
+  Widget _entete() {
+    final choisi = lieu;
+    return TablEnteteFinalisation(
+      // « Chez vous », « Chez Emma », « Bibo ».
+      lieu:
+          choisi?.libelle ??
+          // Le moment à modifier, le temps qu'il se charge.
+          (_modification ? _ecran.aModifier!.restaurantNom : null),
+      lieuPrive: choisi?.personnel ?? false,
+      hotePseudo: choisi?.hotePseudo,
+      hotePhotoUrl: choisi?.hotePhotoUrl,
+      rappelLieu: _rappelLieu,
+      dateLisible: _dateLisible,
+      legende: legendeAffichee(_mot.text),
+      onPresseLieu: _choisirLieu,
+      onPresseLegende: _ajouterUnMot,
+      // Sa date se change en la touchant : celle d'un moment qu'on
+      // modifie, une fois chargé ; celle d'un moment en création, même
+      // avant sa première photo.
+      onPresseDate: _modification
+          ? (_quand != null ? _choisirQuand : null)
+          : _choisirQuandBrouillon,
+    );
+  }
+
+  /// Le rail, à droite : le mot, ce qui ressort, avec qui, la recette.
+  List<ActionRail> get _actionsRail => [
+    (
+      libelle: tr.ajouterUnMot,
+      icone: const IconeMot(taille: 25),
+      renseigne: _mot.text.trim().isNotEmpty,
+      onPresse: _ajouterUnMot,
+    ),
+    (
+      libelle: tr.ceQuiRessort,
+      icone: const IconeEtincelle(taille: 25),
+      renseigne: _etoiles.isNotEmpty,
+      onPresse: _ceQuiRessort,
+    ),
+    (
+      libelle: tr.avecQui,
+      icone: const IconeAvecQui(taille: 26),
+      renseigne: _amisTaguesIds.isNotEmpty,
+      onPresse: _avecQui,
+    ),
+    if (_recetteProposee)
+      (
+        libelle: tr.laRecette,
+        icone: const IconeRecette(taille: 25),
+        renseigne: _recette.text.trim().isNotEmpty || _photosRecette.isNotEmpty,
+        onPresse: _laRecette,
+      ),
+  ];
+
+  String get _libelleAudience => libelleAudience(
+    _audience,
+    nomsTables: {
+      for (final t in _donnees?.tables ?? const <ResumeTable>[]) t.id: t.nom,
+    },
+    pseudos: _pseudos,
+  );
+
+  /// La flèche de retour, sur la caméra : le brouillon (s'il a une photo)
+  /// est gardé, on le retrouve avec « + ».
+  void _revenir() => Navigator.of(context).maybePop();
+
+  /// Un moment déjà publié sans photo (un souvenir) peut le rester ;
+  /// sinon, il en faut une au moins, dix au plus.
+  bool _nombrePhotosPermis(int photos) =>
+      peutPublierPhotos(photos) ||
+      (photos == 0 && (_photos?.brouillon.photos.isEmpty ?? false));
+
+  /// Une photo au moins (dix au plus), un lieu et un emoji ; sinon, on
+  /// dit ce qui manque.
+  bool _peutTerminer(int photos) {
+    if (photos == 0 && !_nombrePhotosPermis(0)) {
+      HapticFeedback.lightImpact();
+      afficherMessage(context, tr.prenezAuMoinsUnePhoto);
+      return false;
+    }
+    if (!_nombrePhotosPermis(photos)) {
+      HapticFeedback.lightImpact();
+      afficherErreur(context, libelleTropDePhotos(photos));
+      return false;
+    }
+    if (_emotion == null || lieu == null) {
+      _rappelerCeQuiManque();
+      return false;
+    }
+    return true;
+  }
+
+  /// « Publier », à droite du déclencheur : une photo au moins (dix au
+  /// plus), un lieu et un emoji.
+  Future<void> _publierDepuisCamera(
+    int photos,
+    Future<Brouillon?> Function() terminer,
+  ) async {
+    // Une seule fois : écrire les photos importées peut prendre un moment,
+    // un second toucher lançait une seconde cloche.
+    if (_enCours || !_peutTerminer(photos)) return;
+    setState(() => _enCours = true);
+    Brouillon? b;
+    try {
+      b = await terminer();
+    } finally {
+      if (mounted) setState(() => _enCours = false);
+    }
+    if (!mounted || b == null) return;
+    setState(() => _brouillon = b);
+    await _publier();
+  }
+
+  /// Un seul écran : la finalisation posée sur la caméra, à la création
+  /// comme en modification.
+  Widget _surCamera() {
+    final disposition = dispositionCamera(
+      MediaQuery.sizeOf(context),
+      MediaQuery.paddingOf(context),
+    );
+    final centreBas = disposition.centreBas;
+    final enModification = _photos;
+    return PopScope(
+      // En modification : fermer demande confirmation s'il y a un changement.
+      canPop: !_enCours && !_modification,
+      onPopInvokedWithResult: (aQuitte, publie) {
+        if (!aQuitte && _modification && !_enCours) _fermer();
+        // Revenu en arrière (la flèche, le glissement depuis le bord, le
+        // retour d'Android), pas après « Publier ».
+        if (aQuitte && publie == null && !_modification && _brouillon != null) {
+          afficherMessage(context, tr.brouillonGardeRetrouvezLeAvec);
+        }
+      },
+      child: _ecran.camera(
+        (
+          // Une flèche, pas « Plus tard » (2026-12-06) : on revient en
+          // arrière, le brouillon reste ; un moment modifié demande avant
+          // de perdre ses changements.
+          enHautAGauche: BoutonIconeCamera(
+            icone: Icons.arrow_back_ios_new_rounded,
+            libelle: tr.retour,
+            onPresse: _enCours
+                ? () {}
+                : _modification
+                ? _fermer
+                : _revenir,
+          ),
+          enHautADroite: Flexible(
+            child: TablCible(
+              id: 'camera-audience',
+              rayon: 24,
+              marge: 4,
+              child: TablBoutonAudience(
+                libelle: _libelleAudience,
+                restreinte: _audience.mode != ModeAudience.toutLeMonde,
+                onPresse: _choisirAudience,
+              ),
+            ),
+          ),
+          dessus: Stack(
+            children: [
+              // Sous la rangée de la flèche, avec un peu d'air.
+              Positioned(
+                left: 20,
+                right: 20,
+                top: disposition.haut + hauteurHautCamera + 8,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TablCible(
+                      id: 'camera-lieu',
+                      rayon: 14,
+                      marge: 8,
+                      child: _entete(),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                right: TablTokens.margeFeuille,
+                bottom: centreBas + 148,
+                child: TablCible(
+                  id: 'camera-rail',
+                  rayon: 16,
+                  marge: 4,
+                  child: TablRailFinalisation(actions: _actionsRail),
+                ),
+              ),
+              // Les emojis, en petit au-dessus du déclencheur ; ils
+              // grossissent sous le doigt.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: centreBas + 46,
+                child: TablCible(
+                  id: 'camera-emojis',
+                  rayon: 26,
+                  marge: 6,
+                  child: TablSelecteurEmotion(
+                    emojis: [for (final e in Emotion.proposees) e.emoji],
+                    libelles: [for (final e in Emotion.proposees) e.libelle],
+                    selection: _emotion?.emoji,
+                    montrerNoms: _rappelEmotion,
+                    enLoupe: true,
+                    onSelection: _choisirEmotion,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          boutonPrincipal: (photos, terminer) {
+            if (_modification) {
+              return TablBoutonPrincipalFinalisation(
+                libelle: _etape.libelle,
+                grise:
+                    _emotion == null ||
+                    lieu == null ||
+                    !_nombrePhotosPermis(photos),
+                enCours: _enCours,
+                onPresse: () => _enregistrer(photos, terminer),
+              );
+            }
+            final versBrouillons = _ecran.onBrouillons;
+            if (photos == 0 &&
+                _brouillon == null &&
+                _ecran.nombreBrouillons > 0 &&
+                versBrouillons != null) {
+              return TablBoutonPrincipalFinalisation(
+                libelle: tr.brouillons,
+                pastille: '${_ecran.nombreBrouillons}',
+                vitre: true,
+                onPresse: versBrouillons,
+              );
+            }
+            return TablCible(
+              id: 'publier',
+              rayon: 28,
+              marge: 5,
+              child: TablBoutonPrincipalFinalisation(
+                libelle: tr.publier,
+                grise:
+                    _emotion == null ||
+                    lieu == null ||
+                    !peutPublierPhotos(photos),
+                enCours: _enCours,
+                onPresse: () => _publierDepuisCamera(photos, terminer),
+              ),
+            );
+          },
+        ),
+        enModification?.brouillons ?? _ecran.brouillons,
+        enModification?.brouillon ?? _ecran.brouillon,
+        // En modification, le brouillon à part existe déjà.
+        _modification ? (_) {} : _brouillonCree,
+      ),
+    );
+  }
+
   String get _dateLisible {
     final maintenant = _ecran.maintenant();
     final m = _ecran.aModifier;
     if (m != null) {
-      return dateLisibleMomentPublie(
-        m.dateVisite,
-        m.moment,
+      final quand = _quand;
+      if (quand != null) {
+        return dateLisibleModification(quand, maintenant: maintenant);
+      }
+      return m.jourConnu
+          ? dateLisibleMomentPublie(
+              m.dateVisite,
+              m.moment,
+              maintenant: maintenant,
+            )
+          : dateLisibleSouvenir(m.dateVisite, jourConnu: false);
+    }
+    final b = _brouillon;
+    if (b == null) {
+      // Avant la première photo : c'est maintenant, sauf date choisie.
+      return dateLisibleBrouillon(
+        _priseLeAvant ?? maintenant,
         maintenant: maintenant,
       );
     }
-    final b = _brouillon;
-    return b == null
-        ? ''
-        : dateLisibleBrouillon(b.priseLe, maintenant: maintenant);
+    return dateLisibleBrouillon(b.priseLe, maintenant: maintenant);
   }
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
-    final images = _images;
-    final etape = _etape;
-    final pseudos = _pseudos;
-    final horsAudience =
-        _donnees?.contexte.taguesHorsAudience(_audience, _amisTaguesIds) ??
-        const <String>{};
-    final grise = _emotion == null || lieu == null;
-    final choisi = lieu;
-
-    return PopScope(
-      canPop: !_enCours && !_modification,
-      onPopInvokedWithResult: (aQuitte, _) {
-        if (!aQuitte && !_enCours) _fermer();
-      },
-      child: Scaffold(
-        backgroundColor: c.fond,
-        resizeToAvoidBottomInset: false,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            TablCarrouselFinalisation(
-              images: images,
-              page: _page.clamp(0, images.isEmpty ? 0 : images.length - 1),
-              onPage: (p) => setState(() => _page = p),
-            ),
-            Positioned(
-              left: TablTokens.espaceM,
-              top: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: TablTokens.espaceL),
-                  child: _modification
-                      ? TablBoutonVerre(
-                          icone: Icons.close_rounded,
-                          libelle: 'Fermer',
-                          onPresse: _enCours ? () {} : _fermer,
-                        )
-                      : TablBoutonTexteVerre(
-                          libelle: 'Plus tard',
-                          onPresse: _enCours ? () {} : _fermer,
-                        ),
-                ),
-              ),
-            ),
-            if (_ecran.reprendrePhotos case final reprendre?)
-              Positioned(
-                right: TablTokens.espaceM,
-                top: 0,
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: TablTokens.espaceL),
-                    child: TablBoutonIconeVerre(
-                      icone: Icons.photo_camera_outlined,
-                      libelle: 'Reprendre des photos',
-                      onPresse: _enCours ? () {} : reprendre,
-                    ),
-                  ),
-                ),
-              ),
-            // Le lieu, le moment du repas et le mot, sous « Plus tard ».
-            Positioned(
-              left: 20,
-              right: 20,
-              top: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  // « Plus tard » : 40 px de haut, puis 14 px d'air.
-                  padding: const EdgeInsets.only(
-                    top: TablTokens.espaceL + 40 + 14,
-                  ),
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: TablEnteteFinalisation(
-                      // « Chez vous », « Chez Emma », « Bibo ».
-                      lieu:
-                          choisi?.libelle ??
-                          // Le moment à modifier, le temps qu'il se charge.
-                          (_modification
-                              ? _ecran.aModifier!.restaurantNom
-                              : null),
-                      lieuPrive: choisi?.personnel ?? false,
-                      hotePseudo: choisi?.hotePseudo,
-                      hotePhotoUrl: choisi?.hotePhotoUrl,
-                      rappelLieu: _rappelLieu,
-                      dateLisible: _dateLisible,
-                      legende: legendeAffichee(_mot.text),
-                      onPresseLieu: _choisirLieu,
-                      onPresseLegende: _ajouterUnMot,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TablTokens.espaceL - 4,
-                    0,
-                    TablTokens.espaceL - 4,
-                    TablTokens.espaceS,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TablRailFinalisation(
-                          actions: [
-                            (
-                              libelle: 'Ajouter un mot',
-                              icone: const IconeMot(),
-                              renseigne: _mot.text.trim().isNotEmpty,
-                              onPresse: _ajouterUnMot,
-                            ),
-                            if (!_modification)
-                              (
-                                libelle: 'Ce qui ressort',
-                                icone: const IconeEtincelle(),
-                                renseigne: _etoiles.isNotEmpty,
-                                onPresse: _ceQuiRessort,
-                              ),
-                            (
-                              libelle: 'Avec qui',
-                              icone: const IconeAvecQui(),
-                              renseigne: _amisTaguesIds.isNotEmpty,
-                              onPresse: _avecQui,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: TablTokens.espaceL),
-                      Text(
-                        'Comment c\'était ?',
-                        textAlign: TextAlign.center,
-                        style: c.titreAffichage.copyWith(
-                          fontSize: 16,
-                          fontStyle: FontStyle.italic,
-                          fontWeight: FontWeight.w400,
-                          shadows: const [
-                            Shadow(blurRadius: 8, color: Color(0x99000000)),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: TablTokens.espaceS),
-                      TablSelecteurEmotion(
-                        emojis: [for (final e in Emotion.proposees) e.emoji],
-                        libelles: [
-                          for (final e in Emotion.proposees) e.libelle,
-                        ],
-                        selection: _emotion?.emoji,
-                        montrerNoms: _rappelEmotion,
-                        enCapsule: true,
-                        onSelection: _choisirEmotion,
-                      ),
-                      for (final id in horsAudience)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            top: TablTokens.espaceXs,
-                          ),
-                          child: Text(
-                            '${pseudos[id] ?? 'Une personne taguée'} '
-                            'ne verra pas ce moment.',
-                            style: c.legende.copyWith(color: c.primaire),
-                          ),
-                        ),
-                      const SizedBox(height: TablTokens.espaceM),
-                      LayoutBuilder(
-                        builder: (context, rangee) => Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: TablPiluleAudience(
-                                libelle: libelleAudience(
-                                  _audience,
-                                  nomsTables: {
-                                    for (final t
-                                        in _donnees?.tables ??
-                                            const <ResumeTable>[])
-                                      t.id: t.nom,
-                                  },
-                                  pseudos: pseudos,
-                                ),
-                                restreinte:
-                                    _audience.mode != ModeAudience.toutLeMonde,
-                                onPresse: _choisirAudience,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            // L'audience garde toujours de quoi se lire.
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: math.max(128, rangee.maxWidth - 130),
-                              ),
-                              child: TablBoutonPrincipalFinalisation(
-                                libelle: etape.libelle,
-                                grise: grise,
-                                enCours: _enCours,
-                                onPresse: _actionPrincipale,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    if (_modification && _photos == null) return _enChargement();
+    return _surCamera();
   }
+
+  /// Le moment à modifier et ses photos se chargent ; la flèche de retour
+  /// reste là, au cas où le réseau traîne.
+  Widget _enChargement() => ColoredBox(
+    color: TablCouleurs.nuit.fond,
+    child: Stack(
+      children: [
+        const Center(child: TablChargementLune()),
+        Positioned(
+          left: 14,
+          top: dispositionCamera(
+            MediaQuery.sizeOf(context),
+            MediaQuery.paddingOf(context),
+          ).haut,
+          child: BoutonIconeCamera(
+            icone: Icons.arrow_back_ios_new_rounded,
+            libelle: tr.retour,
+            onPresse: () => Navigator.of(context).pop(),
+          ),
+        ),
+      ],
+    ),
+  );
 }

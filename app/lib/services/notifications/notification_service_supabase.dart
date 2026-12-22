@@ -7,7 +7,9 @@ import 'notification.dart';
 import 'notification_service.dart';
 
 /// Adossé à `mes_notifications()` et à `profils.notifications_vues_le`
-/// (migration `20261027010000_notifications.sql`).
+/// (migration `20261027010000_notifications.sql`). L'heure se lit par
+/// `mes_notifications_vues_le()`, qui ne rend que la mienne (migration
+/// `20261125030000_hygiene_droits.sql`).
 class NotificationServiceSupabase implements NotificationService {
   NotificationServiceSupabase(this._client);
 
@@ -18,19 +20,15 @@ class NotificationServiceSupabase implements NotificationService {
   @override
   Future<({List<NotificationTabl> notifications, DateTime? vuesLe})>
   mesNotifications() async {
-    final (lignes, profil) = await (
+    final (lignes, vuesLe) = await (
       _client.rpc<List<dynamic>>('mes_notifications'),
-      _client
-          .from('profils')
-          .select('notifications_vues_le')
-          .eq('id', _monId)
-          .single(),
+      _client.rpc<String?>('mes_notifications_vues_le'),
     ).wait;
     final brutes = lignes.cast<Map<String, dynamic>>();
-    final photos = await liensSignes(_client, 'souvenirs', {
+    // Montrées en petit : les miniatures.
+    final photos = await liensSignesPetits(_client, 'souvenirs', {
       for (final l in brutes) ?l['souvenir_photo'] as String?,
     });
-    final vuesLe = profil['notifications_vues_le'] as String?;
     return (
       notifications: [
         for (final l in brutes)
@@ -62,6 +60,17 @@ class NotificationServiceSupabase implements NotificationService {
       vuesLe: vuesLe == null ? null : DateTime.parse(vuesLe).toLocal(),
     );
   }
+
+  @override
+  Future<int> nombreDeNouveautes() => _client.rpc<int>(
+    'nombre_de_nouveautes',
+    params: {
+      // Seulement les genres que cette version sait montrer.
+      'p_types': [for (final t in TypeNotification.values) t.valeur],
+      // Une de plus que le plafond, pour « 9+ ».
+      'p_max': nombreMaxNouveautesComptees + 1,
+    },
+  );
 
   @override
   Future<void> marquerVues(DateTime moment) async {

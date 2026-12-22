@@ -1,49 +1,19 @@
-import 'emotion.dart';
-import 'personne_presente.dart';
 import 'presentation_souvenir.dart';
 import 'souvenir_feed.dart';
 
-/// Un mois des souvenirs d'un profil : ses moments, en grille. Avec qui
-/// on était se voit sur chaque moment, pas sur le mois.
-class MoisJournal {
-  const MoisJournal({
-    required this.annee,
-    required this.mois,
-    required this.titre,
-    required this.compte,
-    required this.souvenirs,
-    required this.indexVedette,
-  });
-
-  final int annee;
-  final int mois;
-
-  /// "Octobre".
-  final String titre;
-
-  /// "3 moments".
-  final String compte;
-
-  /// Du plus récent au plus ancien.
-  final List<SouvenirFeed> souvenirs;
-
-  /// Le moment à mettre en grand dans la grille, `null` si aucun.
-  final int? indexVedette;
-}
-
-/// "Toi" pour le compte courant, son pseudo sinon.
-String nomPersonne(PersonnePresente personne) =>
-    personne.estMoi ? 'Toi' : personne.pseudo;
+import '../../l10n/textes.dart';
+import '../carte/noms_villes.dart';
+import 'date_souvenir.dart';
 
 /// Sous le nom du restaurant d'un moment agrandi : "Liège · 16 octobre
 /// 2026 · Dîner".
 String detailsMoment(SouvenirFeed s) => [
-  if (s.ville.isNotEmpty) s.ville,
-  [
-    if (s.jourConnu) s.dateVisite.day,
-    nomDuMois(s.dateVisite.month),
-    s.dateVisite.year,
-  ].join(' '),
+  if (s.ville.isNotEmpty) nomVilleLisible(s.ville),
+  DateSouvenir(
+    annee: s.dateVisite.year,
+    mois: s.dateVisite.month,
+    jour: s.jourConnu ? s.dateVisite.day : null,
+  ).libelle,
   ?libelleMomentRepas(s.moment),
 ].join(' · ');
 
@@ -56,93 +26,58 @@ String libelleTuileMoment(SouvenirFeed s) =>
 /// "avec Arthur et toi" ; `null` si personne n'est tagué.
 String? avecQuiMoment(SouvenirFeed s) => s.presents.isEmpty
     ? null
-    : 'avec ${listeDeNoms([for (final p in s.presents) p.estMoi ? 'toi' : p.pseudo])}';
+    : tr.avecValeur(
+        listeDeNoms([
+          for (final p in s.presents) p.estMoi ? tr.toiMinuscule : p.pseudo,
+        ]),
+      );
 
-/// Les années qui ont au moins un moment, de la plus récente à la plus
-/// ancienne.
-List<int> anneesDuJournal(List<SouvenirFeed> souvenirs) {
-  final annees = {for (final s in souvenirs) s.dateVisite.year}.toList()
-    ..sort((a, b) => b.compareTo(a));
-  return annees;
+/// L'album d'un profil, comme celui de l'iPhone : tous les moments en une
+/// seule grille de trois colonnes, du plus récent au plus ancien, et pour
+/// chaque rangée de trois la période qu'elle couvre — affichée en haut de
+/// l'écran quand la rangée passe dessous.
+class AlbumProfil {
+  const AlbumProfil({required this.souvenirs, required this.periodes});
+
+  /// Du plus récent au plus ancien.
+  final List<SouvenirFeed> souvenirs;
+
+  /// Une par rangée de trois : "Octobre 2026", "Juin – août 2026",
+  /// "Décembre 2025 – janvier 2026".
+  final List<String> periodes;
 }
 
-/// Les périodes proposées pour un bilan : « Depuis le début », puis
-/// chaque année de [annees].
-List<String> libellesPeriodes(List<int> annees) => [
-  'Depuis le début',
-  for (final a in annees) '$a',
-];
+/// Nombre de colonnes de l'album.
+const colonnesAlbum = 3;
 
-/// Tous les moments, regroupés par mois, du plus récent au plus ancien.
-List<MoisJournal> journalParMois(List<SouvenirFeed> souvenirs) {
-  final parMois = <(int, int), List<SouvenirFeed>>{};
-  for (final s in parDateDecroissante(souvenirs)) {
-    parMois
-        .putIfAbsent((s.dateVisite.year, s.dateVisite.month), () => [])
-        .add(s);
-  }
-  return [
-    for (final MapEntry(key: (annee, mois), value: duMois) in parMois.entries)
-      MoisJournal(
-        annee: annee,
-        mois: mois,
-        titre: majuscule(nomDuMois(mois)),
-        compte: pluriel(duMois.length, 'moment'),
-        souvenirs: duMois,
-        indexVedette: indexVedette(duMois),
-      ),
-  ];
-}
-
-/// "octobre" → "Octobre".
-String majuscule(String mot) => '${mot[0].toUpperCase()}${mot.substring(1)}';
-
-/// Les personnes présentes dans [souvenirs], de la plus fréquente à la
-/// moins fréquente (à égalité : la plus récente d'abord).
-List<PersonnePresente> personnesLesPlusPresentes(List<SouvenirFeed> souvenirs) {
-  final parId = <String, PersonnePresente>{};
-  final nombre = <String, int>{};
-  for (final s in souvenirs) {
-    for (final p in s.presents) {
-      parId.putIfAbsent(p.id, () => p);
-      nombre[p.id] = (nombre[p.id] ?? 0) + 1;
-    }
-  }
-  final ids = parId.keys.toList();
-  // `sort` n'est pas stable : on départage par l'ordre d'apparition.
-  final rang = {for (var i = 0; i < ids.length; i++) ids[i]: i};
-  ids.sort((a, b) {
-    final ecart = nombre[b]!.compareTo(nombre[a]!);
-    return ecart != 0 ? ecart : rang[a]!.compareTo(rang[b]!);
-  });
-  return [for (final id in ids) parId[id]!];
-}
-
-/// Comme la galerie photo de l'iPhone, un mois d'au moins trois
-/// moments met son coup de cœur en grand : la grille garde du rythme.
-/// Le plus récent d'entre eux s'il y en a plusieurs.
-int? indexVedette(List<SouvenirFeed> duMois) {
-  if (duMois.length < 3) return null;
-  final index = duMois.indexWhere(estMarquant);
-  return index == -1 ? null : index;
-}
-
-/// Coup de cœur ou inoubliable : un moment qui ressort.
-bool estMarquant(SouvenirFeed s) =>
-    s.emotion == Emotion.coupDeCoeur || s.emotion == Emotion.inoubliable;
-
-/// La photo en haut du profil : son dernier moment marquant, à défaut
-/// son dernier moment avec une photo ; `null` s'il n'y en a aucun.
-String? photoCouverture(List<SouvenirFeed> souvenirs) {
+AlbumProfil albumProfil(List<SouvenirFeed> souvenirs) {
   final tries = parDateDecroissante(souvenirs);
-  for (final s in tries) {
-    if (estMarquant(s) && s.photoUrl != null) return s.photoUrl;
-  }
-  for (final s in tries) {
-    if (s.photoUrl != null) return s.photoUrl;
-  }
-  return null;
+  return AlbumProfil(
+    souvenirs: tries,
+    periodes: [
+      for (var i = 0; i < tries.length; i += colonnesAlbum)
+        periode([
+          for (final s in tries.skip(i).take(colonnesAlbum)) s.dateVisite,
+        ]),
+    ],
+  );
 }
+
+/// La période couverte par [dates] (au moins une), de la plus ancienne à
+/// la plus récente : "Octobre 2026" dans un seul mois, "Juin – août 2026"
+/// sur plusieurs, "Décembre 2025 – janvier 2026" à cheval sur deux ans.
+String periode(List<DateTime> dates) {
+  final debut = dates.reduce((a, b) => a.isBefore(b) ? a : b);
+  final fin = dates.reduce((a, b) => a.isAfter(b) ? a : b);
+  String mois(DateTime d) => tr.dateMoisAnnee(nomDuMois(d.month), d.year);
+  if (debut.year != fin.year) return '${majuscule(mois(debut))} – ${mois(fin)}';
+  if (debut.month == fin.month) return majuscule(mois(fin));
+  return '${majuscule(nomDuMois(debut.month))} – ${mois(fin)}';
+}
+
+/// Plusieurs photos à faire défiler derrière celle de la grille.
+bool aPlusieursPhotos(SouvenirFeed s) =>
+    [?s.photoUrl, ...s.autresPhotosUrls].length > 1;
 
 /// Ce que deux personnes ont vécu ensemble à table, vu depuis le profil
 /// de l'autre.
@@ -181,14 +116,24 @@ DuoProfils? duoAvec({
   final dernier = ensemble.first;
   final adresses = {for (final s in ensemble) cleRestaurant(s)}.length;
   return DuoProfils(
-    depuis:
-        'À table ensemble depuis ${nomDuMois(premier.month)} ${premier.year}',
-    resume:
-        '${pluriel(ensemble.length, 'moment')} ensemble, dans '
-        '${pluriel(adresses, 'adresse')}. Le dernier : '
-        '${dernier.restaurantNom}, '
-        '${dernier.jourConnu ? 'le ${dernier.dateVisite.day}' : 'en'} '
-        '${nomDuMois(dernier.dateVisite.month)}.',
+    depuis: tr.aTableEnsembleDepuisValeur(
+      nomDuMois(premier.month),
+      premier.year,
+    ),
+    resume: dernier.jourConnu
+        ? tr.resumeDuoJour(
+            tr.nbMoments(ensemble.length),
+            tr.nbAdresses(adresses),
+            dernier.restaurantNom,
+            dernier.dateVisite.day,
+            nomDuMois(dernier.dateVisite.month),
+          )
+        : tr.resumeDuoMois(
+            tr.nbMoments(ensemble.length),
+            tr.nbAdresses(adresses),
+            dernier.restaurantNom,
+            nomDuMois(dernier.dateVisite.month),
+          ),
     souvenirs: ensemble,
   );
 }

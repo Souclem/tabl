@@ -6,9 +6,10 @@ import 'logo.dart';
 
 /// Mise en page commune aux écrans de connexion et d'inscription.
 ///
-/// Centre le contenu, le limite en largeur pour qu'il ne s'étire pas sur
-/// grand écran, et le rend défilable — sinon le clavier qui s'ouvre écrase
-/// le formulaire et Flutter affiche une bande jaune et noire.
+/// Une barre fixe en haut (le retour, le logo), puis le formulaire aligné
+/// sur la même marge, limité en largeur pour qu'il ne s'étire pas sur
+/// grand écran, et défilable — sinon le clavier qui s'ouvre écrase le
+/// formulaire et Flutter affiche une bande jaune et noire.
 class EnveloppeFormulaire extends StatelessWidget {
   const EnveloppeFormulaire({
     super.key,
@@ -33,42 +34,55 @@ class EnveloppeFormulaire extends StatelessWidget {
     return Scaffold(
       backgroundColor: c.fond,
       body: SafeArea(
-        child: Stack(
+        child: Column(
           children: [
-            Center(
+            // La barre du haut : le retour à gauche, le logo au centre, sur
+            // le même axe.
+            SizedBox(
+              width: double.infinity,
+              height: TablTokens.hauteurEntete,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const TablLogo(),
+                  if (onRetour != null)
+                    Positioned(
+                      left: TablTokens.margeFeuille,
+                      child: TablBoutonRetour(onPresse: onRetour!),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: TablTokens.espaceL,
-                  vertical: TablTokens.espaceXl,
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.margeFeuille,
+                  TablTokens.espaceL,
+                  TablTokens.margeFeuille,
+                  TablTokens.espaceXl,
                 ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: TablTokens.largeurMaxFormulaire,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Center(child: TablLogo()),
-                      const SizedBox(height: TablTokens.espaceXl),
-                      Text(titre, style: c.grandTitre),
-                      const SizedBox(height: TablTokens.espaceS),
-                      Text(
-                        sousTitre,
-                        style: c.corps.copyWith(color: c.texteDoux),
-                      ),
-                      const SizedBox(height: TablTokens.espaceXl),
-                      ...children,
-                    ],
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: TablTokens.largeurMaxFormulaire,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(titre, style: c.titreAccueil),
+                        const SizedBox(height: TablTokens.espaceS),
+                        Text(
+                          sousTitre,
+                          style: c.corps.copyWith(color: c.texteDetail),
+                        ),
+                        const SizedBox(height: TablTokens.espaceXl),
+                        ...children,
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-            if (onRetour != null)
-              Positioned(
-                top: TablTokens.espaceS,
-                left: TablTokens.espaceM,
-                child: TablBoutonRetour(onPresse: onRetour!),
-              ),
           ],
         ),
       ),

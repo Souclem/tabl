@@ -7,6 +7,8 @@ import 'package:video_player/video_player.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
+import '../l10n/textes.dart';
+
 /// Créer un Instant (megaprompt Bloc 2, règle 20-25) : caméra
 /// immédiatement, pas de formulaire, pas de restaurant/émotion à
 /// rechoisir — tout existe déjà sur l'expérience parente. Tap → photo,
@@ -108,17 +110,14 @@ class _EcranCreerInstantState extends State<EcranCreerInstant> {
       Navigator.of(context).pop(true);
     } on LimiteInstantsAtteinteException {
       if (!mounted) return;
-      afficherMessage(
-        context,
-        "Vous avez atteint le maximum d'Instants pour cette expérience.",
-      );
+      afficherMessage(context, tr.vousAvezAtteintLeMaximum);
       setState(() => _enCours = false);
     } on FenetreInstantFermeeException {
       if (!mounted) return;
       Navigator.of(context).pop(false);
     } catch (_) {
       if (!mounted) return;
-      afficherMessage(context, messageErreurGenerique);
+      afficherErreur(context);
       setState(() => _enCours = false);
     }
   }
@@ -126,22 +125,24 @@ class _EcranCreerInstantState extends State<EcranCreerInstant> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: _etape == _Etape.camera
-            ? _VueCamera(
-                onTapPhoto: _capturerPhoto,
-                onLongPressVideo: _capturerVideo,
-                onFermer: () => Navigator.of(context).pop(false),
-              )
-            : _VuePrevisualisation(
-                media: _media!,
-                type: _type!,
-                controleurVideo: _controleurVideo,
-                enCours: _enCours,
-                onReprendre: _reprendre,
-                onAjouter: _ajouter,
-              ),
+      backgroundColor: TablSurPhoto.fondVisionneuse,
+      body: TablColonne(
+        child: SafeArea(
+          child: _etape == _Etape.camera
+              ? _VueCamera(
+                  onTapPhoto: _capturerPhoto,
+                  onLongPressVideo: _capturerVideo,
+                  onFermer: () => Navigator.of(context).pop(false),
+                )
+              : _VuePrevisualisation(
+                  media: _media!,
+                  type: _type!,
+                  controleurVideo: _controleurVideo,
+                  enCours: _enCours,
+                  onReprendre: _reprendre,
+                  onAjouter: _ajouter,
+                ),
+        ),
       ),
     );
   }
@@ -163,14 +164,13 @@ class _VueCamera extends StatelessWidget {
     final c = TablCouleurs.of(context);
     return Stack(
       children: [
-        const Center(
+        Center(
           child: Padding(
             padding: EdgeInsets.all(TablTokens.espaceXl),
             child: Text(
-              'Un instant de votre expérience — quelques secondes, puis '
-              "c'est gardé.",
+              tr.unInstantDeVotreExperience,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 15),
+              style: TextStyle(color: TablSurPhoto.ivoire80, fontSize: 15),
             ),
           ),
         ),
@@ -178,10 +178,10 @@ class _VueCamera extends StatelessWidget {
           top: TablTokens.espaceS,
           left: TablTokens.espaceS,
           child: Semantics(
-            label: 'Fermer',
+            label: tr.fermer,
             child: IconButton(
               onPressed: onFermer,
-              icon: const Icon(Icons.close_rounded, color: Colors.white),
+              icon: const Icon(Icons.close_rounded, color: TablSurPhoto.ivoire),
             ),
           ),
         ),
@@ -192,8 +192,8 @@ class _VueCamera extends StatelessWidget {
           child: Column(
             children: [
               Semantics(
-                label: 'Prendre une photo',
-                hint: 'Maintenir pour enregistrer une vidéo',
+                label: tr.prendreUnePhoto,
+                hint: tr.maintenirPourEnregistrerUneVideo,
                 child: GestureDetector(
                   key: const Key('tabl_declencheur_instant'),
                   onTap: onTapPhoto,
@@ -203,16 +203,16 @@ class _VueCamera extends StatelessWidget {
                     height: 76,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white,
-                      border: Border.all(color: c.primaire, width: 4),
+                      color: TablSurPhoto.ivoire,
+                      border: Border.all(color: c.accent, width: 4),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: TablTokens.espaceS),
-              const Text(
-                'Maintenir pour une vidéo',
-                style: TextStyle(color: Colors.white54, fontSize: 12),
+              Text(
+                tr.maintenirPourUneVideo,
+                style: TextStyle(color: TablSurPhoto.ivoire50, fontSize: 12),
               ),
             ],
           ),
@@ -257,7 +257,7 @@ class _VuePrevisualisation extends StatelessWidget {
             ),
           )
         else
-          const ColoredBox(color: Colors.black),
+          const ColoredBox(color: TablSurPhoto.fondVisionneuse),
         Positioned(
           bottom: TablTokens.espaceXl,
           left: TablTokens.espaceL,
@@ -268,16 +268,16 @@ class _VuePrevisualisation extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: enCours ? null : onReprendre,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white54),
+                    foregroundColor: TablSurPhoto.ivoire,
+                    side: const BorderSide(color: TablSurPhoto.ivoire50),
                   ),
-                  child: const Text('Reprendre'),
+                  child: Text(tr.reprendre),
                 ),
               ),
               const SizedBox(width: TablTokens.espaceM),
               Expanded(
                 child: TablBouton(
-                  libelle: 'Ajouter',
+                  libelle: tr.ajouter,
                   enCours: enCours,
                   onPresse: onAjouter,
                 ),

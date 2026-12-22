@@ -144,4 +144,22 @@ void main() {
       );
     });
   });
+
+  group('Validation.codeEmail', () {
+    test('six chiffres, ou dix, espaces compris → valide', () {
+      expect(Validation.codeEmail('123456'), isNull);
+      expect(Validation.codeEmail('123 456'), isNull);
+      expect(Validation.codeEmail('1234567890'), isNull);
+    });
+
+    test('vide → le demande', () {
+      expect(Validation.codeEmail(''), "Entrez le code reçu par e-mail");
+    });
+
+    test('des lettres, trop court ou trop long → refusé', () {
+      for (final code in ['12345', 'abcdef', '12345678901']) {
+        expect(Validation.codeEmail(code), startsWith("Ce code n'a pas"));
+      }
+    });
+  });
 }

@@ -8,6 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../souvenirs/rappels_brouillons.dart';
 
+import '../../l10n/textes.dart';
+
 /// Les notifications du téléphone, sur l'écran verrouillé : l'autorisation,
 /// cet appareil enregistré pour le compte connecté, et les notifications
 /// touchées. L'envoi vit côté serveur (fonction `notifier`, voir
@@ -17,9 +19,13 @@ abstract interface class NotificationsSysteme {
   /// souvient) et enregistre cet appareil pour le compte connecté.
   Future<void> activer();
 
-  /// Le type d'une notification touchée (« demande_suivi »…).
-  Stream<String> get touchees;
+  /// Les notifications touchées.
+  Stream<NotificationTouchee> get touchees;
 }
+
+/// Une notification touchée : son [type] (« demande_suivi »,
+/// « brouillon »…) et, pour le rappel d'un brouillon, lequel.
+typedef NotificationTouchee = ({String type, String? brouillonId});
 
 /// Sur iPhone, par le canal `tabl/notifications` (`AppDelegate.swift`) ;
 /// ailleurs, rien pour l'instant.
@@ -31,10 +37,10 @@ class NotificationsSystemeSupabase implements NotificationsSysteme {
   static const _canal = MethodChannel('tabl/notifications');
 
   final SupabaseClient _client;
-  final _touchees = StreamController<String>.broadcast();
+  final _touchees = StreamController<NotificationTouchee>.broadcast();
 
   @override
-  Stream<String> get touchees => _touchees.stream;
+  Stream<NotificationTouchee> get touchees => _touchees.stream;
 
   @override
   Future<void> activer() async {
@@ -52,15 +58,29 @@ class NotificationsSystemeSupabase implements NotificationsSysteme {
     }
   }
 
+  /// Ce téléphone pour le compte connecté, avec la langue de l'app : ses
+  /// notifications s'écrivent dans cette langue (fonction `notifier`).
+  /// Tant que la base n'a pas la langue (migration
+  /// 20261210000000_langue_des_appareils), sans elle.
+  Future<void> _enregistrer(String jeton) async {
+    final params = {'p_jeton': jeton, 'p_plateforme': 'ios'};
+    try {
+      await _client.rpc(
+        'enregistrer_appareil',
+        params: {...params, 'p_langue': tr.localeName},
+      );
+    } on PostgrestException catch (e) {
+      if (e.code != 'PGRST202') rethrow;
+      await _client.rpc('enregistrer_appareil', params: params);
+    }
+  }
+
   Future<void> _recevoir(MethodCall appel) async {
     switch (appel.method) {
       case 'jeton':
         final jeton = appel.arguments as String;
         try {
-          await _client.rpc(
-            'enregistrer_appareil',
-            params: {'p_jeton': jeton, 'p_plateforme': 'ios'},
-          );
+          await _enregistrer(jeton);
           final preferences = await SharedPreferences.getInstance();
           await preferences.setString(_cleJeton, jeton);
         } catch (e) {
@@ -68,7 +88,10 @@ class NotificationsSystemeSupabase implements NotificationsSysteme {
         }
       case 'touchee':
         final donnees = Map<Object?, Object?>.from(appel.arguments as Map);
-        _touchees.add(donnees['type'] as String? ?? '');
+        _touchees.add((
+          type: donnees['type'] as String? ?? '',
+          brouillonId: donnees['brouillon_id'] as String?,
+        ));
       case 'erreur':
         // Typiquement : l'app n'a pas le droit aux notifications (signée
         // sans le compte Apple Developer).

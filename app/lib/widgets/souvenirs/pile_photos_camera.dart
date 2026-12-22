@@ -33,7 +33,7 @@ class MiniaturePhotoCamera extends StatelessWidget {
         fit: BoxFit.cover,
         gaplessPlayback: true,
         errorBuilder: (context, erreur, trace) =>
-            ColoredBox(color: TablCouleurs.sombre.surface),
+            ColoredBox(color: TablCouleurs.nuit.plein),
       ),
     );
   }
@@ -68,7 +68,7 @@ class PilePhotosCamera extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final visibles = vignettes.length > 3
         ? vignettes.sublist(vignettes.length - 3)
         : vignettes;
@@ -104,15 +104,8 @@ class PilePhotosCamera extends StatelessWidget {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(8),
                             boxShadow: [
-                              BoxShadow(
-                                color: c.texte.withValues(alpha: 0.9),
-                                spreadRadius: 1,
-                              ),
-                              const BoxShadow(
-                                color: Color(0x59000000),
-                                blurRadius: 10,
-                                offset: Offset(0, 3),
-                              ),
+                              BoxShadow(color: c.texteDoux, spreadRadius: 1),
+                              ...c.ombreCarte,
                             ],
                           ),
                           child: MiniaturePhotoCamera(image: visibles[k].image),
@@ -142,7 +135,7 @@ class _PastilleNombre extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     return TweenAnimationBuilder<double>(
       key: ValueKey(nombre),
       tween: Tween(begin: 0, end: 1),

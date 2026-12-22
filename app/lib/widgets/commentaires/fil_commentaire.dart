@@ -1,8 +1,11 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 import '../avatar.dart';
 import '../bouton_reaction.dart';
+
+import '../../l10n/textes.dart';
 
 /// Un commentaire prêt à afficher.
 class CommentaireAffiche {
@@ -16,7 +19,11 @@ class CommentaireAffiche {
     this.jaiAime = false,
     this.libelleJaime,
     this.onSupprimer,
+    this.onModifier,
+    this.onSignaler,
     this.onTapAuteur,
+    this.mention,
+    this.onTapMention,
   });
 
   final String pseudo;
@@ -37,8 +44,19 @@ class CommentaireAffiche {
   /// `null` : pas le sien, rien à supprimer.
   final VoidCallback? onSupprimer;
 
+  /// Le sien : on peut le réécrire. `null` : celui de quelqu'un d'autre.
+  final VoidCallback? onModifier;
+
+  /// `null` : le sien, rien à signaler.
+  final VoidCallback? onSignaler;
+
   /// Ouvre le profil de l'auteur ; `null` : pas touchable.
   final VoidCallback? onTapAuteur;
+
+  /// « @léa », au début de [texte] : la personne à qui il répond ; la
+  /// toucher ouvre son profil ([onTapMention]).
+  final String? mention;
+  final VoidCallback? onTapMention;
 }
 
 /// Un commentaire et ses réponses, prêts à afficher.
@@ -97,9 +115,9 @@ class TablFilCommentaire extends StatelessWidget {
                   width: 24,
                   height: 1,
                   margin: const EdgeInsets.only(right: TablTokens.espaceS),
-                  color: couleurs.texteDoux.withValues(alpha: 0.5),
+                  color: couleurs.texteDetail.withValues(alpha: 0.5),
                 ),
-                texte: fil.reponsesVisibles ? 'Masquer les réponses' : libelle,
+                texte: fil.reponsesVisibles ? tr.masquerLesReponses : libelle,
                 onPresse: basculer,
               ),
             ),
@@ -115,7 +133,7 @@ class TablFilCommentaire extends StatelessWidget {
   }
 }
 
-class _LigneCommentaire extends StatelessWidget {
+class _LigneCommentaire extends StatefulWidget {
   const _LigneCommentaire({required this.commentaire, this.reponse = false});
 
   final CommentaireAffiche commentaire;
@@ -124,30 +142,65 @@ class _LigneCommentaire extends StatelessWidget {
   final bool reponse;
 
   @override
+  State<_LigneCommentaire> createState() => _LigneCommentaireState();
+}
+
+class _LigneCommentaireState extends State<_LigneCommentaire> {
+  final _mentionTouchee = TapGestureRecognizer();
+
+  @override
+  void dispose() {
+    _mentionTouchee.dispose();
+    super.dispose();
+  }
+
+  /// Le texte, « @léa » en tête touchable vers son profil.
+  Widget _texte(TablCouleurs couleurs) {
+    final c = widget.commentaire;
+    final style = couleurs.corps.copyWith(height: 1.35);
+    final mention = c.mention;
+    final onTap = c.onTapMention;
+    if (mention == null || onTap == null || !c.texte.startsWith(mention)) {
+      return Text(c.texte, style: style);
+    }
+    _mentionTouchee.onTap = onTap;
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: mention,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: couleurs.accentTexte,
+            ),
+            recognizer: _mentionTouchee,
+          ),
+          TextSpan(text: c.texte.substring(mention.length)),
+        ],
+      ),
+      style: style,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final c = commentaire;
+    final c = widget.commentaire;
+    final reponse = widget.reponse;
     final couleurs = TablCouleurs.of(context);
-    final discret = couleurs.legende.copyWith(fontSize: 12.5);
+    final discret = couleurs.petit;
     final libelleJaime = c.libelleJaime;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            button: c.onTapAuteur != null,
-            label: c.onTapAuteur != null
-                ? 'Voir le profil de ${c.pseudo}'
-                : c.pseudo,
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: c.onTapAuteur,
-              behavior: HitTestBehavior.opaque,
-              child: TablAvatar(
-                pseudo: c.pseudo,
-                photoUrl: c.photoUrl,
-                rayon: reponse ? 13 : 17,
-              ),
+          TablVersProfil(
+            pseudo: c.pseudo,
+            onPresse: c.onTapAuteur,
+            child: TablAvatar(
+              pseudo: c.pseudo,
+              photoUrl: c.photoUrl,
+              rayon: reponse ? 13 : 17,
             ),
           ),
           SizedBox(width: reponse ? 10 : 12),
@@ -155,25 +208,27 @@ class _LigneCommentaire extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: c.pseudo,
-                        style: couleurs.corps.copyWith(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
+                // Son pseudo (et l'heure, collée) : son profil.
+                TablVersProfil(
+                  pseudo: c.pseudo,
+                  onPresse: c.onTapAuteur,
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: c.pseudo,
+                          style: couleurs.detail.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: couleurs.texte,
+                          ),
                         ),
-                      ),
-                      TextSpan(text: '  ${c.quand}', style: discret),
-                    ],
+                        TextSpan(text: '  ${c.quand}', style: discret),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  c.texte,
-                  style: couleurs.corps.copyWith(fontSize: 15, height: 1.35),
-                ),
+                _texte(couleurs),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -184,20 +239,28 @@ class _LigneCommentaire extends StatelessWidget {
                       ),
                       const SizedBox(width: TablTokens.espaceM),
                     ],
-                    _LienDiscret(texte: 'Répondre', onPresse: c.onRepondre),
+                    _LienDiscret(texte: tr.repondre, onPresse: c.onRepondre),
+                    if (c.onModifier case final modifier?) ...[
+                      const SizedBox(width: TablTokens.espaceM),
+                      _LienDiscret(texte: tr.modifier, onPresse: modifier),
+                    ],
                     if (c.onSupprimer != null) ...[
                       const SizedBox(width: TablTokens.espaceM),
                       _LienDiscret(
-                        texte: 'Supprimer',
+                        texte: tr.supprimer,
                         onPresse: c.onSupprimer!,
                       ),
+                    ],
+                    if (c.onSignaler case final signaler?) ...[
+                      const SizedBox(width: TablTokens.espaceM),
+                      _LienDiscret(texte: tr.signaler, onPresse: signaler),
                     ],
                   ],
                 ),
               ],
             ),
           ),
-          // La même cloche que sur un moment, en petit.
+          // Un cœur, comme partout ailleurs.
           TablBoutonReaction(actif: c.jaiAime, onPresse: c.onAimer, taille: 18),
         ],
       ),
@@ -231,9 +294,9 @@ class _LienDiscret extends StatelessWidget {
               ?avant,
               Text(
                 texte,
-                style: c.legende.copyWith(
-                  fontSize: 12.5,
+                style: c.petit.copyWith(
                   fontWeight: FontWeight.w600,
+                  color: c.texteDetail,
                 ),
               ),
             ],

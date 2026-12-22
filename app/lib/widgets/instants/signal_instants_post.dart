@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le signal Instants sur un post existant — "3 nouveaux Instants" ou
 /// "3 Instants" si déjà vus (megaprompt Bloc 2, règle 7-8). Jamais un
 /// nouveau post, jamais une carte séparée : une simple ligne cliquable
@@ -23,10 +25,12 @@ class TablSignalInstants extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final couleur = nonVus > 0 ? c.primaire : c.texteDoux;
+    final couleur = nonVus > 0 ? c.accent : c.texteDetail;
     final libelle = nonVus > 0
-        ? (nonVus > 1 ? '$nonVus nouveaux Instants' : '$nonVus nouvel Instant')
-        : '$total Instant${total > 1 ? 's' : ''}';
+        ? (nonVus > 1
+              ? tr.nonVusNouveauxInstants(nonVus)
+              : tr.nonVusNouvelInstant(nonVus))
+        : tr.nbInstants(total);
 
     return GestureDetector(
       onTap: onPresse,
@@ -40,8 +44,7 @@ class TablSignalInstants extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               libelle,
-              style: TextStyle(
-                fontSize: 12.5,
+              style: c.petit.copyWith(
                 fontWeight: nonVus > 0 ? FontWeight.w600 : FontWeight.w500,
                 color: couleur,
               ),

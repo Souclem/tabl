@@ -1,0 +1,4 @@
+// L'extension de partage prend la version de l'app (FLUTTER_BUILD_NAME et
+// FLUTTER_BUILD_NUMBER, écrits par Flutter depuis pubspec.yaml), sans les
+// réglages des pods de Runner : elle n'en utilise aucun.
+#include "../Flutter/Generated.xcconfig"

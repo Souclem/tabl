@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
+import '../apparition.dart';
+import '../chargement.dart';
+import '../feuille_menu.dart';
 import 'fil_commentaire.dart';
+
+import '../../l10n/textes.dart';
 
 /// Les commentaires d'un moment dans une feuille qui monte par-dessus
 /// l'écran, comme sur Instagram : la poignée et le titre en haut, les
 /// fils qui défilent, le champ en bas, au-dessus du clavier. On la tire
 /// vers le haut pour lire plus, vers le bas pour la fermer.
 ///
+/// Pendant le chargement, quatre lignes grises ; les commentaires
+/// arrivent ensuite en cascade.
+///
 /// Composant pur : [controleurDefilement] vient de la feuille qui
 /// l'accueille (c'est lui qui la fait suivre le doigt), les fils
 /// arrivent prêts à afficher.
-class TablFeuilleCommentaires extends StatelessWidget {
+class TablFeuilleCommentaires extends StatefulWidget {
   const TablFeuilleCommentaires({
     super.key,
     required this.titre,
@@ -31,26 +39,49 @@ class TablFeuilleCommentaires extends StatelessWidget {
   final ScrollController? controleurDefilement;
 
   @override
+  State<TablFeuilleCommentaires> createState() =>
+      _TablFeuilleCommentairesState();
+}
+
+class _TablFeuilleCommentairesState extends State<TablFeuilleCommentaires> {
+  /// Les lignes grises ont été montrées : les commentaires arrivent en
+  /// cascade, une seule fois.
+  bool _attendus = false;
+  bool _cascade = false;
+
+  @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
-    final fils = this.fils;
+    final fils = widget.fils;
+    if (fils == null) {
+      _attendus = true;
+    } else if (_attendus) {
+      _attendus = false;
+      _cascade = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _cascade = false);
+    }
     return Column(
       children: [
         Expanded(
           child: CustomScrollView(
-            controller: controleurDefilement,
+            controller: widget.controleurDefilement,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               // Dans le défilement : tirer l'en-tête tire la feuille.
               SliverPersistentHeader(
                 pinned: true,
-                delegate: _EnTete(titre: titre),
+                delegate: _EnTete(titre: widget.titre),
               ),
               if (fils == null)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: CircularProgressIndicator(color: c.primaire),
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    TablTokens.margeFeuille,
+                    TablTokens.espaceS,
+                    TablTokens.espaceS,
+                    TablTokens.espaceM,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: TablSqueletteCommentaires(),
                   ),
                 )
               else if (fils.isEmpty)
@@ -63,12 +94,12 @@ class TablFeuilleCommentaires extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Aucun commentaire pour l\'instant.',
-                            style: c.titreAffichage.copyWith(fontSize: 20),
+                            tr.aucunCommentairePourLInstant,
+                            style: c.lieuPhoto,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: TablTokens.espaceS),
-                          Text('Lancez la conversation.', style: c.legende),
+                          Text(tr.lancezLaConversation, style: c.detail),
                         ],
                       ),
                     ),
@@ -77,20 +108,26 @@ class TablFeuilleCommentaires extends StatelessWidget {
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(
-                    TablTokens.espaceL - 4,
+                    TablTokens.margeFeuille,
                     TablTokens.espaceS,
                     TablTokens.espaceS,
                     TablTokens.espaceM,
                   ),
                   sliver: SliverList.builder(
                     itemCount: fils.length,
-                    itemBuilder: (_, i) => TablFilCommentaire(fil: fils[i]),
+                    itemBuilder: (_, i) => TablApparition(
+                      anime: _cascade && i < 4,
+                      retard: Duration(milliseconds: 50 * i),
+                      duree: const Duration(milliseconds: 450),
+                      montee: 10,
+                      child: TablFilCommentaire(fil: fils[i]),
+                    ),
                   ),
                 ),
             ],
           ),
         ),
-        Divider(height: 1, color: c.bordure),
+        Divider(height: 1, color: c.bordFin),
         SafeArea(
           top: false,
           child: Padding(
@@ -100,7 +137,7 @@ class TablFeuilleCommentaires extends StatelessWidget {
               TablTokens.espaceM,
               TablTokens.espaceS,
             ),
-            child: saisie,
+            child: widget.saisie,
           ),
         ),
       ],
@@ -128,22 +165,15 @@ class _EnTete extends SliverPersistentHeaderDelegate {
   Widget build(BuildContext context, double decalage, bool recouvre) {
     final c = TablCouleurs.of(context);
     return ColoredBox(
-      color: c.surface,
+      color: c.plein,
       child: Column(
         children: [
           const SizedBox(height: 10),
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: c.texteDoux.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const TablPoigneeFeuille(),
           const SizedBox(height: 12),
-          Text(titre, style: c.corps.copyWith(fontWeight: FontWeight.w600)),
+          Text(titre, style: c.nom),
           const Spacer(),
-          if (recouvre || decalage > 0) Divider(height: 1, color: c.bordure),
+          if (recouvre || decalage > 0) Divider(height: 1, color: c.bordFin),
         ],
       ),
     );

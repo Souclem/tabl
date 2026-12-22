@@ -112,7 +112,7 @@ class _RoueState extends State<_Roue> {
       scrollController: _controleur,
       itemExtent: 38,
       selectionOverlay: CupertinoPickerDefaultSelectionOverlay(
-        background: c.primaire.withValues(alpha: 0.13),
+        background: c.accent.withValues(alpha: 0.13),
         capStartEdge: widget.arrondiDebut,
         capEndEdge: widget.arrondiFin,
       ),

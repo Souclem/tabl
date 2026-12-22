@@ -117,6 +117,21 @@ REGIONS = {
 }
 
 
+# Un restaurant entré pour la démo n'est effacé que si plus rien ne s'y
+# rapporte : listes, avis, infos et propositions le suivraient en cascade
+# (une liste d'une vraie personne perdrait une adresse).
+ENCORE_UTILISE = """(
+  exists (select 1 from public.souvenirs s where s.restaurant_id = r.id)
+  or exists (select 1 from public.restaurants_sauvegardes e where e.restaurant_id = r.id)
+  or exists (select 1 from public.table_propositions p where p.restaurant_id = r.id)
+  or exists (select 1 from public.listes_restaurants l where l.restaurant_id = r.id)
+  or exists (select 1 from public.demandes_avis d where d.restaurant_id = r.id)
+  or exists (select 1 from public.propositions_restaurant p where p.restaurant_id = r.id)
+  or exists (select 1 from public.avis_infos a where a.restaurant_id = r.id)
+  or exists (select 1 from public.infos_restaurants i where i.restaurant_id = r.id)
+)"""
+
+
 def inserer(table: str, colonnes: str, valeurs: list[str], suffixe: str = "") -> None:
     for debut in range(0, len(valeurs), TAILLE_LOT):
         lot = ",\n".join(valeurs[debut:debut + TAILLE_LOT])
@@ -142,17 +157,81 @@ def effacer() -> None:
         where photo_url like '{photos_demo.DOSSIER_STOCKAGE}/%';
       delete from public.restaurants r
       where r.cree_par is null and r.fsq_place_id is not null
-        and not exists (select 1 from public.souvenirs s where s.restaurant_id = r.id)
-        and not exists (select 1 from public.restaurants_sauvegardes e where e.restaurant_id = r.id)
-        and not exists (select 1 from public.table_propositions p where p.restaurant_id = r.id);
+        and not {ENCORE_UTILISE};
     """)
     photos_demo.effacer_stockage()
     print("Fait.")
 
 
+class Moments:
+    """Les moments fictifs et ce qui les entoure (audiences, tags,
+    réactions, commentaires) : les mêmes pour les deux mondes
+    (donnees_demo_google.py). [resto_dans] : un restaurant d'une région."""
+
+    def __init__(self, hasard: random.Random, ids: list[str],
+                 abonnes_de: dict[str, list[str]], resto_dans) -> None:
+        self.hasard, self.ids, self.abonnes_de = hasard, ids, abonnes_de
+        self.resto_dans = resto_dans
+        self.aujourd_hui = date.today()
+        self.souvenirs: list[dict] = []
+        self.audiences: list[tuple[str, str]] = []
+        self.tags: list[tuple[str, str]] = []
+        self.reactions: list[tuple[str, str]] = []
+        self.commentaires: list[tuple[str, str, str]] = []
+
+    def moment(self, auteur: str, region: str, repere: bool = False) -> dict:
+        hasard, ids = self.hasard, self.ids
+        jour = self.aujourd_hui - timedelta(days=int(hasard.triangular(0, 540, 30)))
+        visibilite = hasard.choices(["tout_le_monde", "seulement", "sauf"], weights=[85, 10, 5])[0]
+        s = {
+            "id": str(uuid.uuid4()), "auteur": auteur, "resto": self.resto_dans(region),
+            "emotion": hasard.choices(EMOTIONS, weights=POIDS_EMOTIONS)[0],
+            "moment": "midi" if hasard.random() < 0.45 else "soir",
+            "date": jour.isoformat(),
+            "legende": hasard.choice(LEGENDES) if hasard.random() < 0.6 else None,
+            "impressions": hasard.sample(IMPRESSIONS, hasard.randint(0, 3)),
+            "visibilite": visibilite, "repere": repere,
+        }
+        self.souvenirs.append(s)
+        abonnes = self.abonnes_de.get(auteur, [])
+        if visibilite in ("seulement", "sauf") and abonnes:
+            for personne in hasard.sample(abonnes, min(len(abonnes), hasard.randint(1, 6))):
+                self.audiences.append((s["id"], personne))
+        if hasard.random() < 0.2:
+            for personne in hasard.sample(ids, hasard.randint(1, 3)):
+                if personne != auteur:
+                    self.tags.append((s["id"], personne))
+        for personne in set(hasard.sample(abonnes or ids, min(len(abonnes or ids), hasard.randint(0, 10)))):
+            self.reactions.append((s["id"], personne))
+        if hasard.random() < 0.15:
+            self.commentaires.append((s["id"], hasard.choice(abonnes or ids), hasard.choice(COMMENTAIRES)))
+        return s
+
+    def ecrire(self) -> None:
+        inserer(
+            "public.souvenirs",
+            "id, auteur_id, restaurant_id, legende, emotion, moment, date_visite, "
+            "impressions, statut, visibilite, cree_le",
+            [
+                f"('{s['id']}', '{s['auteur']}', '{s['resto']}', {texte(s['legende'])}, "
+                f"{texte(s['emotion'])}, '{s['moment']}', '{s['date']}', {tableau(s['impressions'])}, "
+                f"'publie', '{s['visibilite']}', "
+                + (f"'{REPERE}'" if s["repere"] else f"'{s['date']} 20:00:00+00'") + ")"
+                for s in self.souvenirs
+            ],
+        )
+        inserer("public.souvenirs_audience", "souvenir_id, profil_id",
+                [f"('{a}', '{b}')" for a, b in set(self.audiences)])
+        inserer("public.souvenirs_amis_tagues", "souvenir_id, profil_id",
+                [f"('{a}', '{b}')" for a, b in set(self.tags)])
+        inserer("public.reactions", "souvenir_id, profil_id",
+                [f"('{a}', '{b}')" for a, b in set(self.reactions)])
+        inserer("public.commentaires", "souvenir_id, auteur_id, texte",
+                [f"('{a}', '{b}', {texte(t)})" for a, b, t in self.commentaires])
+
+
 def creer() -> None:
     hasard = random.Random(42)
-    aujourd_hui = date.today()
 
     moi = lignes(f"select id from public.profils where pseudo = {texte(PSEUDO_PRINCIPAL)}")
     if not moi:
@@ -224,35 +303,9 @@ def creer() -> None:
             abonnes_de.setdefault(suivi, []).append(suiveur)
 
     # --- Moments --------------------------------------------------
-    souvenirs, audiences, tags, reactions, commentaires = [], [], [], [], []
-
-    def moment(auteur: str, region: str, repere: bool = False) -> dict:
-        jour = aujourd_hui - timedelta(days=int(hasard.triangular(0, 540, 30)))
-        visibilite = hasard.choices(["tout_le_monde", "seulement", "sauf"], weights=[85, 10, 5])[0]
-        s = {
-            "id": str(uuid.uuid4()), "auteur": auteur, "resto": resto_dans(region),
-            "emotion": hasard.choices(EMOTIONS, weights=POIDS_EMOTIONS)[0],
-            "moment": "midi" if hasard.random() < 0.45 else "soir",
-            "date": jour.isoformat(),
-            "legende": hasard.choice(LEGENDES) if hasard.random() < 0.6 else None,
-            "impressions": hasard.sample(IMPRESSIONS, hasard.randint(0, 3)),
-            "visibilite": visibilite, "repere": repere,
-        }
-        souvenirs.append(s)
-        abonnes = abonnes_de.get(auteur, [])
-        if visibilite in ("seulement", "sauf") and abonnes:
-            for personne in hasard.sample(abonnes, min(len(abonnes), hasard.randint(1, 6))):
-                audiences.append((s["id"], personne))
-        if hasard.random() < 0.2:
-            for personne in hasard.sample(ids, hasard.randint(1, 3)):
-                if personne != auteur:
-                    tags.append((s["id"], personne))
-        for personne in set(hasard.sample(abonnes or ids, min(len(abonnes or ids), hasard.randint(0, 10)))):
-            reactions.append((s["id"], personne))
-        if hasard.random() < 0.15:
-            commentaires.append((s["id"], hasard.choice(abonnes or ids), hasard.choice(COMMENTAIRES)))
-        return s
-
+    fabrique = Moments(hasard, ids, abonnes_de, resto_dans)
+    moment = fabrique.moment
+    souvenirs = fabrique.souvenirs
     for p in personnes:
         for _ in range(hasard.randint(10, 45)):
             region = p["region"] if hasard.random() < 0.85 else hasard.choice(list(REGIONS))
@@ -306,26 +359,7 @@ def creer() -> None:
             "on conflict (fsq_place_id) do nothing;"
         )
         print(f"  public.restaurants : {len(nouveaux)}")
-    inserer(
-        "public.souvenirs",
-        "id, auteur_id, restaurant_id, legende, emotion, moment, date_visite, "
-        "impressions, statut, visibilite, cree_le",
-        [
-            f"('{s['id']}', '{s['auteur']}', '{s['resto']}', {texte(s['legende'])}, "
-            f"{texte(s['emotion'])}, '{s['moment']}', '{s['date']}', {tableau(s['impressions'])}, "
-            f"'publie', '{s['visibilite']}', "
-            + (f"'{REPERE}'" if s["repere"] else f"'{s['date']} 20:00:00+00'") + ")"
-            for s in souvenirs
-        ],
-    )
-    inserer("public.souvenirs_audience", "souvenir_id, profil_id",
-            [f"('{a}', '{b}')" for a, b in set(audiences)])
-    inserer("public.souvenirs_amis_tagues", "souvenir_id, profil_id",
-            [f"('{a}', '{b}')" for a, b in set(tags)])
-    inserer("public.reactions", "souvenir_id, profil_id",
-            [f"('{a}', '{b}')" for a, b in set(reactions)])
-    inserer("public.commentaires", "souvenir_id, auteur_id, texte",
-            [f"('{a}', '{b}', {texte(t)})" for a, b, t in commentaires])
+    fabrique.ecrire()
     inserer("public.tables", "id, nom, emoji, signature, cree_par",
             [f"('{i}', {texte(n)}, {texte(e)}, {texte(SIGNATURE_TABLE)}, '{c}')" for i, n, e, c in tables])
     inserer("public.membres_table", "table_id, profil_id, statut, est_admin, rejoint_le",

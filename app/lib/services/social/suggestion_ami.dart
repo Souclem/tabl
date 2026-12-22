@@ -1,5 +1,7 @@
 import 'profil_public.dart';
 
+import '../../l10n/textes.dart';
+
 /// Quelqu'un que l'on connaît peut-être, et ce qui le relie à moi. La
 /// base donne les liens (`suggestions_amis()`), on en tire ici l'ordre
 /// et la phrase.
@@ -55,21 +57,23 @@ List<SuggestionAmi> classerSuggestions(Iterable<SuggestionAmi> candidats) {
 
 /// Pourquoi on la propose, en une ligne : la raison la plus forte.
 String raisonSuggestion(SuggestionAmi s) {
-  if (s.profil.meSuit) return 'Vous suit';
-  if (s.momentsCommuns == 1) return 'Avec vous dans un moment';
-  if (s.momentsCommuns > 1) return 'Avec vous dans ${s.momentsCommuns} moments';
+  if (s.profil.meSuit) return tr.vousSuit;
+  if (s.momentsCommuns == 1) return tr.avecVousDansUnMoment;
+  if (s.momentsCommuns > 1) {
+    return tr.avecVousDansMomentsCommuns(s.momentsCommuns);
+  }
   final noms = s.nomsAmisCommuns;
-  if (noms.isEmpty) return 'Dans votre entourage';
+  if (noms.isEmpty) return tr.dansVotreEntourage;
   final autres = s.amisCommuns - 1;
-  if (autres <= 0 || noms.length == 1) return 'Suivi par ${noms.first}';
-  if (autres == 1) return 'Suivi par ${noms[0]} et ${noms[1]}';
-  return 'Suivi par ${noms.first} et $autres autres';
+  if (autres <= 0 || noms.length == 1) return tr.suiviParFirst(noms.first);
+  if (autres == 1) return tr.suiviParValeurEtValeur2(noms[0], noms[1]);
+  return tr.suiviParFirstEtAutres(noms.first, autres);
 }
 
 /// Le bouton d'une suggestion : la suivre, ou où en est mon suivi une
 /// fois qu'elle l'est.
 String libelleSuivreSuggestion(SuggestionAmi s) => switch (s.profil.statut) {
-  StatutAbonnement.abonne => 'Abonné',
-  StatutAbonnement.demandeEnvoyee => 'Demande envoyée',
-  _ => s.profil.meSuit ? 'Suivre en retour' : 'Suivre',
+  StatutAbonnement.abonne => tr.abonne,
+  StatutAbonnement.demandeEnvoyee => tr.demandeEnvoyee,
+  _ => s.profil.meSuit ? tr.suivreEnRetour : tr.suivre,
 };

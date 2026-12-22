@@ -1,16 +1,28 @@
+import '../../l10n/textes.dart';
+
 /// Les émotions d'un moment — de vrais emoji (clavier natif), jamais des
 /// icônes dessinées sur mesure. On en propose 5, du pire au meilleur
 /// (voir [proposees]) ; `neutre` ne sert plus qu'à relire les anciens
 /// moments.
 enum Emotion {
-  decu('😞', 'Déçu'),
-  bof('😕', 'Bof'),
-  satisfait('🙂', 'Bien'),
-  coupDeCoeur('😍', 'J\'adore'),
-  inoubliable('🤩', 'Exceptionnel'),
-  neutre('😐', 'Neutre');
+  decu('😞'),
+  bof('😕'),
+  satisfait('🙂'),
+  coupDeCoeur('😍'),
+  inoubliable('🤩'),
+  neutre('😐');
 
-  const Emotion(this.emoji, this.libelle);
+  const Emotion(this.emoji);
+
+  /// Le nom affiché sous l'emoji choisi.
+  String get libelle => switch (this) {
+    decu => tr.decu,
+    bof => tr.bof,
+    satisfait => tr.bien,
+    coupDeCoeur => tr.jAdore,
+    inoubliable => tr.exceptionnel,
+    neutre => tr.neutre,
+  };
 
   /// Les 5 émotions proposées à la finalisation, dans l'ordre d'affichage.
   /// `neutre` (ancien jeu) n'y figure plus.
@@ -21,9 +33,6 @@ enum Emotion {
     coupDeCoeur,
     inoubliable,
   ];
-
-  /// Le nom affiché sous l'emoji choisi.
-  final String libelle;
 
   /// L'emoji affiché — c'est aussi la valeur stockée telle quelle en
   /// base (colonne `souvenirs.emotion`), pas de code interne séparé à

@@ -17,6 +17,7 @@ class TablLignePersonne extends StatelessWidget {
     this.photoUrl,
     this.precision,
     this.actions = const [],
+    this.actionsDessous = false,
   });
 
   final String pseudo;
@@ -31,6 +32,10 @@ class TablLignePersonne extends StatelessWidget {
   /// Des [TablPetitBouton], de gauche à droite.
   final List<Widget> actions;
 
+  /// Sous le pseudo plutôt qu'à sa droite : deux boutons (« Accepter »,
+  /// « Refuser ») ne laissaient au pseudo que quelques lettres.
+  final bool actionsDessous;
+
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
@@ -38,12 +43,17 @@ class TablLignePersonne extends StatelessWidget {
       onTap: onPresse,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: TablTokens.espaceL - 4,
-          vertical: 10,
+          horizontal: TablTokens.margeEcran,
+          vertical: 12,
         ),
         child: Row(
           children: [
-            TablAvatar(pseudo: pseudo, photoUrl: photoUrl, rayon: 23),
+            // Profil : toute la ligne ouvre son profil (onPresse).
+            TablAvatar(
+              pseudo: pseudo,
+              photoUrl: photoUrl,
+              rayon: TablTokens.tailleRond / 2,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -54,10 +64,7 @@ class TablLignePersonne extends StatelessWidget {
                     pseudo,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: c.corps.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: c.nom,
                   ),
                   if (precision != null) ...[
                     const SizedBox(height: 2),
@@ -65,13 +72,25 @@ class TablLignePersonne extends StatelessWidget {
                       precision!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: c.legende.copyWith(fontSize: 12.5),
+                      style: c.petit.copyWith(color: c.texteDetail),
+                    ),
+                  ],
+                  if (actionsDessous && actions.isNotEmpty) ...[
+                    const SizedBox(height: TablTokens.espaceS),
+                    Wrap(
+                      spacing: TablTokens.espaceS,
+                      runSpacing: TablTokens.espaceS,
+                      children: actions,
                     ),
                   ],
                 ],
               ),
             ),
-            for (final action in actions) ...[const SizedBox(width: 6), action],
+            if (!actionsDessous)
+              for (final action in actions) ...[
+                const SizedBox(width: TablTokens.espaceS),
+                action,
+              ],
           ],
         ),
       ),

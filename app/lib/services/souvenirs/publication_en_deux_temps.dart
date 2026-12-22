@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
 import '../restaurants/lieu_restaurant.dart';
-import '../stockage/sans_metadonnees.dart';
+import '../stockage/photos_legeres.dart';
+import 'date_souvenir.dart';
 import 'precompletion_souvenir.dart';
+import 'presentation_finalisation.dart';
 import 'publication_service.dart';
 
 /// Ce que la publication demande au serveur, geste par geste. La logique
@@ -37,19 +39,21 @@ abstract interface class DepotPublication {
   );
 
   /// Retire d'un brouillon existant les photos supplémentaires, les amis
-  /// tagués et les associations de Tables : une relance les réécrit depuis
-  /// la demande, pour que le serveur ne garde rien de ce que l'auteur a
-  /// retiré entre-temps.
+  /// tagués, la recette et les associations de Tables : une relance les
+  /// réécrit depuis la demande, pour que le serveur ne garde rien de ce que
+  /// l'auteur a retiré entre-temps.
   Future<void> viderLiens(String momentId);
 
-  /// Écrit les lignes liées ; rejouable : ce qui existe déjà est gardé,
-  /// la liste des personnes de l'audience remplace l'ancienne.
+  /// Écrit les lignes liées (et la [recette], dans sa propre table) ;
+  /// rejouable : ce qui existe déjà est gardé, la liste des personnes de
+  /// l'audience remplace l'ancienne.
   Future<void> ecrireLiens(
     String momentId, {
     required List<String> cheminsAutresPhotos,
     required Set<String> empreintes,
     required Set<String> amisTaguesIds,
     required Set<String> personnesAudienceIds,
+    RecetteAEcrire? recette,
   });
 
   /// Associe le moment aux Tables ; retourne celles qui ont échoué.
@@ -80,6 +84,15 @@ const statutPublie = 'publie';
 /// même fichier au lieu d'en déposer un autre.
 String cheminPhotoMoment(String monId, String momentId, int rang) =>
     '$monId/$momentId-$rang.jpg';
+
+/// La recette jointe à un moment : son texte, les chemins de ses photos ;
+/// un texte ou une photo au moins.
+typedef RecetteAEcrire = ({String? texte, List<String> cheminsPhotos});
+
+/// À côté des photos du moment : part avec elles (voir
+/// [DepotPublication.fichiersDuMoment]).
+String cheminPhotoRecette(String monId, String momentId, int rang) =>
+    '$monId/$momentId-recette-$rang.jpg';
 
 class PublicationEnDeuxTemps implements PublicationService {
   PublicationEnDeuxTemps(this._depot);
@@ -117,16 +130,38 @@ class PublicationEnDeuxTemps implements PublicationService {
     surProgression?.call(0, total);
     var envoyees = 0;
     // Toutes ensemble : dix photos l'une après l'autre feraient attendre.
+    // Chacune allégée, sa miniature à côté (l'album, les listes).
+    Future<String> deposer(int rang) async {
+      final chemin = cheminPhotoMoment(monId, demande.id, rang);
+      final allegee = await allegerPhoto(demande.photos[rang]);
+      await Future.wait([
+        _depot.deposerPhoto(chemin, allegee.photo),
+        if (allegee.vignette case final vignette?)
+          _depot.deposerPhoto(cheminVignette(chemin), vignette),
+      ]);
+      surProgression?.call(++envoyees, total);
+      return chemin;
+    }
+
     final chemins = await Future.wait([
-      for (var rang = 0; rang < total; rang++)
-        _depot
-            .deposerPhoto(
-              cheminPhotoMoment(monId, demande.id, rang),
-              sansMetadonnees(demande.photos[rang]),
-            )
-            .then((_) => surProgression?.call(++envoyees, total))
-            .then((_) => cheminPhotoMoment(monId, demande.id, rang)),
+      for (var rang = 0; rang < total; rang++) deposer(rang),
     ]);
+    final photosRecette = demande.recettePhotos
+        .take(nombreMaxPhotosRecette)
+        .toList();
+    final cheminsRecette = [
+      for (var rang = 0; rang < photosRecette.length; rang++)
+        cheminPhotoRecette(monId, demande.id, rang),
+    ];
+    // Allégées aussi ; sans miniature (la recette les montre en grand).
+    await Future.wait([
+      for (var rang = 0; rang < photosRecette.length; rang++)
+        allegerPhoto(photosRecette[rang], avecVignette: false).then(
+          (allegee) => _depot.deposerPhoto(cheminsRecette[rang], allegee.photo),
+        ),
+    ]);
+    final texteSaisi = demande.recetteTexte?.trim() ?? '';
+    final texteRecette = texteSaisi.isEmpty ? null : texteSaisi;
 
     final audience = demande.audience.normalisee();
     final colonnes = <String, Object?>{
@@ -136,8 +171,11 @@ class PublicationEnDeuxTemps implements PublicationService {
       'legende': demande.legende,
       'emotion': demande.emotion.emoji,
       'moment': momentDuJour(demande.priseLe),
-      'date_visite': _dateIso(demande.priseLe),
-      'notes': notesPourBase(demande.etoiles),
+      'date_visite': jourPourLaBase(demande.priseLe),
+      'notes': notesPourBase(
+        demande.etoiles,
+        categories: categoriesEtoilesPour(demande.lieu),
+      ),
     };
     if (statut == null) {
       await _depot.creerBrouillon(demande.id, {
@@ -155,6 +193,9 @@ class PublicationEnDeuxTemps implements PublicationService {
       empreintes: demande.empreintes.toSet(),
       amisTaguesIds: demande.amisTaguesIds,
       personnesAudienceIds: audience.personneIds,
+      recette: texteRecette == null && cheminsRecette.isEmpty
+          ? null
+          : (texte: texteRecette, cheminsPhotos: cheminsRecette),
     );
     final tablesEnEchec = await _depot.associerTables(
       demande.id,
@@ -189,8 +230,3 @@ class PublicationEnDeuxTemps implements PublicationService {
     if (fichiers.isNotEmpty) await _depot.supprimerFichiers(fichiers);
   }
 }
-
-String _dateIso(DateTime date) =>
-    '${date.year.toString().padLeft(4, '0')}-'
-    '${date.month.toString().padLeft(2, '0')}-'
-    '${date.day.toString().padLeft(2, '0')}';

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import '../avatar.dart';
 
+import '../../l10n/textes.dart';
+
 /// Le haut de la finalisation, posé sur la photo sous « Plus tard » : le
 /// lieu (touchez pour le changer), le moment du repas, et le mot quand il
 /// y en a un (touchez pour le reprendre). Le texte arrive déjà prêt à
@@ -15,6 +17,7 @@ class TablEnteteFinalisation extends StatelessWidget {
     required this.legende,
     required this.onPresseLieu,
     required this.onPresseLegende,
+    this.onPresseDate,
     this.lieuPrive = false,
     this.hotePseudo,
     this.hotePhotoUrl,
@@ -22,7 +25,7 @@ class TablEnteteFinalisation extends StatelessWidget {
   });
 
   /// « Bibo », « Chez vous », « Chez Emma ». `null` : rien de choisi,
-  /// « Où étiez-vous ? » en pointillé.
+  /// « Où étiez-vous ? » dans un pointillé, sans fond.
   final String? lieu;
 
   /// Pas un restaurant : la maison, jamais l'épingle (l'épingle veut dire
@@ -43,15 +46,62 @@ class TablEnteteFinalisation extends StatelessWidget {
   final VoidCallback onPresseLieu;
   final VoidCallback onPresseLegende;
 
-  static const _ombre = [Shadow(blurRadius: 10, color: Color(0x7307111F))];
+  /// Toucher la date la change (un moment qu'on modifie) ; `null` : elle
+  /// n'est que lue.
+  final VoidCallback? onPresseDate;
+
+  static const _ombre = TablSurPhoto.ombreTexte;
+
+  Widget _date(TablCouleurs c) {
+    final style = TablTokens.policeCreation.copyWith(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w500,
+      color: c.texteDoux,
+      shadows: _ombre,
+    );
+    final presse = onPresseDate;
+    final texte = Text(
+      dateLisible,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+    if (presse == null) return texte;
+    return Semantics(
+      button: true,
+      label: tr.changerLaDateDateLisible(dateLisible),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: presse,
+        behavior: HitTestBehavior.opaque,
+        // Une cible assez grande pour le doigt (elle en faisait ~25 pt).
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 0, 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: texte),
+              const SizedBox(width: 2),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 15,
+                color: c.texteDetail,
+                shadows: _ombre,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    const c = TablCouleurs.sombre;
+    const c = TablCouleurs.nuit;
     final lieu = this.lieu;
     final legende = this.legende;
     final hote = hotePseudo;
-    final italique = c.titreAffichage.copyWith(
+    final italique = c.titreSerif.copyWith(
       fontSize: 21,
       height: 1.24,
       fontStyle: FontStyle.italic,
@@ -69,19 +119,20 @@ class TablEnteteFinalisation extends StatelessWidget {
         if (hote != null)
           SizedBox.square(
             dimension: 20,
+            // Profil : le moment qu'on écrit ; la toucher change le lieu.
             child: TablAvatar(pseudo: hote, photoUrl: hotePhotoUrl, rayon: 10),
           )
         else
           Icon(
             lieuPrive ? Icons.home_outlined : Icons.place_outlined,
             size: 15,
-            color: c.primaire,
+            color: c.accentTexte,
             shadows: _ombre,
           ),
         const SizedBox(width: 6),
         Flexible(
           child: Text(
-            lieu ?? 'Où étiez-vous ?',
+            lieu ?? tr.ouEtiezVous,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: texteLieu,
@@ -92,57 +143,64 @@ class TablEnteteFinalisation extends StatelessWidget {
           Icon(
             Icons.chevron_right_rounded,
             size: 18,
-            color: c.texte.withValues(alpha: 0.7),
+            color: c.texteDetail,
             shadows: _ombre,
           ),
         ],
       ],
     );
-    return ConstrainedBox(
+    final lieuTouchable = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 330),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            button: true,
-            child: GestureDetector(
-              onTap: onPresseLieu,
-              behavior: HitTestBehavior.opaque,
-              child: _Respire(
-                actif: rappelLieu,
-                child: lieu != null
-                    ? ligne
-                    : CustomPaint(
-                        painter: _Pointilles(
-                          couleur: c.texte.withValues(alpha: 0.55),
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
-                          decoration: BoxDecoration(
-                            color: const Color(0x5907111F),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: ligne,
-                        ),
-                      ),
-              ),
-            ),
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          onTap: onPresseLieu,
+          behavior: HitTestBehavior.opaque,
+          child: _Respire(
+            actif: rappelLieu,
+            child: lieu != null
+                ? ligne
+                // Le pointillé seul, sans fond : rien ne cache la photo.
+                : CustomPaint(
+                    painter: _Pointilles(couleur: c.texte),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
+                      child: ligne,
+                    ),
+                  ),
           ),
-          if (dateLisible.isNotEmpty) ...[
-            const SizedBox(height: 3),
-            Text(
-              dateLisible,
-              style: TablTokens.policeCreation.copyWith(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-                color: c.texte.withValues(alpha: 0.74),
-                shadows: _ombre,
-              ),
-            ),
-          ],
-          if (legende != null)
-            Semantics(
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // La date à droite, sous « Qui peut voir » (2026-12-07) ; le lieu
+        // se réduit pour lui laisser sa place.
+        LayoutBuilder(
+          builder: (context, contraintes) => Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(child: lieuTouchable),
+              if (dateLisible.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  // Jamais plus de la moitié : le lieu reste lisible.
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: contraintes.maxWidth / 2,
+                    ),
+                    child: _date(c),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (legende != null)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 330),
+            child: Semantics(
               button: true,
               child: GestureDetector(
                 onTap: onPresseLegende,
@@ -158,14 +216,14 @@ class TablEnteteFinalisation extends StatelessWidget {
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
 
 /// Grossit un peu puis revient, deux fois, quand [actif] passe à `true`
-/// (ou un contour doré si l'on a réduit les animations).
+/// (ou un contour d'accent si l'on a réduit les animations).
 class _Respire extends StatefulWidget {
   const _Respire({required this.actif, required this.child});
 
@@ -211,7 +269,7 @@ class _RespireState extends State<_Respire>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
           border: widget.actif
-              ? Border.all(color: TablCouleurs.sombre.primaire, width: 2)
+              ? Border.all(color: TablCouleurs.nuit.accent, width: 2)
               : null,
         ),
         child: widget.child,
@@ -244,11 +302,21 @@ class _Pointilles extends CustomPainter {
       ..color = couleur
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
+    // Une ombre sous les traits, pour les lire sur une photo claire.
+    final ombre = Paint()
+      ..color = TablSurPhoto.ombre
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+    final traits = Path();
     for (final mesure in contour.computeMetrics()) {
       for (var d = 0.0; d < mesure.length; d += 7) {
-        canvas.drawPath(mesure.extractPath(d, d + 4), pinceau);
+        traits.addPath(mesure.extractPath(d, d + 4), Offset.zero);
       }
     }
+    canvas
+      ..drawPath(traits, ombre)
+      ..drawPath(traits, pinceau);
   }
 
   @override

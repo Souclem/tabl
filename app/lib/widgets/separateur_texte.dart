@@ -20,8 +20,8 @@ class TablSeparateurTexte extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     final style = espacementLettres == null
-        ? c.legende
-        : c.legende.copyWith(letterSpacing: espacementLettres);
+        ? c.detail
+        : c.detail.copyWith(letterSpacing: espacementLettres);
 
     return Row(
       children: [

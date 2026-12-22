@@ -5,6 +5,8 @@ import 'package:app/widgets/widgets.dart';
 import 'ecran_creer_table.dart';
 import 'ecran_table.dart';
 
+import '../l10n/textes.dart';
+
 /// "Vos Tables" (megaprompt Bloc 3, règles 5-9) : liste compacte,
 /// premium, humaine — jamais de giant hero cards, jamais de dashboard.
 /// Onglet de la barre de navigation (à gauche du ➕) depuis le
@@ -111,46 +113,52 @@ class _EcranTablesState extends State<EcranTables> {
     final c = TablCouleurs.of(context);
     return Scaffold(
       backgroundColor: c.fond,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TablTokens.espaceL,
-                TablTokens.espaceM,
-                TablTokens.espaceL,
-                0,
-              ),
-              child: Row(
-                children: [
-                  if (!widget.estOnglet) ...[
-                    TablBoutonRetour(
-                      onPresse: () => Navigator.of(context).pop(),
+      body: TablColonne(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TablTokens.espaceL,
+                  TablTokens.espaceM,
+                  TablTokens.espaceL,
+                  0,
+                ),
+                child: Row(
+                  children: [
+                    if (!widget.estOnglet) ...[
+                      TablBoutonRetour(
+                        onPresse: () => Navigator.of(context).pop(),
+                      ),
+                      const SizedBox(width: TablTokens.espaceM),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(tr.vosTables, style: c.titreEcran),
+                          Text(
+                            tr.vosRestaurantsEntreVous,
+                            style: c.detail.copyWith(color: c.texteDetail),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: TablTokens.espaceM),
+                    IconButton(
+                      tooltip: tr.creerUneTable,
+                      icon: Icon(
+                        Icons.add_circle_outline,
+                        color: c.accentTexte,
+                      ),
+                      onPressed: _creerTable,
+                    ),
                   ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Vos Tables', style: c.titre),
-                        Text(
-                          'Vos restaurants, entre vous.',
-                          style: c.legende.copyWith(color: c.texteDoux),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.add_circle_outline, color: c.primaire),
-                    onPressed: _creerTable,
-                  ),
-                ],
+                ),
               ),
-            ),
-            Expanded(child: _corps()),
-          ],
+              Expanded(child: _corps()),
+            ],
+          ),
         ),
       ),
     );
@@ -159,16 +167,16 @@ class _EcranTablesState extends State<EcranTables> {
   Widget _corps() {
     final c = TablCouleurs.of(context);
     if (_chargement) {
-      return Center(child: CircularProgressIndicator(color: c.primaire));
+      return Center(child: TablChargementLune());
     }
     if (_erreur) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Impossible de charger vos Tables.', style: c.corps),
+            Text(tr.impossibleDeChargerVosTables, style: c.corps),
             const SizedBox(height: TablTokens.espaceM),
-            OutlinedButton(onPressed: _charger, child: const Text('Réessayer')),
+            OutlinedButton(onPressed: _charger, child: Text(tr.reessayer)),
           ],
         ),
       );
@@ -181,13 +189,12 @@ class _EcranTablesState extends State<EcranTables> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Créez votre première Table pour garder une trace de vos '
-                'restaurants avec vos proches.',
+                tr.creezVotrePremiereTablePour,
                 style: c.corps,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: TablTokens.espaceM),
-              TablBouton(libelle: 'Créer une Table', onPresse: _creerTable),
+              TablBouton(libelle: tr.creerUneTable, onPresse: _creerTable),
             ],
           ),
         ),
@@ -204,7 +211,7 @@ class _EcranTablesState extends State<EcranTables> {
       children: [
         if (_invitations.isNotEmpty) ...[
           const SizedBox(height: TablTokens.espaceM),
-          Text('Invitations', style: c.sousTitre),
+          Text(tr.invitations, style: c.titreFeuille),
           for (final invitation in _invitations)
             _LigneInvitation(
               invitation: invitation,
@@ -257,15 +264,15 @@ class _LigneInvitation extends StatelessWidget {
               style: c.corps,
             ),
           ),
-          TextButton(onPressed: onRefuser, child: const Text('Refuser')),
+          TextButton(onPressed: onRefuser, child: Text(tr.refuser)),
           const SizedBox(width: TablTokens.espaceXs),
           FilledButton(
             onPressed: onAccepter,
             style: FilledButton.styleFrom(
-              backgroundColor: c.primaire,
-              foregroundColor: c.texteSurPrimaire,
+              backgroundColor: c.accent,
+              foregroundColor: c.surAccent,
             ),
-            child: const Text('Accepter'),
+            child: Text(tr.accepter),
           ),
         ],
       ),

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../stockage/liens_signes.dart';
-import '../stockage/sans_metadonnees.dart';
+import '../stockage/photos_legeres.dart';
 import 'instant_affichable.dart';
 import 'instant_service.dart';
 import 'instants_config.dart';
@@ -109,31 +109,32 @@ class InstantServiceSupabase implements InstantService {
   ) async {
     if (experienceIds.isEmpty) return {};
 
-    final instants = await _client
-        .from('instants')
-        .select('id, parent_experience_id, cree_le')
-        .inFilter('parent_experience_id', experienceIds)
-        .gt('expire_socialement_le', DateTime.now().toIso8601String());
+    final (instants, parents) = await (
+      _client
+          .from('instants')
+          .select('id, parent_experience_id, cree_le')
+          .inFilter('parent_experience_id', experienceIds)
+          .gt('expire_socialement_le', DateTime.now().toIso8601String()),
+      _client
+          .from('souvenirs')
+          .select('id, cree_le')
+          .inFilter('id', experienceIds)
+          .eq('auteur_id', _monId),
+    ).wait;
 
-    final idsInstants = (instants as List)
-        .map((l) => l['id'] as String)
-        .toList();
+    final idsInstants = [for (final l in instants) l['id'] as String];
     final vues = idsInstants.isEmpty
         ? <String>{}
         : {
-            for (final l in await _client
-                .from('instant_vues')
-                .select('instant_id')
-                .inFilter('instant_id', idsInstants)
-                .eq('profil_id', _monId))
+            for (final l
+                in await _client
+                    .from('instant_vues')
+                    .select('instant_id')
+                    .inFilter('instant_id', idsInstants)
+                    .eq('profil_id', _monId))
               l['instant_id'] as String,
           };
 
-    final parents = await _client
-        .from('souvenirs')
-        .select('id, cree_le, auteur_id')
-        .inFilter('id', experienceIds)
-        .eq('auteur_id', _monId);
     final creeLeParExperienceAMoi = {
       for (final l in parents)
         l['id'] as String: DateTime.parse(l['cree_le'] as String),
@@ -197,12 +198,17 @@ class InstantServiceSupabase implements InstantService {
     final contentType = type == TypeMediaInstant.photo
         ? 'image/jpeg'
         : 'video/mp4';
-    final chemin = '$_monId/${DateTime.now().millisecondsSinceEpoch}.$extension';
+    final chemin =
+        '$_monId/${DateTime.now().millisecondsSinceEpoch}.$extension';
+    // Une photo, allégée (montrée en plein écran : sans miniature).
+    final octets = type == TypeMediaInstant.photo
+        ? (await allegerPhoto(media, avecVignette: false)).photo
+        : media;
     await _client.storage
         .from('instants')
         .uploadBinary(
           chemin,
-          type == TypeMediaInstant.photo ? sansMetadonnees(media) : media,
+          octets,
           fileOptions: FileOptions(contentType: contentType),
         );
     return chemin;

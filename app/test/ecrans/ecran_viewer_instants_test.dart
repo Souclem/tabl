@@ -4,8 +4,9 @@ import 'package:network_image_mock/network_image_mock.dart';
 import 'package:app/services/services.dart';
 
 import 'package:app/ecrans/ecran_viewer_instants.dart';
+import '../services/services_simules.dart';
 
-class _FauxInstantService implements InstantService {
+class _FauxInstantService extends InstantServiceSimule {
   _FauxInstantService(this.parInstants);
 
   final Map<String, List<InstantAffichable>> parInstants;
@@ -28,17 +29,6 @@ class _FauxInstantService implements InstantService {
       liste.removeWhere((i) => i.id == instantId);
     }
   }
-
-  @override
-  Future<void> creer({
-    required String experienceId,
-    required TypeMediaInstant type,
-    required dynamic media,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<Map<String, SignalInstants>> signaux(List<String> experienceIds) =>
-      throw UnimplementedError();
 }
 
 InstantAffichable _instant(String id, {bool estMoi = false}) {
@@ -95,7 +85,9 @@ void main() {
     'après le dernier média, sans expérience suivante : ferme le viewer',
     (tester) async {
       await mockNetworkImagesFor(() async {
-        final service = _FauxInstantService({'exp-1': [_instant('i1')]});
+        final service = _FauxInstantService({
+          'exp-1': [_instant('i1')],
+        });
 
         // Poussé sur une pile réelle (pour que Navigator.pop() ait un
         // écran en dessous, comme en vrai).
@@ -193,7 +185,9 @@ void main() {
     tester,
   ) async {
     await mockNetworkImagesFor(() async {
-      final service = _FauxInstantService({'exp-1': [_instant('i1')]});
+      final service = _FauxInstantService({
+        'exp-1': [_instant('i1')],
+      });
       String? experienceOuverte;
 
       await tester.pumpWidget(

@@ -7,6 +7,7 @@ import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 
 import 'package:app/ecrans/ecran_import_souvenirs.dart';
+import '../services/services_simules.dart';
 
 /// Photos JPEG de 8 × 8 pixels avec leurs métadonnées : deux du même
 /// dîner (3 novembre 2023, 20 h 41 et 20 h 58, au même endroit), une
@@ -83,10 +84,7 @@ final _sansRien = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
 );
 
-class _FauxSouvenirService implements SouvenirService {
-  @override
-  Future<void> retirerMonNomDuLieu(String restaurantId) async {}
-
+class _FauxSouvenirService extends SouvenirServiceSimule {
   _FauxSouvenirService({this.empreintes = const {}});
 
   final Set<String> empreintes;
@@ -100,70 +98,14 @@ class _FauxSouvenirService implements SouvenirService {
     ajoutes.add(souvenir);
     return const [];
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-class _FauxAbonnementService implements AbonnementService {
-  @override
-  Future<List<SuggestionAmi>> suggestions() async => const [];
-
-  @override
-  Future<void> ecarterSuggestion(String profilId) async {}
-
-  @override
-  Future<CompteursProfil> compteurs(String profilId) =>
-      throw UnimplementedError();
-
-  @override
-  Future<String> definirPhotoProfil(Uint8List photo) =>
-      throw UnimplementedError();
-  @override
-  Future<ProfilVisite> profil(String id) => throw UnimplementedError();
-
-  @override
-  Future<({List<ProfilPublic> abonnes, List<ProfilPublic> abonnements})>
-  abonnesEtAbonnements() async =>
-      (abonnes: <ProfilPublic>[], abonnements: <ProfilPublic>[]);
-
-  @override
-  Future<Set<String>> mesAbonnesIds() async => {};
-
+class _FauxAbonnementService extends AbonnementServiceSimule {
   @override
   Future<bool> monProfilEstPrive() async => true;
-
-  @override
-  Future<void> definirProfilPrive(bool prive) async {}
-
-  @override
-  Future<List<ProfilPublic>> mesRelations() async => const [];
-
-  @override
-  Future<List<ProfilPublic>> rechercher(String requete) =>
-      throw UnimplementedError();
-  @override
-  Future<StatutAbonnement> suivre(String suiviId) => throw UnimplementedError();
-  @override
-  Future<void> arreterDeSuivre(String suiviId) => throw UnimplementedError();
-  @override
-  Future<List<DemandeAbonnement>> demandesRecues() async => [];
-  @override
-  Future<void> accepterDemande(String suiveurId) => throw UnimplementedError();
-  @override
-  Future<void> refuserDemande(String suiveurId) => throw UnimplementedError();
-  @override
-  Future<int> nombreDemandesEnAttente() async => 0;
 }
 
-class _FausseRechercheLieu implements RechercheLieuService {
-  @override
-  Future<List<LieuRestaurant>> rechercher(
-    String texte, {
-    double? latitude,
-    double? longitude,
-  }) async => const [];
-
+class _FausseRechercheLieu extends RechercheLieuServiceSimule {
   @override
   Future<List<LieuRestaurant>> lieuxProches({
     required double latitude,
@@ -171,9 +113,6 @@ class _FausseRechercheLieu implements RechercheLieuService {
     double rayonM = 250,
     int limite = 8,
   }) async => [if (latitude > 50.8) _laMaison else _comoEnCasa];
-
-  @override
-  Future<List<LieuRestaurant>> mesLieuxPersonnels() async => const [];
 }
 
 const _comoEnCasa = LieuRestaurant(
@@ -204,7 +143,7 @@ Future<List<int?>> _ouvrir(
   final retours = <int?>[];
   await tester.pumpWidget(
     MaterialApp(
-      theme: TablTheme.sombre(),
+      theme: TablTheme.nuit(),
       home: Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(
