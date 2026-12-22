@@ -288,8 +288,8 @@ void main() {
       ),
     );
     expect(service.recherches.last.personnesIds, {'lea-id'});
-    // Sur sa puce, et (de loin) au-dessus de sa Constellation.
-    expect(find.text('léa'), findsNWidgets(2));
+    // Sur sa puce.
+    expect(find.text('léa'), findsOneWidget);
     expect(find.text('Une personne'), findsNothing);
   });
 

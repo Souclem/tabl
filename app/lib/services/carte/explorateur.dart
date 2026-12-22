@@ -426,26 +426,6 @@ class Explorateur extends ChangeNotifier {
     return charger();
   }
 
-  /// Où [personneId] est allée, dans la vue Amis ; `null` : moi, dans la
-  /// vue Moi. Les autres filtres s'enlèvent. [enAttendant] : ce qu'on sait
-  /// déjà de ses lieux, montré pendant la lecture. Même retour que
-  /// [charger].
-  Future<bool> voirSeulement(
-    String? personneId, {
-    required List<LieuCarte> enAttendant,
-  }) {
-    _mode = personneId == null ? ModeExplorer.mesAdresses : ModeExplorer.cercle;
-    _lieux = enAttendant;
-    return appliquerFiltres(FiltresCarte(personnesIds: {?personneId}));
-  }
-
-  /// Tous les restaurants d'une vue, sans filtre ni changer de vue.
-  Future<List<LieuCarte>> tousLesLieux(ModeExplorer mode) async {
-    final retenus = _retenus[mode.valeur];
-    if (retenus != null && _filtres.nombreActifs == 0) return retenus.lieux;
-    return _carte.lieuxReseau(ZoneCarte.monde, FiltresCarte.aucun, mode: mode);
-  }
-
   /// D'autres filtres : ce qui était ouvert se ferme, les lieux se
   /// rechargent. Même retour que [charger].
   Future<bool> appliquerFiltres(FiltresCarte filtres) {

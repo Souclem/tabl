@@ -25,10 +25,9 @@ class CarteTables {
     required this.onCamera,
     required this.onTapBulle,
     this.lumieres = geojsonVide,
+    this.etoiles = geojsonVide,
+    this.liens = geojsonVide,
     this.pays = const [],
-    this.nuit,
-    this.onEloigner,
-    this.onEloignerFini,
   });
 
   static const geojsonVide = '{"type":"FeatureCollection","features":[]}';
@@ -43,11 +42,12 @@ class CarteTables {
   /// De loin, vue Amis : les tables en points, d'où part la lumière.
   final String lumieres;
 
-  /// La vue Moi : quand on s'éloigne, la nuit tombe sur la carte, qui
-  /// devient une Terre ronde sous les étoiles de [TablCielDeNuit].
-  /// Nuit noire en deçà de `pleine` (zoom), plus rien au-delà de `finie` ;
-  /// `null` : jamais.
-  final NuitCarte? nuit;
+  /// De loin, vue Moi : mes villes en étoiles et leurs liens, pour chacun
+  /// des [niveauxEtoiles] (`niv`) ; une étoile a son rayon (`r`), son nom
+  /// (`nom`) et mes repas (`n`), un lien sa force (`f`).
+  final String etoiles;
+  final String liens;
+  static const niveauxEtoiles = [1, 2, 3, 4];
 
   /// Les codes ISO des pays où il y a des tables : leur contour.
   final List<String> pays;
@@ -58,15 +58,7 @@ class CarteTables {
 
   /// Une bulle (ou un pays) touchée, par son identifiant.
   final ValueChanged<String> onTapBulle;
-
-  /// La Terre est déjà toute petite et les doigts pincent encore : de
-  /// combien de niveaux de zoom ; puis ils se lèvent.
-  final ValueChanged<double>? onEloigner;
-  final VoidCallback? onEloignerFini;
 }
-
-/// Entre quels zooms la nuit tombe sur la carte.
-typedef NuitCarte = ({double pleine, double finie});
 
 /// Ce que regarde la carte.
 typedef CameraCarte = ({
@@ -79,13 +71,12 @@ typedef CameraCarte = ({
   double margeBas,
   double margeGauche,
   double margeDroite,
-
-  /// La direction vers le haut de l'écran, en degrés (0 : le nord).
-  double cap,
 });
 
 const _sourceReperes = 'tables-reperes';
 const _sourceLumieres = 'tables-lumieres';
+const _sourceEtoiles = 'tables-etoiles';
+const _sourceLiens = 'tables-liens';
 const coucheReperes = 'tables-reperes';
 const coucheCibles = 'tables-cibles';
 const _coucheContour = 'tables-contour';
@@ -109,6 +100,8 @@ String styleCarteTables(PaletteFond fond, {String langue = 'fr'}) {
       'clusterRadius': 5,
       'clusterMaxZoom': 6,
     }),
+    _sourceEtoiles: source(),
+    _sourceLiens: source(),
   });
   final couches = style['layers'] as List;
   final premiersNoms = couches.indexWhere(
@@ -119,17 +112,8 @@ String styleCarteTables(PaletteFond fond, {String langue = 'fr'}) {
       premiersNoms < 0 ? couches.length : premiersNoms,
       _couchesDeLoin(r, fond),
     )
-    ..addAll(_couchesNuit())
+    ..addAll(_couchesNomsEtoiles(fond))
     ..addAll(_couchesReperes());
-  // Autour de la Terre ronde, le noir de l'espace.
-  style['fog'] = {
-    'range': [2, 12],
-    'color': rgbaMapbox(NuitDuCiel.eau),
-    'high-color': rgbaMapbox(NuitDuCiel.espaceHaut),
-    'space-color': rgbaMapbox(NuitDuCiel.espaceMilieu),
-    'horizon-blend': 0.01,
-    'star-intensity': 0,
-  };
   return jsonEncode(style);
 }
 
@@ -141,7 +125,7 @@ List<Object> _zoom(Map<double, Object> paliers, {double? exposant}) => [
 ];
 
 /// Ce qu'on voit de loin (niveaux Monde et Pays) : la lumière de mes amis
-/// et le contour des pays où il y a des tables.
+/// ou mes étoiles, et le contour des pays où il y a des tables.
 List<Map<String, Object>> _couchesDeLoin(ReperesTables r, PaletteFond fond) {
   // La lumière s'éteint quand les bulles arrivent (niveau Pays).
   List<Object> eteinte(Object force) => _zoom({3.0: force, 5.2: 0});
@@ -206,6 +190,52 @@ List<Map<String, Object>> _couchesDeLoin(ReperesTables r, PaletteFond fond) {
     },
   };
 
+  Map<String, Object> etoile(
+    String nom,
+    Color couleur,
+    double part,
+    double flou,
+    double force,
+  ) => {
+    'id': 'tables-etoiles-$nom',
+    'type': 'circle',
+    'source': _sourceEtoiles,
+    'maxzoom': 5.4,
+    'paint': {
+      'circle-color': rgbaMapbox(couleur),
+      'circle-radius': [
+        '*',
+        part,
+        ['get', 'r'],
+      ],
+      'circle-blur': flou,
+      'circle-opacity': _parNiveau(force),
+    },
+  };
+
+  Map<String, Object> lien(
+    String nom,
+    Map<double, Object> largeur,
+    double flou,
+    double force,
+  ) => {
+    'id': 'tables-liens-$nom',
+    'type': 'line',
+    'source': _sourceLiens,
+    'maxzoom': 5.4,
+    'layout': {'line-cap': 'round', 'line-join': 'round'},
+    'paint': {
+      'line-color': rgbaMapbox(r.lienEtoiles),
+      'line-width': _zoom(largeur),
+      'line-blur': flou,
+      'line-opacity': _parNiveau([
+        '*',
+        force,
+        ['get', 'f'],
+      ]),
+    },
+  };
+
   return [
     // Là où mes amis ont mangé : un souffle, une lueur, et un cœur vif qui
     // dit « ici ».
@@ -240,182 +270,83 @@ List<Map<String, Object>> _couchesDeLoin(ReperesTables r, PaletteFond fond) {
         'line-opacity': _zoom({0: 1, 6.6: 1, 7.4: 0}),
       },
     },
+    // Mes étoiles : un halo, un corps d'or, un cœur d'ivoire, et les fils
+    // qui les relient.
+    lien('lueur', {0: 3, 5: 5}, 3, 0.22),
+    lien('fil', {0: 0.8, 5: 1.2}, 0, 0.75),
+    etoile('halo', r.etoile, 4.4, 1, 0.4),
+    etoile('lueur', r.etoile, 2.5, 0.9, 0.65),
+    etoile('corps', r.etoile, 1.35, 0.45, 1),
+    etoile('coeur', ReperesTables.coeurEtoile, 0.9, 0.75, 1),
   ];
 }
 
-/// La nuit de la vue Moi, par-dessus toute la carte, ses noms compris : la
-/// mer, les terres, leurs côtes, et les pays où j'ai mangé, qui prennent
-/// la lumière. Éteinte au départ ; [CalquesTables] l'allume : chaque
-/// couche a sa force vue de l'espace, puis juste avant que le jour revienne.
-const _nuitTerre = 'tables-nuit-terre';
-const _nuitPays = 'tables-nuit-pays';
-const _nuitPaysLueur = 'tables-nuit-pays-lueur';
-const _nuitPaysTrait = 'tables-nuit-pays-trait';
-const _forcesNuit = <String, (String, double, double)>{
-  _nuitTerre: ('background-opacity', 1, 1),
-  'tables-nuit-eau': ('fill-opacity', 1, 1),
-  _nuitPays: ('fill-opacity', 0.62, 0.16),
-  'tables-nuit-cote-lueur': ('line-opacity', 0.20, 0.05),
-  'tables-nuit-cote': ('line-opacity', 0.45, 0.18),
-  'tables-nuit-frontieres': ('line-opacity', 0.20, 0.20),
-  'tables-nuit-routes-lueur': ('line-opacity', 0, 0.06),
-  'tables-nuit-routes': ('line-opacity', 0, 0.21),
-  _nuitPaysLueur: ('line-opacity', 0.13, 0.09),
-  _nuitPaysTrait: ('line-opacity', 0.30, 0.34),
-};
-
-/// La Terre entière, jamais une bille.
-const zoomMinGlobe = 0.6;
-
-/// Là où la Terre s'arrête vraiment de rapetisser : Mapbox ne descend pas
-/// non plus sous le zoom où son monde à plat remplit l'écran (0,77 pour
-/// 874 points de haut, mesuré).
-double zoomMinAtteint(CameraCarte c) => math.max(
-  zoomMinGlobe,
-  math.log(math.max(c.hauteur, c.largeur) / 512) / math.ln2,
-);
-
-/// Les noms du fond, éteints la nuit : la carte ne les dessine plus en
-/// deçà de ce zoom.
-const _zoomNomsDuSoir = 8.4;
-
-List<Map<String, Object>> _couchesNuit() {
-  Map<String, Object> couche(
-    String id,
-    String type, {
-    String? source,
-    String? couche,
-    List<Object>? filtre,
-    required Map<String, Object> peinture,
-  }) => {
-    'id': id,
-    'type': type,
-    'source': ?source,
-    'source-layer': ?couche,
-    'filter': ?filtre,
-    if (type == 'line') 'layout': {'line-join': 'round', 'line-cap': 'round'},
-    'paint': {
-      ...peinture,
-      _forcesNuit[id]!.$1: 0,
-      '${_forcesNuit[id]!.$1}-transition': {'duration': 500, 'delay': 0},
+/// [force] pour les étoiles et les liens du niveau où est la carte, en
+/// fondu d'un niveau à l'autre ; rien une fois les bulles arrivées.
+List<Object> _parNiveau(Object force) {
+  List<Object> seul(int niveau) => [
+    'case',
+    [
+      '==',
+      ['get', 'niv'],
+      niveau,
+    ],
+    force,
+    0,
+  ];
+  const niveaux = CarteTables.niveauxEtoiles;
+  return _zoom({
+    0.0: seul(niveaux.first),
+    for (final (i, n) in niveaux.indexed) ...{
+      if (i > 0) n - 0.38: seul(n),
+      if (i < niveaux.length - 1) n + 0.38: seul(n),
     },
-  };
-  Map<String, Object> trait(
-    String id, {
-    required String source,
-    required String dans,
-    List<Object>? filtre,
-    required Color couleur,
-    required double largeur,
-    double flou = 0,
-  }) => couche(
-    id,
-    'line',
-    source: source,
-    couche: dans,
-    filtre: filtre,
-    peinture: {
-      'line-color': rgbaMapbox(couleur),
-      'line-width': largeur,
-      'line-blur': flou,
-    },
-  );
+    5.2: 0,
+  });
+}
 
-  return [
-    couche(
-      _nuitTerre,
-      'background',
-      peinture: {'background-color': rgbaMapbox(NuitDuCiel.terre)},
-    ),
-    couche(
-      _nuitPays,
-      'fill',
-      source: sourcePays,
-      couche: 'country_boundaries',
-      filtre: _filtrePays(const []),
-      peinture: {'fill-color': rgbaMapbox(NuitDuCiel.paysAllume)},
-    ),
-    couche(
-      'tables-nuit-eau',
-      'fill',
-      source: 'composite',
-      couche: 'water',
-      peinture: {'fill-color': rgbaMapbox(NuitDuCiel.eau)},
-    ),
-    trait(
-      'tables-nuit-cote-lueur',
-      source: 'composite',
-      dans: 'water',
-      couleur: NuitDuCiel.cote,
-      largeur: 5,
-      flou: 4,
-    ),
-    trait(
-      'tables-nuit-cote',
-      source: 'composite',
-      dans: 'water',
-      couleur: NuitDuCiel.cote,
-      largeur: 0.7,
-    ),
-    trait(
-      'tables-nuit-frontieres',
-      source: 'composite',
-      dans: 'admin',
-      filtre: const [
-        'all',
-        [
-          '==',
-          ['get', 'admin_level'],
-          0,
-        ],
-        [
-          '==',
-          ['get', 'maritime'],
-          'false',
-        ],
+/// Le nom de mes villes, comme dans la Constellation, jusqu'à ce que les
+/// bulles portent le leur. Une couche par niveau : le nom d'un autre
+/// niveau, invisible, prendrait quand même sa place.
+List<Map<String, Object>> _couchesNomsEtoiles(PaletteFond fond) => [
+  for (final (debut, fin, niveau) in const [
+    (0.0, 1.5, 1),
+    (1.5, 2.5, 2),
+    (2.5, 3.6, 3),
+  ])
+    {
+      'id': 'tables-etoiles-noms-$niveau',
+      'type': 'symbol',
+      'source': _sourceEtoiles,
+      'minzoom': debut,
+      'maxzoom': fin,
+      'filter': [
+        '==',
+        ['get', 'niv'],
+        niveau,
       ],
-      couleur: NuitDuCiel.frontiere,
-      largeur: 0.6,
-    ),
-    // Les grandes routes, comme vues d'avion : de fines veines de lumière.
-    for (final (id, largeur, flou) in const [
-      ('tables-nuit-routes-lueur', 4.5, 4.0),
-      ('tables-nuit-routes', 0.6, 0.0),
-    ])
-      trait(
-        id,
-        source: 'composite',
-        dans: 'road',
-        filtre: const [
-          'match',
-          ['get', 'class'],
-          ['motorway', 'trunk'],
-          true,
-          false,
+      'layout': {
+        'text-field': ['get', 'nom'],
+        'text-font': policeNomsVilles(fond),
+        'text-size': 12.5,
+        'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
+        'text-radial-offset': 0.85,
+        'text-justify': 'auto',
+        'text-padding': 3,
+        'symbol-sort-key': [
+          '-',
+          0,
+          ['get', 'n'],
         ],
-        couleur: NuitDuCiel.route,
-        largeur: largeur,
-        flou: flou,
-      ),
-    trait(
-      _nuitPaysLueur,
-      source: sourcePays,
-      dans: 'country_boundaries',
-      filtre: _filtrePays(const []),
-      couleur: NuitDuCiel.bordPays,
-      largeur: 6,
-      flou: 5,
-    ),
-    trait(
-      _nuitPaysTrait,
-      source: sourcePays,
-      dans: 'country_boundaries',
-      filtre: _filtrePays(const []),
-      couleur: NuitDuCiel.bordPays,
-      largeur: 0.8,
-    ),
-  ];
-}
+      },
+      'paint': {
+        'text-color': rgbaMapbox(fond.nomsCapitales),
+        'text-halo-color': rgbaMapbox(fond.terre),
+        'text-halo-width': 1.6,
+        'text-halo-blur': 0.5,
+      },
+    },
+];
 
 List<Map<String, Object>> _couchesReperes() {
   return [
@@ -520,89 +451,21 @@ class CalquesTables {
     try {
       for (final (source, donnee, derniere) in [
         (_sourceLumieres, config.lumieres, avant?.lumieres),
+        (_sourceEtoiles, config.etoiles, avant?.etoiles),
+        (_sourceLiens, config.liens, avant?.liens),
       ]) {
         if (!force && donnee == derniere) continue;
         await _carte.setStyleSourceProperty(source, 'data', donnee);
       }
       if (force || !listEquals(avant?.pays, config.pays)) {
-        for (final couche in const [
+        await _carte.setStyleLayerProperty(
           _coucheContour,
-          _nuitPays,
-          _nuitPaysLueur,
-          _nuitPaysTrait,
-        ]) {
-          await _carte.setStyleLayerProperty(
-            couche,
-            'filter',
-            _filtrePays(config.pays),
-          );
-        }
-      }
-      if (force ? config.nuit != null : avant?.nuit != config.nuit) {
-        await _tomberNuit(config.nuit);
+          'filter',
+          _filtrePays(config.pays),
+        );
       }
     } catch (e) {
       debugPrint('CalquesTables : données : $e');
-    }
-  }
-
-  /// La nuit et sa Terre ronde, ou la carte à plat de tous les jours.
-  Future<void> _tomberNuit(NuitCarte? nuit) async {
-    await _eteindreNoms(nuit != null);
-    if (nuit != null) {
-      // Le soir : le couchant d'abord, le violet, puis la nuit.
-      await _carte.setStyleLayerProperty(_nuitTerre, 'background-color', [
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        nuit.pleine,
-        rgbaMapbox(NuitDuCiel.terre),
-        nuit.pleine + (nuit.finie - nuit.pleine) * 0.45,
-        rgbaMapbox(NuitDuCiel.soir),
-        nuit.finie,
-        rgbaMapbox(NuitDuCiel.couchant),
-      ]);
-    }
-    await _carte.setProjection(
-      StyleProjection(
-        name: nuit == null
-            ? StyleProjectionName.mercator
-            : StyleProjectionName.globe,
-      ),
-    );
-    // D'office, Mapbox arrête la Terre ronde à vingt degrés de l'équateur,
-    // comme si elle était encore une carte à plat.
-    await _carte.setConstrainMode(
-      nuit == null ? ConstrainMode.HEIGHT_ONLY : ConstrainMode.NONE,
-    );
-    await _carte.setBounds(
-      CameraBoundsOptions(minZoom: nuit == null ? 0 : zoomMinGlobe),
-    );
-    for (final MapEntry(key: couche, value: (propriete, espace, soir))
-        in _forcesNuit.entries) {
-      await _carte.setStyleLayerProperty(
-        couche,
-        propriete,
-        nuit == null
-            ? 0
-            : _zoom({2.5: espace, 6.0: soir, nuit.pleine: soir, nuit.finie: 0}),
-      );
-    }
-  }
-
-  /// Les noms du fond s'éteignent avec le jour.
-  Future<void> _eteindreNoms(bool nuit) async {
-    await _carte.setStyleLayerProperty(
-      'fond-noms-villes',
-      'minzoom',
-      nuit ? _zoomNomsDuSoir : 3.5,
-    );
-    for (final couche in const ['fond-noms-pays', 'fond-noms-mers']) {
-      await _carte.setStyleLayerProperty(
-        couche,
-        'visibility',
-        nuit ? 'none' : 'visible',
-      );
     }
   }
 

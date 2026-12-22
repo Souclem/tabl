@@ -54,19 +54,9 @@ class PresentateurTables extends ChangeNotifier {
   String get lumieres => _lumieres;
   String _lumieres = _vide;
 
-  /// Vue Moi, de loin : mes restaurants en étoiles ([cielDeMoi]).
+  /// Vue Moi, de loin : mes villes en étoiles et leurs liens ([cielDeMoi]).
   CielDeMoi get ciel => _ciel;
-  CielDeMoi _ciel = CielDeMoi.vide;
-
-  /// La vue Moi, où la nuit tombe quand on s'éloigne.
-  bool get moi => _mode == ModeExplorer.mesAdresses;
-
-  /// La vue Amis filtrée sur une seule personne, sans autre filtre.
-  bool _personneSeule = false;
-
-  /// Les restaurants d'une seule personne, moi ou une autre : de loin, ils
-  /// deviennent sa Constellation.
-  bool get constellation => moi || _personneSeule;
+  CielDeMoi _ciel = _cielVide;
 
   /// Les codes ISO des pays où il y a des tables : leur contour.
   List<String> get paysAllumes => _paysAllumes;
@@ -86,11 +76,9 @@ class PresentateurTables extends ChangeNotifier {
     List<LieuCarte> lieux, {
     required ModeExplorer mode,
     required bool sansFiltre,
-    bool personneSeule = false,
   }) async {
     _lieux = lieux;
     _mode = mode;
-    _personneSeule = personneSeule && mode == ModeExplorer.cercle;
     if (!_nouveautesLues) {
       await _nouveautes.charger();
       _nouveautesLues = true;
@@ -124,8 +112,9 @@ class PresentateurTables extends ChangeNotifier {
         ),
     ];
     _placeur = null;
-    _lumieres = constellation ? _vide : _enPoints();
-    _ciel = constellation ? cielDeMoi(_mesVilles()) : CielDeMoi.vide;
+    final moi = _mode == ModeExplorer.mesAdresses;
+    _lumieres = moi ? _vide : _enPoints();
+    _ciel = moi ? cielDeMoi(_mesVilles()) : _cielVide;
     _paysAllumes = ({for (final t in _tables) ?isoDesPays[t.pays]}.toList()
       ..sort());
     notifyListeners();
@@ -179,15 +168,11 @@ class PresentateurTables extends ChangeNotifier {
     ],
   });
 
-  /// Les villes où j'ai mangé : leur centre, mes repas et leurs tables.
-  /// Filtrée sur une personne, la base ne compte que ses visites à elle.
-  int _repas(LieuCarte l) => _personneSeule ? l.visites : l.mesVisites;
-
-  List<VilleDuCiel> _mesVilles() {
+  /// Les villes où j'ai mangé : leur centre et mes repas.
+  List<EndroitCarte> _mesVilles() {
     final villes = <String, List<LieuCarte>>{};
     for (final l in _lieux) {
-      final a = _personneSeule ? !l.duReseauEtendu : l.visiteParMoi;
-      if (!a || l.ville.isEmpty) continue;
+      if (!l.visiteParMoi || l.ville.isEmpty) continue;
       final cle = cleDeVille(
         l.ville,
         villes,
@@ -204,31 +189,18 @@ class PresentateurTables extends ChangeNotifier {
         lieux.fold(0.0, (n, l) => n + de(l)) / lieux.length;
     return [
       for (final MapEntry(key: cle, value: lieux) in villes.entries)
-        (
-          ville: EndroitCarte(
-            cle: cle,
-            nom: lieux.first.ville,
-            latitude: milieu(lieux, (l) => l.latitude),
-            longitude: milieu(lieux, (l) => l.longitude),
-            poids: lieux.fold(0, (n, l) => n + math.max(1, _repas(l))),
-            pays: _endroits[lieux.first.cle]?.pays,
-            grandeVille: _endroits[lieux.first.cle]?.grandeVille,
-          ),
-          tables: [
-            for (final l in lieux)
-              (
-                cle: l.cle,
-                latitude: l.latitude,
-                longitude: l.longitude,
-                repas: math.max(1, _repas(l)),
-                premiere: _personneSeule
-                    ? l.derniereVisite
-                    : l.maPremiereVisite,
-              ),
-          ],
+        EndroitCarte(
+          cle: cle,
+          nom: lieux.first.ville,
+          latitude: milieu(lieux, (l) => l.latitude),
+          longitude: milieu(lieux, (l) => l.longitude),
+          poids: lieux.fold(0, (n, l) => n + math.max(1, l.mesVisites)),
+          pays: _endroits[lieux.first.cle]?.pays,
+          grandeVille: _endroits[lieux.first.cle]?.grandeVille,
         ),
     ];
   }
 
   static const _vide = '{"type":"FeatureCollection","features":[]}';
+  static const CielDeMoi _cielVide = (etoiles: _vide, liens: _vide);
 }

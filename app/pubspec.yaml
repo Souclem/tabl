@@ -59,11 +59,6 @@ flutter:
   assets:
     - assets/carte/
 
-  # La galaxie et ses planètes, calculées par la puce graphique
-  # (widgets/carte/nebuleuse.dart et planete.dart).
-  shaders:
-    - assets/galaxie.frag
-    - assets/planete.frag
 
   # Instrument Sans (licence OFL, assets/polices/OFL_InstrumentSans.txt) :
   # la police de toute l'interface (charte « verre », docs/charte_verre.md),

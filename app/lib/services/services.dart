@@ -23,7 +23,6 @@ export 'carte/carte_des_tables.dart';
 export 'carte/endroits_de_loin.dart';
 export 'carte/ciel_constellation.dart';
 export 'carte/ciel_de_moi.dart';
-export 'carte/planetes.dart';
 export 'carte/explorateur.dart';
 export 'carte/fiche_restaurant.dart';
 export 'carte/fond_carte.dart';

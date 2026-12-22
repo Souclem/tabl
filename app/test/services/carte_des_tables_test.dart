@@ -729,168 +729,51 @@ void main() {
       List<dynamic> points(String geojson) =>
           (jsonDecode(geojson) as Map)['features'] as List;
       await p.lieux(lieux, mode: ModeExplorer.mesAdresses, sansFiltre: true);
-      expect(p.moi, isTrue);
-      expect(p.ciel.etoiles, hasLength(2));
-      expect(p.ciel.villes, 2);
+      expect(points(p.ciel.etoiles), isNotEmpty);
       expect(points(p.lumieres), isEmpty);
       await p.lieux(lieux, mode: ModeExplorer.cercle, sansFiltre: true);
-      expect(p.moi, isFalse);
-      expect(p.ciel.estVide, isTrue);
+      expect(points(p.ciel.etoiles), isEmpty);
       expect(points(p.lumieres), hasLength(2));
     });
   });
 
   group('mon ciel, de loin', () {
-    VilleDuCiel ville(
-      String nom,
-      double lat,
-      double lng,
-      int tables, {
-      String pays = 'Belgique',
-      int annee = 2020,
-    }) => (
-      ville: _ville(nom, lat, lng, tables, pays: pays),
-      tables: [
-        for (var i = 0; i < tables; i++)
-          (
-            cle: '$nom-$i',
-            latitude: lat + i * 0.0005,
-            longitude: lng,
-            repas: 1,
-            premiere: DateTime(annee, 1, 1 + i),
-          ),
-      ],
-    );
+    List<Map<String, dynamic>> points(String geojson) =>
+        ((jsonDecode(geojson) as Map)['features'] as List)
+            .cast<Map<String, dynamic>>();
     final ciel = cielDeMoi([
-      ville('Liège', 50.64, 5.57, 40, annee: 2018),
-      ville('Bruxelles', 50.85, 4.35, 12, annee: 2019),
-      ville('Paris', 48.86, 2.35, 3, pays: 'France', annee: 2017),
-      ville('Tokyo', 35.69, 139.69, 1, pays: 'Japon', annee: 2023),
+      _ville('Liège', 50.64, 5.57, 40),
+      _ville('Bruxelles', 50.85, 4.35, 12),
+      _ville('Paris', 48.86, 2.35, 3, pays: 'France'),
+      _ville('Tokyo', 35.69, 139.69, 1, pays: 'Japon'),
     ]);
+    List<Map<String, dynamic>> etoilesAu(int niveau) => [
+      for (final e in points(ciel.etoiles))
+        if (e['properties']['niv'] == niveau) e,
+    ];
 
-    test('chaque restaurant est une étoile, à chaque niveau dans une '
-        'galaxie', () {
-      expect(ciel.etoiles, hasLength(56));
-      for (final (z, n) in ciel.niveaux.indexed) {
-        expect(n.amas.fold(0, (t, a) => t + a.tables), 56, reason: 'zoom $z');
-        for (final e in ciel.etoiles) {
-          expect(e.amas[z], lessThan(n.amas.length));
-        }
+    test('à chaque niveau, chaque repas compte une fois', () {
+      for (final niveau in niveauxCiel) {
+        final repas = etoilesAu(
+          niveau,
+        ).fold<int>(0, (n, e) => n + (e['properties']['n'] as int));
+        expect(repas, 56, reason: 'niveau $niveau');
       }
     });
 
-    test('les villes trop proches ne font qu’une galaxie, qui s’ouvre en '
-        's’approchant', () {
-      expect(ciel.amasAu(0).length, lessThan(4));
-      final pres = ciel.amasAu(8);
-      expect(pres.map((a) => a.nom), ['Liège', 'Bruxelles', 'Paris', 'Tokyo']);
-      // La galaxie touchée s'ouvre sur tout ce qu'elle réunit.
-      final plusieurs = ciel.niveaux
-          .expand((n) => n.amas)
-          .firstWhere((a) => a.tables > 40 && a.tables < 56);
-      expect(plusieurs.cadre.ouest, lessThan(4.5));
-      expect(plusieurs.cadre.est, greaterThan(5.5));
+    test('de loin, les villes proches ne font qu’une étoile', () {
+      expect(etoilesAu(niveauxCiel.last), hasLength(4));
+      expect(
+        etoilesAu(niveauxCiel.first).length,
+        lessThan(etoilesAu(niveauxCiel.last).length),
+      );
     });
 
-    test('elles s’allument dans l’ordre où je les ai découvertes, et les '
-        'liens vont de l’ancienne à la nouvelle', () {
-      expect(ciel.etoiles.first.table.cle, 'Paris-0');
-      expect(ciel.etoiles.last.table.cle, 'Tokyo-0');
-      for (final n in ciel.niveaux.where((n) => n.amas.length > 1)) {
-        expect(n.liens, isNotEmpty);
-      }
-      final pres = ciel.niveaux.last;
-      for (final l in pres.liens) {
-        expect(pres.amas[l.de].rang, lessThanOrEqualTo(pres.amas[l.vers].rang));
-      }
-    });
-
-    test('en s’éloignant, des liens se rejoignent : aucun n’apparaît, aucun '
-        'ne disparaît', () {
-      final h = math.Random(9);
-      final ciel = cielDeMoi([
-        for (var i = 0; i < 70; i++)
-          ville(
-            'Ville $i',
-            40 + 14 * h.nextDouble(),
-            -4 + 20 * h.nextDouble(),
-            1 + h.nextInt(6),
-            annee: 2010 + h.nextInt(15),
-          ),
-      ]);
-      for (var z = niveauxCiel - 1; z > 0; z--) {
-        final ici = ciel.niveaux[z], loin = ciel.niveaux[z - 1];
-        for (final a in ici.amas) {
-          expect(a.parent, lessThan(loin.amas.length));
-        }
-        final continues = <int>[];
-        for (final l in ici.liens) {
-          final pa = ici.amas[l.de].parent, pb = ici.amas[l.vers].parent;
-          if (l.dans case final d?) {
-            final cible = loin.liens[d];
-            expect({cible.de, cible.vers}, {pa, pb}, reason: 'zoom $z');
-            if (l.principal) continues.add(d);
-          } else {
-            expect(pa, pb, reason: 'zoom $z');
-          }
-        }
-        // Chaque lien de loin en continue un de près, et un seul.
-        expect(continues..sort(), [
-          for (var i = 0; i < loin.liens.length; i++) i,
-        ]);
-        for (var i = 0; i < loin.amas.length; i++) {
-          expect(
-            ici.amas.where((a) => a.parent == i && a.principal).length,
-            lessThanOrEqualTo(1),
-          );
-        }
-      }
-    });
-
-    test('de loin, le pays plutôt que la ville ; jamais deux fois le même', () {
-      final ciel = cielDeMoi([
-        ville('Liège', 50.64, 5.57, 40),
-        ville('Bruxelles', 50.85, 4.35, 12),
-        ville('Maastricht', 50.85, 5.69, 5, pays: 'Pays-Bas'),
-        ville('Paris', 48.86, 2.35, 12, pays: 'France'),
-        ville('Nice', 43.70, 7.27, 3, pays: 'France'),
-      ]);
-      expect(ciel.amasAu(1).first.nom, 'Belgique');
-      expect(ciel.amasAu(1).first.pays, greaterThan(1));
-      expect(ciel.amasAu(8).map((a) => a.nom), contains('Liège'));
-      for (final n in ciel.niveaux) {
-        final noms = [for (final a in n.amas) a.nom];
-        expect(noms.toSet(), hasLength(noms.length));
-      }
-    });
-
-    test('peu de liens, mais tout se tient', () {
-      final h = math.Random(4);
-      final endroits = [
-        for (var i = 0; i < 60; i++)
-          (42 + 14 * h.nextDouble(), -5 + 25 * h.nextDouble()),
-      ];
-      final liens = liensLegers(endroits);
-      expect(liens.length, inInclusiveRange(59, 59 + 12));
-      final atteints = {0};
-      for (var fois = 0; fois < 60; fois++) {
-        for (final (a, b) in liens) {
-          if (atteints.contains(a) || atteints.contains(b)) {
-            atteints.addAll([a, b]);
-          }
-        }
-      }
-      expect(atteints, hasLength(60));
-      expect(liensLegers([(50, 5)]), isEmpty);
-      expect(liensLegers([(50, 5), (50, 5), (48, 2)]), hasLength(2));
-    });
-
-    test('ce que compte ma constellation, et rien sans restaurant', () {
-      expect(compteursDuCiel(ciel, pays: 3), '56 tables · 4 villes · 3 pays');
-      expect(compteursDuCiel(ciel, pays: 0), '56 tables · 4 villes');
-      expect(compteursDuCiel(CielDeMoi.vide, pays: 0), '');
-      expect(cielDeMoi(const []).estVide, isTrue);
-      expect(CielDeMoi.vide.amasAu(3), isEmpty);
+    test('des liens entre les étoiles, et rien sans ville', () {
+      expect(points(ciel.liens), isNotEmpty);
+      final vide = cielDeMoi(const []);
+      expect(points(vide.etoiles), isEmpty);
+      expect(points(vide.liens), isEmpty);
     });
   });
 

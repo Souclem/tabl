@@ -163,8 +163,7 @@ class _EcranCarteState extends State<EcranCarte>
   /// Ce qu'on en a dit à l'écran qui nous accueille.
   bool _immersionDite = false;
 
-  bool get _immersion =>
-      _galaxie.ouverte.value || !_explo.debuts && !_listeBasse;
+  bool get _immersion => !_explo.debuts && !_listeBasse;
 
   void _direImmersion() {
     final immersion = _immersion;
@@ -261,154 +260,7 @@ class _EcranCarteState extends State<EcranCarte>
       _explo.lieux,
       mode: _explo.mode,
       sansFiltre: _explo.filtres.nombreActifs == 0,
-      personneSeule: _explo.filtres.personneSeule != null,
     );
-  }
-
-  /// Plus loin que la Terre : les planètes de mes abonnements, demandées
-  /// quand on voit la Terre entière.
-  late final _galaxie = ControleurGalaxie()
-    ..ouverte.addListener(_galaxieOuverte);
-
-  /// Entre les planètes : plus aucun bouton, rien que le ciel (décision du
-  /// propriétaire, 2026-12-17). Tout revient quand on se pose.
-  void _galaxieOuverte() {
-    if (!mounted) return;
-    setState(() {});
-    _direImmersion();
-  }
-
-  MaGalaxie _maGalaxie = MaGalaxie.vide;
-  List<PlaneteVue> _planetesVues = const [];
-  List<Float64List> _terres = const [];
-  DateTime? _planetesLues;
-  PlaneteVue _maPlanete = const PlaneteVue(
-    cle: '',
-    nom: '',
-    photoUrl: null,
-    etoiles: [],
-    liens: [],
-  );
-
-  /// Tous les lieux des vues Amis et Moi, pour montrer tout de suite ceux
-  /// de la planète où l'on arrive.
-  List<LieuCarte> _lieuxAmis = const [];
-  List<LieuCarte> _mesLieux = const [];
-
-  Future<void> _preparerPlanetes() async {
-    if (!_tablesCarte.terreEntiere.value || _personnes.isEmpty) return;
-    final lues = _planetesLues;
-    final maintenant = DateTime.now();
-    if (lues != null &&
-        maintenant.difference(lues) < const Duration(minutes: 10)) {
-      return;
-    }
-    _planetesLues = maintenant;
-    try {
-      final (lieux, miens, photo, terres) = await (
-        _explo.tousLesLieux(ModeExplorer.cercle),
-        _explo.tousLesLieux(ModeExplorer.mesAdresses),
-        _maPhoto(),
-        _terres.isEmpty ? chargerTerres() : Future.value(_terres),
-      ).wait;
-      if (!mounted) return;
-      setState(() {
-        _terres = terres;
-        _lieuxAmis = lieux;
-        _mesLieux = [
-          for (final l in miens)
-            if (l.visiteParMoi) l,
-        ];
-        _maPlanete = _maPlaneteVue(photo);
-        final g = _maGalaxie = maGalaxie(_personnes, lieux);
-        _planetesVues = [
-          for (final (i, p) in g.planetes.indexed)
-            PlaneteVue(
-              cle: p.profil.id,
-              nom: p.profil.pseudo,
-              photoUrl: p.profil.photoUrl,
-              etoiles: p.etoiles,
-              liens: p.liens,
-              place: g.places[i],
-              groupe: g.groupes[i],
-              centre: p.centre,
-            ),
-        ];
-      });
-    } catch (e) {
-      // Sans elles, on s'arrête devant sa Terre ; on réessaiera.
-      _planetesLues = null;
-      debugPrint('EcranCarte: planètes : $e');
-    }
-  }
-
-  /// Ma photo de profil, pour ma planète ; sans elle tant pis.
-  Future<String?> _maPhoto() async {
-    final id = FournisseurServices.monProfilDe(context)?.id;
-    final service = widget.abonnementService;
-    if (id == null || service == null) return null;
-    try {
-      return (service.profilDejaVu(id) ?? await service.profil(id)).photoUrl;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  PlaneteVue _maPlaneteVue(String? photo) {
-    final endroits = [
-      for (final l in _mesLieux) (latitude: l.latitude, longitude: l.longitude),
-    ];
-    final etoiles = etoilesDeLoin(endroits);
-    return PlaneteVue(
-      cle: '',
-      nom: ModeExplorer.mesAdresses.libelle,
-      photoUrl: photo,
-      etoiles: etoiles,
-      liens: liensLegers([for (final e in etoiles) (e.latitude, e.longitude)]),
-      centre: centreDesTables(endroits),
-    );
-  }
-
-  /// Une planète touchée : pendant qu'on y vole, la carte devient la
-  /// sienne. `''` : la mienne (la vue Moi) ; sinon la vue Amis, avec cette
-  /// personne pour seul filtre.
-  void _allerChez(String cle) {
-    final chezMoi = cle.isEmpty;
-    final centre = chezMoi
-        ? _maPlanete.centre
-        : _maGalaxie.planetes
-              .where((p) => p.profil.id == cle)
-              .firstOrNull
-              ?.centre;
-    if (centre == null) return;
-    if (cle != _foyer) {
-      _direSiEchec(
-        _explo.voirSeulement(
-          chezMoi ? null : cle,
-          enAttendant: chezMoi
-              ? _mesLieux
-              : [
-                  for (final l in _lieuxAmis)
-                    if (l.idsVisages.contains(cle)) l,
-                ],
-        ),
-      );
-      _retenirMode(_explo.mode);
-    }
-    _controleur.placer(centre.latitude, centre.longitude, zoomTerreEntiere);
-  }
-
-  /// De qui la carte montre la Constellation : `''` pour moi, une personne,
-  /// ou `null` (la vue Amis, les envies).
-  String? get _foyer => _explo.mode == ModeExplorer.mesAdresses
-      ? ''
-      : _explo.mode == ModeExplorer.cercle
-      ? _explo.filtres.personneSeule
-      : null;
-
-  ProfilPublic? get _personneSeule {
-    final id = _foyer;
-    return _personnes.where((p) => p.id == id).firstOrNull;
   }
 
   List<ResumeTable> _tables = const [];
@@ -423,7 +275,6 @@ class _EcranCarteState extends State<EcranCarte>
   @override
   void initState() {
     super.initState();
-    _tablesCarte.terreEntiere.addListener(_preparerPlanetes);
     _restaurerMode();
     if (kDebugMode) _restaurerStyleCarte();
     _chargerTables();
@@ -496,18 +347,13 @@ class _EcranCarteState extends State<EcranCarte>
 
   Future<void> _choisirMode(ModeExplorer mode) async {
     if (mode == _explo.mode) return;
-    _galaxie.fermer();
     final chargement = _explo.choisirMode(mode);
     _direSiEchec(chargement);
-    await _retenirMode(mode);
-    await chargement;
-  }
-
-  Future<void> _retenirMode(ModeExplorer mode) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_cleMode, mode.name);
     } catch (_) {}
+    await chargement;
   }
 
   /// « Ma carte » : la vue Moi, du monde entier, sur mes étoiles.
@@ -522,7 +368,7 @@ class _EcranCarteState extends State<EcranCarte>
     await _controleur.centrerSur(
       centre.latitude,
       centre.longitude,
-      zoom: zoomTerreEntiere,
+      zoom: zoomMonde,
     );
   }
 
@@ -552,7 +398,6 @@ class _EcranCarteState extends State<EcranCarte>
       final listes = await widget.abonnementService?.abonnesEtAbonnements();
       if (mounted && listes != null) {
         setState(() => _personnes = _avecPersonneFiltree(listes.abonnements));
-        _preparerPlanetes();
       }
     } catch (e) {
       debugPrint('EcranCarte: personnes : $e');
@@ -678,20 +523,6 @@ class _EcranCarteState extends State<EcranCarte>
   /// Une bulle touchée s'ouvre : la carte descend juste assez pour la
   /// défaire ; un pays, jusqu'à ses villes.
   void _tapBulle(String id) {
-    if (_tablesCarte.galaxie(id) case final a?) {
-      // Une galaxie s'ouvre sur tout ce qu'elle réunit.
-      final c = a.cadre;
-      _controleur.cadrer(
-        sud: c.sud,
-        ouest: c.ouest,
-        nord: c.nord,
-        est: c.est,
-        haut: _hauteurEnTete,
-        bas: TablFeuilleExplorer.hauteurRepliee + _margeBarre,
-        zoomMax: zoomVille,
-      );
-      return;
-    }
     switch (_tablesCarte.repere(id)) {
       case CiblePays(:final latitude, :final longitude):
         _controleur.centrerSur(latitude, longitude, zoom: zoomPays);
@@ -844,32 +675,26 @@ class _EcranCarteState extends State<EcranCarte>
       body: Stack(
         children: [
           Positioned.fill(child: _carte()),
-          Positioned.fill(child: _ciel()),
-          Positioned.fill(child: _autresPlanetes()),
           // Sur un iPad, la carte reste d'un bord à l'autre ; la liste et
           // la barre du haut gardent la largeur d'une colonne.
           Positioned.fill(
-            child: _quiSEfface(
-              versLeHaut: false,
-              TablColonne(child: _explo.debuts ? _debuts() : _liste()),
+            child: TablColonne(
+              child: _explo.debuts ? _debuts() : _liste(),
             ),
           ),
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            child: _quiSEfface(versLeHaut: true, TablColonne(child: _enTete())),
+            child: TablColonne(child: _enTete()),
           ),
           if (kDebugMode && widget.afficherCarte)
             Positioned(
               left: TablTokens.espaceM,
               top: _hauteurEnTete + TablTokens.espaceS,
-              child: _quiSEfface(
-                versLeHaut: true,
-                _BoutonStyleCarte(
-                  style: _styleCarte,
-                  onPresse: _changerStyleCarte,
-                ),
+              child: _BoutonStyleCarte(
+                style: _styleCarte,
+                onPresse: _changerStyleCarte,
               ),
             ),
         ],
@@ -877,112 +702,11 @@ class _EcranCarteState extends State<EcranCarte>
     );
 
     // L'heure et la batterie, lisibles sur le fond de l'écran.
-    return ValueListenableBuilder(
-      valueListenable: _tablesCarte.nuitTombee,
-      builder: (_, nuit, enfant) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: nuit ? SystemUiOverlayStyle.light : _palette.c.barreEtat,
-        child: enfant!,
-      ),
-      // Le retour du téléphone nous repose d'abord sur la planète.
-      child: PopScope(
-        canPop: !_galaxie.ouverte.value,
-        onPopInvokedWithResult: (sorti, _) {
-          if (!sorti) _galaxie.revenir();
-        },
-        child: ecran,
-      ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _palette.c.barreEtat,
+      child: ecran,
     );
   }
-
-  /// Ce qui s'en va quand on est entre les planètes : il glisse hors de
-  /// l'écran, et ne répond plus.
-  Widget _quiSEfface(Widget quoi, {required bool versLeHaut}) {
-    final cache = _galaxie.ouverte.value;
-    return IgnorePointer(
-      ignoring: cache,
-      child: ExcludeSemantics(
-        excluding: cache,
-        child: TweenAnimationBuilder(
-          tween: Tween(end: cache ? 1.0 : 0.0),
-          duration: const Duration(milliseconds: 380),
-          curve: Curves.easeOutCubic,
-          builder: (_, t, enfant) => Transform.translate(
-            offset: Offset(0, (versLeHaut ? -70 : 130) * t),
-            child: Opacity(opacity: 1 - t, child: enfant),
-          ),
-          child: quoi,
-        ),
-      ),
-    );
-  }
-
-  /// Vue Moi, de loin : mes restaurants en étoiles au-dessus de la carte
-  /// (toujours là, vide dans les autres vues) ; et, devant la Terre
-  /// entière, ce que compte ma constellation.
-  Widget _ciel() {
-    final bas = TablFeuilleExplorer.hauteurRepliee + _margeBarre;
-    return ListenableBuilder(
-      listenable: _tablesCarte.presentateur,
-      builder: (context, _) => Stack(
-        fit: StackFit.expand,
-        children: [
-          TablCielDeNuit(
-            ciel: _tablesCarte.ciel,
-            camera: _tablesCarte.vueCamera,
-            nuit: TablesExplorer.nuit,
-            margeHaut: _hauteurEnTete,
-            margeBas: bas,
-          ),
-          Positioned(
-            left: TablTokens.espaceL,
-            right: TablTokens.espaceL,
-            top: _hauteurEnTete + TablTokens.espaceM,
-            child: ValueListenableBuilder(
-              valueListenable: _tablesCarte.terreEntiere,
-              builder: (_, visible, enfant) => IgnorePointer(
-                child: AnimatedOpacity(
-                  opacity: visible ? 1 : 0,
-                  duration: Duration(milliseconds: visible ? 500 : 120),
-                  child: enfant,
-                ),
-              ),
-              child: TablNuit(
-                child: TablTitreConstellation(
-                  personne: switch (_personneSeule) {
-                    final p? => (pseudo: p.pseudo, photoUrl: p.photoUrl),
-                    null => null,
-                  },
-                  compteurs: compteursDuCiel(
-                    _tablesCarte.presentateur.ciel,
-                    pays: _tablesCarte.presentateur.paysAllumes.length,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Plus loin encore : ma Terre parmi celles des personnes que je suis.
-  Widget _autresPlanetes() => ListenableBuilder(
-    listenable: _tablesCarte.presentateur,
-    builder: (context, _) => TablGalaxie(
-      controleur: _galaxie,
-      moi: _maPlanete,
-      foyer: _foyer,
-      zoomArrivee: zoomTerreEntiere,
-      autres: _planetesVues,
-      filaments: _maGalaxie.liens,
-      terres: _terres,
-      camera: _tablesCarte.vueCamera,
-      onPlanete: _allerChez,
-      // Les boutons sont partis : elle a tout l'écran.
-      margeHaut: MediaQuery.paddingOf(context).top,
-      margeBas: MediaQuery.paddingOf(context).bottom,
-    ),
-  );
 
   /// La palette du thème : le papier ou la nuit.
   PaletteExplorer get _palette => PaletteExplorer.of(context);
@@ -1092,8 +816,6 @@ class _EcranCarteState extends State<EcranCarte>
         sombre: _palette.c.estSombre,
         langue: Localizations.localeOf(context).languageCode,
         onTapBulle: _tapBulle,
-        onEloigner: _galaxie.eloigner,
-        onEloignerFini: _galaxie.relacher,
       ),
       // Belgique, avant de connaître la position ; ouverte pour montrer
       // un restaurant, l'entrée descend jusqu'à lui (elle redescendait à

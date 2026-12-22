@@ -1469,91 +1469,27 @@ Claude), dans la charte — sauf la couverture.
   ont mangé (jamais une tache : des tables voisines n'en font qu'une, un
   peu plus vive, et se séparent en zoomant), et un contour rouge autour de
   ces pays. Les noms de la carte passent par-dessus.
-- **De loin, vue Moi : la Constellation (refaite le 2026-12-17, « on doit
-  avoir waouh »)**. De près, la carte de tous les jours (notes, bulles).
-  En s'éloignant, du zoom 9 au zoom 8, le soir puis la nuit tombent sur
-  la carte, et chaque restaurant devient une étoile. Celles d'une ville
-  tournent en petite galaxie ; les galaxies se réunissent en s'éloignant,
-  se séparent en zoomant. Plus loin encore, la Terre est ronde, dans
-  l'espace. Toujours la nuit, même dans l'app claire. Toucher une galaxie
-  l'ouvre. « Ma carte » (profil, Fil) s'ouvre sur la Terre entière. La vue
-  Amis garde sa carte à plat.
-- **Peu de liens, et ils fusionnent (2026-12-17, ses retours)** : le
-  maillage « Dense » en montrait trop. `liensLegers` garde le réseau le
-  plus court, plus quelques boucles (`n / 5` au plus). Il n'est tracé
-  qu'une fois, de près ; chaque niveau plus loin le replie
-  (`LienDuCiel.dans`) : en s'éloignant, des liens se rejoignent et n'en
-  font plus qu'un, aucun ne s'efface sur place. Les galaxies aussi.
-- **La Terre roule dans tous les sens**, pôles compris
-  (`widgets/carte/globe_libre.dart`), en deçà du zoom 3,5 : Mapbox s'arrêtait à
-  20° de l'équateur (`ConstrainMode.HEIGHT_ONLY`). Lâchée, elle continue
-  sur son élan ; un peu penchée, elle se redresse. De près, le nord
-  revient en haut.
-- **De loin, le nom du pays** (« Belgique », pas « Liège ») : en deçà du
-  zoom 3 si la galaxie tient plus de la moitié de mes tables du pays,
-  jusqu'au zoom 5 si elle les tient presque toutes (`_nomDeLoin`).
-- **Brun et or, pas bleu (2026-12-17)** : le bleu de la nuit gênait ; les
-  couleurs sont celles de l'app, choisies sur la vraie carte parmi quatre
-  (`NuitDuCiel`).
-- **Plus loin que la Terre, la galaxie (2026-12-17, son idée)** : les
-  doigts pincent encore alors que Mapbox ne peut plus reculer, et ma Terre
-  devient une planète parmi celles des personnes que je suis. Pas une
-  grille de boules (« trop symétrique ») : une galaxie en profondeur, bras,
-  nébuleuses et étoiles, qu'un doigt fait tourner ; deux doigts s'y
-  promènent et s'approchent. Tout le monde y est (150 au plus).
-- **Les liens disent qui va aux mêmes endroits** (`maGalaxie`,
-  `services/carte/planetes.dart`) : deux restaurants en commun au moins ;
-  deux liens par personne, cinq pour moi. Plus il est fort, plus on est
-  près et plus le filament brille. Les personnes liées partagent la
-  couleur de leur nébuleuse. La base n'y nomme que quatre personnes par
-  restaurant : un lien ou une étoile peut manquer.
-- **Photo et pseudo des planètes proches seulement** : au loin, la planète
-  seule, pour ne pas surcharger ; on s'approche et ils viennent
-  (`_proche`). Ici, la tête n'ouvre pas le profil, elle mène à la planète.
-- **Chaque personne a sa Constellation** : la vue Amis filtrée sur une
-  seule personne, sans autre filtre (`FiltresCarte.personneSeule`), passe à
-  la nuit quand on s'éloigne, comme la vue Moi, avec sa photo et son pseudo
-  en titre. Toucher sa planète (ou s'en approcher assez) y vole et pose ce
-  filtre ; de là, reculer repart de sa planète à elle. La mienne ramène à
-  la vue Moi. Plusieurs personnes filtrées : la carte d'Amis, à plat.
-- **Entre les planètes, l'immersion est totale** (sa demande,
-  2026-12-17) : boutons du haut, liste des restaurants et barre de
-  navigation s'en vont ; ils reviennent quand on se pose sur une planète.
-  Devant une Constellation (un globe), ils restent. Le retour du téléphone
-  repose d'abord sur la planète d'où l'on vient.
-- Qui fait quoi : `widgets/carte/galaxie.dart` (gestes, vols),
-  `nebuleuse.dart` et `assets/galaxie.frag` (le gaz, un vrai volume
-  calculé par la puce graphique), `planete.dart` et `assets/planete.frag`
-  (les boules, leur jour et leur nuit), `cosmos.dart` (ce qu'ils
-  demandent : programmes et bruit ; tant que ce n'est pas prêt, on reste
-  devant sa Terre). Le gaz est calculé moins fin que l'écran, et moins
-  encore sur un téléphone qui peine (`Nebuleuse.alleger`). À mesurer avec
-  `--dart-define=SEULEMENT=planetes --dart-define=SUIVIS=80`, et sur un
-  vrai téléphone : le simulateur dessine avec la puce du Mac. Dans un test
-  sans puce graphique, `Cosmos.galaxie = null` (des minutes par image).
-- Jamais un fil chronologique (refusé) ; la poussière d'or
-  y va de la ville découverte en premier vers l'autre, et les étoiles
-  s'allument dans l'ordre où je les ai découvertes.
-- Qui fait quoi : `services/carte/ciel_de_moi.dart` range les restaurants
-  en galaxies, un niveau par zoom ; `widgets/carte/calques_tables.dart`
-  pose la nuit et la Terre ronde sur la carte Mapbox ;
-  `widgets/carte/ciel_de_nuit.dart` dessine les étoiles par-dessus, sans
-  prendre les gestes ; `widgets/carte/projection_ciel.dart` refait le
-  calcul de Mapbox pour que tout tombe juste (comparé à Mapbox par
-  `integration_test/constellation_visuel_test.dart`, à revoir si le paquet
-  Mapbox change).
-- **Fluidité** : les liens et le bord de la Terre partent en une seule
-  maille, et un nom est gardé en image (son ombre floue, refaite à chaque
-  instant, coûtait à elle seule 10 ms par image). À mesurer avec
-  `--dart-define=SEULEMENT=film` avant d'ajouter un effet.
+- **De loin, vue Moi : mes villes en étoiles (la Constellation)**. De
+  près, la carte de tous les jours (notes, bulles). En s'éloignant, mes
+  villes deviennent des étoiles d'or, reliées par des fils un peu courbes
+  (le maillage « Dense ») ; les villes trop proches n'en font qu'une et se
+  dédoublent en zoomant, jusqu'aux bulles. La vue Amis garde sa carte à
+  plat. Qui fait quoi : `services/carte/ciel_de_moi.dart` (étoiles et
+  liens, un niveau par zoom), `widgets/carte/calques_tables.dart` (leurs
+  couches sur la carte Mapbox).
+- **La galaxie est retirée (2026-12-22, décision du propriétaire)** : la
+  nuit qui tombe, la Terre ronde, les galaxies et les planètes des
+  personnes suivies, codées le 2026-12-17, ne sont jamais parties dans un
+  build ; la vue Moi est revenue à celle de l'IPA 14. Une autre piste
+  viendra peut-être (six maquettes, 2026-12-18), pas celle-là.
 - **L'adresse en avant dans la liste porte son nom sur la carte** ; les
   autres ne s'estompent que si on l'a touchée (sinon la carte était
   toujours délavée : il y a toujours une adresse en avant).
 
 ## Constellation
 
-- **Remplacée par la vue Moi de loin (2026-12-15, refaite le 2026-12-17 :
-  voir « La carte des tables »)** : ce qui suit décrit l'ancien plein
+- **Remplacée par la vue Moi de loin (2026-12-15 : voir
+  « La carte des tables »)** : ce qui suit décrit l'ancien plein
   écran, plus atteint.
 - Ciel dessiné par l'app en plein écran (`widgets/carte/ciel_constellation.dart`,
   logique dans `services/carte/ciel_constellation.dart`), immersion : seuls

@@ -206,11 +206,6 @@ class FiltresCarte {
   /// d'adresses ([Explorateur.reseauEtenduMontre]).
   final bool reseauEtendu;
 
-  /// La personne qu'on regarde seule, sans aucun autre filtre : la carte
-  /// devient sa Constellation quand on s'éloigne.
-  String? get personneSeule =>
-      personnesIds.length == 1 && nombreActifs == 1 ? personnesIds.first : null;
-
   /// Le réseau étendu n'a de sens qu'avec la cuisine pour seul autre
   /// filtre : les autres portent sur mes proches, mes Tables, mes envies
   /// ou le détail des visites, qu'il ne donne pas.

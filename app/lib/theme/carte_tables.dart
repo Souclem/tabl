@@ -479,6 +479,8 @@ class ReperesTables {
     required this.lumiere,
     required this.coeurLumiere,
     required this.contourPays,
+    required this.etoile,
+    required this.lienEtoiles,
   });
 
   static ReperesTables of({required bool sombre}) => sombre ? nuit : jour;
@@ -527,6 +529,12 @@ class ReperesTables {
   double get forceSouffle => sombre ? 0.07 : 0.12;
   double get forceLueur => sombre ? 0.7 : 0.6;
 
+  /// Mes étoiles (vue Moi, de loin), leur cœur comme dans la
+  /// Constellation, et les fils d'or qui les relient.
+  final Color etoile;
+  final Color lienEtoiles;
+  static const coeurEtoile = Color(0xFFFFF6E6);
+
   /// L'ombre de la capsule « NEW » et de la pastille des nouveaux, l'éclat
   /// qui traverse la capsule et le fil de lumière de son bord haut.
   static const ombreNouveau = Color(0x40140C06);
@@ -560,6 +568,8 @@ class ReperesTables {
     lumiere: Color(0xFFFFBA56),
     coeurLumiere: Color(0xFFFFAA3C),
     contourPays: Color(0xB8CC1E34),
+    etoile: Color(0xFFF29A2E),
+    lienEtoiles: Color(0xFFC08A2E),
   );
 
   static const nuit = ReperesTables._(
@@ -585,6 +595,8 @@ class ReperesTables {
     lumiere: Color(0xFFFFE9C6),
     coeurLumiere: Color(0xFFFFF4E2),
     contourPays: Color(0xB8FF565C),
+    etoile: Color(0xFFF2C478),
+    lienEtoiles: Color(0xFFD9AC67),
   );
 
   // --- Les mesures de la maquette (en points) ------------------------------
@@ -622,112 +634,3 @@ class ReperesTables {
   /// La pastille qui compte les nouveaux sur une bulle.
   static const hauteurPastille = 18.0;
 }
-
-/// La nuit de la vue Moi, la même dans l'app de jour et dans l'app de
-/// nuit : la Terre vue de l'espace, et mes restaurants en étoiles.
-abstract final class NuitDuCiel {
-  static const terre = Color(0xFF1B1612);
-  static const eau = Color(0xFF0B0908);
-
-  /// Le soir qui tombe, entre le jour et la nuit : le couchant, puis le
-  /// brun rouge.
-  static const couchant = Color(0xFFD9764A);
-  static const soir = Color(0xFF4A2A2E);
-  static const cote = Color(0xFF8A7560);
-  static const frontiere = Color(0xFF8C7A68);
-
-  /// Les pays où j'ai mangé : une terre plus claire, bordée d'or.
-  static const paysAllume = Color(0xFF4A3322);
-  static const bordPays = Color(0xFFE9B35C);
-
-  /// Les grandes routes, allumées.
-  static const route = Color(0xFFB98A5E);
-
-  /// L'espace autour de la Terre, du haut en bas.
-  static const espaceHaut = Color(0xFF1A120D);
-  static const espaceMilieu = Color(0xFF0A0807);
-  static const espaceBas = Color(0xFF050403);
-
-  /// L'air autour de la Terre, et le soleil qui l'effleure.
-  static const air = Color(0xFFFF9A55);
-  static const aurore = Color(0xFFFFE3B8);
-
-  /// La Voie lactée.
-  static const voieFroide = Color(0xFF7A5A48);
-  static const voieVive = Color(0xFF9A4F3A);
-  static const voieChaude = Color(0xFFE0A878);
-
-  /// Mes étoiles : d'or quand j'y retourne, sinon des couleurs de vraies
-  /// étoiles.
-  static const or = Color(0xFFFFC76B);
-  static const etoiles = [
-    Color(0xFFFFF1D6),
-    Color(0xFFCFE0FF),
-    Color(0xFFFFD9B0),
-    Color(0xFFFFF9F0),
-  ];
-  static const coeur = Color(0xFFFFF6E6);
-  static const halo = Color(0xFFFFB24D);
-  static const fil = Color(0xFFF3C77F);
-
-  static const nom = Color(0xFFFFF8EC);
-  static const detail = Color(0xFFE8C58C);
-  static const ombreNom = Color(0xE6080504);
-
-  /// Ma planète, celle de la carte ; puis celles des autres, chacune sa
-  /// teinte, à tour de rôle.
-  static const TeintePlanete maPlanete = (
-    mer: eau,
-    terre: Color(0xFF33241A),
-    cote: bordPays,
-    air: air,
-  );
-
-  /// Le gaz de la galaxie autour de moi, du cœur vers les bords.
-  static const gaz = [
-    Color(0xFFFFB56B),
-    Color(0xFFE0705A),
-    Color(0xFFB0507E),
-    Color(0xFF7A4A9A),
-  ];
-
-  static const planetes = <TeintePlanete>[
-    (
-      mer: Color(0xFF06181A),
-      terre: Color(0xFF1F4A44),
-      cote: Color(0xFF6FBFAF),
-      air: Color(0xFF5FD8C0),
-    ),
-    (
-      mer: Color(0xFF140A1E),
-      terre: Color(0xFF4A305E),
-      cote: Color(0xFFB08FD0),
-      air: Color(0xFFB58CFF),
-    ),
-    (
-      mer: Color(0xFF15100A),
-      terre: Color(0xFF6E5A40),
-      cote: Color(0xFFE0C79C),
-      air: Color(0xFFFFD9A0),
-    ),
-    (
-      mer: Color(0xFF1C0A10),
-      terre: Color(0xFF66303C),
-      cote: Color(0xFFD98A98),
-      air: Color(0xFFFF8FA0),
-    ),
-    (
-      mer: Color(0xFF12130B),
-      terre: Color(0xFF474A28),
-      cote: Color(0xFFB8BC80),
-      air: Color(0xFFD8DC8C),
-    ),
-  ];
-
-  static const tailleNom = 14.0;
-  static const tailleGrandNom = 16.5;
-  static const tailleDetail = 11.5;
-}
-
-/// Les couleurs d'une planète vue de loin.
-typedef TeintePlanete = ({Color mer, Color terre, Color cote, Color air});

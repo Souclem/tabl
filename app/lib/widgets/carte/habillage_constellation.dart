@@ -1,59 +1,35 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
-import '../avatar.dart';
 import '../verre.dart';
 
 import '../../l10n/textes.dart';
 
 /// « Constellation », en grand, et ce qu'elle compte (« 298 tables ·
-/// 55 villes · 9 pays »), posés sur le ciel.
+/// 971 repas · 55 villes »), posés sur le ciel.
 ///
 /// Tout l'habillage de la Constellation vit sous un `TablNuit` : le ciel
 /// est toujours la nuit.
 class TablTitreConstellation extends StatelessWidget {
-  const TablTitreConstellation({
-    super.key,
-    required this.compteurs,
-    this.personne,
-  });
+  const TablTitreConstellation({super.key, required this.compteurs});
 
   final String compteurs;
-
-  /// À qui elle est ; `null` : à moi.
-  final ({String pseudo, String? photoUrl})? personne;
 
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (personne case final p?) ...[
-              // Profil : le titre ne se touche pas, la Terre passe dessous.
-              TablAvatar(pseudo: p.pseudo, photoUrl: p.photoUrl, rayon: 17),
-              const SizedBox(width: TablTokens.espaceS),
-            ],
-            Flexible(
-              child: Text(
-                personne?.pseudo ?? tr.constellation,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: c.titreAccueil.copyWith(
-                  shadows: TablSurPhoto.ombreTexte,
-                ),
-              ),
-            ),
-          ],
+        Text(
+          tr.constellation,
+          style: c.titreAccueil.copyWith(shadows: TablSurPhoto.ombreTexte),
         ),
         if (compteurs.isNotEmpty) ...[
           const SizedBox(height: TablTokens.espaceXs),
           Text(
             compteurs,
-            textAlign: TextAlign.center,
             style: c.detail.copyWith(
               fontWeight: FontWeight.w500,
               color: c.texteDoux,

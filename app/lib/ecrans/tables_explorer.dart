@@ -21,25 +21,6 @@ class TablesExplorer {
   /// Ce que la carte montre en ce moment.
   final calque = ValueNotifier<CalqueTables>(CalqueTables.vide);
 
-  /// Mes restaurants en étoiles (vue Moi), tels que le ciel les dessine, et
-  /// la caméra qu'il suit.
-  final vueCamera = ValueNotifier<CameraCarte?>(null);
-  NuitEtoilee get ciel {
-    final c = presentateur.ciel;
-    if (!identical(c, _cielDe)) {
-      _cielDe = c;
-      _ciel = _enNuit(c);
-    }
-    return _ciel;
-  }
-
-  CielDeMoi? _cielDe;
-  NuitEtoilee _ciel = NuitEtoilee.vide;
-
-  /// Il fait nuit sur la carte ; elle montre la Terre entière.
-  final nuitTombee = ValueNotifier<bool>(false);
-  final terreEntiere = ValueNotifier<bool>(false);
-
   /// Ce que regarde la carte, et la zone où un repère a le droit d'être
   /// (ni sous la recherche, ni sous la liste) : en haut, en bas.
   CameraCarte? _camera;
@@ -69,9 +50,6 @@ class TablesExplorer {
     presentateur.removeListener(_tablesChangees);
     presentateur.dispose();
     calque.dispose();
-    vueCamera.dispose();
-    nuitTombee.dispose();
-    terreEntiere.dispose();
   }
 
   /// Le style de la carte et ce qu'elle doit savoir pour la dessiner.
@@ -80,8 +58,6 @@ class TablesExplorer {
     required bool sombre,
     required String langue,
     required ValueChanged<String> onTapBulle,
-    ValueChanged<double>? onEloigner,
-    VoidCallback? onEloignerFini,
   }) {
     if (style != _style || sombre != _sombre || langue != _langue) {
       final fond = style.palette(sombre: sombre);
@@ -102,14 +78,11 @@ class TablesExplorer {
       texteVu: tr.carteTableVue,
       texteNouveau: tr.carteTableNouvelle,
       lumieres: presentateur.lumieres,
-      nuit: presentateur.constellation && !presentateur.ciel.estVide
-          ? nuit
-          : null,
+      etoiles: presentateur.ciel.etoiles,
+      liens: presentateur.ciel.liens,
       pays: presentateur.paysAllumes,
       onCamera: camera,
       onTapBulle: onTapBulle,
-      onEloigner: onEloigner,
-      onEloignerFini: onEloignerFini,
     );
   }
 
@@ -126,7 +99,6 @@ class TablesExplorer {
   /// La carte a bougé.
   void camera(CameraCarte camera) {
     _camera = camera;
-    vueCamera.value = camera;
     _placerBientot();
   }
 
@@ -150,21 +122,6 @@ class TablesExplorer {
 
   /// Le zoom de la carte, s'il est connu.
   double? get zoom => _camera?.zoom;
-
-  static const _zoomTerreVue = 2.3;
-
-  /// Quand la nuit tombe, pour la carte comme pour le ciel.
-  static const NuitCarte nuit = (pleine: zoomNuitPleine, finie: zoomNuitFinie);
-
-  /// La galaxie touchée.
-  AmasDuCiel? galaxie(String id) {
-    for (final n in presentateur.ciel.niveaux) {
-      for (final a in n.amas) {
-        if (a.cle == id) return a;
-      }
-    }
-    return null;
-  }
 
   /// Le repère touché : une bulle, un pays.
   RepereTables? repere(String id) {
@@ -190,20 +147,6 @@ class TablesExplorer {
     final c = _camera;
     if (c == null || _sombre == null) return;
     _dernierPlacement = DateTime.now();
-    final ciel = presentateur.constellation && !presentateur.ciel.estVide;
-    nuitTombee.value = ciel && c.zoom < (zoomNuitPleine + zoomNuitFinie) / 2;
-    terreEntiere.value = ciel && c.zoom < _zoomTerreVue;
-    if (ciel && c.zoom < zoomPremieresEtoiles) {
-      // La place est aux étoiles : on touche leurs galaxies.
-      _reperes = const [];
-      calque.value = CalqueTables(
-        cibles: [
-          for (final a in presentateur.ciel.amasAu(c.zoom))
-            CibleCarte(id: a.cle, latitude: a.latitude, longitude: a.longitude),
-        ],
-      );
-      return;
-    }
     final vue = VueTables(
       latitude: c.latitude,
       longitude: c.longitude,
@@ -230,46 +173,6 @@ class TablesExplorer {
     calque.value = calqueDesReperes(reperes);
   }
 }
-
-NuitEtoilee _enNuit(CielDeMoi c) => NuitEtoilee(
-  niveaux: [
-    for (final n in c.niveaux)
-      (
-        amas: [
-          for (final a in n.amas)
-            AmasNuit(
-              cle: a.cle,
-              nom: a.nom,
-              detail: [
-                tr.nbTablesCiel(a.tables),
-                if (a.pays > 1)
-                  tr.nbPaysCiel(a.pays)
-                else if (a.villes > 1)
-                  tr.nbVilles(a.villes),
-              ].join(' · '),
-              tables: a.tables,
-              parent: a.parent,
-              principal: a.principal,
-              rayon: a.rayon,
-              rang: a.rang,
-              latitude: a.latitude,
-              longitude: a.longitude,
-            ),
-        ],
-        liens: n.liens,
-      ),
-  ],
-  etoiles: [
-    for (final e in c.etoiles)
-      EtoileNuit(
-        repas: e.table.repas,
-        rang: e.rang,
-        amas: e.amas,
-        latitude: e.table.latitude,
-        longitude: e.table.longitude,
-      ),
-  ],
-);
 
 /// Les repères du placement, tels que la carte les dessine.
 CalqueTables calqueDesReperes(List<RepereTables> reperes) {
