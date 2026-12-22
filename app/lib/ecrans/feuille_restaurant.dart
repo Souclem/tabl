@@ -13,9 +13,12 @@ import 'parcours_creation.dart';
 
 import '../l10n/textes.dart';
 
-/// Ouvre la fiche d'un restaurant, en page : d'où qu'on vienne (Explorer,
-/// Feed, profil), c'est la même. Voir [FicheRestaurant]. [surLaCarte] :
-/// l'Explorer reste dessiné dessous (la carte Mapbox n'est pas recréée).
+/// Ouvre la fiche d'un restaurant, en page : d'où qu'on vienne (Fil,
+/// profil, liste), c'est la même. Voir [FicheRestaurant]. [surLaCarte] :
+/// depuis l'Explorer, elle monte en feuille sur la carte, qui reste
+/// dessinée dessous (la carte Mapbox n'est pas recréée), sous un en-tête
+/// fait du nom et de [detail] (cuisine · quartier · distance ; maquette
+/// « Explorer, carte et liste », piste C, 2026-12-22).
 Future<void> ouvrirFeuilleRestaurant(
   BuildContext context, {
   required String nom,
@@ -28,12 +31,13 @@ Future<void> ouvrirFeuilleRestaurant(
   double? longitude,
   bool estEnvie = false,
   bool surLaCarte = false,
+  String? detail,
   int personnesReseauEtendu = 0,
   Future<String> Function()? entrerDansTabl,
   VoidCallback? onVoirSurLaCarte,
   String? momentAOuvrir,
 }) {
-  final fiche = FicheRestaurant(
+  FicheRestaurant fiche({ScrollController? defilement}) => FicheRestaurant(
     nom: nom,
     sousTitre: sousTitre,
     latitude: latitude,
@@ -47,13 +51,33 @@ Future<void> ouvrirFeuilleRestaurant(
     avisService: avisService,
     onVoirSurLaCarte: onVoirSurLaCarte,
     momentAOuvrir: momentAOuvrir,
+    defilement: defilement,
   );
-  // Glisser vers la droite, de n'importe où, la referme (comme une
-  // publication ouverte).
-  return Navigator.of(context).push(
-    surLaCarte
-        ? ouvrirSurLaCarte<void>(fiche)
-        : ouvrirEnGlissant<void>((_) => fiche),
+  if (!surLaCarte) {
+    // Glisser vers la droite, de n'importe où, la referme (comme une
+    // publication ouverte).
+    return Navigator.of(context).push(ouvrirEnGlissant<void>((_) => fiche()));
+  }
+  // Glissée vers le bas depuis son haut, elle se referme ; vers la
+  // droite aussi.
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (feuille) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 1,
+      minChildSize: 0,
+      snap: true,
+      builder: (feuille, defilement) => TablFeuilleFiche(
+        nom: nom,
+        detail: detail ?? sousTitre,
+        onFermer: () => Navigator.of(feuille).pop(),
+        child: fiche(defilement: defilement),
+      ),
+    ),
   );
 }
 
@@ -86,6 +110,7 @@ class FicheRestaurant extends StatefulWidget {
     this.entrerDansTabl,
     this.onVoirSurLaCarte,
     this.momentAOuvrir,
+    this.defilement,
   });
 
   final String nom;
@@ -125,6 +150,11 @@ class FicheRestaurant extends StatefulWidget {
   /// adresse touchée dans une liste) : on la voit tout de suite, la fiche
   /// derrière ; `null` : la fiche seule.
   final String? momentAOuvrir;
+
+  /// Posée en feuille sur la carte de l'Explorer : la feuille la fait
+  /// défiler et a son en-tête (ni retour ni carte en haut). `null` : en
+  /// page.
+  final ScrollController? defilement;
 
   @override
   State<FicheRestaurant> createState() => _FicheRestaurantState();
@@ -874,6 +904,17 @@ class _FicheRestaurantState extends State<FicheRestaurant>
     );
   }
 
+  /// Une envie venue d'une publication (TikTok, Instagram…) : de quoi la
+  /// revoir.
+  Widget? _pilulePublication() => switch (_publication) {
+    final publication? when _estEnvie => TablPiluleVerre(
+      icone: Icons.play_circle_outline_rounded,
+      libelle: libelleVoirPublication(publication.plateforme),
+      onPresse: () => _ouvrirPublication(publication),
+    ),
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
@@ -919,6 +960,8 @@ class _FicheRestaurantState extends State<FicheRestaurant>
         ? prochesReseauEtendu(personnesEtendues)
         : prochesFiche(r);
     final marges = MediaQuery.paddingOf(context);
+    // En feuille sur la carte : son en-tête tient lieu de haut de page.
+    final enFeuille = widget.defilement != null;
     const espaceSection = 36.0;
     const bande = EdgeInsets.symmetric(horizontal: TablTokens.margeEcran);
     final itineraire = lien == null
@@ -956,13 +999,23 @@ class _FicheRestaurantState extends State<FicheRestaurant>
             // Une colonne, pas une liste : la fiche est courte, et ce qui est
             // déjà arrivé ne doit pas rejouer son entrée au retour.
             SingleChildScrollView(
+              controller: widget.defilement,
               padding: EdgeInsets.only(
-                top: marges.top + 64,
+                top: enFeuille ? 14 : marges.top + 64,
                 bottom: marges.bottom + 120,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (enFeuille)
+                    if (_pilulePublication() case final pilule?)
+                      Padding(
+                        padding: bande.copyWith(bottom: 12),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: pilule,
+                        ),
+                      ),
                   Padding(
                     padding: bande,
                     child: TablMenuFiche(
@@ -1183,57 +1236,55 @@ class _FicheRestaurantState extends State<FicheRestaurant>
             ),
             // En haut, un fondu du papier sous l'heure et les boutons : ce
             // qui défile y disparaît.
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: marges.top + 60,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [c.fond, c.fond.withValues(alpha: 0)],
-                      stops: const [0.6, 1],
+            if (!enFeuille)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: marges.top + 60,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [c.fond, c.fond.withValues(alpha: 0)],
+                        stops: const [0.6, 1],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
             // En haut, le retour et la carte, en verre.
-            Positioned(
-              top: marges.top + 8,
-              left: 14,
-              right: 14,
-              child: Row(
-                children: [
-                  TablBoutonVerre(
-                    icone: Icons.arrow_back_rounded,
-                    libelle: tr.retour,
-                    onPresse: () => Navigator.of(context).pop(),
-                  ),
-                  const Spacer(),
-                  if (_publication case final publication? when _estEnvie) ...[
-                    TablPiluleVerre(
-                      icone: Icons.play_circle_outline_rounded,
-                      libelle: libelleVoirPublication(publication.plateforme),
-                      onPresse: () => _ouvrirPublication(publication),
-                    ),
-                    const SizedBox(width: TablTokens.espaceS),
-                  ],
-                  if (widget.onVoirSurLaCarte != null)
+            if (!enFeuille)
+              Positioned(
+                top: marges.top + 8,
+                left: 14,
+                right: 14,
+                child: Row(
+                  children: [
                     TablBoutonVerre(
-                      icone: Icons.map_outlined,
-                      libelle: tr.voirSurLaCarte,
-                      onPresse: () {
-                        Navigator.of(context).pop();
-                        widget.onVoirSurLaCarte!();
-                      },
+                      icone: Icons.arrow_back_rounded,
+                      libelle: tr.retour,
+                      onPresse: () => Navigator.of(context).pop(),
                     ),
-                ],
+                    const Spacer(),
+                    if (_pilulePublication() case final pilule?) ...[
+                      pilule,
+                      const SizedBox(width: TablTokens.espaceS),
+                    ],
+                    if (widget.onVoirSurLaCarte != null)
+                      TablBoutonVerre(
+                        icone: Icons.map_outlined,
+                        libelle: tr.voirSurLaCarte,
+                        onPresse: () {
+                          Navigator.of(context).pop();
+                          widget.onVoirSurLaCarte!();
+                        },
+                      ),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),

@@ -228,9 +228,7 @@ void main() {
       await regarderLiege();
       expect(explo.cran, CranListe.entrouverte);
       expect(explo.enAvant?.cle, explo.lieuxListe.first.cle);
-      expect(explo.autres.map((l) => l.cle), [
-        for (final l in explo.lieuxListe.skip(1)) l.cle,
-      ]);
+      expect(explo.enListe, isFalse);
     });
 
     test('toucher un lieu de la carte le met en avant, liste entrouverte, '
@@ -241,7 +239,6 @@ void main() {
       expect(lieu?.cle, 'c');
       expect(explo.enAvant?.cle, 'c');
       expect(explo.cran, CranListe.entrouverte);
-      expect(explo.autres.map((l) => l.cle), isNot(contains('c')));
     });
 
     test('un lieu disparu ne s\'ouvre pas', () async {
@@ -250,15 +247,34 @@ void main() {
       expect(explo.selection, isNull);
     });
 
-    test('toucher une tuile la fait monter en tête ; la liste reste '
-        'ouverte', () async {
+    test('« Liste » cache la carte du restaurant ; « Carte » ramène la '
+        'carte, rien de montré', () async {
       await regarderLiege();
-      explo.choisirCran(CranListe.ouverte);
-      explo.choisirDansListe('c');
+      explo.toucherLieu('c');
+      explo.montrerListe(true);
+      expect(explo.enListe, isTrue);
+      expect(explo.cran, CranListe.repliee);
+      explo.montrerListe(false);
+      expect(explo.enListe, isFalse);
+      expect(explo.cran, CranListe.repliee);
+    });
+
+    test('une ligne touchée dans la liste : la carte revient, ce '
+        'restaurant en avant, sa carte montrée', () async {
+      await regarderLiege();
+      explo.montrerListe(true);
+      final lieu = explo.choisirDansListe('c');
+      expect(lieu?.cle, 'c');
+      expect(explo.enListe, isFalse);
       expect(explo.enAvant?.cle, 'c');
-      expect(explo.cran, CranListe.ouverte);
-      // L'ancienne rejoint les autres.
-      expect(explo.autres.first.cle, explo.lieuxListe.first.cle);
+      expect(explo.cran, CranListe.entrouverte);
+    });
+
+    test('une carte demandée ailleurs ferme la liste', () async {
+      await regarderLiege();
+      explo.montrerListe(true);
+      await explo.ouvrirAvec(FiltresCarte.aucun);
+      expect(explo.enListe, isFalse);
     });
 
     test(
@@ -269,9 +285,8 @@ void main() {
         expect(ordre.length, greaterThan(2));
         expect(explo.glisser(1)?.cle, ordre[1]);
         expect(explo.enAvant?.cle, ordre[1]);
-        explo.choisirCran(CranListe.ouverte);
         expect(explo.glisser(-1)?.cle, ordre[0]);
-        expect(explo.cran, CranListe.ouverte);
+        expect(explo.cran, CranListe.entrouverte);
         // Avant la première, la dernière ; après la dernière, la première.
         expect(explo.glisser(-1)?.cle, ordre.last);
         expect(explo.glisser(1)?.cle, ordre.first);
@@ -311,11 +326,20 @@ void main() {
       },
     );
 
-    test('la photo de l\'adresse en avant est signée, pour sa fiche', () async {
+    test('les photos des lignes qui s\'affichent sont signées ensemble, '
+        'une fois', () async {
       await regarderLiege();
-      explo.toucherLieu('a');
+      final avant = carte.photosDemandees.length;
+      expect(explo.photo(_a), isNull);
+      expect(explo.photo(_b), isNull);
+      expect(explo.photo(_a), isNull);
       await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(carte.photosDemandees.skip(avant), [
+        {'photos/a.jpg', 'photos/b.jpg'},
+      ]);
       expect(explo.photo(_a), 'https://photo/photos/a.jpg');
+      expect(carte.photosDemandees.length, avant + 1);
     });
   });
 

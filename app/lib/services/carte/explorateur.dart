@@ -11,10 +11,10 @@ import 'presentation_carte.dart';
 import '../../l10n/textes.dart';
 import 'presentation_carte.dart' as presentation show villeRegardee;
 
-/// Les trois crans de la liste posée sur la carte : repliée (la carte en
-/// grand), entrouverte (une seule adresse, en grand), ouverte (toute la
-/// liste, cette adresse en tête).
-enum CranListe { repliee, entrouverte, ouverte }
+/// Un restaurant posé sur la carte : rien (repliée, la carte en grand)
+/// ou sa carte, en bas (entrouverte). Glissée vers le haut, elle ouvre sa
+/// fiche ; toute la liste est à part ([Explorateur.enListe]).
+enum CranListe { repliee, entrouverte }
 
 /// De près, à partir de ce zoom (un quartier), le réseau étendu s'ajoute
 /// de lui-même là où mes abonnements ont moins de
@@ -125,6 +125,12 @@ class Explorateur extends ChangeNotifier {
   final Map<String, String> _photos = {};
   final Set<String> _photosDemandees = {};
 
+  /// Les photos demandées pendant cette image, signées ensemble.
+  final Set<String> _photosEnAttente = {};
+  Timer? _envoiPhotos;
+
+  bool _enListe = false;
+
   bool _ferme = false;
 
   // ---------------------------------------------------------------
@@ -178,14 +184,10 @@ class Explorateur extends ChangeNotifier {
   /// touchée, sinon la première de la zone regardée dans l'ordre du tri.
   LieuCarte? get enAvant => _selection ?? lieuxListe.firstOrNull;
 
-  /// Les autres adresses de la liste, sous celle en avant.
-  List<LieuCarte> get autres {
-    final cle = enAvant?.cle;
-    return [
-      for (final l in lieuxListe)
-        if (l.cle != cle) l,
-    ];
-  }
+  /// Toute la liste de la zone, en lignes, à la place de la carte : le
+  /// bouton « Liste » l'ouvre, « Carte » ramène (maquette « Explorer,
+  /// carte et liste », piste C, 2026-12-22).
+  bool get enListe => _enListe;
 
   /// Les lieux dans la zone regardée.
   List<LieuCarte> get lieuxVisibles => [
@@ -286,9 +288,20 @@ class Explorateur extends ChangeNotifier {
     );
   }
 
-  /// L'adresse affichable de la photo de [lieu], une fois signée.
-  String? photo(LieuCarte lieu) =>
-      lieu.cheminPhoto == null ? null : _photos[lieu.cheminPhoto];
+  /// La photo de [lieu] dans sa ligne de la liste (sa miniature), une
+  /// fois signée. Pas encore : elle est demandée, avec toutes celles des
+  /// lignes qui s'affichent en même temps, en une seule fois ; seulement
+  /// pour ce qui s'affiche.
+  String? photo(LieuCarte lieu) {
+    final chemin = lieu.cheminPhoto;
+    if (chemin == null) return null;
+    final lien = _photos[chemin];
+    if (lien == null && !_ferme && _photosDemandees.add(chemin)) {
+      _photosEnAttente.add(chemin);
+      _envoiPhotos ??= Timer(Duration.zero, _signerPhotos);
+    }
+    return lien;
+  }
 
   // ---------------------------------------------------------------
   //  Les gestes
@@ -370,7 +383,6 @@ class Explorateur extends ChangeNotifier {
       }
       _notifier();
       _suivreReseauEtendu();
-      _demanderPhotos();
       return true;
     } catch (e) {
       debugPrint('Explorateur: chargement : $e');
@@ -430,6 +442,8 @@ class Explorateur extends ChangeNotifier {
   /// Table) : les abonnements, avec ces filtres. Même retour que
   /// [charger].
   Future<bool> ouvrirAvec(FiltresCarte filtres) {
+    // On l'a demandée pour la voir : la carte, pas la liste.
+    _enListe = false;
     if (_mode != ModeExplorer.cercle) {
       _mode = ModeExplorer.cercle;
       _lieux = const [];
@@ -510,8 +524,20 @@ class Explorateur extends ChangeNotifier {
     _notifier();
   }
 
-  /// La liste glisse à un autre cran (du doigt, ou d'un tap sur sa
-  /// poignée) ; l'adresse en avant reste la même.
+  /// Le bouton « Liste » (`true`) ou « Carte » : toute la liste, ou la
+  /// carte. La liste cache la carte d'un restaurant touché.
+  void montrerListe(bool enListe) {
+    if (enListe == _enListe) return;
+    _enListe = enListe;
+    if (enListe) {
+      _fermetureEnAttente?.cancel();
+      _cran = CranListe.repliee;
+    }
+    _notifier();
+  }
+
+  /// La carte du restaurant se montre ou se cache (glissée vers le bas) ;
+  /// l'adresse en avant reste la même.
   void choisirCran(CranListe cran) {
     if (cran == _cran) return;
     _cran = cran;
@@ -521,7 +547,6 @@ class Explorateur extends ChangeNotifier {
   void choisirTri(TriCercle tri) {
     _tri = tri;
     _notifier();
-    _demanderPhotos();
   }
 
   /// Un tap sur la carte, ailleurs que sur un lieu : la liste se replie et
@@ -545,16 +570,21 @@ class Explorateur extends ChangeNotifier {
     _fermetureEnAttente?.cancel();
     final lieu = _trouver(cle);
     if (lieu == null) return null;
+    _enListe = false;
     _cran = CranListe.entrouverte;
     _choisir(lieu);
     return lieu;
   }
 
-  /// Un tap sur une tuile de la liste : elle monte en tête, la liste
-  /// reste où elle est. Rend le lieu, où amener la caméra.
+  /// Une ligne touchée dans la liste : la carte revient, ce restaurant
+  /// en avant, sa carte montrée. Rend le lieu, où amener la caméra ;
+  /// `null` s'il n'est plus là.
   LieuCarte? choisirDansListe(String cle) {
     final lieu = _trouver(cle);
-    if (lieu != null) _choisir(lieu);
+    if (lieu == null) return null;
+    _enListe = false;
+    _cran = CranListe.entrouverte;
+    _choisir(lieu);
     return lieu;
   }
 
@@ -582,6 +612,7 @@ class Explorateur extends ChangeNotifier {
   /// Montrer [lieu] sur la carte, de près, en avant dans la liste
   /// entrouverte.
   void montrerSurLaCarte(LieuCarte lieu) {
+    _enListe = false;
     _cran = CranListe.entrouverte;
     _choisir(lieu);
   }
@@ -615,6 +646,7 @@ class Explorateur extends ChangeNotifier {
   void dispose() {
     _ferme = true;
     _fermetureEnAttente?.cancel();
+    _envoiPhotos?.cancel();
     super.dispose();
   }
 
@@ -734,7 +766,6 @@ class Explorateur extends ChangeNotifier {
   void _choisir(LieuCarte lieu) {
     _selection = lieu;
     _notifier();
-    _demanderPhotos();
   }
 
   void _marquerEnvie(String cle, bool envie) {
@@ -755,22 +786,18 @@ class Explorateur extends ChangeNotifier {
     _notifier();
   }
 
-  /// Signe la photo de l'adresse en avant, pour sa fiche (l'Explorer
-  /// lui-même ne montre aucune photo de restaurant).
-  Future<void> _demanderPhotos() async {
-    final aAfficher = [?enAvant];
-    final chemins = {
-      for (final l in aAfficher)
-        if (l.cheminPhoto != null && !_photosDemandees.contains(l.cheminPhoto))
-          l.cheminPhoto!,
-    };
-    if (chemins.isEmpty) return;
-    _photosDemandees.addAll(chemins);
+  /// Signe d'un coup les photos demandées par [photo] ; une photo que la
+  /// base refuse de signer n'est pas redemandée.
+  Future<void> _signerPhotos() async {
+    _envoiPhotos = null;
+    final chemins = {..._photosEnAttente};
+    _photosEnAttente.clear();
+    if (chemins.isEmpty || _ferme) return;
     try {
       final liens = await _carte.photos(chemins);
       if (_ferme) return;
       _photos.addAll(liens);
-      _notifier();
+      notifyListeners();
     } catch (e) {
       debugPrint('Explorateur: photos : $e');
       _photosDemandees.removeAll(chemins);

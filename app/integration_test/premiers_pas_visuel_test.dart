@@ -27,7 +27,6 @@ import 'package:app/navigation/fournisseur_services.dart';
 import 'package:app/services/services.dart';
 import 'package:app/widgets/widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart' show timeDilation;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -1057,7 +1056,7 @@ void main() {
     }
   });
 
-  testWidgets('la liste et ses trois crans', (tester) async {
+  testWidgets('la carte, la liste et la fiche', (tester) async {
     for (final theme in [ThemeMode.light, ThemeMode.dark]) {
       final n = theme == ThemeMode.light ? 'jour' : 'nuit';
       await tester.pumpWidget(
@@ -1075,59 +1074,34 @@ void main() {
       await _attendre(tester, 2);
       await tester.tap(find.bySemanticsLabel('Explorer').last);
       await _attendre(tester, 9);
-      await _capture(tester, 'cran_${n}_1_repliee', simulateur: true);
-      await tester.tap(find.bySemanticsLabel('Agrandir la liste'));
-      await _attendre(tester, 1.5);
-      await _capture(tester, 'cran_${n}_2_entrouverte', simulateur: true);
+      await _capture(tester, 'vue_${n}_1_carte', simulateur: true);
+      // « Liste » : toutes les adresses, en lignes.
+      await tester.tap(find.byType(TablBoutonVue));
+      await _attendre(tester, 2);
+      await _capture(tester, 'vue_${n}_2_liste', simulateur: true);
+      // Une ligne : la carte revient, ce restaurant montré.
+      await tester.tap(find.byType(TablCarteAdresse).at(1));
+      await _attendre(tester, 2);
+      await _capture(tester, 'vue_${n}_3_restaurant', simulateur: true);
       await tester.tap(find.bySemanticsLabel('Garder pour plus tard').first);
       await _attendre(tester, 1);
-      await _capture(tester, 'cran_${n}_3_gardee', simulateur: true);
-      await tester.tap(find.bySemanticsLabel('Agrandir la liste'));
+      // Vers le haut : sa fiche, en feuille.
+      final nom = find
+          .descendant(
+            of: find.byType(TablCarteEnAvant),
+            matching: find.byType(Text),
+          )
+          .first;
+      await tester.fling(nom, const Offset(0, -200), 1500);
+      await _attendre(tester, 2);
+      await _capture(tester, 'vue_${n}_4_fiche', simulateur: true);
+      await tester.tap(find.bySemanticsLabel('Fermer').last);
       await _attendre(tester, 1.5);
-      await _capture(tester, 'cran_${n}_4_ouverte', simulateur: true);
-      // Vers le bas, à mi-chemin, puis repliée.
-      await tester.tap(find.bySemanticsLabel('Rabaisser la liste'));
+      // Vers le bas : cachée, « Liste » revient.
+      await tester.fling(nom, const Offset(0, 300), 1500);
       await _attendre(tester, 1.5);
-      await tester.fling(
-        find.bySemanticsLabel('Agrandir la liste'),
-        const Offset(0, 160),
-        1200,
-      );
-      await _attendre(tester, 0.2);
-      await _capture(tester, 'cran_${n}_5_rabaissee', simulateur: true);
+      await _capture(tester, 'vue_${n}_5_cachee', simulateur: true);
     }
-  });
-
-  testWidgets('une tuile passe en avant', (tester) async {
-    await tester.pumpWidget(
-      _app(
-        ServicesSimules(
-          auth: _FauxAuthService(),
-          souvenirs: _Fil(_filPlein),
-          carte: _CarteMaquette(),
-          position: _PositionLiege(),
-        ),
-        cle: const ValueKey('passage'),
-        theme: ThemeMode.light,
-      ),
-    );
-    await _attendre(tester, 2);
-    await tester.tap(find.bySemanticsLabel('Explorer').last);
-    await _attendre(tester, 9);
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(find.bySemanticsLabel('Agrandir la liste'));
-      await _attendre(tester, 1.5);
-    }
-    // Au ralenti, image par image.
-    timeDilation = 10;
-    await tester.tap(find.byType(TablTuileLieu).at(3));
-    for (var i = 0; i < 7; i++) {
-      await _attendre(tester, i < 4 ? 0.35 : 1);
-      await _image(tester, _ecran, 'passage_$i', pixelRatio: 1.5);
-    }
-    timeDilation = 1;
-    await _attendre(tester, 2);
-    await _image(tester, _ecran, 'passage_fin', pixelRatio: 1.5);
   });
 
   testWidgets('la carte des abonnements, puis la Constellation', (
@@ -1148,9 +1122,11 @@ void main() {
     await _attendre(tester, 9);
     await _capture(tester, 'exp_1_carte', simulateur: true);
 
-    // La liste se lève ; l'adresse suivante, d'un glissement de côté.
-    await tester.tap(find.bySemanticsLabel('Agrandir la liste'));
-    await _attendre(tester, 1.5);
+    // Un restaurant de la liste ; le suivant, d'un glissement de côté.
+    await tester.tap(find.byType(TablBoutonVue));
+    await _attendre(tester, 2);
+    await tester.tap(find.byType(TablCarteAdresse).first);
+    await _attendre(tester, 2);
     final taille = tester.view.physicalSize / tester.view.devicePixelRatio;
     await _glisser(
       tester,
@@ -1160,15 +1136,17 @@ void main() {
     await _attendre(tester, 2);
     await _capture(tester, 'exp_2_suivante', simulateur: true);
 
-    // La liste, vers le haut.
+    // Caché d'un glissement vers le bas ; puis toute la liste.
     await _glisser(
       tester,
-      Offset(taille.width / 2, taille.height - 300),
-      const Offset(0, -380),
+      Offset(taille.width / 2, taille.height - 200),
+      const Offset(0, 300),
     );
+    await _attendre(tester, 1.5);
+    await tester.tap(find.byType(TablBoutonVue));
     await _attendre(tester, 2);
     await _capture(tester, 'exp_3_liste', simulateur: true);
-    await _glisser(tester, Offset(taille.width / 2, 300), const Offset(0, 420));
+    await tester.tap(find.byType(TablBoutonVue));
     await _attendre(tester, 2);
 
     await tester.tap(find.bySemanticsLabel('Constellation').last);

@@ -4,31 +4,25 @@ import 'package:flutter/material.dart';
 
 import '../../theme/apercu_carte.dart';
 import '../../theme/tokens.dart';
-import '../guide.dart';
 
 import '../../l10n/textes.dart';
 
-/// Les trois crans de la liste de l'Explorer.
-enum CranFeuille { repliee, entrouverte, ouverte }
+/// La carte d'un restaurant de l'Explorer : cachée, ou montrée.
+enum CranFeuille { repliee, entrouverte }
 
-/// La liste de l'Explorer, une feuille qui flotte sur la carte (le style de
-/// sa maquette, [TablApercuCarte]), qu'on fait glisser du doigt entre trois
-/// crans : repliée (seule sa poignée dépasse, au-dessus de la barre de
-/// navigation), entrouverte (l'adresse en avant, [enAvant], tient juste),
-/// ouverte (toute la liste, sous la barre du haut). Lâchée entre deux, elle
-/// file au cran le plus proche, selon l'élan.
+/// La carte d'un restaurant touché, posée en bas de l'Explorer (le style de
+/// sa maquette, [TablApercuCarte]) : elle monte seule, cachée sinon
+/// (maquette « Explorer, carte et liste », piste C, 2026-12-22). Toute la
+/// liste est ailleurs, derrière le bouton « Liste ».
 ///
-/// [cran] la fait glisser d'elle-même ; un glissé du doigt repart par
-/// [onCran]. [onBasse] dit, dès le milieu du geste, si elle est du côté
-/// replié (la barre de navigation peut alors se montrer). Quand l'adresse en
-/// avant change ([cleEnAvant]), la liste remonte en haut pour la montrer. Un
-/// glissé de côté sur l'adresse en avant passe à la suivante ([onSuivant],
-/// vers la gauche) ou à la précédente ([onPrecedent], vers la droite).
+/// Glissée vers le haut, ou sa poignée touchée, elle ouvre la fiche du
+/// restaurant, ses avis et qui y est allé ([onMonter]) ; vers le bas, elle
+/// se cache ([onCran]) ; de côté, elle passe au restaurant suivant
+/// ([onSuivant], vers la gauche) ou au précédent ([onPrecedent]).
 ///
-/// Les autres adresses, en tuiles, deux par rangée. Quand l'une d'elles
-/// passe en avant ([cleEnAvant] devient sa [cleTuile]), elle grandit jusqu'à
-/// la place du haut, l'ancienne s'efface, et les autres glissent à leur
-/// nouvelle case.
+/// [cran] la montre ou la cache d'elle-même. [onBasse] dit, dès le milieu
+/// d'un geste, si elle est du côté caché (la barre de navigation peut
+/// alors se montrer).
 ///
 /// Composant pur : tout arrive prêt à afficher.
 class TablFeuilleExplorer extends StatefulWidget {
@@ -37,16 +31,11 @@ class TablFeuilleExplorer extends StatefulWidget {
     required this.cran,
     required this.onCran,
     required this.enAvant,
-    required this.cleEnAvant,
-    required this.nombreTuiles,
-    required this.cleTuile,
-    required this.tuile,
-    required this.margeHaut,
     required this.margeBas,
     this.onBasse,
     this.onSuivant,
     this.onPrecedent,
-    this.avantLesRangees,
+    this.onMonter,
     this.auDessus,
   });
 
@@ -54,92 +43,67 @@ class TablFeuilleExplorer extends StatefulWidget {
   final ValueChanged<CranFeuille> onCran;
   final ValueChanged<bool>? onBasse;
 
-  /// L'adresse en avant (ou ce qu'on dit quand il n'y en a pas).
+  /// Le restaurant en avant (ou ce qu'on dit quand il n'y en a pas).
   final Widget enAvant;
-  final Object? cleEnAvant;
 
-  /// `null` : pas d'adresse de ce côté, la carte résiste au glissé.
+  /// `null` : pas de restaurant de ce côté, la carte résiste au glissé.
   final VoidCallback? onSuivant;
   final VoidCallback? onPrecedent;
 
-  /// Les autres adresses, en tuiles, sous celle en avant.
-  final int nombreTuiles;
+  /// Sa fiche. `null` : la carte résiste au glissé vers le haut.
+  final VoidCallback? onMonter;
 
-  /// La même clé que [cleEnAvant] quand l'adresse passe en avant.
-  final Object Function(int i) cleTuile;
-  final Widget Function(int i) tuile;
-
-  /// Ce qui reste visible au-dessus de la liste ouverte (la barre du
-  /// haut), et ce qui la couvre en bas, repliée (la barre de navigation,
-  /// cachée aux autres crans).
-  final double margeHaut;
+  /// Ce qui couvre le bas de l'écran quand elle est cachée (la barre de
+  /// navigation) : [auDessus] se pose au-dessus.
   final double margeBas;
 
-  /// Entre l'adresse en avant et les autres (le tri).
-  final Widget? avantLesRangees;
-
-  /// Posé sur la carte, à droite, juste au-dessus de la liste, qu'il suit ;
-  /// il s'efface quand la liste s'ouvre (« Me recentrer »).
+  /// Posé sur la carte, à droite, juste au-dessus d'elle, qu'il suit ;
+  /// elle cachée, au-dessus de la barre de navigation, à côté du bouton
+  /// « Liste » (« Me recentrer »).
   final Widget? auDessus;
 
-  /// La place qu'elle prend en bas de l'écran, entrouverte : sa hauteur, et
+  /// La place qu'elle prend en bas de l'écran, montrée : sa hauteur, et
   /// la carte qui se voit dessous.
   static const hauteurEntrouverte =
       TablApercuCarte.hauteur + TablApercuCarte.marge;
 
-  /// Repliée, ce qui dépasse au-dessus de [margeBas] : la poignée, et un
-  /// peu d'air sous elle.
+  /// Cachée, ce qui reste au-dessus de la barre de navigation : la rangée
+  /// du bouton « Liste ».
   static const hauteurRepliee =
-      TablApercuCarte.hauteurPoignee + TablTokens.espaceS;
+      TablApercuCarte.hauteurBoutonVue + 2 * TablApercuCarte.ecartBoutonVue;
 
   @override
   State<TablFeuilleExplorer> createState() => _TablFeuilleExplorerState();
 }
 
 class _TablFeuilleExplorerState extends State<TablFeuilleExplorer>
-    with SingleTickerProviderStateMixin {
-  /// Lâchée du doigt, elle finit plus vite sa course.
-  static const _dureeLachee = Duration(milliseconds: 380);
-  static const _hauteurCarte =
-      TablApercuCarte.hauteur - TablApercuCarte.hauteurPoignee;
-
-  final _controleur = DraggableScrollableController();
-  final _cleEnAvant = GlobalKey();
-  ScrollController? _defilement;
-
-  /// Où sont les tuiles, pour les faire glisser d'une case à l'autre.
-  final _places = _PlacesTuiles();
-
-  /// Une tuile touchée vole jusqu'à la place du haut.
-  late final _trajet = AnimationController(
+    with TickerProviderStateMixin {
+  /// 1 : montrée ; 0 : cachée.
+  late final _montree = AnimationController(
     vsync: this,
-    duration: TablApercuCarte.dureePassage,
+    value: widget.cran == CranFeuille.entrouverte ? 1 : 0,
   );
-  _Vol? _vol;
 
-  /// Le changement vient d'un glissé de côté, qui a déjà son mouvement.
-  bool _glisse = false;
+  /// Où le doigt l'a tirée, vers le bas (positif) ou le haut.
+  late final _tiree = AnimationController.unbounded(vsync: this);
 
-  /// Mesurée après chaque image : la liste entrouverte la montre en entier
-  /// (de grands textes la rendent plus haute que la maquette), jamais moins
-  /// haute que la maquette.
-  double _hauteurEnAvant = _hauteurCarte;
-  double _hauteur = 800;
+  late final _mouvement = Listenable.merge([_montree, _tiree]);
 
   /// Le dernier cran demandé ou atteint : un glissé ne le signale qu'une
-  /// fois, et un cran déjà atteint ne relance pas d'animation.
+  /// fois.
   late CranFeuille _cranVu = widget.cran;
-  bool _anime = false;
   late bool _basse = widget.cran == CranFeuille.repliee;
 
-  /// Gardée d'une image à l'autre : une nouvelle liste ferait re-caler la
-  /// feuille à chaque reconstruction, même au milieu d'un glissé.
-  List<double> _crans = const [];
+  /// Mesurée après chaque image : de grands textes la rendent plus haute
+  /// que la maquette.
+  final _cleCarte = GlobalKey();
+  double _hauteurCarte = TablApercuCarte.hauteur;
 
   @override
   void initState() {
     super.initState();
-    _controleur.addListener(_suivre);
+    _montree.addListener(_suivre);
+    _tiree.addListener(_suivre);
   }
 
   @override
@@ -149,156 +113,83 @@ class _TablFeuilleExplorerState extends State<TablFeuilleExplorer>
       _cranVu = widget.cran;
       _allerA(widget.cran);
     }
-    if (widget.cleEnAvant != ancien.cleEnAvant) {
-      _faireGlisser(ancien);
-      final defilement = _defilement;
-      if (defilement != null &&
-          defilement.hasClients &&
-          defilement.offset > 0) {
-        defilement.animateTo(
-          0,
-          duration: TablApercuCarte.duree,
-          curve: TablApercuCarte.courbe,
-        );
-      }
-    }
   }
 
   @override
   void dispose() {
-    _controleur.dispose();
-    _trajet.dispose();
+    _montree.dispose();
+    _tiree.dispose();
     super.dispose();
   }
 
-  /// Une autre adresse passe en avant : les tuiles glissent, et celle qu'on
-  /// a touchée vole jusqu'à la place du haut. Rien ne bouge quand l'appareil
-  /// demande moins d'animations.
-  void _faireGlisser(TablFeuilleExplorer ancien) {
-    _vol = null;
-    if (MediaQuery.disableAnimationsOf(context)) return;
-    _places.commencer();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _places.finir());
-    if (_glisse || _cranVu != CranFeuille.ouverte) return;
-    final tuile = _places.montees[widget.cleEnAvant];
-    final feuille = context.findRenderObject();
-    final boite = tuile?.context.findRenderObject();
-    if (tuile == null ||
-        boite is! RenderBox ||
-        !boite.hasSize ||
-        feuille is! RenderBox) {
-      return;
-    }
-    final de = boite.localToGlobal(Offset.zero, ancestor: feuille) & boite.size;
-    if (de.bottom < widget.margeHaut || de.top > _hauteur) return;
-    _vol = _Vol(de: de, tuile: tuile.widget.child, ancienne: ancien.enAvant);
-    _trajet.forward(from: 0).whenComplete(() {
-      if (mounted && !_trajet.isAnimating) setState(() => _vol = null);
-    });
-  }
+  /// De combien elle descend sous sa place, montrée : toute sa hauteur et
+  /// son ombre quand elle est cachée.
+  double get _decalage =>
+      (1 - _montree.value) * (_hauteurCarte + TablApercuCarte.marge + 40) +
+      _tiree.value;
 
-  /// Un glissé de côté : l'adresse a déjà son mouvement.
-  VoidCallback? _enGlissant(VoidCallback? action) => action == null
-      ? null
-      : () {
-          _glisse = true;
-          action();
-          WidgetsBinding.instance.addPostFrameCallback((_) => _glisse = false);
-        };
-
-  double get _repliee =>
-      (TablFeuilleExplorer.hauteurRepliee + widget.margeBas) / _hauteur;
-
-  double get _ouverte => (_hauteur - widget.margeHaut) / _hauteur;
-
-  double get _entrouverte =>
-      ((TablApercuCarte.hauteurPoignee +
-                  _hauteurEnAvant +
-                  TablApercuCarte.marge) /
-              _hauteur)
-          .clamp(_repliee + 0.02, _ouverte - 0.02);
-
-  double _taille(CranFeuille cran) => switch (cran) {
-    CranFeuille.repliee => _repliee,
-    CranFeuille.entrouverte => _entrouverte,
-    CranFeuille.ouverte => _ouverte,
-  };
-
-  /// Où elle en est entre repliée (0) et entrouverte (1 et au-delà).
-  double get _leve {
-    if (!_controleur.isAttached) {
-      return widget.cran == CranFeuille.repliee ? 0 : 1;
-    }
-    return ((_controleur.size - _repliee) / (_entrouverte - _repliee)).clamp(
-      0.0,
-      1.0,
-    );
-  }
-
-  /// Au-delà d'entrouverte (0), vite déployée (1) : ce qui vient sous
-  /// l'adresse en avant ne se voit pas avant.
-  double get _deploye {
-    if (!_controleur.isAttached) {
-      return widget.cran == CranFeuille.ouverte ? 1 : 0;
-    }
-    return ((_controleur.size - _entrouverte) / (_ouverte - _entrouverte) * 3)
-        .clamp(0.0, 1.0);
-  }
-
-  /// Lâchée du doigt, la feuille file à un cran : on le signale.
   void _suivre() {
-    if (!_controleur.isAttached) return;
-    final basse = _leve < 0.5;
-    if (basse != _basse) {
-      _basse = basse;
-      widget.onBasse?.call(basse);
-    }
-    if (_anime) return;
-    final taille = _controleur.size;
-    for (final cran in CranFeuille.values) {
-      if ((taille - _taille(cran)).abs() < 0.003 && cran != _cranVu) {
-        _cranVu = cran;
-        widget.onCran(cran);
-        return;
-      }
-    }
+    final basse = _decalage > _hauteurCarte / 2;
+    if (basse == _basse) return;
+    _basse = basse;
+    widget.onBasse?.call(basse);
   }
 
   void _allerA(CranFeuille cran) {
-    if (!_controleur.isAttached) return;
-    _anime = true;
-    _controleur
-        .animateTo(
-          _taille(cran),
-          duration: TablApercuCarte.duree,
-          curve: TablApercuCarte.courbe,
-        )
-        .whenComplete(() => _anime = false);
+    final but = cran == CranFeuille.entrouverte ? 1.0 : 0.0;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _montree.value = but;
+      _tiree.value = 0;
+      return;
+    }
+    _montree.animateTo(
+      but,
+      duration: TablApercuCarte.duree,
+      curve: TablApercuCarte.courbe,
+    );
+    _tiree.animateTo(
+      0,
+      duration: TablApercuCarte.duree,
+      curve: TablApercuCarte.courbe,
+    );
   }
 
-  /// La poignée : repliée → entrouverte → ouverte → entrouverte.
-  void _basculer() {
-    final suivant = switch (_cranVu) {
-      CranFeuille.repliee => CranFeuille.entrouverte,
-      CranFeuille.entrouverte => CranFeuille.ouverte,
-      CranFeuille.ouverte => CranFeuille.entrouverte,
-    };
-    _cranVu = suivant;
-    widget.onCran(suivant);
-    _allerA(suivant);
+  void _glisser(DragUpdateDetails d) {
+    final dy = d.delta.dy;
+    // Vers le haut, elle résiste : sa fiche s'ouvre avant qu'elle aille
+    // loin ; sans fiche, à peine.
+    final resistance = widget.onMonter == null ? 0.15 : 0.5;
+    final tiree = _tiree.value + (_tiree.value + dy < 0 ? dy * resistance : dy);
+    _tiree.value = math.max(tiree, -2 * TablApercuCarte.seuilMonter);
   }
+
+  void _lacher(DragEndDetails d) {
+    final vitesse = d.primaryVelocity ?? 0;
+    final monter = widget.onMonter;
+    if (monter != null &&
+        (_tiree.value < -TablApercuCarte.seuilMonter || vitesse < -500)) {
+      monter();
+      _revenir();
+    } else if (_tiree.value > TablApercuCarte.seuilCacher || vitesse > 600) {
+      _cranVu = CranFeuille.repliee;
+      widget.onCran(CranFeuille.repliee);
+      _allerA(CranFeuille.repliee);
+    } else {
+      _revenir();
+    }
+  }
+
+  void _revenir() => _tiree.animateTo(
+    0,
+    duration: const Duration(milliseconds: 320),
+    curve: Curves.easeOutCubic,
+  );
 
   void _mesurer() {
-    final boite = _cleEnAvant.currentContext?.findRenderObject() as RenderBox?;
+    final boite = _cleCarte.currentContext?.findRenderObject() as RenderBox?;
     if (!mounted || boite == null || !boite.hasSize) return;
-    final h = math.max(boite.size.height, _hauteurCarte);
-    if ((h - _hauteurEnAvant).abs() <= 1) return;
-    setState(() => _hauteurEnAvant = h);
-    if (_cranVu == CranFeuille.entrouverte) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _allerA(CranFeuille.entrouverte);
-      });
-    }
+    final h = math.max(boite.size.height, TablApercuCarte.hauteur);
+    if ((h - _hauteurCarte).abs() > 1) setState(() => _hauteurCarte = h);
   }
 
   @override
@@ -306,461 +197,81 @@ class _TablFeuilleExplorerState extends State<TablFeuilleExplorer>
     WidgetsBinding.instance.addPostFrameCallback((_) => _mesurer());
     final a = TablApercuCarte.of(context);
     final arrondi = BorderRadius.circular(TablApercuCarte.arrondi);
-    // Sous la liste ouverte, le trait de l'iPhone.
-    final dessous = MediaQuery.paddingOf(context).bottom;
-    return LayoutBuilder(
-      builder: (context, contraintes) {
-        _hauteur = contraintes.maxHeight;
-        final entrouverte = _entrouverte;
-        if (_crans.isEmpty || (_crans.first - entrouverte).abs() > 0.0005) {
-          _crans = [entrouverte];
-        }
-        final auDessus = widget.auDessus;
-        return Stack(
-          children: [
-            if (auDessus != null)
-              AnimatedBuilder(
-                animation: _controleur,
-                builder: (context, enfant) {
-                  final taille = _controleur.isAttached
-                      ? _controleur.size
-                      : _taille(_cranVu);
-                  final visible = taille <= entrouverte + 0.02;
-                  return Positioned(
-                    right: TablTokens.espaceM,
-                    bottom: taille * _hauteur + TablTokens.espaceS + 4,
-                    child: IgnorePointer(
-                      ignoring: !visible,
-                      child: AnimatedOpacity(
-                        opacity: visible ? 1 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: enfant,
-                      ),
-                    ),
-                  );
-                },
-                child: auDessus,
-              ),
-            DraggableScrollableSheet(
-              controller: _controleur,
-              initialChildSize: _taille(_cranVu),
-              minChildSize: _repliee,
-              maxChildSize: _ouverte,
-              snap: true,
-              snapSizes: _crans,
-              snapAnimationDuration: _dureeLachee,
-              builder: (context, defilement) {
-                _defilement = defilement;
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TablApercuCarte.marge,
-                    0,
-                    TablApercuCarte.marge,
-                    TablApercuCarte.marge,
-                  ),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: a.fond,
-                      borderRadius: arrondi,
-                      boxShadow: a.ombres,
-                    ),
-                    child: ClipRRect(
-                      borderRadius: arrondi,
-                      child: CustomScrollView(
-                        controller: defilement,
-                        slivers: [
-                          SliverPersistentHeader(
-                            pinned: true,
-                            delegate: _Poignee(
-                              fond: a.fond,
-                              trait: a.poignee,
-                              ouverte: _cranVu == CranFeuille.ouverte,
-                              onPresse: _basculer,
-                            ),
-                          ),
-                          SliverToBoxAdapter(
-                            child: _EnMontant(
-                              animation: _controleur,
-                              part: () => _leve,
-                              child: _Glissable(
-                                onSuivant: _enGlissant(widget.onSuivant),
-                                onPrecedent: _enGlissant(widget.onPrecedent),
-                                child: _placeDuHaut(),
-                              ),
-                            ),
-                          ),
-                          if (widget.avantLesRangees case final avant?)
-                            SliverPadding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: TablTokens.espaceM,
-                              ),
-                              sliver: SliverToBoxAdapter(
-                                child: _EnMontant(
-                                  animation: _controleur,
-                                  part: () => _deploye,
-                                  child: avant,
-                                ),
-                              ),
-                            ),
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(
-                              TablTokens.espaceM,
-                              TablTokens.espaceXs,
-                              TablTokens.espaceM,
-                              dessous + TablTokens.espaceS,
-                            ),
-                            sliver: SliverList.builder(
-                              itemCount: (widget.nombreTuiles + 1) ~/ 2,
-                              itemBuilder: (_, i) => _rangee(i),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-            if (_vol case final vol?) _enVol(vol, a, contraintes.maxWidth),
-          ],
-        );
-      },
-    );
-  }
-
-  /// L'adresse en avant. Pendant qu'une tuile y vole, elle attend, et
-  /// l'ancienne s'efface.
-  Widget _placeDuHaut() {
-    final vol = _vol;
+    final auDessus = widget.auDessus;
     return Stack(
       children: [
-        KeyedSubtree(
-          key: _cleEnAvant,
-          child: Opacity(opacity: vol == null ? 1 : 0, child: widget.enAvant),
-        ),
-        if (vol != null)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ExcludeSemantics(
-                child: FadeTransition(
-                  opacity: _trajet.drive(
-                    Tween(
-                      begin: 1.0,
-                      end: 0.0,
-                    ).chain(CurveTween(curve: const Interval(0, 0.35))),
+        if (auDessus != null)
+          AnimatedBuilder(
+            animation: _mouvement,
+            builder: (context, enfant) {
+              // Le haut de la carte, au-dessus du bas de l'écran.
+              final haut = _hauteurCarte + TablApercuCarte.marge - _decalage;
+              return Positioned(
+                right: TablTokens.espaceM,
+                bottom: math.max(
+                  widget.margeBas + TablApercuCarte.ecartBoutonVue + 1,
+                  haut + TablTokens.espaceS + 4,
+                ),
+                child: enfant!,
+              );
+            },
+            child: auDessus,
+          ),
+        Positioned(
+          left: TablApercuCarte.marge,
+          right: TablApercuCarte.marge,
+          bottom: TablApercuCarte.marge,
+          child: AnimatedBuilder(
+            animation: _mouvement,
+            builder: (context, enfant) {
+              final cachee = _montree.value < 0.5;
+              return ExcludeSemantics(
+                excluding: cachee,
+                child: IgnorePointer(
+                  ignoring: cachee,
+                  child: Transform.translate(
+                    offset: Offset(0, _decalage),
+                    child: enfant,
                   ),
-                  child: OverflowBox(
-                    alignment: Alignment.topCenter,
-                    maxHeight: double.infinity,
-                    child: vol.ancienne,
+                ),
+              );
+            },
+            child: GestureDetector(
+              onVerticalDragStart: (_) {
+                _tiree.stop();
+                _montree.stop();
+              },
+              onVerticalDragUpdate: _glisser,
+              onVerticalDragEnd: _lacher,
+              child: DecoratedBox(
+                key: _cleCarte,
+                decoration: BoxDecoration(
+                  color: a.fond,
+                  borderRadius: arrondi,
+                  boxShadow: a.ombres,
+                ),
+                child: ClipRRect(
+                  borderRadius: arrondi,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Poignee(trait: a.poignee, onPresse: widget.onMonter),
+                      _Glissable(
+                        onSuivant: widget.onSuivant,
+                        onPrecedent: widget.onPrecedent,
+                        child: widget.enAvant,
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
-      ],
-    );
-  }
-
-  /// La tuile touchée, de sa case à la place du haut : elle grandit, son
-  /// contenu se fond dans celui de l'adresse en avant.
-  Widget _enVol(_Vol vol, TablApercuCarte a, double largeur) {
-    const marge = TablApercuCarte.marge;
-    final haut = _hauteur * (1 - _ouverte);
-    final vers = Rect.fromLTWH(
-      marge,
-      haut + TablApercuCarte.hauteurPoignee,
-      largeur - 2 * marge,
-      _hauteurEnAvant,
-    );
-    return Positioned.fromRect(
-      rect: Rect.fromLTRB(marge, haut, largeur - marge, _hauteur - marge),
-      child: IgnorePointer(
-        child: ExcludeSemantics(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(TablApercuCarte.arrondi),
-            child: AnimatedBuilder(
-              animation: _trajet,
-              builder: (context, _) {
-                final t = TablApercuCarte.courbe.transform(_trajet.value);
-                final ou = Rect.lerp(vol.de, vers, t)!.translate(-marge, -haut);
-                double part(double debut, double fin) =>
-                    ((t - debut) / (fin - debut)).clamp(0.0, 1.0);
-                // Le fond et l'ombre, un peu plus hauts que le contenu ; à
-                // l'arrivée ils s'effacent, sans rien cacher dessous.
-                final enRoute = math.sin(math.pi * t);
-                return Stack(
-                  children: [
-                    Positioned(
-                      left: ou.left,
-                      top: ou.top - 14 * enRoute,
-                      width: ou.width,
-                      height: ou.height + 14 * enRoute,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Color.lerp(
-                            a.pastille,
-                            a.fond,
-                            part(0.3, 0.8),
-                          )!.withValues(alpha: 1 - part(0.8, 1)),
-                          borderRadius: BorderRadius.circular(
-                            TablApercuCarte.arrondiTuile,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: a.ombre.withValues(
-                                alpha:
-                                    a.ombre.a *
-                                    math.min(enRoute, 1 - part(0.6, 0.85)),
-                              ),
-                              blurRadius: 28,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Positioned.fromRect(
-                      rect: ou,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(
-                          TablApercuCarte.arrondiTuile,
-                        ),
-                        child: Stack(
-                          children: [
-                            _fondu(
-                              vol.tuile,
-                              vol.de.size,
-                              opacite: 1 - part(0, 0.45),
-                              echelle: 1,
-                            ),
-                            _fondu(
-                              widget.enAvant,
-                              vers.size,
-                              opacite: part(0.25, 0.85),
-                              echelle: ou.width / vers.width,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _fondu(
-    Widget enfant,
-    Size taille, {
-    required double opacite,
-    required double echelle,
-  }) => Positioned.fill(
-    child: Opacity(
-      opacity: opacite,
-      child: Transform.scale(
-        scale: echelle,
-        alignment: Alignment.topLeft,
-        child: OverflowBox(
-          alignment: Alignment.topLeft,
-          minWidth: taille.width,
-          maxWidth: taille.width,
-          minHeight: 0,
-          maxHeight: double.infinity,
-          child: enfant,
-        ),
-      ),
-    ),
-  );
-
-  /// Une rangée de deux tuiles carrées.
-  Widget _rangee(int i) => Padding(
-    padding: const EdgeInsets.only(bottom: _PlacesTuiles.ecart),
-    child: Row(
-      children: [
-        Expanded(child: _case(2 * i)),
-        const SizedBox(width: _PlacesTuiles.ecart),
-        Expanded(
-          child: 2 * i + 1 < widget.nombreTuiles
-              ? _case(2 * i + 1)
-              : const SizedBox.shrink(),
         ),
       ],
-    ),
-  );
-
-  Widget _case(int rang) {
-    final cle = widget.cleTuile(rang);
-    return _TuileQuiGlisse(
-      key: ValueKey(cle),
-      cle: cle,
-      rang: rang,
-      places: _places,
-      child: widget.tuile(rang),
     );
   }
-}
-
-/// Une tuile touchée, qui vole jusqu'à la place du haut : d'où elle part,
-/// son dessin, et l'adresse qu'elle remplace.
-class _Vol {
-  const _Vol({required this.de, required this.tuile, required this.ancienne});
-
-  final Rect de;
-  final Widget tuile;
-  final Widget ancienne;
-}
-
-/// La case de chaque tuile à l'écran : au changement d'adresse en avant,
-/// chacune sait d'où elle vient.
-class _PlacesTuiles {
-  static const ecart = TablTokens.espaceS;
-
-  final rangs = <Object, int>{};
-  final montees = <Object, _TuileQuiGlisseState>{};
-
-  /// Le temps d'une image : les tuiles qui changent de case glissent.
-  bool enCours = false;
-
-  void commencer() {
-    enCours = true;
-    // Une tuile sortie de l'écran a pu changer de case sans qu'on le voie.
-    rangs.removeWhere((cle, _) => !montees.containsKey(cle));
-  }
-
-  void finir() => enCours = false;
-}
-
-/// Une tuile à sa case. Quand elle en change, elle y glisse ; nouvelle (celle
-/// qui était en avant), elle apparaît.
-class _TuileQuiGlisse extends StatefulWidget {
-  const _TuileQuiGlisse({
-    super.key,
-    required this.cle,
-    required this.rang,
-    required this.places,
-    required this.child,
-  });
-
-  final Object cle;
-  final int rang;
-  final _PlacesTuiles places;
-  final Widget child;
-
-  @override
-  State<_TuileQuiGlisse> createState() => _TuileQuiGlisseState();
-}
-
-class _TuileQuiGlisseState extends State<_TuileQuiGlisse>
-    with SingleTickerProviderStateMixin {
-  late final _mouvement = AnimationController(
-    vsync: this,
-    duration: TablApercuCarte.dureePassage,
-    value: 1,
-  );
-
-  /// D'où elle vient, en cases (une colonne, une rangée).
-  Offset _de = Offset.zero;
-  bool _neuve = false;
-
-  double get _reste => 1 - TablApercuCarte.courbe.transform(_mouvement.value);
-
-  @override
-  void initState() {
-    super.initState();
-    _placer();
-  }
-
-  @override
-  void didUpdateWidget(_TuileQuiGlisse ancien) {
-    super.didUpdateWidget(ancien);
-    _placer();
-  }
-
-  void _placer() {
-    final places = widget.places;
-    final avant = places.rangs[widget.cle];
-    places.rangs[widget.cle] = widget.rang;
-    places.montees[widget.cle] = this;
-    if (!places.enCours || avant == widget.rang) return;
-    _neuve = avant == null;
-    if (avant != null) {
-      // Interrompue, elle repart d'où on la voit.
-      _de =
-          _de * _reste +
-          Offset(
-            (avant % 2 - widget.rang % 2).toDouble(),
-            (avant ~/ 2 - widget.rang ~/ 2).toDouble(),
-          );
-    }
-    _mouvement.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    final places = widget.places;
-    if (places.montees[widget.cle] == this) places.montees.remove(widget.cle);
-    _mouvement.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, contraintes) {
-      final pas = contraintes.maxWidth + _PlacesTuiles.ecart;
-      return AnimatedBuilder(
-        animation: _mouvement,
-        builder: (context, enfant) => Opacity(
-          opacity: _neuve ? 1 - _reste : 1,
-          child: Transform.translate(
-            offset: _neuve ? Offset.zero : _de * _reste * pas,
-            child: Transform.scale(
-              scale: _neuve ? 1 - 0.12 * _reste : 1,
-              child: enfant,
-            ),
-          ),
-        ),
-        child: widget.child,
-      );
-    },
-  );
-}
-
-/// Ce qui apparaît à mesure que la liste monte d'un cran : l'adresse en
-/// avant ne se voit (ni ne se touche) derrière la barre de navigation, ni le
-/// tri sous la liste entrouverte.
-class _EnMontant extends StatelessWidget {
-  const _EnMontant({
-    required this.animation,
-    required this.part,
-    required this.child,
-  });
-
-  final Listenable animation;
-
-  /// De 0 (rien) à 1 (en entier).
-  final double Function() part;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: animation,
-    builder: (context, enfant) {
-      final part = this.part();
-      return ExcludeSemantics(
-        excluding: part == 0,
-        child: IgnorePointer(
-          ignoring: part < 0.5,
-          child: Opacity(opacity: part, child: enfant),
-        ),
-      );
-    },
-    child: child,
-  );
 }
 
 /// L'adresse en avant suit le doigt de côté. Lâchée assez loin (ou d'un
@@ -868,63 +379,37 @@ class _GlissableState extends State<_Glissable>
   }
 }
 
-/// La poignée de la liste, qui reste en haut quand on fait défiler.
-class _Poignee extends SliverPersistentHeaderDelegate {
-  const _Poignee({
-    required this.fond,
-    required this.trait,
-    required this.ouverte,
-    required this.onPresse,
-  });
+/// La poignée de la carte : touchée, la fiche du restaurant.
+class _Poignee extends StatelessWidget {
+  const _Poignee({required this.trait, required this.onPresse});
 
-  final Color fond;
   final Color trait;
-  final bool ouverte;
-  final VoidCallback onPresse;
+  final VoidCallback? onPresse;
 
   @override
-  double get minExtent => TablApercuCarte.hauteurPoignee;
-
-  @override
-  double get maxExtent => TablApercuCarte.hauteurPoignee;
-
-  @override
-  Widget build(BuildContext context, double decalage, bool chevauche) {
-    return TablCible(
-      id: 'liste-explorer',
-      rayon: TablApercuCarte.arrondi,
-      marge: 4,
-      child: Semantics(
-        button: true,
-        label: ouverte ? tr.rabaisserLaListe : tr.agrandirLaListe,
-        excludeSemantics: true,
-        child: GestureDetector(
-          onTap: onPresse,
-          behavior: HitTestBehavior.opaque,
-          child: ColoredBox(
-            color: fond,
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: Container(
-                width: 40,
-                height: 5,
-                margin: const EdgeInsets.only(top: 10),
-                decoration: BoxDecoration(
-                  color: trait,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: onPresse != null,
+    label: tr.voirSesAvis,
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: onPresse,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        height: TablApercuCarte.hauteurPoignee,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Container(
+            width: 40,
+            height: 5,
+            margin: const EdgeInsets.only(top: 10),
+            decoration: BoxDecoration(
+              color: trait,
+              borderRadius: BorderRadius.circular(3),
             ),
           ),
         ),
       ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(_Poignee ancien) =>
-      ancien.fond != fond ||
-      ancien.trait != trait ||
-      ancien.ouverte != ouverte ||
-      ancien.onPresse != onPresse;
+    ),
+  );
 }

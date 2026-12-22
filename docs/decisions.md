@@ -1072,7 +1072,7 @@ Claude), dans la charte — sauf la couverture.
     sa photo ; sur la fiche, ses publications). Les autres (les comptes
     privés, le réglage par défaut) : le restaurant et un nombre (« 3
     personnes »), ni qui, ni quand, ni note. Jamais un « Seulement… », un « Sauf moi », un compte bloqué.
-  - Sur la carte, un point plus petit et gris ; dans la liste, une tuile
+  - Sur la carte, un point plus petit et gris ; dans la liste, une ligne
     sur le papier nu, « Réseau étendu » sous le nom.
 - **Le code couleur de la carte (2026-12-07)**, légendé en bas des
   filtres : le point de mes abonnements ; **l'accent pour « Très bien
@@ -1109,19 +1109,29 @@ Claude), dans la charte — sauf la couverture.
     Toucher la recherche l'allonge et range les vues en un rond (l'icône de
     la vue choisie) ; toucher ce rond ou la loupe, ou glisser vers le
     haut, referme la recherche. Les filtres actifs, en puces, dessous.
-  - **La liste est une feuille qui flotte sur la carte, à trois crans**
-    (2026-12-01) : repliée (sa poignée seule, la barre de navigation posée
-    dessus), entrouverte (une seule adresse, en grand), ouverte (cette
-    adresse en tête, le tri « Trié par », puis les autres en tuiles, deux
-    par rangée). **La barre de navigation ne se montre que liste
-    repliée** ; dans son onglet, l'Explorer s'ouvre donc liste repliée
-    (ouvert par-dessus un autre écran, sans barre : entrouverte).
+  - **Carte ou liste, un bouton (2026-12-22, maquette « Explorer, carte
+    et liste », piste C ; remplace la feuille à trois crans du
+    2026-12-01)** : sur la carte, un restaurant touché monte seul, sa
+    carte en bas (« l'adresse en avant ») ; **la barre de navigation se
+    cache tant qu'elle se voit**. Rien de montré : la barre de navigation,
+    et au-dessus d'elle, au milieu, un bouton noir « Liste » (« Me
+    recentrer » à droite, sur la même ligne). « Liste » : toute la zone
+    regardée, à la place de la carte, sur le papier, en lignes sur toute
+    la largeur, comme dans une liste de restaurants (photo, nom,
+    cuisine · quartier · distance, trois visages et « 12 proches », la
+    note et son titre), « Trié par » en tête ; la barre du haut et la
+    barre de navigation restent ; « Carte » au même endroit ramène.
+    Une ligne touchée : la carte revient, sur ce restaurant, sa carte
+    montrée. Dans son onglet, l'Explorer s'ouvre sans restaurant montré
+    (ouvert par-dessus un autre écran, sans barre : le premier du tri).
     L'adresse en avant : celle touchée sur la carte, sinon la première de
-    la zone dans l'ordre du tri. Toucher une tuile la fait monter en tête
-    (la liste reste ouverte) ; glisser l'adresse en avant de côté passe à
-    la suivante ou à la précédente, dans l'ordre du tri, en boucle (après
-    la dernière, la première) ; toucher la carte ailleurs replie la liste
-    et oublie le lieu touché.
+    la zone dans l'ordre du tri. Sa carte **glissée vers le haut (ou sa
+    poignée touchée) ouvre sa fiche**, en feuille sur la carte (son nom,
+    cuisine · quartier · distance et « Fermer » en tête ; glissée vers le
+    bas ou vers la droite, elle se referme) ; **vers le bas, elle se
+    cache** ; de côté, le restaurant suivant ou le précédent, dans
+    l'ordre du tri, en boucle (après le dernier, le premier) ; toucher
+    la carte ailleurs la cache et oublie le lieu touché.
   - **L'adresse en avant, exactement la maquette « 40a, du moins au plus
     utile » (2026-12-01)** : son nom, cuisine · quartier · distance ; à
     droite sa note, et dessous « Note 2026 » (la moyenne de l'année ;
@@ -1131,20 +1141,18 @@ Claude), dans la charte — sauf la couverture.
     message dit que ça arrive), Itinéraire (avec la distance), Garder
     (noir et doré une fois gardée), Ouvrir la fiche. Toucher le nom ouvre
     aussi la fiche (2026-12-02 ; avant, il faisait ce que fait la
-    poignée). Un restaurant n'a pas de photo.
-  - **Les tuiles** : des carrés, le même dessin en plus petit (trois
-    visages, la note sans son titre) ; un seul bouton, Garder. Touchée,
-    une tuile grandit jusqu'à la place du haut pendant que l'ancienne
-    s'efface, et les autres glissent à leur nouvelle case (rien ne bouge
-    quand l'appareil demande moins d'animations).
+    poignée). Sa carte n'a pas de photo ; une ligne de la liste a celle
+    du dernier moment qu'on m'y laisse voir, en miniature (2026-12-22 ;
+    sans photo, le papier et les couverts). Les photos des lignes qui
+    s'affichent sont signées ensemble, une fois.
   - Hors charte, comme la couverture du profil : couleurs, tailles et
     gestes de la maquette sont dans `theme/apercu_carte.dart`. Seule la
     police diffère (celle de l'app : la licence de Satoshi ne permet pas
     de la déposer dans un dépôt public) ; la nuit, les mêmes rôles
     prennent les couleurs de la charte.
 - **Un lieu qui passe en avant recentre la carte dessus** (2026-11-14,
-  étendu le 2026-11-17 aux tuiles et au glissé) : au milieu de la largeur,
-  au milieu de ce qui reste visible au-dessus de la liste entrouverte.
+  étendu le 2026-11-17 à la liste et au glissé) : au milieu de la largeur,
+  au milieu de ce qui reste visible au-dessus de sa carte.
   Toucher une bulle chiffrée zoome dessus jusqu'à ce qu'elle s'ouvre.
 - Filtres : feuille, une
   ligne par filtre, une seule ouverte, compte en direct

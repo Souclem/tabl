@@ -92,9 +92,6 @@ class TraductionsPt extends Traductions {
   String get afficherLeMotDePasse => 'Mostrar a palavra-passe';
 
   @override
-  String get agrandirLaListe => 'Ampliar a lista';
-
-  @override
   String get aideEtContact => 'Ajuda e contacto';
 
   @override
@@ -5083,9 +5080,6 @@ class TraductionsPt extends Traductions {
   String get quiYEstAlle => 'Quem já lá foi';
 
   @override
-  String get rabaisserLaListe => 'Reduzir a lista';
-
-  @override
   String get raconteNousTonIdeeQu =>
       'Conta-nos a tua ideia: o que mudaria para ti?';
 
@@ -5799,7 +5793,7 @@ class TraductionsPt extends Traductions {
 
   @override
   String get touchezEnUneSurLa =>
-      'Toca num no mapa, ou puxa esta pega para cima: um sítio e depois toda a lista.';
+      'Toca num no mapa, ou vê-os todos aqui, em lista.';
 
   @override
   String get touchezLaBoussole => 'Toca na bússola';
@@ -6540,6 +6534,9 @@ class TraductionsPt extends Traductions {
 
   @override
   String get voirLaPhotoEnGrand => 'Ver a foto em grande';
+
+  @override
+  String get voirSesAvis => 'Ver opiniões';
 
   @override
   String get voirSurLaCarte => 'Ver no mapa';

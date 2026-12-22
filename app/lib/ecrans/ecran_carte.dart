@@ -32,12 +32,13 @@ import '../l10n/textes.dart';
 /// carte est celle des tables (refonte du 15 décembre 2026) : de près, une
 /// étiquette par table ; de loin, des bulles ; du monde entier, la lumière
 /// de mes amis, ou mes étoiles dans la vue Moi (l'ancienne Constellation).
-/// Sur la carte, la liste des adresses de la zone regardée, qu'on
-/// fait glisser entre trois crans : repliée (la barre de navigation se
-/// montre), entrouverte (une adresse en grand : celle touchée, sinon la
-/// première du tri), ouverte (cette adresse en tête, puis les autres en
-/// tuiles). Toucher une tuile la fait monter en tête ; toucher la carte
-/// ailleurs replie la liste.
+/// Sur la carte (maquette « Explorer, carte et liste », piste C,
+/// 2026-12-22) : un restaurant touché monte seul, sa carte en bas (la
+/// barre de navigation se cache) ; glissée vers le haut, sa fiche, ses
+/// avis et qui y est allé ; toucher la carte ailleurs la cache. Au-dessus
+/// de la barre de navigation, « Liste » : toute la liste de la zone
+/// regardée, en lignes ; « Carte » ramène. Une ligne touchée : la carte,
+/// sur ce restaurant.
 ///
 /// Suit la charte, et s'ouvre sur la vue où l'on était.
 /// Une carte demandée d'un autre écran (une liste, un profil, une Table, la
@@ -426,6 +427,7 @@ class _EcranCarteState extends State<EcranCarte>
   /// « Ma carte » : la vue Moi, du monde entier, sur mes étoiles.
   Future<void> _ouvrirMaCarte() async {
     _explo.fermer();
+    _explo.montrerListe(false);
     await _choisirMode(ModeExplorer.mesAdresses);
     if (!mounted) return;
     final centre = centreDesTables([
@@ -632,6 +634,7 @@ class _EcranCarteState extends State<EcranCarte>
       latitude: lieu.latitude,
       longitude: lieu.longitude,
       surLaCarte: true,
+      detail: sousLeNom(lieu, metres: _explo.distance(lieu)),
       personnesReseauEtendu: lieu.duReseauEtendu ? lieu.etendus : 0,
       souvenirService: souvenirs,
       abonnementService: widget.abonnementService,
@@ -730,11 +733,13 @@ class _EcranCarteState extends State<EcranCarte>
       // Les repères restent entre la recherche et la liste.
       _tablesCarte.zoneLibre(
         haut: _hauteurEnTete,
-        bas: switch (_explo.cran) {
-          CranListe.repliee => TablFeuilleExplorer.hauteurRepliee + _margeBarre,
-          CranListe.entrouverte => TablFeuilleExplorer.hauteurEntrouverte,
-          CranListe.ouverte => MediaQuery.sizeOf(context).height,
-        },
+        bas: _explo.enListe
+            ? MediaQuery.sizeOf(context).height
+            : switch (_explo.cran) {
+                CranListe.repliee =>
+                  TablFeuilleExplorer.hauteurRepliee + _margeBarre,
+                CranListe.entrouverte => TablFeuilleExplorer.hauteurEntrouverte,
+              },
       );
     });
     final ecran = Scaffold(
@@ -744,9 +749,13 @@ class _EcranCarteState extends State<EcranCarte>
           Positioned.fill(child: _carte()),
           // Sur un iPad, la carte reste d'un bord à l'autre ; la liste et
           // la barre du haut gardent la largeur d'une colonne.
-          Positioned.fill(
-            child: TablColonne(child: _explo.debuts ? _debuts() : _liste()),
-          ),
+          if (_explo.debuts)
+            Positioned.fill(child: TablColonne(child: _debuts()))
+          else ...[
+            Positioned.fill(child: TablColonne(child: _feuille())),
+            Positioned.fill(child: _listeEntiere()),
+            _boutonVue(),
+          ],
           Positioned(
             left: 0,
             right: 0,
@@ -969,34 +978,33 @@ class _EcranCarteState extends State<EcranCarte>
     );
   }
 
-  /// La liste posée sur la carte : l'adresse en avant, puis les autres en
-  /// tuiles, deux par rangée.
-  Widget _liste() {
+  /// La carte du restaurant en avant, en bas : glissée vers le haut, sa
+  /// fiche.
+  Widget _feuille() {
     final enAvant = _explo.enAvant;
-    final autres = _explo.autres;
     return TablFeuilleExplorer(
       cran: switch (_explo.cran) {
         CranListe.repliee => CranFeuille.repliee,
         CranListe.entrouverte => CranFeuille.entrouverte,
-        CranListe.ouverte => CranFeuille.ouverte,
       },
       onCran: (cran) => _explo.choisirCran(switch (cran) {
         CranFeuille.repliee => CranListe.repliee,
         CranFeuille.entrouverte => CranListe.entrouverte,
-        CranFeuille.ouverte => CranListe.ouverte,
       }),
       onBasse: (basse) {
         if (basse == _listeBasse) return;
         setState(() => _listeBasse = basse);
         _direImmersion();
       },
-      cleEnAvant: enAvant?.cle,
       onSuivant: _explo.voisin(1) == null
           ? null
           : () => _recentrerSur(_explo.glisser(1)),
       onPrecedent: _explo.voisin(-1) == null
           ? null
           : () => _recentrerSur(_explo.glisser(-1)),
+      onMonter: enAvant == null || widget.souvenirService == null
+          ? null
+          : () => _ouvrirFiche(enAvant),
       enAvant: enAvant == null
           ? _MessageListe(
               texte: _explo.messageVide ?? '',
@@ -1004,25 +1012,8 @@ class _EcranCarteState extends State<EcranCarte>
               onAction: _ouvrirOuChercher,
             )
           : _carteEnAvant(enAvant),
-      nombreTuiles: autres.length,
-      cleTuile: (i) => autres[i].cle,
-      tuile: (i) => _tuile(autres[i]),
-      margeHaut: _hauteurEnTete + TablTokens.espaceS,
       margeBas: _margeBarre,
-      avantLesRangees: autres.isEmpty
-          ? null
-          : Align(
-              alignment: Alignment.centerLeft,
-              child: TablMenuTri(
-                options: [
-                  for (final t in TriCercle.values)
-                    (libelle: t.libelle, description: t.description),
-                ],
-                choisi: _explo.tri.index,
-                onChoisir: (i) => _explo.choisirTri(TriCercle.values[i]),
-              ),
-            ),
-      auDessus: widget.positionService == null
+      auDessus: widget.positionService == null || _explo.enListe
           ? null
           : TablBoutonVerre(
               icone: Icons.near_me_rounded,
@@ -1036,6 +1027,117 @@ class _EcranCarteState extends State<EcranCarte>
                 }
               },
             ),
+    );
+  }
+
+  /// « Liste » : toute la liste de la zone regardée, en lignes, sur la
+  /// carte ; elle glisse un peu en montant.
+  Widget _listeEntiere() {
+    final lieux = _explo.enListe ? _explo.lieuxListe : const <LieuCarte>[];
+    final liste = !_explo.enListe
+        ? const SizedBox.shrink(key: ValueKey('carte'))
+        : TablListeExplorer(
+            key: const ValueKey('liste'),
+            margeHaut: _hauteurEnTete + TablTokens.espaceS,
+            margeBas: _margeBarre,
+            nombre: lieux.length,
+            ligne: (i) => _ligne(lieux[i]),
+            avant: lieux.isEmpty
+                ? null
+                : Align(
+                    alignment: Alignment.centerLeft,
+                    child: TablMenuTri(
+                      options: [
+                        for (final t in TriCercle.values)
+                          (libelle: t.libelle, description: t.description),
+                      ],
+                      choisi: _explo.tri.index,
+                      onChoisir: (i) => _explo.choisirTri(TriCercle.values[i]),
+                    ),
+                  ),
+            vide: _MessageListe(
+              texte: _explo.messageVide ?? '',
+              action: _explo.rienIciMaisAilleurs ? tr.voirMesVilles : null,
+              onAction: () {
+                _explo.montrerListe(false);
+                _ouvrirOuChercher();
+              },
+            ),
+          );
+    return AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (enfant, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(animation),
+          child: enfant,
+        ),
+      ),
+      child: liste,
+    );
+  }
+
+  /// Au-dessus de la barre de navigation : « Liste » sur la carte (sans
+  /// restaurant montré), « Carte » dans la liste. Toujours au même endroit.
+  Widget _boutonVue() {
+    final enListe = _explo.enListe;
+    final visible = enListe || _listeBasse;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: _margeBarre + TablBoutonVue.ecart,
+      child: Center(
+        child: ExcludeSemantics(
+          excluding: !visible,
+          child: IgnorePointer(
+            ignoring: !visible,
+            child: AnimatedOpacity(
+              opacity: visible ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: TablCible(
+                id: 'liste-explorer',
+                rayon: TablBoutonVue.rayon,
+                marge: 4,
+                child: TablBoutonVue(
+                  libelle: enListe ? tr.carte : tr.liste,
+                  icone: enListe
+                      ? Icons.map_outlined
+                      : Icons.format_list_bulleted_rounded,
+                  onPresse: () => _explo.montrerListe(!enListe),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Une ligne de la liste, comme dans une liste de restaurants : touchée,
+  /// la carte revient sur ce restaurant, sa carte montrée.
+  Widget _ligne(LieuCarte lieu) {
+    final note = noteLieu(lieu);
+    return TablCarteAdresse(
+      key: ValueKey('ligne-${lieu.cle}'),
+      image: TablImageDeListe(_explo.photo(lieu)),
+      nom: lieu.nom,
+      detail: sousLeNom(lieu, metres: _explo.distance(lieu)),
+      note: note == null ? null : noteLisible(note.note),
+      titreNote: note?.titre,
+      visages: [
+        for (final v in lieu.visages.take(3))
+          (pseudo: v.pseudo, photoUrl: v.photoUrl),
+      ],
+      proches: quiYEstAlle(lieu),
+      onPresse: () => _recentrerSur(_explo.choisirDansListe(lieu.cle)),
+      onPresseVisage: _versProfil(lieu),
     );
   }
 
@@ -1068,27 +1170,6 @@ class _EcranCarteState extends State<EcranCarte>
           : () => allerAuRestaurant(context, lien),
       onEnvie: () => _basculerEnvie(lieu),
       onOuvrir: () => _ouvrirFiche(lieu),
-    );
-  }
-
-  /// Toucher une tuile la fait monter en tête de la liste.
-  Widget _tuile(LieuCarte lieu) {
-    final note = noteLieu(lieu);
-    return TablTuileLieu(
-      key: ValueKey('tuile-${lieu.cle}'),
-      nom: lieu.nom,
-      detail: sousLeNomDUneTuile(lieu, metres: _explo.distance(lieu)),
-      visages: [
-        for (final v in lieu.visages.take(3))
-          (pseudo: v.pseudo, photoUrl: v.photoUrl),
-      ],
-      onVisage: _versProfil(lieu),
-      qui: quiYEstAlle(lieu),
-      note: note == null ? null : noteLisible(note.note),
-      envie: lieu.estEnvie,
-      etendu: lieu.duReseauEtendu,
-      onPresse: () => _recentrerSur(_explo.choisirDansListe(lieu.cle)),
-      onEnvie: () => _basculerEnvie(lieu),
     );
   }
 }

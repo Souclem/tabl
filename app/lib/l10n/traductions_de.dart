@@ -92,9 +92,6 @@ class TraductionsDe extends Traductions {
   String get afficherLeMotDePasse => 'Passwort anzeigen';
 
   @override
-  String get agrandirLaListe => 'Liste vergrößern';
-
-  @override
   String get aideEtContact => 'Hilfe und Kontakt';
 
   @override
@@ -5094,9 +5091,6 @@ class TraductionsDe extends Traductions {
   String get quiYEstAlle => 'Wer schon dort war';
 
   @override
-  String get rabaisserLaListe => 'Liste verkleinern';
-
-  @override
   String get raconteNousTonIdeeQu =>
       'Erzähl uns deine Idee: Was würde sich für dich ändern?';
 
@@ -5799,7 +5793,7 @@ class TraductionsDe extends Traductions {
 
   @override
   String get touchezEnUneSurLa =>
-      'Tippe einen auf der Karte an oder ziehe diesen Griff nach oben: erst ein Ort, dann die ganze Liste.';
+      'Tippe einen auf der Karte an oder sieh dir hier alle als Liste an.';
 
   @override
   String get touchezLaBoussole => 'Tippe auf den Kompass';
@@ -6528,6 +6522,9 @@ class TraductionsDe extends Traductions {
 
   @override
   String get voirLaPhotoEnGrand => 'Foto groß ansehen';
+
+  @override
+  String get voirSesAvis => 'Bewertungen ansehen';
 
   @override
   String get voirSurLaCarte => 'Auf der Karte ansehen';

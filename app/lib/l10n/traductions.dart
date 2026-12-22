@@ -258,12 +258,6 @@ abstract class Traductions {
   /// **'Afficher le mot de passe'**
   String get afficherLeMotDePasse;
 
-  /// No description provided for @agrandirLaListe.
-  ///
-  /// In fr, this message translates to:
-  /// **'Agrandir la liste'**
-  String get agrandirLaListe;
-
   /// No description provided for @aideEtContact.
   ///
   /// In fr, this message translates to:
@@ -8965,12 +8959,6 @@ abstract class Traductions {
   /// **'Qui y est allé'**
   String get quiYEstAlle;
 
-  /// No description provided for @rabaisserLaListe.
-  ///
-  /// In fr, this message translates to:
-  /// **'Rabaisser la liste'**
-  String get rabaisserLaListe;
-
   /// No description provided for @raconteNousTonIdeeQu.
   ///
   /// In fr, this message translates to:
@@ -10159,7 +10147,7 @@ abstract class Traductions {
   /// No description provided for @touchezEnUneSurLa.
   ///
   /// In fr, this message translates to:
-  /// **'Touchez-en une sur la carte, ou tirez cette poignée vers le haut : une adresse, puis toute la liste.'**
+  /// **'Touchez-en une sur la carte, ou voyez-les toutes ici, en liste.'**
   String get touchezEnUneSurLa;
 
   /// No description provided for @touchezLaBoussole.
@@ -11421,6 +11409,12 @@ abstract class Traductions {
   /// In fr, this message translates to:
   /// **'Voir la photo en grand'**
   String get voirLaPhotoEnGrand;
+
+  /// No description provided for @voirSesAvis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir ses avis'**
+  String get voirSesAvis;
 
   /// No description provided for @voirSurLaCarte.
   ///

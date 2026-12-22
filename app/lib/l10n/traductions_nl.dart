@@ -92,9 +92,6 @@ class TraductionsNl extends Traductions {
   String get afficherLeMotDePasse => 'Wachtwoord tonen';
 
   @override
-  String get agrandirLaListe => 'Lijst vergroten';
-
-  @override
   String get aideEtContact => 'Hulp en contact';
 
   @override
@@ -5084,9 +5081,6 @@ class TraductionsNl extends Traductions {
   String get quiYEstAlle => 'Wie er is geweest';
 
   @override
-  String get rabaisserLaListe => 'Lijst verkleinen';
-
-  @override
   String get raconteNousTonIdeeQu =>
       'Vertel ons je idee: wat zou het voor jou veranderen?';
 
@@ -5795,7 +5789,7 @@ class TraductionsNl extends Traductions {
 
   @override
   String get touchezEnUneSurLa =>
-      'Tik er een aan op de kaart, of trek deze greep omhoog: eerst één adres, dan de hele lijst.';
+      'Tik er een aan op de kaart, of bekijk ze hier allemaal in een lijst.';
 
   @override
   String get touchezLaBoussole => 'Tik op het kompas';
@@ -6535,6 +6529,9 @@ class TraductionsNl extends Traductions {
 
   @override
   String get voirLaPhotoEnGrand => 'Foto groot bekijken';
+
+  @override
+  String get voirSesAvis => 'Beoordelingen bekijken';
 
   @override
   String get voirSurLaCarte => 'Op de kaart bekijken';

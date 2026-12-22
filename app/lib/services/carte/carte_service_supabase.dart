@@ -122,7 +122,7 @@ class CarteServiceSupabase implements CarteService {
 
   @override
   Future<Map<String, String>> photos(Iterable<String> chemins) =>
-      liensSignes(_client, 'souvenirs', chemins.toSet());
+      liensSignesPetits(_client, 'souvenirs', chemins);
 
   @override
   Future<LieuCarte?> lieuDuRestaurant(String restaurantId) async {

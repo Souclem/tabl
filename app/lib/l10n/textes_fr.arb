@@ -45,7 +45,6 @@
   "adressesDecouvertes": "adresses\ndécouvertes",
   "affiche": "Affiche",
   "afficherLeMotDePasse": "Afficher le mot de passe",
-  "agrandirLaListe": "Agrandir la liste",
   "aideEtContact": "Aide et contact",
   "ailleurs": "Ailleurs",
   "aime": "Aimé",
@@ -2443,7 +2442,6 @@
     }
   },
   "quiYEstAlle": "Qui y est allé",
-  "rabaisserLaListe": "Rabaisser la liste",
   "raconteNousTonIdeeQu": "Raconte-nous ton idée : qu’est-ce que ça changerait pour toi ?",
   "rapprochezVousPourVoirLes": "Rapprochez-vous pour voir les restaurants",
   "reagir": "Réagir",
@@ -2839,7 +2837,7 @@
   "touchezAbonnements": "Touchez abonnements",
   "touchezCeQueVousAvez": "Touchez ce que vous avez vu.",
   "touchezCeQuiVousConcerne": "Touchez ce qui vous concerne.",
-  "touchezEnUneSurLa": "Touchez-en une sur la carte, ou tirez cette poignée vers le haut : une adresse, puis toute la liste.",
+  "touchezEnUneSurLa": "Touchez-en une sur la carte, ou voyez-les toutes ici, en liste.",
   "touchezLaBoussole": "Touchez la boussole",
   "touchezLe": "Touchez-le",
   "touchezLeMarquePageD": "Touchez le marque-page d’une publication : le restaurant rejoint vos Envies, dans Explorer.",
@@ -3182,6 +3180,7 @@
   "voirMoins": "Voir moins",
   "voirSesAdresses": "Voir ses adresses",
   "voirLaPhotoEnGrand": "Voir la photo en grand",
+  "voirSesAvis": "Voir ses avis",
   "voirSurLaCarte": "Voir sur la carte",
   "voirSurLibelle": "Voir sur {libelle}",
   "@voirSurLibelle": {

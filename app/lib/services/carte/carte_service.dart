@@ -34,7 +34,8 @@ abstract interface class CarteService {
   });
 
   /// Les adresses affichables des photos des lieux ([LieuCarte.cheminPhoto]),
-  /// par chemin — à demander seulement pour ce qui s'affiche.
+  /// par chemin : leur miniature, montrée en petit dans la liste de
+  /// l'Explorer — à demander seulement pour ce qui s'affiche.
   Future<Map<String, String>> photos(Iterable<String> chemins);
 
   /// Un restaurant connu par son identifiant — adresse, catégories et

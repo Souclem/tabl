@@ -7,8 +7,8 @@ import 'tokens.dart';
 /// plus utile », 2026-12-01) : ses couleurs, ses tailles et ses gestes,
 /// au point près. Hors de la charte, comme la couverture du profil
 /// (docs/decisions.md, Carte et Explorer) : ces valeurs sont définies ici,
-/// et nulle part ailleurs. Les tuiles de la liste ouverte reprennent les
-/// mêmes, en plus petit.
+/// et nulle part ailleurs. Les lignes des listes (celle de l'Explorer, les
+/// listes du profil) reprennent les mêmes, en plus petit.
 ///
 /// La maquette est de jour ; la nuit, les mêmes rôles prennent les
 /// couleurs de la charte.
@@ -60,7 +60,7 @@ class TablApercuCarte {
   /// Sous le nom, « /5 », « Note 2026 ».
   final Color discret;
 
-  /// Le fond d'un bouton, et d'une tuile de la liste ouverte.
+  /// Le fond d'un bouton, et d'une ligne de liste.
   final Color pastille;
 
   /// Le texte posé sur [encre], et son chevron (ou son signet gardé).
@@ -88,15 +88,34 @@ class TablApercuCarte {
   static const duree = Duration(milliseconds: 550);
   static const courbe = Cubic(0.2, 0.9, 0.25, 1);
 
-  /// Une tuile touchée passe en avant, les autres changent de case.
-  static const dureePassage = Duration(milliseconds: 620);
-
   /// Un bouton change de couleur en ce temps-là (le signet gardé).
   static const dureeCouleur = Duration(milliseconds: 250);
 
   List<BoxShadow> get ombres => [
     BoxShadow(color: ombre, offset: const Offset(0, -6), blurRadius: 30),
   ];
+
+  /// Glissée vers le haut d'autant (ou vivement), elle ouvre la fiche du
+  /// restaurant ; vers le bas, elle se cache.
+  static const seuilMonter = 48.0;
+  static const seuilCacher = 72.0;
+
+  // --- La carte et la liste (piste C, 2026-12-22) -----------------------
+
+  /// Le bouton « Liste » (dans la liste, « Carte ») qui flotte au-dessus
+  /// de la barre de navigation, et l'air autour de lui.
+  static const hauteurBoutonVue = 46.0;
+  static const ecartBoutonVue = 10.0;
+
+  List<BoxShadow> get ombreBouton => [
+    BoxShadow(color: ombre, offset: const Offset(0, 8), blurRadius: 20),
+  ];
+
+  /// Entre deux lignes de la liste.
+  static const ecartLignes = 10.0;
+
+  /// La fiche posée en feuille : son bouton « Fermer ».
+  static const boutonFermer = 36.0;
 
   // --- Les visages ------------------------------------------------------
 
@@ -114,13 +133,10 @@ class TablApercuCarte {
   static const contourGarder = 1.5;
   static const ecartBoutons = 8.0;
 
-  // --- Les tuiles de la liste ouverte -----------------------------------
+  // --- Une ligne d'une liste (l'Explorer, les listes) --------------------
 
   static const arrondiTuile = 20.0;
-  static const rembourrageTuile = 12.0;
-  static const ecartTuiles = 8.0;
   static const visageTuile = 24.0;
-  static const boutonTuile = 36.0;
 
   // --- Les textes -------------------------------------------------------
 
@@ -158,6 +174,11 @@ class TablApercuCarte {
   TextStyle get qui => _texte(13.5, FontWeight.w600, encre);
   TextStyle get distance => _texte(12.5, FontWeight.w700, encre);
   TextStyle get ouvrir => _texte(15.5, FontWeight.w700, surEncre);
+  TextStyle get boutonVue => _texte(15, FontWeight.w600, surEncre, hauteur: 1);
+
+  /// L'en-tête de la fiche posée en feuille.
+  TextStyle get nomFeuille =>
+      _texte(18, FontWeight.w700, encre, hauteur: 1.2, espace: -0.017);
 
   TextStyle get nomTuile =>
       _texte(16, FontWeight.w700, encre, hauteur: 1.1, espace: -0.02);

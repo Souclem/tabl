@@ -92,9 +92,6 @@ class TraductionsFr extends Traductions {
   String get afficherLeMotDePasse => 'Afficher le mot de passe';
 
   @override
-  String get agrandirLaListe => 'Agrandir la liste';
-
-  @override
   String get aideEtContact => 'Aide et contact';
 
   @override
@@ -5093,9 +5090,6 @@ class TraductionsFr extends Traductions {
   String get quiYEstAlle => 'Qui y est allé';
 
   @override
-  String get rabaisserLaListe => 'Rabaisser la liste';
-
-  @override
   String get raconteNousTonIdeeQu =>
       'Raconte-nous ton idée : qu’est-ce que ça changerait pour toi ?';
 
@@ -5797,7 +5791,7 @@ class TraductionsFr extends Traductions {
 
   @override
   String get touchezEnUneSurLa =>
-      'Touchez-en une sur la carte, ou tirez cette poignée vers le haut : une adresse, puis toute la liste.';
+      'Touchez-en une sur la carte, ou voyez-les toutes ici, en liste.';
 
   @override
   String get touchezLaBoussole => 'Touchez la boussole';
@@ -6525,6 +6519,9 @@ class TraductionsFr extends Traductions {
 
   @override
   String get voirLaPhotoEnGrand => 'Voir la photo en grand';
+
+  @override
+  String get voirSesAvis => 'Voir ses avis';
 
   @override
   String get voirSurLaCarte => 'Voir sur la carte';

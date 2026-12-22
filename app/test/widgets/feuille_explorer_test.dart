@@ -2,117 +2,136 @@ import 'package:app/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Une liste ouverte de cinq adresses, de A à E ; toucher une tuile la fait
-/// passer en avant, les autres gardent leur ordre.
-class _Liste extends StatefulWidget {
-  const _Liste();
+/// La carte d'un restaurant, de A à C : glissée vers le haut, sa fiche ;
+/// vers le bas, elle se cache ; de côté, le suivant.
+class _Carte extends StatefulWidget {
+  const _Carte({required this.fiches, required this.basses});
+
+  final List<String> fiches;
+  final List<bool> basses;
 
   @override
-  State<_Liste> createState() => _ListeState();
+  State<_Carte> createState() => _CarteState();
 }
 
-class _ListeState extends State<_Liste> {
-  static const _toutes = ['A', 'B', 'C', 'D', 'E'];
+class _CarteState extends State<_Carte> {
+  static const _tous = ['A', 'B', 'C'];
   String _enAvant = 'A';
+  CranFeuille _cran = CranFeuille.entrouverte;
 
   @override
-  Widget build(BuildContext context) {
-    final autres = [
-      for (final l in _toutes)
-        if (l != _enAvant) l,
-    ];
-    return Scaffold(
-      body: TablFeuilleExplorer(
-        cran: CranFeuille.ouverte,
-        onCran: (_) {},
-        enAvant: SizedBox(height: 196, child: Text('En avant $_enAvant')),
-        cleEnAvant: _enAvant,
-        onSuivant: () => setState(
-          () => _enAvant = _toutes[(_toutes.indexOf(_enAvant) + 1) % 5],
-        ),
-        nombreTuiles: autres.length,
-        cleTuile: (i) => autres[i],
-        tuile: (i) => AspectRatio(
-          aspectRatio: 1,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _enAvant = autres[i]),
-            child: Text('Tuile ${autres[i]}'),
+  Widget build(BuildContext context) => Scaffold(
+    body: Stack(
+      children: [
+        Positioned.fill(
+          child: TablFeuilleExplorer(
+            cran: _cran,
+            onCran: (cran) => setState(() => _cran = cran),
+            onBasse: widget.basses.add,
+            enAvant: SizedBox(height: 196, child: Text('En avant $_enAvant')),
+            onSuivant: () => setState(
+              () => _enAvant = _tous[(_tous.indexOf(_enAvant) + 1) % 3],
+            ),
+            onMonter: () => widget.fiches.add(_enAvant),
+            margeBas: 90,
+            auDessus: const SizedBox.square(
+              dimension: 44,
+              child: Text('Recentrer'),
+            ),
           ),
         ),
-        margeHaut: 100,
-        margeBas: 90,
-      ),
-    );
-  }
+        Positioned(
+          top: 0,
+          child: TextButton(
+            onPressed: () => setState(() => _cran = CranFeuille.entrouverte),
+            child: const Text('Montrer'),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
-Future<void> _ouvrir(WidgetTester tester, {bool sansAnimation = false}) async {
+Future<({List<String> fiches, List<bool> basses})> _ouvrir(
+  WidgetTester tester,
+) async {
   tester.view.physicalSize = const Size(402, 874);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final fiches = <String>[];
+  final basses = <bool>[];
   await tester.pumpWidget(
     MaterialApp(
       theme: TablTheme.charte(),
-      builder: (context, enfant) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: sansAnimation),
-        child: enfant!,
-      ),
-      home: const _Liste(),
+      home: _Carte(fiches: fiches, basses: basses),
     ),
   );
   await tester.pumpAndSettle();
+  return (fiches: fiches, basses: basses);
 }
 
 void main() {
-  testWidgets('une tuile touchée vole jusqu’à la place du haut, les autres '
-      'glissent à leur case', (tester) async {
-    await _ouvrir(tester);
-    final caseB = tester.getTopLeft(find.text('Tuile B'));
-    final caseD = tester.getTopLeft(find.text('Tuile D'));
+  testWidgets('glissée vers le haut, la carte ouvre la fiche et revient à '
+      'sa place', (tester) async {
+    final etat = await _ouvrir(tester);
+    final place = tester.getTopLeft(find.text('En avant A'));
 
-    await tester.tap(find.text('Tuile D'));
-    await tester.pump();
-    // Aussitôt : elle est encore où on l'a touchée, l'ancienne s'efface.
-    expect(tester.getTopLeft(find.text('Tuile D')).dy, closeTo(caseD.dy, 1));
-    expect(find.text('En avant A'), findsOneWidget);
-    // B laisse sa case à A, qui apparaît : elle n'a pas encore bougé.
-    expect(tester.getTopLeft(find.text('Tuile B')), caseB);
-
-    await tester.pump(const Duration(milliseconds: 160));
-    expect(tester.getTopLeft(find.text('Tuile D')).dy, lessThan(caseD.dy - 20));
-    expect(tester.getTopLeft(find.text('Tuile B')).dx, greaterThan(caseB.dx));
-
+    await tester.drag(find.text('En avant A'), const Offset(0, -160));
     await tester.pumpAndSettle();
-    expect(find.text('En avant D'), findsOneWidget);
-    expect(find.text('En avant A'), findsNothing);
-    expect(find.text('Tuile D'), findsNothing);
-    expect(tester.getTopLeft(find.text('Tuile A')), caseB);
+
+    expect(etat.fiches, ['A']);
+    expect(tester.getTopLeft(find.text('En avant A')), place);
   });
 
-  testWidgets('moins d’animations : tout est en place aussitôt', (
-    tester,
-  ) async {
-    await _ouvrir(tester, sansAnimation: true);
-    final caseB = tester.getTopLeft(find.text('Tuile B'));
-    await tester.tap(find.text('Tuile D'));
-    await tester.pump();
-    expect(find.text('En avant D'), findsOneWidget);
-    expect(find.text('Tuile D'), findsNothing);
-    expect(tester.getTopLeft(find.text('Tuile A')), caseB);
+  testWidgets('sa poignée touchée ouvre aussi la fiche', (tester) async {
+    final etat = await _ouvrir(tester);
+    await tester.tap(find.bySemanticsLabel('Voir ses avis'));
+    expect(etat.fiches, ['A']);
   });
 
-  testWidgets('un glissé de côté garde son mouvement : rien ne vole', (
+  testWidgets('un peu tirée vers le haut, elle revient sans rien ouvrir', (
     tester,
   ) async {
+    final etat = await _ouvrir(tester);
+    await tester.timedDrag(
+      find.text('En avant A'),
+      const Offset(0, -40),
+      const Duration(milliseconds: 600),
+    );
+    await tester.pumpAndSettle();
+    expect(etat.fiches, isEmpty);
+  });
+
+  testWidgets('glissée vers le bas, elle se cache ; « Me recentrer » '
+      'descend au-dessus de la barre', (tester) async {
+    final etat = await _ouvrir(tester);
+    final recentrer = tester.getTopLeft(find.text('Recentrer'));
+
+    await tester.drag(find.text('En avant A'), const Offset(0, 160));
+    await tester.pumpAndSettle();
+
+    expect(etat.basses, [true]);
+    expect(find.text('En avant A').hitTestable(), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Recentrer')).dy,
+      greaterThan(recentrer.dy),
+    );
+    // Au-dessus de la barre de navigation (90), à côté du bouton « Liste ».
+    expect(
+      874 - tester.getBottomLeft(find.text('Recentrer')).dy,
+      greaterThan(90),
+    );
+
+    await tester.tap(find.text('Montrer'));
+    await tester.pumpAndSettle();
+    expect(etat.basses, [true, false]);
+    expect(find.text('En avant A').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('glissée de côté, le restaurant suivant', (tester) async {
     await _ouvrir(tester);
     await tester.drag(find.text('En avant A'), const Offset(-200, 0));
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(find.text('En avant B'), findsOneWidget);
-    expect(find.text('Tuile B'), findsNothing);
-    expect(find.text('En avant A'), findsNothing);
     await tester.pumpAndSettle();
+    expect(find.text('En avant B'), findsOneWidget);
   });
 }
