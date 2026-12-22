@@ -10,7 +10,11 @@
 set -u
 cd "$(dirname "$0")/../app"
 journal=$(mktemp)
-flutter test --timeout 90s test/ecrans test/widgets \
+# Le rapport est nommé (`-r failures-only`) : sans lui, `flutter test`
+# choisit selon l'endroit, et celui de GitHub n'écrit ni « All tests
+# passed » ni « Some tests failed » (le contrôle ci-dessous échouait à
+# chaque push, 2026-12-22).
+flutter test --timeout 90s -r failures-only test/ecrans test/widgets \
   --dart-define=TAILLE_TEXTE=1.35 > "$journal" 2>&1
 # Les tests ont-ils tourné ? (Une erreur de compilation ne donne aucun
 # débordement : elle ne doit pas passer pour un succès.)

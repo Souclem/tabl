@@ -42,7 +42,8 @@ jobs:
   base:
     name: Base (PGlite)
     runs-on: ubuntu-latest
-    # tester_visibilite_pglite.mjs à lui seul prend plus de dix minutes.
+    # tester_visibilite_pglite.mjs, le plus long : 4 min sur un Mac
+    # (2026-12-22, une fois les photos repassées par leur index).
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +57,10 @@ jobs:
           echec=0
           for t in scripts/tester_*_pglite.mjs; do
             echo "::group::$t"
-            node "$t" || echec=1
+            # Un script qui ne finit plus échoue seul, avec son nom : la
+            # visibilité a tourné plus d'une heure sans rien écrire, et
+            # tout le job a été coupé (2026-12-22).
+            timeout 20m node "$t" || { echo "::error::$t : en échec ou plus de 20 min"; echec=1; }
             echo "::endgroup::"
           done
           exit $echec
