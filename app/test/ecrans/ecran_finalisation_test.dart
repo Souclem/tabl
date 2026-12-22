@@ -699,67 +699,114 @@ void main() {
       expect(brouillons.brouillon.lieu, _comptoir);
     });
 
-    testWidgets('sans lieu : « Où étiez-vous ? », et « Publier » reste grisé', (
-      tester,
-    ) async {
+    testWidgets('sans lieu : « Publier » allumé ouvre « Où était-ce ? », '
+        'et « Publier quand même » publie sans lieu', (tester) async {
+      final brouillons = _FauxBrouillons(_brouillon());
+      final ouverture = await _ouvrir(tester, brouillons: brouillons);
+
+      expect(find.text('Où étiez-vous ?'), findsOneWidget);
+      await tester.tap(find.text('🤩'));
+      await tester.pumpAndSettle();
+      expect(_principal(tester).grise, isFalse);
+
+      // Le lieu manque : sa feuille monte, rien n'y est coché d'office.
+      await tester.tap(find.text('Publier'));
+      await tester.pumpAndSettle();
+      expect(find.text('Où était-ce ?'), findsOneWidget);
+      expect(ouverture.envois!.envoyes, isEmpty);
+
+      await tester.tap(find.text('Publier quand même'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(EcranCloche), findsOneWidget);
+      await _laisserPublier(tester);
+
+      final envoye = ouverture.envois!.envoyes.single;
+      expect(envoye.lieu, isNull);
+      expect(envoye.emotion, Emotion.inoubliable);
+    });
+
+    testWidgets('sans lieu : glisser sa feuille vers le bas ramène à la photo, '
+        'sans publier', (tester) async {
+      final ouverture = await _ouvrir(
+        tester,
+        brouillons: _FauxBrouillons(_brouillon(emotion: Emotion.bof)),
+      );
+
+      await tester.tap(find.text('Publier'));
+      await tester.pumpAndSettle();
+      expect(find.text('Où était-ce ?'), findsOneWidget);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Où était-ce ?'), findsNothing);
+      expect(find.byType(EcranCloche), findsNothing);
+      expect(ouverture.envois!.envoyes, isEmpty);
+    });
+
+    testWidgets('sans émotion : « Comment c\'était ? » monte ; un visage '
+        'touché, son bouton dit « Publier »', (tester) async {
+      final brouillons = _FauxBrouillons(_brouillon(lieu: _comptoir));
+      final ouverture = await _ouvrir(tester, brouillons: brouillons);
+
+      expect(_principal(tester).grise, isFalse);
+      await tester.tap(find.text('Publier'));
+      await tester.pumpAndSettle();
+      expect(find.text('Comment c\'était ?'), findsOneWidget);
+      expect(find.text('Publier quand même'), findsOneWidget);
+      expect(ouverture.envois!.envoyes, isEmpty);
+
+      final feuille = find.byType(TablCadreFeuilleCreation);
+      await tester.tap(find.descendant(of: feuille, matching: find.text('😍')));
+      await tester.pumpAndSettle();
+      expect(find.text('Publier quand même'), findsNothing);
+
+      await tester.tap(
+        find.descendant(of: feuille, matching: find.text('Publier')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await _laisserPublier(tester);
+
+      final envoye = ouverture.envois!.envoyes.single;
+      expect(envoye.lieu, _comptoir);
+      expect(envoye.emotion, Emotion.coupDeCoeur);
+    });
+
+    testWidgets('sans rien : l\'émoji, puis le restaurant, chacun dans sa '
+        'feuille', (tester) async {
       final ouverture = await _ouvrir(
         tester,
         brouillons: _FauxBrouillons(_brouillon()),
       );
 
-      expect(find.text('Où étiez-vous ?'), findsOneWidget);
-      await tester.tap(find.text('🤩'));
-      await tester.pumpAndSettle();
-      expect(_principal(tester).grise, isTrue);
-
-      // « Publier » ne choisit pas le lieu : il ne fait que publier.
       await tester.tap(find.text('Publier'));
-      await tester.pump();
-      expect(find.text('Où'), findsNothing);
-      expect(ouverture.envois!.envoyes, isEmpty);
-      await tester.pump(const Duration(seconds: 2));
-
-      // Le lieu se choisit en haut.
-      await tester.tap(find.text('Où étiez-vous ?'));
       await tester.pumpAndSettle();
-      expect(find.text('Où'), findsOneWidget);
+      expect(find.text('Comment c\'était ?'), findsOneWidget);
+      expect(find.text('Où était-ce ?'), findsNothing);
+
+      await tester.tap(find.text('Publier quand même'));
+      await tester.pumpAndSettle();
+      expect(find.text('Comment c\'était ?'), findsNothing);
+      expect(find.text('Où était-ce ?'), findsOneWidget);
+
+      await tester.tap(find.text('Publier quand même'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await _laisserPublier(tester);
+
+      final envoye = ouverture.envois!.envoyes.single;
+      expect(envoye.lieu, isNull);
+      expect(envoye.emotion, isNull);
     });
 
-    testWidgets('avec photos et lieu : « Publier », grisé sans émotion', (
-      tester,
-    ) async {
-      final ouverture = await _ouvrir(
-        tester,
-        brouillons: _FauxBrouillons(_brouillon(lieu: _comptoir)),
-      );
-
-      expect(find.text('Publier'), findsOneWidget);
-      expect(_principal(tester).grise, isTrue);
-
-      await tester.tap(find.text('Publier'));
-      await tester.pump();
-
-      expect(ouverture.envois!.envoyes, isEmpty);
-      // La rangée d'émotions rappelle ce qui manque : elle grossit.
-      expect(
-        tester
-            .widget<TablSelecteurEmotion>(find.byType(TablSelecteurEmotion))
-            .montrerNoms,
-        isTrue,
-      );
-      await tester.pump(const Duration(seconds: 2));
-    });
-
-    testWidgets('choisir une émotion le dégrise et l\'écrit au brouillon', (
-      tester,
-    ) async {
+    testWidgets('choisir une émotion l\'écrit au brouillon', (tester) async {
       final brouillons = _FauxBrouillons(_brouillon(lieu: _comptoir));
       await _ouvrir(tester, brouillons: brouillons);
 
       await tester.tap(find.text('🙂'));
       await tester.pumpAndSettle();
 
-      expect(_principal(tester).grise, isFalse);
       expect(brouillons.brouillon.emotion, Emotion.satisfait);
     });
   });
@@ -1070,27 +1117,26 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
-  testWidgets(
-    '« Noter » : étoiles facultatives, écrites au brouillon',
-    (tester) async {
-      final brouillons = _FauxBrouillons(_brouillon(lieu: _comptoir));
-      await _ouvrir(tester, brouillons: brouillons);
+  testWidgets('« Noter » : étoiles facultatives, écrites au brouillon', (
+    tester,
+  ) async {
+    final brouillons = _FauxBrouillons(_brouillon(lieu: _comptoir));
+    await _ouvrir(tester, brouillons: brouillons);
 
-      await tester.tap(find.text('Noter').first);
-      await tester.pumpAndSettle();
-      expect(find.text('La cuisine'), findsOneWidget);
-      expect(find.text('Qualité-prix'), findsOneWidget);
+    await tester.tap(find.text('Noter').first);
+    await tester.pumpAndSettle();
+    expect(find.text('La cuisine'), findsOneWidget);
+    expect(find.text('Qualité-prix'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('etoile-cuisine-4')));
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('etoile-service-2')));
-      await tester.pump();
-      await tester.tap(find.text('Valider'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('etoile-cuisine-4')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('etoile-service-2')));
+    await tester.pump();
+    await tester.tap(find.text('Valider'));
+    await tester.pumpAndSettle();
 
-      expect(brouillons.brouillon.etoiles, {'cuisine': 4, 'service': 2});
-    },
-  );
+    expect(brouillons.brouillon.etoiles, {'cuisine': 4, 'service': 2});
+  });
 
   testWidgets('publie avec les étoiles du brouillon, vides sinon', (
     tester,

@@ -165,11 +165,14 @@ class PublicationEnDeuxTemps implements PublicationService {
 
     final audience = demande.audience.normalisee();
     final colonnes = <String, Object?>{
-      'restaurant_id': await _depot.idRestaurant(demande.lieu),
+      'restaurant_id': switch (demande.lieu) {
+        final lieu? => await _depot.idRestaurant(lieu),
+        null => null,
+      },
       'photo_url': chemins.firstOrNull,
       'visibilite': audience.mode.valeur,
       'legende': demande.legende,
-      'emotion': demande.emotion.emoji,
+      'emotion': demande.emotion?.emoji,
       'moment': momentDuJour(demande.priseLe),
       'date_visite': jourPourLaBase(demande.priseLe),
       'notes': notesPourBase(

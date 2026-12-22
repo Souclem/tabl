@@ -532,12 +532,15 @@ void main() {
     );
     expect(find.textContaining('Paris'), findsOneWidget);
     expect(find.textContaining('martin'), findsWidgets);
-    // Comme la maquette : le nombre à côté des émojis et de la bulle,
+    // Comme la maquette : le nombre à côté du cœur et de la bulle,
     // plus de phrase « … ont aimé ».
     expect(find.byTooltip('Commenter'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
-    // Des réactions d'avant les émojis : des 😍.
-    expect(find.text('😍'), findsOneWidget);
+    // Des réactions d'avant les émojis : des 😍 (lus par VoiceOver).
+    expect(
+      tester.getSemantics(find.bySemanticsLabel("J'aime")).value,
+      contains('😍'),
+    );
     expect(find.text('2'), findsOneWidget);
     expect(find.textContaining('aimé'), findsNothing);
     expect(find.text('Bientôt ici, des'), findsNothing);
@@ -595,7 +598,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('3'), findsOneWidget);
-    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.longPress(find.byType(TablReactionsPublication));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Réagir avec 🤤'));
     await tester.pumpAndSettle();
@@ -697,8 +700,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
-    await tester.tap(find.byType(TablReactionsPublication));
+    expect(find.bySemanticsLabel("J'aime"), findsOneWidget);
+    await tester.longPress(find.byType(TablReactionsPublication));
     await tester.pumpAndSettle();
     for (final emoji in emojisReaction) {
       expect(find.bySemanticsLabel('Réagir avec $emoji'), findsOneWidget);
@@ -737,7 +740,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2'), findsOneWidget);
-    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.longPress(find.byType(TablReactionsPublication));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Retirer 😍'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Réagir avec 😂'));
@@ -745,13 +748,13 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     expect(find.bySemanticsLabel('Votre réaction : 😂'), findsOneWidget);
 
-    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.longPress(find.byType(TablReactionsPublication));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Retirer 😂'));
     await tester.pumpAndSettle();
 
     expect(find.text('1'), findsOneWidget);
-    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
+    expect(find.bySemanticsLabel("J'aime"), findsOneWidget);
     expect(service.appelsReaction, [('1', '😂', '😍'), ('1', null, '😂')]);
   });
 
@@ -774,13 +777,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(TablReactionsPublication));
+      await tester.longPress(find.byType(TablReactionsPublication));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Réagir avec 😋'));
       await tester.pumpAndSettle();
 
       expect(find.text('1'), findsNothing);
-      expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
+      expect(find.bySemanticsLabel("J'aime"), findsOneWidget);
       expect(find.text(messageErreurGenerique), findsOneWidget);
     },
   );

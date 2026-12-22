@@ -64,6 +64,7 @@ void main() {
                   emojiEmotion: '😍',
                   legende: '« Les pâtes de ma grand-mère »',
                   choixReactions: const ['😋', '😍', '🔥'],
+                  reactionParDefaut: '😍',
                   emojisReactions: const ['😍'],
                   compteReactions: '1',
                   onReagir: (_) {},

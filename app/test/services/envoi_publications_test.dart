@@ -284,14 +284,17 @@ void main() {
       expect(serveur.appels.where((a) => a == 'commit'), hasLength(1));
     });
 
-    test('un brouillon sans lieu ou sans émotion ne part pas', () async {
+    test('un brouillon sans lieu ni émotion part quand même '
+        '(« Publier quand même »)', () async {
       final app = ouvrirApp();
       final brouillon = await brouillonPret(app.brouillons, complet: false);
 
       final resultat = await app.envois.envoyer(brouillon.id);
 
-      expect(resultat.statut, StatutEnvoi.incomplet);
-      expect(depot.appels, isEmpty);
+      expect(resultat.statut, StatutEnvoi.publie);
+      final ligne = depot.lignes[brouillon.id]!;
+      expect(ligne['restaurant_id'], isNull);
+      expect(ligne['emotion'], isNull);
       expect(await app.file.lister(), isEmpty);
     });
 

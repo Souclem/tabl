@@ -3731,6 +3731,9 @@ class TraductionsNl extends Traductions {
   String get ouEtiezVous => 'Waar was je?';
 
   @override
+  String get ouEtaitCe => 'Waar was het?';
+
+  @override
   String get ouiVasY => 'Ja, doen';
 
   @override
@@ -4991,6 +4994,9 @@ class TraductionsNl extends Traductions {
   String get publier => 'Delen';
 
   @override
+  String get publierQuandMeme => 'Toch delen';
+
+  @override
   String get publierLeCommentaire => 'Reactie plaatsen';
 
   @override
@@ -5969,8 +5975,8 @@ class TraductionsNl extends Traductions {
   String get uneIdee => 'Een idee';
 
   @override
-  String get unEmojiParmiSixRetouchez =>
-      'Eén emoji uit zes. Tik opnieuw op de jouwe om ze te verwijderen.';
+  String get unToucherPourAimer =>
+      'Tik om het leuk te vinden. Houd ingedrukt om een andere emoji te kiezen.';
 
   @override
   String get unePersonne => 'Iemand';

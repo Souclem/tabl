@@ -179,6 +179,13 @@ interdite aussi.
   L'app ne choisit pas son monde : elle suit la base
   (`AnnuaireSelonLaBase`). Exemple : `scripts/tester_sources_separees_pglite.mjs` ;
   guide : `docs/annuaire_restaurants.md`.
+- **Un moment peut n'avoir aucun restaurant** (2026-12-22, « Publier
+  quand même ») : il n'est d'aucun monde et ne va sur aucune carte ni
+  fiche. Une fonction qui montre des moments les relie par `left join`
+  et `(s.restaurant_id is null or r.source = …)` ; celles des
+  restaurants gardent leur jointure interne. Côté app, le
+  `restaurant_id` d'un moment se lit `String?`. Exemple :
+  `scripts/tester_moment_sans_restaurant_pglite.mjs`.
 - **Un restaurant est à tout le monde** : ce qui vient d'une personne
   (le lien de la publication d'où vient une envie…) vit sur sa ligne à
   elle (`restaurants_sauvegardes`), jamais sur `restaurants` (décision du

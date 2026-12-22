@@ -537,7 +537,9 @@ class TableServiceSupabase implements TableService {
         .from('souvenirs')
         .select('restaurant_id')
         .eq('auteur_id', _monId)
-        .eq('statut', 'publie');
+        .eq('statut', 'publie')
+        // Un moment sans restaurant (2026-12-22) ne dit aucune visite.
+        .not('restaurant_id', 'is', null);
     final restaurantsVisitesParMoi = mesVisites
         .map((l) => l['restaurant_id'] as String)
         .toSet();
@@ -553,7 +555,8 @@ class TableServiceSupabase implements TableService {
           'profils!souvenirs_auteur_id_fkey(pseudo)',
         )
         .inFilter('auteur_id', autresIds)
-        .eq('statut', 'publie');
+        .eq('statut', 'publie')
+        .not('restaurant_id', 'is', null);
 
     final parRestaurant =
         <

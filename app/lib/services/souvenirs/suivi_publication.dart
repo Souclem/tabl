@@ -45,10 +45,6 @@ enum IssueCloche {
   /// arrivée trop tard).
   dejaPublie,
 
-  /// Le brouillon était incomplet : retour à la finalisation, rien n'a été
-  /// envoyé.
-  modifier,
-
   /// Rien n'a été envoyé, le brouillon reste sur le téléphone (il avait
   /// disparu, ou l'envoi a été défait).
   annule,
@@ -398,8 +394,6 @@ class SuiviPublication extends ChangeNotifier {
         notifyListeners();
       case StatutEnvoi.echec:
         _echouer(resultat.erreur);
-      case StatutEnvoi.incomplet:
-        _terminer(const ResultatCloche(IssueCloche.modifier));
       case StatutEnvoi.introuvable || StatutEnvoi.annule:
         _terminer(const ResultatCloche(IssueCloche.annule));
       case StatutEnvoi.dejaEnCours:

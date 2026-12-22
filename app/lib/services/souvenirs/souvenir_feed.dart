@@ -67,7 +67,10 @@ class SouvenirFeed {
   String? get photoPetite => vignetteUrl ?? photoUrl;
 
   final String? legende;
+
+  /// Vide : publié sans restaurant (2026-12-22), sur aucune carte.
   final String restaurantNom;
+  bool get sansLieu => restaurantNom.isEmpty;
   final String ville;
 
   /// `'matin'`, `'midi'` ou `'soir'`, tel qu'enregistré en base.

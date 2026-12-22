@@ -245,13 +245,13 @@ void main() {
     // Comme dans le Feed.
     expect(find.byType(TablPublication), findsOneWidget);
 
-    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.longPress(find.byType(TablReactionsPublication));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Réagir avec 😍'));
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('Votre réaction : 😍'), findsNothing);
-    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
+    expect(find.bySemanticsLabel("J'aime"), findsOneWidget);
     expect(find.text(messageErreurGenerique), findsOneWidget);
   });
 

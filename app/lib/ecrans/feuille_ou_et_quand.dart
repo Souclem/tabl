@@ -36,6 +36,9 @@ import '../l10n/textes.dart';
 ///
 /// Fermée autrement (glissée, touchée à côté), elle garde ce qui a changé.
 /// `null` : rien n'a changé.
+///
+/// [ouvrirFeuilleRestaurantAvantDePublier] : la même, au toucher de
+/// « Publier » quand le lieu manque.
 Future<LieuRestaurant?> ouvrirFeuilleOuEtQuand(
   BuildContext context, {
   required LieuRestaurant? lieu,
@@ -68,6 +71,48 @@ Future<LieuRestaurant?> ouvrirFeuilleOuEtQuand(
   ).then((choisi) => choisi ?? enPartant);
 }
 
+/// « Publier » touché sans lieu (retours des testeurs, 2026-12-22) : la
+/// même feuille, avec ses restaurants proches, sa carte, sa recherche et
+/// sa maison, mais un lieu touché y reste coché sans la fermer, et le
+/// bouton du bas publie : « Publier quand même » sans lieu, « Publier »
+/// dès qu'il y en a un. Rien n'y est coché d'office : le restaurant
+/// proche est en tête, à valider. Glissée vers le bas, elle ramène à la
+/// photo sans publier, en gardant ce qui a été choisi.
+Future<({LieuRestaurant? lieu, bool publier})>
+ouvrirFeuilleRestaurantAvantDePublier(
+  BuildContext context, {
+  required List<Coordonnees> endroits,
+  required List<List<LieuRestaurant>> prochesParEndroit,
+  required RepereDistance repere,
+  required RechercheLieuService? rechercheLieuService,
+  required PositionService? positionService,
+  Future<List<ProfilPublic>>? personnesSuivies,
+  Set<String> prioritairesIds = const {},
+}) async {
+  LieuRestaurant? enPartant;
+  final publie = await showModalBottomSheet<({LieuRestaurant? lieu})>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: TablSurPhoto.voileFeuille,
+    builder: (feuille) => _FeuilleOuEtQuand(
+      onQuitter: (lieu) => enPartant = lieu,
+      onPublier: (lieu) => Navigator.of(feuille).pop((lieu: lieu)),
+      lieu: null,
+      endroits: endroits,
+      prochesParEndroit: prochesParEndroit,
+      repere: repere,
+      rechercheLieuService: rechercheLieuService,
+      positionService: positionService,
+      personnesSuivies: personnesSuivies,
+      prioritairesIds: prioritairesIds,
+    ),
+  );
+  return publie == null
+      ? (lieu: enPartant, publier: false)
+      : (lieu: publie.lieu, publier: true);
+}
+
 class _FeuilleOuEtQuand extends StatefulWidget {
   const _FeuilleOuEtQuand({
     required this.onQuitter,
@@ -79,6 +124,7 @@ class _FeuilleOuEtQuand extends StatefulWidget {
     required this.positionService,
     required this.personnesSuivies,
     required this.prioritairesIds,
+    this.onPublier,
   });
 
   final LieuRestaurant? lieu;
@@ -92,6 +138,11 @@ class _FeuilleOuEtQuand extends StatefulWidget {
 
   /// Fermée sans lieu choisi : le lieu, s'il a changé (`null` : rien).
   final ValueChanged<LieuRestaurant?> onQuitter;
+
+  /// Au toucher de « Publier » : un lieu touché reste coché, et le bouton
+  /// du bas publie avec lui, ou sans lieu (voir
+  /// [ouvrirFeuilleRestaurantAvantDePublier]).
+  final ValueChanged<LieuRestaurant?>? onPublier;
 
   @override
   State<_FeuilleOuEtQuand> createState() => _FeuilleOuEtQuandState();
@@ -324,10 +375,16 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
     _monter();
   }
 
-  /// Une suggestion touchée : c'est le lieu, la feuille se ferme.
+  /// Une suggestion touchée : c'est le lieu, la feuille se ferme (avant
+  /// de publier, le champ le dit et elle reste ouverte).
   void _suggerer(LieuRestaurant lieu) {
     FocusScope.of(context).unfocus();
     _choix = lieu;
+    if (widget.onPublier != null) {
+      _chezQui.text = texteChezQui(lieu);
+      _rempli = true;
+      _erreurChezQui = null;
+    }
     _fermer();
   }
 
@@ -398,14 +455,37 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
     if (placee != null && mounted) setState(() => _epingle = placee);
   }
 
-  /// Un lieu choisi : la feuille se ferme avec lui.
-  void _fermer() => Navigator.of(context).pop(_choix);
+  /// Un lieu choisi : la feuille se ferme avec lui ; avant de publier,
+  /// elle reste ouverte, ce lieu coché.
+  void _fermer() {
+    if (widget.onPublier != null) {
+      FocusScope.of(context).unfocus();
+      setState(() {});
+      return;
+    }
+    Navigator.of(context).pop(_choix);
+  }
+
+  /// « Publier » (ou « Publier quand même ») : avec le lieu coché, ou
+  /// écrit.
+  void _publier() {
+    FocusScope.of(context).unfocus();
+    if (_chezQuiInvalide()) return;
+    widget.onPublier?.call(_lieuActuel());
+  }
 
   /// Fermée sans lieu choisi (glissée, touchée à côté) : ce qui a changé
   /// reste. Un restaurant écrit sans « Ajouter » n'est pas perdu s'il est
   /// complet ; « Chez qui, ou où ? » ne compte que s'il dit un lieu
   /// valable (sinon, le lieu d'avant).
   LieuRestaurant? _enPartant() {
+    final lieu = _lieuActuel();
+    final rien = lieu?.cle == widget.lieu?.cle && lieu?.nom == widget.lieu?.nom;
+    return rien ? null : lieu;
+  }
+
+  /// Le lieu coché, ou le restaurant écrit à la main s'il est complet.
+  LieuRestaurant? _lieuActuel() {
     var lieu = _choix;
     if (_ajoutRestaurant &&
         ValidationSouvenir.nomRestaurant(_nom.text) == null &&
@@ -417,8 +497,7 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
         longitude: _epingle?.longitude,
       );
     }
-    final rien = lieu?.cle == widget.lieu?.cle && lieu?.nom == widget.lieu?.nom;
-    return rien ? null : lieu;
+    return lieu;
   }
 
   @override
@@ -451,10 +530,19 @@ class _FeuilleOuEtQuandState extends State<_FeuilleOuEtQuand>
   }
 
   Widget _cadre(ScrollController defilement) {
+    final avantDePublier = widget.onPublier != null;
+    final choisi = avantDePublier && _lieuActuel() != null;
     return TablCadreFeuilleCreation(
-      titre: tr.ouVariante,
+      titre: avantDePublier ? tr.ouEtaitCe : tr.ouVariante,
       chaud: _maison,
       controleurDefilement: defilement,
+      libelleAction: !avantDePublier
+          ? null
+          : choisi
+          ? tr.publier
+          : tr.publierQuandMeme,
+      enAccent: choisi,
+      onAction: avantDePublier ? _publier : null,
       contenu: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

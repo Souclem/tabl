@@ -131,12 +131,29 @@ void main() {
   const reseauCoupe = 'Pas de réseau';
   const echecPublication = 'n\'a pas abouti';
 
-  /// Choisit l'émotion puis touche « Publier » : la cloche s'ouvre. Avec
-  /// [attend], on attend aussi que la cloche affiche ce message.
+  /// « Publier » touché sans lieu : sa feuille monte, le restaurant proche
+  /// en tête, jamais coché d'office ; on le touche, puis « Publier ».
+  Future<void> choisirLeRestaurantPropose(WidgetTester tester) async {
+    await attendreAffichage(tester, find.text('Où était-ce ?'));
+    await attendreAffichage(tester, find.text('Le Comptoir'));
+    await tester.tap(find.text('Le Comptoir'));
+    await attendre(tester, tours: 4);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TablCadreFeuilleCreation),
+        matching: find.text('Publier'),
+      ),
+    );
+  }
+
+  /// Choisit l'émotion puis touche « Publier », et le restaurant proposé
+  /// dans sa feuille : la cloche s'ouvre. Avec [attend], on attend aussi
+  /// que la cloche affiche ce message.
   Future<void> publier(WidgetTester tester, {String? attend}) async {
     await tester.tap(find.text('🤩'));
     await attendre(tester, tours: 4);
     await tester.tap(find.text('Publier'));
+    await choisirLeRestaurantPropose(tester);
     await attendreAffichage(tester, find.byType(EcranCloche));
     if (attend != null) {
       await attendreAffichage(tester, find.textContaining(attend));
@@ -439,18 +456,16 @@ void main() {
         final brouillons = await brouillonsSurDisque(tester);
         expect(brouillons, hasLength(1));
         expect(brouillons.single.emotion, Emotion.inoubliable);
-        // Un lieu seulement proposé n'est écrit qu'à « Publier » : il est
-        // reproposé à la réouverture.
+        // Un lieu seulement proposé n'est jamais écrit : il se repropose
+        // à la réouverture, dans sa feuille, à « Publier ».
         expect(brouillons.single.lieu, isNull);
 
         await ouvrirParcours(tester, app.envois);
         await attendreAffichage(tester, find.byType(PilePhotosCamera));
 
         expect(find.byType(EcranFinalisation), findsOneWidget);
-        await attendreAffichage(tester, find.text('Le Comptoir'));
-        expect(find.text('Le Comptoir'), findsOneWidget);
-
         await tester.tap(find.text('Publier'));
+        await choisirLeRestaurantPropose(tester);
         await attendreAffichage(tester, find.byType(EcranCloche));
         await attendreFinCloche(tester);
 

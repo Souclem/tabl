@@ -179,6 +179,120 @@ class TablCadreFeuilleCreation extends StatelessWidget {
   }
 }
 
+/// Les cinq visages d'une feuille (« Comment c'était ? », au toucher de
+/// « Publier » sans émoji) : un rond chacun, son nom dessous ; celui de
+/// [selection] s'allume.
+class TablVisagesCreation extends StatelessWidget {
+  const TablVisagesCreation({
+    super.key,
+    required this.emojis,
+    required this.libelles,
+    required this.selection,
+    required this.onSelection,
+  });
+
+  final List<String> emojis;
+  final List<String> libelles;
+  final String? selection;
+  final ValueChanged<String> onSelection;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 4, 0, 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < emojis.length; i++)
+            Expanded(
+              child: _Visage(
+                emoji: emojis[i],
+                libelle: libelles[i],
+                choisi: emojis[i] == selection,
+                onPresse: () => onSelection(emojis[i]),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Visage extends StatelessWidget {
+  const _Visage({
+    required this.emoji,
+    required this.libelle,
+    required this.choisi,
+    required this.onPresse,
+  });
+
+  final String emoji;
+  final String libelle;
+  final bool choisi;
+  final VoidCallback onPresse;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      selected: choisi,
+      label: libelle,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onPresse();
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedScale(
+              scale: choisi ? 1.12 : 1,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutBack,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: choisi
+                      ? _c.accent.withValues(alpha: 0.22)
+                      : _c.texte.withValues(alpha: 0.06),
+                  border: Border.all(
+                    color: choisi ? _c.accent : Colors.transparent,
+                    width: 1.5,
+                  ),
+                ),
+                child: Text(
+                  emoji,
+                  style: const TextStyle(fontSize: 30, height: 1.1),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                libelle,
+                maxLines: 1,
+                style: TablTokens.policeCreation.copyWith(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                  color: choisi ? _c.texte : _c.texteDetail,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// « PRÈS DE VOS PHOTOS » : une rubrique de feuille.
 class TablRubriqueCreation extends StatelessWidget {
   const TablRubriqueCreation(this.texte, {super.key, this.premiere = false});

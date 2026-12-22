@@ -3724,6 +3724,9 @@ class TraductionsEs extends Traductions {
   String get ouEtiezVous => '¿Dónde estabas?';
 
   @override
+  String get ouEtaitCe => '¿Dónde fue?';
+
+  @override
   String get ouiVasY => 'Sí, ve';
 
   @override
@@ -4983,6 +4986,9 @@ class TraductionsEs extends Traductions {
   String get publier => 'Publicar';
 
   @override
+  String get publierQuandMeme => 'Publicar de todos modos';
+
+  @override
   String get publierLeCommentaire => 'Publicar el comentario';
 
   @override
@@ -5963,8 +5969,8 @@ class TraductionsEs extends Traductions {
   String get uneIdee => 'Una idea';
 
   @override
-  String get unEmojiParmiSixRetouchez =>
-      'Un emoji entre seis. Vuelve a tocar el tuyo para quitarlo.';
+  String get unToucherPourAimer =>
+      'Toca para darle me gusta. Mantén pulsado para elegir otro emoji.';
 
   @override
   String get unePersonne => 'Una persona';

@@ -925,7 +925,7 @@ void main() {
     await tester.tap(find.byType(TablSceauRessenti).first);
     await _attendre(tester, 0.8);
 
-    await tester.tap(find.byType(TablReactionsPublication).first);
+    await tester.longPress(find.byType(TablReactionsPublication).first);
     await _capture(tester, 'fil_3_choix');
     await tester.tap(find.bySemanticsLabel('Réagir avec 😍'));
     await _capture(tester, 'fil_4_reaction');

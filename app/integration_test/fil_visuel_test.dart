@@ -212,7 +212,7 @@ void main() {
     await tester.pumpAndSettle();
     await capture('fil_1_haut');
 
-    await tester.tap(find.byType(TablReactionsPublication).first);
+    await tester.longPress(find.byType(TablReactionsPublication).first);
     await tester.pumpAndSettle();
     await capture('fil_2_choix_emojis');
 

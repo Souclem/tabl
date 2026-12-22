@@ -302,16 +302,41 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   une photo l'agrandit, le × la supprime ; la glisser (tout de suite, ou
   après un appui long) la soulève : on la pose à une autre place (les
   autres s'écartent) ou dans la corbeille.
-- **Finalisation** : sur le viseur, restaurant proposé d'après les photos
-  localisées sinon la position du téléphone (« à 40 m de vous »), **émotion
-  à 5 visages obligatoire**, options en lignes (Avec qui ?, Où et quand,
-  Ajouter un mot), « Qui peut voir ». **Les étoiles sont facultatives** et ne
-  sont jamais agrégées (pas de moyenne : la note d'un moment est celle de
-  son émotion, voir plus bas). **« Publier »
-  ne fait que publier** (2026-11-14) : il reste grisé tant qu'il manque le
-  lieu, l'émotion ou une photo, et le toucher fait respirer ce qui manque
-  (la ligne du lieu, la rangée d'émotions ; sans photo, un message). Il n'ouvre jamais « Où et quand » : le lieu
-  se choisit en touchant son nom, en haut à gauche.
+- **Finalisation** : sur le viseur, l'émotion à 5 visages, options en
+  lignes (Avec qui ?, Où et quand, Ajouter un mot), « Qui peut voir ».
+  **Les étoiles sont facultatives** et ne sont jamais agrégées (pas de
+  moyenne : la note d'un moment est celle de son émotion, voir plus bas).
+- **Publier sans émoji ni restaurant** (retours des testeurs, décidé le
+  2026-12-22 sur le canevas « Publier sans restaurant » ; remplace
+  « Publier ne fait que publier » du 2026-11-14) :
+  - **Seule la photo est obligatoire** : « Publier » est allumé dès la
+    première photo (grisé sans photo, ou au-delà de 10).
+  - **Au toucher, ce qui manque se demande, une chose à la fois, chacune
+    dans sa feuille** (jamais les deux dans la même) : d'abord l'émoji,
+    « Comment c'était ? », les cinq visages en grand ; puis le restaurant,
+    dans la feuille habituelle « Où et quand » (le restaurant proche en
+    tête, les autres, la recherche, la carte, la maison), titrée « Où
+    était-ce ? ». Dans les deux, le bouton dit **« Publier quand même »,
+    puis « Publier » dès qu'on a choisi** ; un restaurant touché y reste
+    coché sans fermer la feuille. Glisser une feuille vers le bas (ou
+    toucher à côté) ramène à la photo sans publier, en gardant ce qui a
+    été choisi.
+  - **Le restaurant proche est proposé, jamais choisi d'office** (fin du
+    « déjà coché, sans question » du 2026-11-14) : il attend en tête de
+    la feuille. L'en-tête dit « Où étiez-vous ? » tant que rien n'est
+    choisi. Un restaurant donné avant d'ouvrir (« Publier ici » depuis
+    une fiche) reste choisi.
+  - **Dans le Fil, un moment sans restaurant** n'a pas de nom dans son
+    étiquette, ni de signet (rien à garder en envie). **Sur la sienne
+    seulement**, « Où était-ce ? » en pointillé à la place du nom ouvre
+    Modifier. Sans émoji, rien ne le remplace.
+  - **En base, un moment sans restaurant n'appartient à aucun des deux
+    mondes** (Foursquare, Google) : il reste visible quel que soit
+    l'interrupteur, et n'est sur aucune carte, ni sur la fiche d'un
+    restaurant, ni dans l'onglet Restaurants du profil ; il reste dans le
+    Fil et les Souvenirs.
+  - « Enregistrer » (modifier un moment) ne demande rien : on y change le
+    lieu en le touchant en haut.
 - **Où l'on a mangé** (2026-11-14, « la maison discrète ») — décision née
   d'une fuite : un « chez moi » saisi comme restaurant recevait la position
   du téléphone et plaçait le domicile sur la carte des abonnés.
@@ -328,8 +353,8 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
     côté restaurant, on la tire vers le haut pour voir plus de la liste ;
     côté maison, elle reste à mi-hauteur. **Toucher un restaurant ferme
     aussitôt**, sans attendre la base (le lieu s'enregistre derrière). Le plus probable (photos, sinon position du téléphone, qui ne sert
-    qu'à trier) est **déjà coché, sans question** (plus de « Étiez-vous
-    chez X ? » ni de pastille « à confirmer »). **Plus de « OK »
+    qu'à trier) est en tête de la liste, **jamais coché d'office**
+    (2026-12-22, voir « Publier sans émoji ni restaurant »). **Plus de « OK »
     (2026-12-04)** : toucher un restaurant (liste, recherche, carte,
     « Ajouter ») le choisit et ferme la feuille aussitôt, comme une
     suggestion côté maison ou « OK » du clavier dans « Chez qui, ou
@@ -615,9 +640,11 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   profil) ; dessous **la ville seule**, avec son épingle, qui ouvre
   **le restaurant sur la carte de l'Explorer**, en page, son étiquette
   en avant (2026-12-07 ; plus l'itinéraire, plus la cuisine ; rien hors
-  restaurant). Sous un trait
-  fin : à gauche **la capsule des réactions** (voir plus bas), à droite
-  **la bulle et le nombre de commentaires**. **Ceux qui étaient là sont
+  restaurant). Sous un trait fin, **le mot de l'auteur, et à son bout
+  le cœur et la bulle, chacun avec son nombre** (maquette F du bouton
+  j'aime, 2026-12-22 : environ 40 points de moins par publication ;
+  sans mot, ils sont seuls à droite sur leur ligne ; voir « Réagir avec
+  un émoji »). **Ceux qui étaient là sont
   sur la photo, en bas à gauche** (2026-12-07) : leurs petites têtes qui
   se chevauchent (trois, puis « +N ») ; les toucher ouvre « Qui était
   là ». Puis **le mot, comme un
@@ -645,14 +672,16 @@ Exigé par Apple (règle 1.2) pour une app où les utilisateurs publient.
   2026-11-24 ; la fiche d'un restaurant garde « 4 ★ » sur ses cartes.)
 - **Réagir avec un émoji (2026-11-30)** : le j'aime d'un moment devient
   **un émoji parmi six, 😋 😍 🔥 🤤 👏 😂** (`emojisReaction`), un par
-  personne. **La capsule de l'étiquette (2026-12-07, remplace la ligne
-  « Vous et 12 autres » du 2026-12-03)** : personne n'a réagi = **un
-  sourire avec un « + »** seul (comme Slack, Discord ou WhatsApp) ; sinon une capsule grise : **mon émoji
-  dans une pastille blanche** (le sourire tant que je n'ai pas réagi),
-  puis les trois émojis les plus donnés qui se chevauchent et **le
+  personne. **Le cœur au bout du mot (maquette F, choisie le
+  2026-12-22 ; remplace la capsule grise du 2026-12-07, qu'un testeur ne
+  reconnaissait pas comme un j'aime)** : un cœur au trait, puis **le
   nombre de toutes les réactions**, la mienne comprise
-  (`compteReactions`). Toucher la capsule ouvre le choix au-dessus ; un
-  autre émoji remplace le mien, retoucher le mien le retire. Pas encore
+  (`compteReactions`). **Un toucher aime : 😍 d'office**
+  (`emojiReactionParDefaut`), mon émoji prend la place du cœur et le
+  nombre passe en braise ; **l'appui long ouvre le choix des six**
+  au-dessus ; un autre émoji remplace le mien, retoucher le mien le
+  retire. Le prix, accepté : le mot perd un peu de largeur, et le cœur
+  de la publication voisine ceux des commentaires. Pas encore
   de liste de qui a réagi. Les j'aime
   d'avant, et ceux des versions installées, sont des 😍. L'auteur n'est
   prévenu que de la première réaction, jamais d'un émoji changé. En base :

@@ -153,6 +153,11 @@ mixin PropositionLieu<T extends StatefulWidget> on State<T> {
   /// proposition ne le remplace plus.
   bool lieuChoisi = false;
 
+  /// Le restaurant le plus proche devient [lieu] sans qu'on le touche.
+  /// Non à la publication d'un moment (2026-12-22) : il y est seulement
+  /// proposé, en tête de la feuille du restaurant.
+  bool get prendreLeProche => true;
+
   /// Sous le nom du restaurant : "Végétarien · Liège · à 40 m de vous",
   /// ou où en est la recherche.
   String? get detailLieu {
@@ -196,7 +201,9 @@ mixin PropositionLieu<T extends StatefulWidget> on State<T> {
       setState(() {
         prochesParEndroit = proches;
         final propose = proches.first.firstOrNull;
-        if (!lieuChoisi && propose != null) lieu = propose;
+        if (prendreLeProche && !lieuChoisi && propose != null) {
+          lieu = propose;
+        }
       });
     } catch (e) {
       debugPrint('PropositionLieu: lieux proches : $e');

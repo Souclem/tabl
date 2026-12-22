@@ -266,7 +266,7 @@ final List<ChapitreGuide> chapitresGuide = [
         id: 'fil-reagir',
         cible: 'pub-reagir',
         titre: (_) => tr.reagir,
-        texte: (_) => tr.unEmojiParmiSixRetouchez,
+        texte: (_) => tr.unToucherPourAimer,
       ),
       EtapeGuide(
         id: 'fil-signet',

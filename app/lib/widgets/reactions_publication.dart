@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,19 +6,21 @@ import '../theme/tokens.dart';
 
 import '../l10n/textes.dart';
 
-/// Les réactions d'un moment, dans une capsule grise (l'étiquette du
-/// Fil, 2026-12-07) : ma réaction dans une pastille blanche, puis les
-/// émojis les plus donnés et leur nombre. Personne n'a encore réagi : le
-/// sourire « + » seul, sans capsule. La toucher ouvre le choix des
-/// émojis au-dessus ; toucher l'un d'eux réagit, retoucher le mien le
-/// retire (l'écran en décide : ce composant ne fait que prévenir par
-/// [onChoisir]).
+/// Le cœur d'un moment, au bout du mot de l'auteur (maquette F, choisie
+/// le 2026-12-22, d'après un testeur : « le bouton like n'est peut-être
+/// pas assez clair ») : le cœur au trait, puis le nombre de réactions.
+/// Un toucher aime ([parDefaut]) ; retoucher le retire. Un appui long
+/// ouvre le choix des émojis au-dessus. Quand j'ai réagi, mon émoji
+/// remplace le cœur et le nombre passe en braise. L'écran décide : ce
+/// composant ne fait que prévenir par [onChoisir] (l'émoji touché ; le
+/// mien, pour le retirer).
 ///
 /// Composant pur : tout arrive prêt à afficher.
 class TablReactionsPublication extends StatefulWidget {
   const TablReactionsPublication({
     super.key,
     required this.choix,
+    required this.parDefaut,
     required this.onChoisir,
     this.maReaction,
     this.emojis = const [],
@@ -30,11 +30,15 @@ class TablReactionsPublication extends StatefulWidget {
   /// Mon émoji ; `null` : je n'ai pas réagi.
   final String? maReaction;
 
-  /// Les émojis qu'on peut donner, dans l'ordre.
+  /// Les émojis qu'on peut donner, dans l'ordre (l'appui long).
   final List<String> choix;
+
+  /// Celui que donne un toucher.
+  final String parDefaut;
   final ValueChanged<String> onChoisir;
 
-  /// Les plus donnés, le mien compris, le plus donné d'abord (3 au plus).
+  /// Les plus donnés, le mien compris, le plus donné d'abord : lus par
+  /// VoiceOver avec le nombre.
   final List<String> emojis;
 
   /// Combien en tout, le mien compris (« 6 ») ; `null` : personne.
@@ -90,17 +94,26 @@ class _TablReactionsPublicationState extends State<TablReactionsPublication> {
     );
   }
 
+  void _ouvrirLeChoix() {
+    HapticFeedback.mediumImpact();
+    _choixOuvert.show();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = TablCouleurs.of(context);
     final mien = widget.maReaction;
     final compte = widget.compte;
     final contenu = mien == null
-        ? const _SourireReagir()
+        ? Icon(
+            Icons.favorite_border_rounded,
+            size: TablEtiquette.coeurReaction,
+            color: c.texte,
+          )
         : Text(
             mien,
             style: const TextStyle(
-              fontSize: TablEtiquette.emojiPastille,
+              fontSize: TablEtiquette.emojiReaction,
               height: 1.1,
             ),
           );
@@ -119,158 +132,48 @@ class _TablReactionsPublicationState extends State<TablReactionsPublication> {
     return OverlayPortal(
       controller: _choixOuvert,
       overlayChildBuilder: _choix,
-      child: Tooltip(
-        message: mien == null ? tr.reagir : tr.votreReaction,
-        child: Semantics(
-          button: true,
-          label: mien == null ? tr.reagir : tr.votreReactionMien(mien),
-          value: compte == null ? null : '${widget.emojis.join(' ')} $compte',
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _choixOuvert.toggle,
-            child: compte == null
-                // Personne : le sourire seul, sans capsule.
-                ? SizedBox.square(
-                    dimension: TablEtiquette.hauteurCapsule,
-                    child: Center(child: reaction),
-                  )
-                : Container(
-                    height: TablEtiquette.hauteurCapsule,
-                    padding: const EdgeInsets.all(TablEtiquette.margeCapsule),
-                    decoration: BoxDecoration(
-                      color: TablEtiquette.capsule(c),
-                      borderRadius: BorderRadius.circular(
-                        TablEtiquette.hauteurCapsule / 2,
-                      ),
+      child: Semantics(
+        container: true,
+        button: true,
+        selected: mien != null,
+        label: mien == null ? tr.jAime : tr.votreReactionMien(mien),
+        value: compte == null ? null : '${widget.emojis.join(' ')} $compte',
+        excludeSemantics: true,
+        onTap: () => _choisir(mien ?? widget.parDefaut),
+        onLongPress: _ouvrirLeChoix,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _choisir(mien ?? widget.parDefaut),
+          onLongPress: _ouvrirLeChoix,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: 44,
+              minHeight: TablEtiquette.hauteurCapsule,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  reaction,
+                  if (compte != null) ...[
+                    const SizedBox(width: 5),
+                    Text(
+                      compte,
+                      style: mien == null
+                          ? TablEtiquette.compte(c)
+                          : TablEtiquette.compteFait(c),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: TablEtiquette.pastille,
-                          height: TablEtiquette.pastille,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: c.plein,
-                            shape: BoxShape.circle,
-                            boxShadow: TablEtiquette.ombrePastille(c),
-                          ),
-                          child: reaction,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 0, 10, 0),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _EmojisDeTous(emojis: widget.emojis),
-                              const SizedBox(width: 5),
-                              Text(compte, style: TablEtiquette.compte(c)),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
     );
   }
-}
-
-/// Les émojis les plus donnés, serrés, chacun empiétant un peu sur le
-/// précédent.
-class _EmojisDeTous extends StatelessWidget {
-  const _EmojisDeTous({required this.emojis});
-
-  final List<String> emojis;
-
-  @override
-  Widget build(BuildContext context) {
-    if (emojis.isEmpty) return const SizedBox.shrink();
-    const pas = TablEtiquette.caseEmoji - TablEtiquette.recouvrementEmoji;
-    return SizedBox(
-      width: pas * (emojis.length - 1) + TablEtiquette.caseEmoji,
-      height: TablEtiquette.caseEmoji,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (final (i, emoji) in emojis.indexed)
-            Positioned(
-              left: pas * i,
-              width: TablEtiquette.caseEmoji,
-              height: TablEtiquette.caseEmoji,
-              child: Center(
-                child: Text(
-                  emoji,
-                  style: const TextStyle(
-                    fontSize: TablEtiquette.emojiTous,
-                    height: 1.15,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// « Réagir » : un sourire au trait, ouvert en haut à droite sur un
-/// petit « + », comme Slack, Discord ou GitHub ; du trait et de la
-/// couleur de la bulle des commentaires.
-class _SourireReagir extends StatelessWidget {
-  const _SourireReagir();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size.square(TablEtiquette.sourire),
-      painter: _PeintreReagir(TablCouleurs.of(context).texte),
-    );
-  }
-}
-
-class _PeintreReagir extends CustomPainter {
-  _PeintreReagir(this.couleur);
-
-  final Color couleur;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Dessiné sur 24 × 24, puis mis à la taille demandée.
-    canvas.scale(size.width / 24);
-    final trait = Paint()
-      ..color = couleur
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    // Le visage, ouvert là où sort le « + ».
-    const debut = -15 * math.pi / 180;
-    const ouverture = 60 * math.pi / 180;
-    canvas
-      ..drawArc(
-        Rect.fromCircle(center: const Offset(11, 13), radius: 8.2),
-        debut,
-        2 * math.pi - ouverture,
-        false,
-        trait,
-      )
-      ..drawCircle(const Offset(8.2, 11.2), 1.15, Paint()..color = couleur)
-      ..drawCircle(const Offset(13.8, 11.2), 1.15, Paint()..color = couleur)
-      ..drawPath(
-        Path()
-          ..moveTo(7.6, 15.2)
-          ..cubicTo(9.2, 17.6, 12.8, 17.6, 14.4, 15.2),
-        trait,
-      )
-      ..drawLine(const Offset(19.2, 2.1), const Offset(19.2, 7.5), trait)
-      ..drawLine(const Offset(16.5, 4.8), const Offset(21.9, 4.8), trait);
-  }
-
-  @override
-  bool shouldRepaint(_PeintreReagir avant) => avant.couleur != couleur;
 }
 
 /// Le choix des émojis : une capsule blanche au-dessus des réactions,

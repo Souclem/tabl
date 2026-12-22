@@ -6517,6 +6517,12 @@ abstract class Traductions {
   /// **'Où étiez-vous ?'**
   String get ouEtiezVous;
 
+  /// No description provided for @ouEtaitCe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Où était-ce ?'**
+  String get ouEtaitCe;
+
   /// No description provided for @ouiVasY.
   ///
   /// In fr, this message translates to:
@@ -8803,6 +8809,12 @@ abstract class Traductions {
   /// **'Publier'**
   String get publier;
 
+  /// No description provided for @publierQuandMeme.
+  ///
+  /// In fr, this message translates to:
+  /// **'Publier quand même'**
+  String get publierQuandMeme;
+
   /// No description provided for @publierLeCommentaire.
   ///
   /// In fr, this message translates to:
@@ -10450,11 +10462,11 @@ abstract class Traductions {
   /// **'Une idée'**
   String get uneIdee;
 
-  /// No description provided for @unEmojiParmiSixRetouchez.
+  /// No description provided for @unToucherPourAimer.
   ///
   /// In fr, this message translates to:
-  /// **'Un émoji parmi six. Retouchez le vôtre pour le retirer.'**
-  String get unEmojiParmiSixRetouchez;
+  /// **'Un toucher pour aimer. Restez appuyé pour choisir un autre émoji.'**
+  String get unToucherPourAimer;
 
   /// No description provided for @unePersonne.
   ///

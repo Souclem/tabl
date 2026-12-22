@@ -29,9 +29,6 @@ enum StatutEnvoi {
   /// Le brouillon local n'existe plus.
   introuvable,
 
-  /// Il manque le lieu ou l'émotion : rien ne part.
-  incomplet,
-
   /// L'auteur a annulé avant le commit : rien n'a été publié.
   annule,
 }
@@ -442,7 +439,7 @@ class EnvoiPublications {
     switch (resultat.statut) {
       case StatutEnvoi.publie:
         return IssueReprise.publiee;
-      case StatutEnvoi.introuvable || StatutEnvoi.incomplet:
+      case StatutEnvoi.introuvable:
         // Rien à envoyer : on ne garde ni la ligne ni ce que le serveur a.
         if (await _defaire(id)) {
           await _file.retirer(id);
@@ -516,11 +513,10 @@ class EnvoiPublications {
   }) async {
     final brouillon = await _brouillons.charger(id);
     if (brouillon == null) return const ResultatEnvoi(StatutEnvoi.introuvable);
+    // Le lieu et l'émotion peuvent manquer : seule la photo est
+    // obligatoire (2026-12-22).
     final lieu = brouillon.lieu;
     final emotion = brouillon.emotion;
-    if (lieu == null || emotion == null) {
-      return const ResultatEnvoi(StatutEnvoi.incomplet);
-    }
 
     final existant = await _file.lire(id);
     final commence =
@@ -549,7 +545,7 @@ class EnvoiPublications {
       ];
       // La recette ne part qu'avec un repas fait chez soi ou chez
       // quelqu'un, même si le brouillon l'a gardée.
-      final recette = lieu.accueilleUneRecette;
+      final recette = lieu?.accueilleUneRecette ?? false;
       final demande = DemandePublication(
         id: id,
         lieu: lieu,

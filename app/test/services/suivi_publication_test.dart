@@ -63,11 +63,6 @@ void main() {
     ))!;
   }
 
-  Future<String> brouillonSansLieu() async => (await brouillons.ajouterPhoto(
-    octets: Uint8List.fromList([1]),
-    priseLe: midi,
-  )).id;
-
   setUp(() {
     racine = Directory.systemTemp.createTempSync('suivi_test');
     serveur = _Serveur();
@@ -299,12 +294,6 @@ void main() {
 
       expect(suivi.phase, PhaseCloche.horsLigne);
       expect(suivi.resultat, isNull);
-    });
-
-    test('un brouillon sans lieu revient à la finalisation', () async {
-      final suivi = SuiviPublication(envois, await brouillonSansLieu());
-      await suivi.demarrer();
-      expect(suivi.resultat!.issue, IssueCloche.modifier);
     });
 
     test('un brouillon disparu : annulé', () async {

@@ -400,15 +400,13 @@ void main() {
     expect(resultat!.tablesEnEchec, ['t2']);
   });
 
-  testWidgets('brouillon incomplet ou disparu : la cloche se referme', (
-    tester,
-  ) async {
+  testWidgets('brouillon disparu : la cloche se referme', (tester) async {
     await ouvrir(tester);
-    envois.essai.reponse.complete(const ResultatEnvoi(StatutEnvoi.incomplet));
+    envois.essai.reponse.complete(const ResultatEnvoi(StatutEnvoi.introuvable));
     await pomper(tester, 100);
 
     expect(ferme, isTrue);
-    expect(resultat!.issue, IssueCloche.modifier);
+    expect(resultat!.issue, IssueCloche.annule);
   });
 
   testWidgets('le retour du système ne ferme pas la cloche', (tester) async {

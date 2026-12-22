@@ -12,6 +12,7 @@ import 'ecran_camera.dart';
 import 'ecran_cloche.dart';
 import 'feuille_audience.dart';
 import 'feuille_avec_qui.dart';
+import 'feuille_emotion.dart';
 import 'feuille_ou_et_quand.dart';
 
 import '../l10n/textes.dart';
@@ -135,6 +136,9 @@ class _CorpsFinalisation extends StatefulWidget {
 
 class _CorpsFinalisationState extends State<_CorpsFinalisation>
     with PropositionLieu<_CorpsFinalisation> {
+  @override
+  bool get prendreLeProche => false;
+
   EcranFinalisation get _ecran => widget.parent;
 
   @override
@@ -185,9 +189,6 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
 
   /// La rangée d'émotions, ou la ligne du lieu, « respire » : on rappelle
   /// qu'un choix manque.
-  bool _rappelEmotion = false;
-  bool _rappelLieu = false;
-  Timer? _finRappel;
 
   /// L'hôte coché d'office dans « Avec qui » quand on l'a choisi (« Chez
   /// Emma ») : décoché s'il cesse d'être l'hôte.
@@ -230,7 +231,6 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
         debugPrint('EcranFinalisation: photos à modifier : $e');
       }),
     );
-    _finRappel?.cancel();
     _mot.dispose();
     _plat.dispose();
     _recette.dispose();
@@ -390,8 +390,8 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
   bool get _aChange {
     final i = _initial;
     if (i == null) return false;
-    return lieu?.restaurantId != i.lieu.restaurantId ||
-        lieu?.nom != i.lieu.nom ||
+    return lieu?.restaurantId != i.lieu?.restaurantId ||
+        lieu?.nom != i.lieu?.nom ||
         _emotion != i.emotion ||
         _mot.text.trim() != (i.legende ?? '').trim() ||
         !setEquals(_amisTaguesIds, i.amisTaguesIds) ||
@@ -737,9 +737,9 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
   }
 
   /// « Où » : le lieu. Se change en touchant le lieu en haut ; « Publier »
-  /// ne l'ouvre jamais.
+  /// touché sans lieu ouvre la même feuille, pour publier
+  /// ([_demanderCeQuiManque]).
   Future<void> _choisirLieu() async {
-    final b = _brouillon;
     final choisi = await ouvrirFeuilleOuEtQuand(
       context,
       lieu: lieu,
@@ -752,15 +752,47 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       prioritairesIds: _amisTaguesIds,
     );
     if (choisi == null || !mounted) return;
+    _appliquerLieu(choisi);
+  }
+
+  void _appliquerLieu(LieuRestaurant choisi) {
     final tagues = _taguerHote(choisi.hoteId);
     setState(() {
       lieu = choisi;
       lieuChoisi = true;
     });
-    if (b == null) return;
     _persister(
       (actuel) => actuel.copieAvec(lieu: () => choisi, avecQuiIds: tagues),
     );
+  }
+
+  /// « Publier » touché : ce qui manque se demande, une chose à la fois,
+  /// chacune dans sa feuille (2026-12-22) : l'émoji, puis le restaurant.
+  /// « Publier quand même » s'en passe ; glisser une feuille vers le bas
+  /// ramène à la photo, sans publier. `true` : on publie.
+  Future<bool> _demanderCeQuiManque() async {
+    if (_emotion == null) {
+      final reponse = await ouvrirFeuilleEmotionAvantDePublier(context);
+      if (!mounted) return false;
+      if (reponse.emotion case final emotion?) _choisirEmotion(emotion.emoji);
+      if (!reponse.publier) return false;
+    }
+    if (lieu == null) {
+      final reponse = await ouvrirFeuilleRestaurantAvantDePublier(
+        context,
+        endroits: endroits,
+        prochesParEndroit: prochesParEndroit,
+        repere: repere,
+        rechercheLieuService: rechercheLieuService,
+        positionService: positionService,
+        personnesSuivies: _futurSuivis ??= _chargerSuivis(),
+        prioritairesIds: _amisTaguesIds,
+      );
+      if (!mounted) return false;
+      if (reponse.lieu case final choisi?) _appliquerLieu(choisi);
+      if (!reponse.publier) return false;
+    }
+    return true;
   }
 
   /// Une erreur (même immédiate) ne bloque pas la feuille : elle propose
@@ -790,35 +822,15 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     _persister((b) => b.copieAvec(emotion: () => choisie));
   }
 
-  /// Le bouton grisé a été touché : ce qui manque (le lieu, l'émotion)
-  /// respire un instant.
-  void _rappelerCeQuiManque() {
-    HapticFeedback.lightImpact();
-    _finRappel?.cancel();
-    setState(() {
-      _rappelLieu = lieu == null;
-      _rappelEmotion = _emotion == null;
-    });
-    _finRappel = Timer(const Duration(milliseconds: 1600), () {
-      if (mounted) {
-        setState(() {
-          _rappelEmotion = false;
-          _rappelLieu = false;
-        });
-      }
-    });
-  }
-
   Future<void> _publier() async {
     if (_enCours) return;
     final b = _brouillon;
     final brouillons = _ecran.brouillons;
     final envois = _ecran.envois;
+    // Le lieu et l'émotion peuvent manquer (« Publier quand même »).
     final choisi = lieu;
     final emotion = _emotion;
-    if (b == null || envois == null || choisi == null || emotion == null) {
-      return;
-    }
+    if (b == null || envois == null) return;
     final legende = _mot.text.trim();
     final erreur = ValidationSouvenir.mot(legende);
     if (erreur != null) {
@@ -849,7 +861,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
         ),
       );
       if (!mounted) return;
-      if (resultat != null && resultat.issue != IssueCloche.modifier) {
+      if (resultat != null) {
         Navigator.of(context).pop(resultat);
       }
     } catch (e) {
@@ -862,7 +874,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
   }
 
   /// « Enregistrer », à droite du déclencheur : comme « Publier », une
-  /// photo au moins (dix au plus), un lieu et un emoji.
+  /// photo au moins (dix au plus) ; le lieu et l'émoji peuvent manquer.
   Future<void> _enregistrer(
     int photos,
     Future<Brouillon?> Function() terminer,
@@ -873,7 +885,6 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     final lieu = this.lieu;
     final emotion = _emotion;
     if (initial == null || enModification == null) return;
-    if (lieu == null || emotion == null) return;
     final legende = _mot.text.trim();
     final erreur = ValidationSouvenir.mot(legende);
     if (erreur != null) {
@@ -960,7 +971,6 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       lieuPrive: choisi?.personnel ?? false,
       hotePseudo: choisi?.hotePseudo,
       hotePhotoUrl: choisi?.hotePhotoUrl,
-      rappelLieu: _rappelLieu,
       dateLisible: _dateLisible,
       legende: legendeAffichee(_mot.text),
       onPresseLieu: _choisirLieu,
@@ -1034,15 +1044,11 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
       afficherErreur(context, libelleTropDePhotos(photos));
       return false;
     }
-    if (_emotion == null || lieu == null) {
-      _rappelerCeQuiManque();
-      return false;
-    }
     return true;
   }
 
   /// « Publier », à droite du déclencheur : une photo au moins (dix au
-  /// plus), un lieu et un emoji.
+  /// plus) ; s'il manque l'émoji ou le lieu, il se demande d'abord.
   Future<void> _publierDepuisCamera(
     int photos,
     Future<Brouillon?> Function() terminer,
@@ -1050,6 +1056,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
     // Une seule fois : écrire les photos importées peut prendre un moment,
     // un second toucher lançait une seconde cloche.
     if (_enCours || !_peutTerminer(photos)) return;
+    if (!await _demanderCeQuiManque() || !mounted || _enCours) return;
     setState(() => _enCours = true);
     Brouillon? b;
     try {
@@ -1152,7 +1159,6 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
                     emojis: [for (final e in Emotion.proposees) e.emoji],
                     libelles: [for (final e in Emotion.proposees) e.libelle],
                     selection: _emotion?.emoji,
-                    montrerNoms: _rappelEmotion,
                     enLoupe: true,
                     onSelection: _choisirEmotion,
                   ),
@@ -1164,10 +1170,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
             if (_modification) {
               return TablBoutonPrincipalFinalisation(
                 libelle: _etape.libelle,
-                grise:
-                    _emotion == null ||
-                    lieu == null ||
-                    !_nombrePhotosPermis(photos),
+                grise: !_nombrePhotosPermis(photos),
                 enCours: _enCours,
                 onPresse: () => _enregistrer(photos, terminer),
               );
@@ -1190,10 +1193,7 @@ class _CorpsFinalisationState extends State<_CorpsFinalisation>
               marge: 5,
               child: TablBoutonPrincipalFinalisation(
                 libelle: tr.publier,
-                grise:
-                    _emotion == null ||
-                    lieu == null ||
-                    !peutPublierPhotos(photos),
+                grise: !peutPublierPhotos(photos),
                 enCours: _enCours,
                 onPresse: () => _publierDepuisCamera(photos, terminer),
               ),

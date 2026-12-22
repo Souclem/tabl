@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 import '../avatar.dart';
+import '../pointilles.dart';
 
 import '../../l10n/textes.dart';
 
@@ -21,7 +22,6 @@ class TablEnteteFinalisation extends StatelessWidget {
     this.lieuPrive = false,
     this.hotePseudo,
     this.hotePhotoUrl,
-    this.rappelLieu = false,
   });
 
   /// « Bibo », « Chez vous », « Chez Emma ». `null` : rien de choisi,
@@ -36,8 +36,6 @@ class TablEnteteFinalisation extends StatelessWidget {
   final String? hotePseudo;
   final String? hotePhotoUrl;
 
-  /// « Publier » grisé a été touché sans lieu : la ligne respire.
-  final bool rappelLieu;
   final String dateLisible;
 
   /// Entre « », `null` : rien n'est encore écrit, rien ne s'affiche (le
@@ -156,19 +154,16 @@ class TablEnteteFinalisation extends StatelessWidget {
         child: GestureDetector(
           onTap: onPresseLieu,
           behavior: HitTestBehavior.opaque,
-          child: _Respire(
-            actif: rappelLieu,
-            child: lieu != null
-                ? ligne
-                // Le pointillé seul, sans fond : rien ne cache la photo.
-                : CustomPaint(
-                    painter: _Pointilles(couleur: c.texte),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
-                      child: ligne,
-                    ),
+          child: lieu != null
+              ? ligne
+              // Le pointillé seul, sans fond : rien ne cache la photo.
+              : CustomPaint(
+                  painter: TablPointilles(couleur: c.texte, ombre: true),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
+                    child: ligne,
                   ),
-          ),
+                ),
         ),
       ),
     );
@@ -220,105 +215,4 @@ class TablEnteteFinalisation extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Grossit un peu puis revient, deux fois, quand [actif] passe à `true`
-/// (ou un contour d'accent si l'on a réduit les animations).
-class _Respire extends StatefulWidget {
-  const _Respire({required this.actif, required this.child});
-
-  final bool actif;
-  final Widget child;
-
-  @override
-  State<_Respire> createState() => _RespireState();
-}
-
-class _RespireState extends State<_Respire>
-    with SingleTickerProviderStateMixin {
-  late final _controleur = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1600),
-  );
-
-  late final _echelle = TweenSequence<double>([
-    for (var i = 0; i < 2; i++) ...[
-      TweenSequenceItem(tween: Tween(begin: 1, end: 1.08), weight: 30),
-      TweenSequenceItem(tween: Tween(begin: 1.08, end: 0.98), weight: 30),
-      TweenSequenceItem(tween: Tween(begin: 0.98, end: 1), weight: 40),
-    ],
-  ]).animate(CurvedAnimation(parent: _controleur, curve: Curves.easeInOut));
-
-  @override
-  void didUpdateWidget(_Respire ancien) {
-    super.didUpdateWidget(ancien);
-    if (widget.actif && !ancien.actif) _controleur.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _controleur.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      return DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          border: widget.actif
-              ? Border.all(color: TablCouleurs.nuit.accent, width: 2)
-              : null,
-        ),
-        child: widget.child,
-      );
-    }
-    return ScaleTransition(
-      scale: _echelle,
-      alignment: Alignment.centerLeft,
-      child: widget.child,
-    );
-  }
-}
-
-/// Le contour en pointillé de « Où étiez-vous ? ».
-class _Pointilles extends CustomPainter {
-  const _Pointilles({required this.couleur});
-
-  final Color couleur;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final contour = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          Radius.circular(size.height / 2),
-        ),
-      );
-    final pinceau = Paint()
-      ..color = couleur
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    // Une ombre sous les traits, pour les lire sur une photo claire.
-    final ombre = Paint()
-      ..color = TablSurPhoto.ombre
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
-    final traits = Path();
-    for (final mesure in contour.computeMetrics()) {
-      for (var d = 0.0; d < mesure.length; d += 7) {
-        traits.addPath(mesure.extractPath(d, d + 4), Offset.zero);
-      }
-    }
-    canvas
-      ..drawPath(traits, ombre)
-      ..drawPath(traits, pinceau);
-  }
-
-  @override
-  bool shouldRepaint(_Pointilles ancien) => ancien.couleur != couleur;
 }

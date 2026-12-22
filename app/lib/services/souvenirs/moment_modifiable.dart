@@ -24,7 +24,8 @@ class MomentModifiable {
     this.recette,
   });
 
-  final LieuRestaurant lieu;
+  /// `null` : un moment sans restaurant (2026-12-22).
+  final LieuRestaurant? lieu;
 
   /// `null` pour un moment publié avant qu'on la demande.
   final Emotion? emotion;

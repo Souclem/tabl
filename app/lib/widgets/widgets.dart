@@ -104,6 +104,7 @@ export 'publication_depliable.dart';
 export 'selecteur_emotion.dart';
 export 'sections.dart';
 export 'separateur_texte.dart';
+export 'pointilles.dart';
 export 'souvenirs/apercu_photos.dart';
 export 'souvenirs/cloche_publication.dart';
 export 'souvenirs/commandes_camera.dart';

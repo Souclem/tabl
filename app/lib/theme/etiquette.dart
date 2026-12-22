@@ -70,41 +70,47 @@ abstract final class TablEtiquette {
   static const epingle = 13.0;
   static const hauteurVille = 24.0;
 
-  // --- La ligne des gestes ----------------------------------------------
+  /// « Où était-ce ? » en pointillé, à la place du nom, sur un moment
+  /// publié sans restaurant (son auteur seul le voit).
+  static TextStyle ouEtaitCe(TablCouleurs c) => TextStyle(
+    fontFamily: TablTokens.police,
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+    color: c.texte,
+  );
+  static const hauteurOuEtaitCe = 32.0;
+  static const epaisseurPointilles = 1.2;
 
-  /// La capsule des réactions : ma réaction dans une pastille blanche,
-  /// puis les émojis de tous et leur nombre.
+  // --- Les gestes, au bout du mot (maquette F, 2026-12-22) -------------
+
+  /// La hauteur d'un geste (le cœur, la bulle) : ce qu'on touche.
   static const hauteurCapsule = 40.0;
-  static const margeCapsule = 3.0;
-  static const pastille = 34.0;
-  static const emojiPastille = 19.0;
-  static const emojiTous = 15.0;
-  static const caseEmoji = 19.0;
-  static const recouvrementEmoji = 3.0;
 
-  /// Le fond gris de la capsule.
+  /// Les gestes débordent un peu à droite du texte, comme le cœur d'un
+  /// commentaire.
+  static const debordGestes = 8.0;
+
+  /// Le fond gris d'une capsule (les reflets qui attendent).
   static Color capsule(TablCouleurs c) =>
       c.texte.withValues(alpha: c.estSombre ? 0.12 : 0.06);
 
-  static List<BoxShadow> ombrePastille(TablCouleurs c) => [
-    BoxShadow(
-      color: c.matiere.ombre.withValues(alpha: c.estSombre ? 0.3 : 0.08),
-      blurRadius: 2,
-      offset: const Offset(0, 1),
-    ),
-  ];
-
-  /// « Réagir », quand je n'ai pas encore réagi : le sourire « + ».
-  static const sourire = 22.0;
+  /// Le cœur, tant que je n'ai pas réagi ; puis mon émoji à sa place.
+  static const coeurReaction = 22.0;
+  static const emojiReaction = 19.0;
 
   /// Un nombre à côté d'un geste (les réactions, les commentaires).
   static TextStyle compte(TablCouleurs c) => TextStyle(
     fontFamily: TablTokens.police,
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: FontWeight.w500,
     color: c.texteDetail,
     fontFeatures: const [FontFeature.tabularFigures()],
   );
+
+  /// Le nombre des réactions quand j'ai réagi : en braise.
+  static TextStyle compteFait(TablCouleurs c) =>
+      compte(c).copyWith(color: c.accentTexte, fontWeight: FontWeight.w600);
 
   static const bulle = 20.0;
 
@@ -122,7 +128,7 @@ abstract final class TablEtiquette {
       texte(c).copyWith(color: c.texteIndication);
 
   static const lignesMot = 2;
-  static const margeTexte = EdgeInsets.fromLTRB(10, 2, 10, 6);
+  static const margeTexte = EdgeInsets.fromLTRB(10, 6, 10, 6);
 
   /// Le cœur d'un commentaire : l'icône, et la zone qu'on touche.
   static const coeur = 18.0;

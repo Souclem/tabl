@@ -248,7 +248,6 @@ SuiteCloche suiteApresCloche(ResultatCloche resultat) {
   return switch (resultat.issue) {
     IssueCloche.publie ||
     IssueCloche.dejaPublie => (montrerLeFil: true, message: null),
-    IssueCloche.modifier => (montrerLeFil: false, message: null),
     IssueCloche.annule => (
       montrerLeFil: false,
       message: tr.publicationAnnuleeVotreMomentEst,

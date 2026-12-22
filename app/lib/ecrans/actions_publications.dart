@@ -588,6 +588,7 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       maReaction: souvenir.maReaction,
       emojisReactions: souvenir.emojisAffiches,
       choixReactions: emojisReaction,
+      reactionParDefaut: emojiReactionParDefaut,
       compteReactions: compteReactions(souvenir),
       compteCommentaires: compteLisible(souvenir.nombreCommentaires),
       onVoirPresents: () => voirPresents(souvenir),
@@ -627,7 +628,13 @@ mixin ActionsPublications<T extends StatefulWidget> on State<T> {
       onReagir: (emoji) => reagir(souvenir, emoji),
       onCommenter: () => ouvrirCommentaires(souvenir),
       onOuvrirLieu: onOuvrirLieu,
-      onEnregistrer: () => basculerEnvie(souvenir),
+      // Publié sans restaurant (2026-12-22) : son auteur seul se voit
+      // proposer de le dire, chez les autres l'étiquette n'a pas de nom.
+      onOuEtaitCe: souvenir.sansLieu && souvenir.estAMoi
+          ? () => modifierPublication(souvenir)
+          : null,
+      // Sans restaurant, rien à garder en envie.
+      onEnregistrer: souvenir.sansLieu ? null : () => basculerEnvie(souvenir),
       onOptions: onOptions,
       onTapAuteur:
           onTapAuteur ??

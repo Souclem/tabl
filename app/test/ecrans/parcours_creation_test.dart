@@ -137,12 +137,26 @@ void main() {
     return faits;
   }
 
-  /// Une photo prise : elle rejoint la pile, le restaurant est proposé
-  /// d'après la position.
+  /// Une photo prise : elle rejoint la pile ; le restaurant proche n'est
+  /// que proposé, dans la feuille du lieu.
   Future<void> prendreUnePhoto(WidgetTester tester) async {
     await tester.tap(find.byType(DeclencheurCamera));
     await attendreAffichage(tester, find.byType(PilePhotosCamera));
+  }
+
+  /// « Publier » touché sans lieu : sa feuille monte, le restaurant proche
+  /// en tête, jamais coché d'office ; on le touche, puis « Publier ».
+  Future<void> choisirLeRestaurantPropose(WidgetTester tester) async {
+    await attendreAffichage(tester, find.text('Où était-ce ?'));
     await attendreAffichage(tester, find.text('Le Comptoir'));
+    await tester.tap(find.text('Le Comptoir'));
+    await attendre(tester, tours: 4);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TablCadreFeuilleCreation),
+        matching: find.text('Publier'),
+      ),
+    );
   }
 
   /// Le brouillon retenu comme ouvert, une fois les écritures faites :
@@ -271,6 +285,7 @@ void main() {
     await tester.tap(find.text('🤩'));
     await attendre(tester, tours: 4);
     await tester.tap(find.text('Publier'));
+    await choisirLeRestaurantPropose(tester);
     await attendreRetourAuFil(tester);
 
     expect(envois.envoyes, ['id1']);

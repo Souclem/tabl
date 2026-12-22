@@ -233,7 +233,9 @@ class SouvenirServiceSupabase implements SouvenirService {
     final restaurantId = ligne['restaurant_id'] as String?;
     final hote = restaurant?['hote'] as Map<String, dynamic>?;
     return MomentModifiable(
-      lieu: restaurant?['prive'] == true
+      lieu: restaurantId == null
+          ? null
+          : restaurant?['prive'] == true
           ? LieuRestaurant.personnel(
               nom: nom,
               restaurantId: restaurantId,
@@ -297,7 +299,10 @@ class SouvenirServiceSupabase implements SouvenirService {
     MomentModifiable moment,
   ) async {
     final (restaurantId, photos, principaleAvant) = await (
-      _restaurants.idPour(moment.lieu),
+      switch (moment.lieu) {
+        final lieu? => _restaurants.idPour(lieu),
+        null => Future<String?>.value(),
+      },
       _deposerPhotosAjoutees(moment.photos),
       moment.photos == null
           ? Future<String?>.value()

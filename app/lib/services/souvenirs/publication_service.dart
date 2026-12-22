@@ -63,12 +63,17 @@ class DemandePublication {
   });
 
   final String id;
-  final LieuRestaurant lieu;
+
+  /// `null` : publié sans restaurant (retours des testeurs, 2026-12-22 :
+  /// seule la photo est obligatoire). Sur aucune carte.
+  final LieuRestaurant? lieu;
 
   /// Dans l'ordre de publication, la première est la couverture. De 0
   /// (« Sans photo ») à [nombreMaxPhotosPublication].
   final List<Uint8List> photos;
-  final Emotion emotion;
+
+  /// `null` : publié sans émoji.
+  final Emotion? emotion;
 
   /// L'heure du repas : elle donne la date et le moment (midi / soir).
   final DateTime priseLe;

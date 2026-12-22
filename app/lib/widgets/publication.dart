@@ -13,6 +13,7 @@ import 'chargement.dart';
 import 'guide.dart';
 import 'indicateur_page.dart';
 import 'note_publication.dart';
+import 'pointilles.dart';
 import 'reactions_publication.dart';
 import 'instants/bouton_ajouter_instant.dart';
 import 'instants/signal_instants_post.dart';
@@ -104,6 +105,7 @@ class TablPublication extends StatelessWidget {
     this.maReaction,
     this.emojisReactions = const [],
     required this.choixReactions,
+    required this.reactionParDefaut,
     this.compteReactions,
     this.compteCommentaires,
     this.presents = const [],
@@ -112,6 +114,7 @@ class TablPublication extends StatelessWidget {
     required this.onReagir,
     required this.onCommenter,
     required this.onOuvrirLieu,
+    this.onOuEtaitCe,
     this.emojiEmotion,
     this.legende,
     this.enregistre = false,
@@ -130,7 +133,9 @@ class TablPublication extends StatelessWidget {
     this.lignesNote = const [],
     this.commentaires = const [],
   }) : assert(
-         contexte == ContextePublication.profilPerso || onEnregistrer != null,
+         contexte == ContextePublication.profilPerso ||
+             onEnregistrer != null ||
+             restaurantNom == '',
          '"Enregistrer" est affiché hors de son propre profil : '
          'onEnregistrer est requis.',
        );
@@ -174,14 +179,17 @@ class TablPublication extends StatelessWidget {
   final String? maReaction;
 
   /// Les émojis les plus donnés, le mien compris, le plus donné d'abord
-  /// (3 au plus), dans la capsule des réactions.
+  /// (3 au plus) : lus par VoiceOver avec le nombre.
   final List<String> emojisReactions;
 
-  /// Les émojis qu'on peut donner.
+  /// Les émojis qu'on peut donner (un appui long sur le cœur).
   final List<String> choixReactions;
 
-  /// Combien de réactions, la mienne comprise (« 6 »), après leurs
-  /// émojis ; `null` : personne n'a réagi, le sourire « + » seul.
+  /// Celui que donne un toucher sur le cœur.
+  final String reactionParDefaut;
+
+  /// Combien de réactions, la mienne comprise (« 6 »), à côté du cœur ;
+  /// `null` : personne n'a réagi, le cœur seul.
   final String? compteReactions;
 
   /// Combien de commentaires (« 6 »), à côté de la bulle ; `null` : aucun.
@@ -222,6 +230,11 @@ class TablPublication extends StatelessWidget {
   final ValueChanged<String> onReagir;
   final VoidCallback onCommenter;
   final VoidCallback onOuvrirLieu;
+
+  /// Un moment publié sans restaurant ([restaurantNom] vide) : l'étiquette
+  /// n'a pas de nom. Vu par son auteur, « Où était-ce ? » en pointillé à
+  /// sa place, qui appelle ceci (Modifier). `null` : rien à sa place.
+  final VoidCallback? onOuEtaitCe;
 
   /// Ignoré sur son propre profil.
   final VoidCallback? onEnregistrer;
@@ -592,9 +605,9 @@ class _PhotoState extends State<_Photo> {
 }
 
 /// L'étiquette blanche sous la photo : le nom, centré, et le signet en
-/// haut à droite ; la ville et son épingle ; sous un filet, les réactions
-/// à gauche, ceux qui étaient là et les commentaires à droite ; puis le
-/// mot de l'auteur et les derniers commentaires, sans têtes.
+/// haut à droite ; la ville et son épingle ; sous un filet, le mot de
+/// l'auteur avec, à son bout, le cœur et la bulle ; puis les derniers
+/// commentaires, sans têtes.
 class _Etiquette extends StatelessWidget {
   const _Etiquette({required this.publication});
 
@@ -606,7 +619,29 @@ class _Etiquette extends StatelessWidget {
     final c = TablCouleurs.of(context);
     final legende = p.legende;
     final onEnregistrer = p._afficheEnregistrer ? p.onEnregistrer : null;
-    final aDuTexte = legende != null || p.commentaires.isNotEmpty;
+    // Le cœur et la bulle, au bout du mot de l'auteur (maquette F,
+    // 2026-12-22) ; sans mot, seuls à droite sur leur ligne.
+    final gestes = Transform.translate(
+      offset: const Offset(TablEtiquette.debordGestes, 0),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          p._cible(
+            'pub-reagir',
+            rayon: TablEtiquette.hauteurCapsule / 2,
+            TablReactionsPublication(
+              maReaction: p.maReaction,
+              choix: p.choixReactions,
+              parDefaut: p.reactionParDefaut,
+              emojis: p.emojisReactions,
+              compte: p.compteReactions,
+              onChoisir: p.onReagir,
+            ),
+          ),
+          _Commentaires(compte: p.compteCommentaires, onPresse: p.onCommenter),
+        ],
+      ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.plein,
@@ -629,7 +664,10 @@ class _Etiquette extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      _Nom(publication: p),
+                      if (p.restaurantNom.isNotEmpty)
+                        _Nom(publication: p)
+                      else if (p.onOuEtaitCe case final onPresse?)
+                        _OuEtaitCe(onPresse: onPresse),
                       if (p.ville.isNotEmpty)
                         _Ville(ville: p.ville, onPresse: p.onVoirSurLaCarte)
                       else
@@ -658,50 +696,33 @@ class _Etiquette extends StatelessWidget {
               color: c.bordFin,
             ),
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(
+              padding: TablEtiquette.margeTexte,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  p._cible(
-                    'pub-reagir',
-                    rayon: TablEtiquette.hauteurCapsule / 2,
-                    TablReactionsPublication(
-                      maReaction: p.maReaction,
-                      choix: p.choixReactions,
-                      emojis: p.emojisReactions,
-                      compte: p.compteReactions,
-                      onChoisir: p.onReagir,
+                  Row(
+                    children: [
+                      if (legende != null)
+                        Expanded(
+                          child: _Mot(
+                            pseudo: p.auteurPseudo,
+                            texte: legende,
+                            onTapPseudo: p.onTapAuteur,
+                          ),
+                        )
+                      else
+                        const Spacer(),
+                      gestes,
+                    ],
+                  ),
+                  for (final commentaire in p.commentaires)
+                    _LigneCommentaire(
+                      commentaire: commentaire,
+                      onOuvrir: p.onCommenter,
                     ),
-                  ),
-                  const Spacer(),
-                  _Commentaires(
-                    compte: p.compteCommentaires,
-                    onPresse: p.onCommenter,
-                  ),
                 ],
               ),
             ),
-            if (aDuTexte)
-              Padding(
-                padding: TablEtiquette.margeTexte,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (legende != null)
-                      _Mot(
-                        pseudo: p.auteurPseudo,
-                        texte: legende,
-                        onTapPseudo: p.onTapAuteur,
-                      ),
-                    for (final commentaire in p.commentaires)
-                      _LigneCommentaire(
-                        commentaire: commentaire,
-                        onOuvrir: p.onCommenter,
-                      ),
-                  ],
-                ),
-              )
-            else
-              const SizedBox(height: 4),
           ],
         ),
       ),
@@ -764,6 +785,62 @@ class _Nom extends StatelessWidget {
                 color: c.texteEteint,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// « Où était-ce ? » en pointillé, à la place du nom : le moment est
+/// publié sans restaurant, et c'est le mien (2026-12-22).
+class _OuEtaitCe extends StatelessWidget {
+  const _OuEtaitCe({required this.onPresse});
+
+  final VoidCallback onPresse;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TablCouleurs.of(context);
+    return Center(
+      child: Semantics(
+        container: true,
+        button: true,
+        label: tr.ouEtaitCe,
+        excludeSemantics: true,
+        child: GestureDetector(
+          onTap: onPresse,
+          behavior: HitTestBehavior.opaque,
+          child: CustomPaint(
+            painter: TablPointilles(
+              couleur: c.texteDetail,
+              epaisseur: TablEtiquette.epaisseurPointilles,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: TablEtiquette.hauteurOuEtaitCe,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 4, 14, 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.place_outlined,
+                      size: TablEtiquette.epingle + 1,
+                      color: c.texte,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        tr.ouEtaitCe,
+                        style: TablEtiquette.ouEtaitCe(c),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),

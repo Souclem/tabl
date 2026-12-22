@@ -77,6 +77,7 @@ TablPublication _simple() => TablPublication(
   onVoirSurLaCarte: _rien,
   emojiEmotion: '😍',
   choixReactions: _choix,
+  reactionParDefaut: '😍',
   emojisReactions: const ['😋', '😍', '🔥'],
   compteReactions: '12',
   compteCommentaires: '6',
@@ -120,6 +121,7 @@ TablPublication _pireCas() => TablPublication(
   onVoirSurLaCarte: _rien,
   emojiEmotion: '🤩',
   choixReactions: _choix,
+  reactionParDefaut: '😍',
   emojisReactions: const ['🔥', '🤤', '😍'],
   legende:
       'Les tagliatelle valaient le détour à elles seules. On a '

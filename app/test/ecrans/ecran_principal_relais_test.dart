@@ -234,19 +234,6 @@ void main() {
     );
   });
 
-  testWidgets('Modifier : on reste où l\'on est, rien ne bouge', (
-    tester,
-  ) async {
-    await publierDepuisLeProfil(
-      tester,
-      const ResultatCloche(IssueCloche.modifier),
-    );
-
-    expect(ongletAffiche(tester), TablOnglet.profil.index);
-    expect(souvenirs.appelsFeed, 1);
-    expect(find.byType(SnackBar), findsNothing);
-  });
-
   testWidgets('parcours quitté avant la cloche : rien ne bouge', (
     tester,
   ) async {

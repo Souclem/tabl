@@ -30,6 +30,7 @@ Widget _publication(
           ville: 'Paris',
           onVoirSurLaCarte: onVoirSurLaCarte,
           choixReactions: _choix,
+          reactionParDefaut: '😍',
           legende: legende,
           onReagir: (_) {},
           onCommenter: onCommenter ?? () {},
@@ -153,6 +154,7 @@ void main() {
                 restaurantNom: 'Le Comptoir',
                 ville: 'Paris',
                 choixReactions: _choix,
+                reactionParDefaut: '😍',
                 onReagir: (_) {},
                 onCommenter: () {},
                 onOuvrirLieu: () {},
@@ -204,6 +206,7 @@ void main() {
                 restaurantNom: 'Le Comptoir',
                 ville: 'Paris',
                 choixReactions: _choix,
+                reactionParDefaut: '😍',
                 onReagir: (_) {},
                 onCommenter: () {},
                 onOuvrirLieu: () {},
@@ -328,6 +331,7 @@ void main() {
               restaurantNom: 'Kumo',
               ville: 'Châtelain',
               choixReactions: _choix,
+              reactionParDefaut: '😍',
               emojisReactions: const ['😋', '😍', '🔥'],
               compteReactions: '12',
               maReaction: maReaction,
@@ -341,21 +345,30 @@ void main() {
       ),
     );
 
-    testWidgets('les émojis les plus donnés et leur nombre ; le bouton '
+    testWidgets('le cœur et le nombre ; un toucher aime, l\'appui long '
         'ouvre le choix', (tester) async {
       final touches = <String>[];
       await tester.pumpWidget(publication(onReagir: touches.add));
       expect(find.text('12'), findsOneWidget);
-      expect(find.text('🔥'), findsOneWidget);
-      expect(find.bySemanticsLabel('Réagir avec 🔥'), findsNothing);
+      // Les émojis de tous ne se voient plus : VoiceOver les lit.
+      expect(find.text('🔥'), findsNothing);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel("J'aime")).value,
+        '😋 😍 🔥 12',
+      );
 
       await tester.ensureVisible(find.byType(TablReactionsPublication));
       await tester.tap(find.byType(TablReactionsPublication));
       await tester.pumpAndSettle();
+      expect(touches, ['😍']);
+      expect(find.bySemanticsLabel('Réagir avec 🔥'), findsNothing);
+
+      await tester.longPress(find.byType(TablReactionsPublication));
+      await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Réagir avec 🔥'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Réagir avec 🔥'));
       await tester.pumpAndSettle();
-      expect(touches, ['🔥']);
+      expect(touches, ['😍', '🔥']);
       expect(find.bySemanticsLabel('Réagir avec 🔥'), findsNothing);
     });
 
@@ -366,7 +379,7 @@ void main() {
       );
       await tester.ensureVisible(find.byType(TablReactionsPublication));
       expect(find.bySemanticsLabel('Votre réaction : 😍'), findsOneWidget);
-      await tester.tap(find.byType(TablReactionsPublication));
+      await tester.longPress(find.byType(TablReactionsPublication));
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Retirer 😍'), findsOneWidget);
       await tester.tapAt(const Offset(5, 5));
@@ -498,6 +511,7 @@ void main() {
                 restaurantNom: 'Le Comptoir',
                 ville: 'Paris',
                 choixReactions: _choix,
+                reactionParDefaut: '😍',
                 presents: [
                   for (final n in ['Léa', 'Hugo', 'Sarah', 'Tom', 'Inès'])
                     BullePersonne(pseudo: n),
@@ -539,31 +553,34 @@ void main() {
     },
   );
 
-  testWidgets('les réactions et les commentaires sur la même ligne ; sans '
-      'rien, le sourire et la bulle seuls', (tester) async {
+  testWidgets('le cœur et la bulle au bout du mot (maquette F) ; sans mot, '
+      'seuls à droite ; sans rien, sans nombres', (tester) async {
     var commentaires = 0;
-    Widget publication({String? jaime, String? commentes}) => MaterialApp(
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: TablPublication(
-            contexte: ContextePublication.feed,
-            auteurPseudo: 'martin',
-            dateLisible: 'novembre',
-            photoUrl: null,
-            restaurantNom: 'Le Comptoir',
-            ville: 'Paris',
-            choixReactions: _choix,
-            emojisReactions: jaime == null ? const [] : const ['🔥'],
-            compteReactions: jaime,
-            compteCommentaires: commentes,
-            onReagir: (_) {},
-            onCommenter: () => commentaires++,
-            onOuvrirLieu: () {},
-            onEnregistrer: () {},
+    Widget publication({String? jaime, String? commentes, String? mot}) =>
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TablPublication(
+                contexte: ContextePublication.feed,
+                auteurPseudo: 'martin',
+                dateLisible: 'novembre',
+                photoUrl: null,
+                restaurantNom: 'Le Comptoir',
+                ville: 'Paris',
+                legende: mot,
+                choixReactions: _choix,
+                reactionParDefaut: '😍',
+                emojisReactions: jaime == null ? const [] : const ['🔥'],
+                compteReactions: jaime,
+                compteCommentaires: commentes,
+                onReagir: (_) {},
+                onCommenter: () => commentaires++,
+                onOuvrirLieu: () {},
+                onEnregistrer: () {},
+              ),
+            ),
           ),
-        ),
-      ),
-    );
+        );
 
     await tester.pumpWidget(publication(jaime: '12', commentes: '6'));
     expect(find.text('12'), findsOneWidget);
@@ -572,16 +589,28 @@ void main() {
     await tester.ensureVisible(find.text('6'));
     await tester.tap(find.text('6'));
     expect(commentaires, 1);
-    // Les réactions à gauche, les commentaires à droite, sur une ligne.
-    final douze = tester.getCenter(find.text('12'));
-    final six = tester.getCenter(find.text('6'));
+    // Le cœur puis la bulle, sur une ligne, seuls à droite.
+    var douze = tester.getCenter(find.text('12'));
+    var six = tester.getCenter(find.text('6'));
     expect(douze.dy, moreOrLessEquals(six.dy, epsilon: 2));
     expect(douze.dx, lessThan(six.dx));
+    expect(douze.dx, greaterThan(tester.getCenter(find.byType(Scaffold)).dx));
+
+    // Avec un mot : au bout de sa ligne, rien de plus haut.
+    await tester.pumpWidget(
+      publication(jaime: '12', commentes: '6', mot: 'Une belle soirée.'),
+    );
+    final mot = find.textContaining('Une belle soirée.', findRichText: true);
+    douze = tester.getCenter(find.text('12'));
+    six = tester.getCenter(find.text('6'));
+    expect(douze.dy, moreOrLessEquals(tester.getCenter(mot).dy, epsilon: 4));
+    expect(douze.dx, lessThan(six.dx));
+    expect(tester.getTopLeft(mot).dx, lessThan(douze.dx));
 
     await tester.pumpWidget(publication());
     expect(find.text('12'), findsNothing);
     expect(find.text('0'), findsNothing);
-    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
+    expect(find.bySemanticsLabel("J'aime"), findsOneWidget);
     expect(find.byTooltip('Commenter'), findsOneWidget);
   });
 
@@ -627,10 +656,10 @@ void main() {
     );
   });
 
-  testWidgets('la capsule : le sourire seul tant que personne n\'a réagi, '
-      'puis ma réaction dans sa pastille, les émojis de tous et leur nombre', (
-    tester,
-  ) async {
+  testWidgets('le cœur (maquette F) : seul tant que personne n\'a réagi ; '
+      'un toucher aime, l\'appui long ouvre le choix, et mon émoji prend '
+      'sa place', (tester) async {
+    final choisis = <String>[];
     Widget bouton(String? mien, {String? compte}) => MaterialApp(
       theme: TablTheme.charte(),
       home: Scaffold(
@@ -638,29 +667,50 @@ void main() {
           child: TablReactionsPublication(
             maReaction: mien,
             choix: const ['😋', '😍', '🔥'],
+            parDefaut: '😍',
             emojis: compte == null ? const [] : const ['😍', '🔥'],
             compte: compte,
-            onChoisir: (_) {},
+            onChoisir: choisis.add,
           ),
         ),
       ),
     );
     await tester.pumpWidget(bouton(null));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Réagir'), findsOneWidget);
+    expect(find.bySemanticsLabel("J'aime"), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
     expect(find.text('😍'), findsNothing);
 
+    // Un toucher : l'émoji par défaut, sans choix.
+    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.pumpAndSettle();
+    expect(choisis, ['😍']);
+    expect(find.text('🔥'), findsNothing);
+
+    // L'appui long : les trois.
+    await tester.longPress(find.byType(TablReactionsPublication));
+    await tester.pumpAndSettle();
+    expect(find.text('🔥'), findsOneWidget);
+    await tester.tap(find.text('🔥'));
+    await tester.pumpAndSettle();
+    expect(choisis, ['😍', '🔥']);
+
+    // Réagi : mon émoji à la place du cœur, puis le nombre.
     await tester.pumpWidget(bouton('🔥', compte: '6'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Votre réaction : 🔥'), findsOneWidget);
-    // Le mien dans la pastille, puis parmi ceux de tous.
-    expect(find.text('🔥'), findsNWidgets(2));
-    expect(find.text('😍'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_border_rounded), findsNothing);
+    expect(find.text('🔥'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
     expect(
-      tester.getCenter(find.text('🔥').first).dx,
+      tester.getCenter(find.text('🔥')).dx,
       lessThan(tester.getCenter(find.text('6')).dx),
     );
+
+    // Retoucher le mien le rend à l'écran, qui le retire.
+    await tester.tap(find.byType(TablReactionsPublication));
+    await tester.pumpAndSettle();
+    expect(choisis.last, '🔥');
   });
 
   testWidgets('une photo : son halo derrière elle, et en attendant qu\'elle '
@@ -677,6 +727,7 @@ void main() {
                 photoUrl: 'https://exemple.com/1.jpg',
                 restaurantNom: 'Le Comptoir',
                 choixReactions: _choix,
+                reactionParDefaut: '😍',
                 onReagir: (_) {},
                 onCommenter: () {},
                 onOuvrirLieu: () {},
